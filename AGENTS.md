@@ -1,5 +1,20 @@
 # Repository Guidelines
 
+## Kyro X workspace rules (set by the project owner, Jon — 2026-12-04)
+
+These rules override any older notes about projects, worktrees or branches.
+
+- **T3 project:** Kyro X (the only Kyro project). Do not create new T3 projects for Kyro.
+- **iPhone (iOS) work:** `~/.t3/worktrees/kyro-ios` on branch `kyro/ios`. New Kyro X threads start here by default.
+- **Apple TV (tvOS) work:** `~/.t3/worktrees/kyro-tvos` on branch `kyro/tvos` (stable baseline: tvOS Build 107, `79debfb4`, physically accepted 2026-11-24).
+- **Shared repository:** `~/.t3/scratch/kyro-silo` (origin `jmargocubs/Kyro`). Both worktrees are checkouts of it. Never delete, move or re-clone it, and don't change its checked-out branch.
+- **No new worktrees, branches-as-worktrees or projects** without Jon's explicit approval. Use the existing kyro-ios / kyro-tvos worktrees.
+- **Experimental branches stay separate:** Rooms (`kyro/tvos-rooms`, Rooms iOS), Marquee (`kyro/tvos-marquee`), design-lab (`kyro/design-lab`), Northside/IPTV telemetry and any other experiment must not be merged, cherry-picked or rebased into `kyro/ios` or `kyro/tvos` without Jon's approval.
+- **No push, publish, release or catalog change** without Jon's approval. Never force-push. Don't change bundle identifiers or signing configuration. Never print or commit secrets (e.g. `iosApp/Signing/*`).
+- **This Mac has 8 GB RAM:** run only one Xcode build/archive at a time (check `pgrep -x xcodebuild` first and wait if one is running), and never interrupt another session's build. Don't launch simulators unless the task strictly requires it.
+- `~/.t3/worktrees/kyro-legacy-migration` is temporary; keep it until Jon confirms the physical iPhone migration.
+
+
 ## Project Structure & Module Organization
 
 This repository contains only the Silo Apple clients. SwiftUI app code lives under `iosApp/iosApp/`, tests live in `iosApp/Tests/`, Top Shelf code lives in `iosApp/TopShelf/`, resources live in `iosApp/Resources/`, and generated Xcode structure is controlled by `iosApp/project.yml`. Apple TV playback notes live in `docs/tvos-player/`; release automation lives in `fastlane/`.
