@@ -6,6 +6,9 @@ struct BrowseItem: Codable, Identifiable, Hashable {
     let contentId: String
     let type: String
     let title: String
+    /// Optional search evidence on servers that include it in listing rows.
+    var originalTitle: String? = nil
+    var alternateTitles: [String]? = nil
     /// Episode context; the server sends it on episode rows (text search
     /// with the `video_with_episodes` or `episode` scope) and on
     /// section-sourced catalog pages (e.g. a Continue Watching shelf paged
