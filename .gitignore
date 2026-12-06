@@ -66,6 +66,7 @@ Thumbs.db
 docs/*
 !docs/iptv-vod-architecture-build91.md
 !docs/tvos-build88-guide.md
+!docs/tvos-build9-meilisearch-order.md
 !docs/tvos-focus.md
 !docs/tvos-build87-phase1.md
 !docs/tvos-keyboard-entry.md

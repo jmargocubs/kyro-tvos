@@ -895,6 +895,63 @@ final class CatalogV2Tests: XCTestCase {
         XCTAssertEqual(page.effectiveSort?.field, "title")
     }
 
+    func testSearchOrderPolicyTrustsMeilisearchWithoutFallback() throws {
+        let decoder = HTTPClient.makeJSONDecoder()
+        let meili = try decoder.decode(
+            APIv2CatalogSearchDiagnostics.self,
+            from: Data(#"{"provider":"meilisearch","mode":"keyword","semantic_used":false}"#.utf8)
+        )
+        XCTAssertTrue(CatalogSearchOrderPolicy.prefersServerOrder(meili))
+        let rebuilding = try decoder.decode(
+            APIv2CatalogSearchDiagnostics.self,
+            from: Data(#"{"provider":"meilisearch","mode":"keyword","semantic_used":false,"fallback_reason":"search index rebuild required"}"#.utf8)
+        )
+        XCTAssertFalse(CatalogSearchOrderPolicy.prefersServerOrder(rebuilding))
+        let postgres = try decoder.decode(
+            APIv2CatalogSearchDiagnostics.self,
+            from: Data(#"{"provider":"postgres","mode":"keyword","semantic_used":false}"#.utf8)
+        )
+        XCTAssertFalse(CatalogSearchOrderPolicy.prefersServerOrder(postgres))
+        XCTAssertFalse(CatalogSearchOrderPolicy.prefersServerOrder(nil as APIv2CatalogSearchDiagnostics?))
+    }
+
+    func testCatalogListPageCarriesSearchDiagnostics() throws {
+        let body = #"{"items":[{"content_id":"a","type":"movie","title":"Cast Away"}],"page":{"has_more":true},"total":3,"total_exact":true,"search_diagnostics":{"provider":"meilisearch","mode":"keyword","semantic_used":false}}"#
+        let decoded = try HTTPClient.makeJSONDecoder().decode(APIv2CatalogPage.self, from: Data(body.utf8))
+        let auth = CapturedOrdinaryRequestAuth(
+            account: RefreshAccountIdentity(
+                serverId: "server",
+                serverURL: "https://example.invalid",
+                credentialGenerationID: UUID()
+            ),
+            credentialOwner: .temporary,
+            accessToken: "t",
+            profileId: "p",
+            profileToken: nil
+        )
+        let page = CatalogListPage(APIv2CatalogResult(auth: auth, value: decoded, continuation: nil))
+        XCTAssertEqual(page.searchDiagnostics?.provider, "meilisearch")
+        XCTAssertTrue(CatalogSearchOrderPolicy.prefersServerOrder(page.searchDiagnostics))
+        XCTAssertEqual(page.response.items.map(\.title), ["Cast Away"])
+        XCTAssertEqual(page.response.total, 3)
+        XCTAssertEqual(page.response.totalExact, true)
+    }
+
+    func testTitleRelevanceKeepsYearAndStudioMetadata() {
+        XCTAssertEqual(
+            KyroSearchMatch.relevance(title: "Dune", metadata: ["2021", "Science Fiction"], normalized: "2021"),
+            .metadata
+        )
+        XCTAssertEqual(
+            KyroSearchMatch.relevance(title: "Dune", metadata: ["Warner Bros.", "Legendary"], normalized: "legendary"),
+            .metadata
+        )
+        XCTAssertEqual(
+            KyroSearchMatch.relevance(title: "Cast Away", metadata: ["Tom Hanks"], normalized: "tom hanks"),
+            .metadata
+        )
+    }
+
     func testPageLimitAndOversizedGETRejectBeforeTransport() async throws {
         let (api, _) = try await client()
         var query = APIv2CatalogQuery()

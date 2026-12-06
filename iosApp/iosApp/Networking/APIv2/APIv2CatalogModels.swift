@@ -26,6 +26,20 @@ struct APIv2CatalogSearchDiagnostics: Decodable {
     let sessionExpiresAt: Date?
 }
 
+/// When catalog title search should keep the server's item order.
+/// Meilisearch already ranked by relevance; Build 8 native ranking still
+/// applies for Postgres and any Meili fallback response when local title
+/// relevance is enabled.
+enum CatalogSearchOrderPolicy {
+    static func prefersServerOrder(provider: String?, fallbackReason: String?) -> Bool {
+        provider == "meilisearch" && (fallbackReason ?? "").isEmpty
+    }
+
+    static func prefersServerOrder(_ diagnostics: APIv2CatalogSearchDiagnostics?) -> Bool {
+        prefersServerOrder(provider: diagnostics?.provider, fallbackReason: diagnostics?.fallbackReason)
+    }
+}
+
 /// `GET /api/v2/catalog/search/capabilities`. Only `revision`, `state` and
 /// `allowed` are required; the provider and its limits are absent when search
 /// is not configured.
@@ -220,12 +234,15 @@ struct CatalogListPage {
     /// This is a fresh first page read in place of a rejected cursor, so the
     /// caller replaces its list instead of appending.
     let startsOver: Bool
+    /// Present on search pages when the server reports how it produced the list.
+    let searchDiagnostics: APIv2CatalogSearchDiagnostics?
 
     init(_ result: APIv2CatalogResult, startsOver: Bool = false) {
         auth = result.auth
         response = CatalogResponse(catalogPage: result.value)
         continuation = result.continuation
         self.startsOver = startsOver
+        searchDiagnostics = result.value.searchDiagnostics
     }
 }
 

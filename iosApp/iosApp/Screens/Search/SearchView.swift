@@ -43,11 +43,17 @@ struct SearchView: View {
         programSearchEnabled: Bool = true
     ) {
         let liveTVService = liveTVService ?? LiveTVService.shared
-        let searchModel = SearchViewModel(includesPeople: true, includesEpisodes: true)
+        // Provider-aware ranking: Meilisearch keeps Silo order; Postgres/fallback
+        // uses Build 8 local title relevance (parity with iOS Search).
+        let searchModel = SearchViewModel(
+            includesPeople: true,
+            includesEpisodes: true,
+            usesTitleRelevance: true
+        )
         // The unified search has only All / Movies & TV / Live TV filters. Its Silo scope is video
         // with episodes, not audiobooks, regardless of the device's optional audiobook tab.
         searchModel.audiobooksEnabled = false
-        let requestModel = RequestSearchSectionViewModel()
+        let requestModel = RequestSearchSectionViewModel(usesTitleRelevance: true)
         // TV program search is shown on iPhone and iPad only; elsewhere it never runs.
         #if os(iOS)
         let programs: UnifiedSearchProgramSource? = programSearchEnabled ? .live(service: liveTVService) : nil
@@ -269,7 +275,9 @@ struct SearchView: View {
     private var moviesAndTVSection: some View {
         let isCombined = selectedFilter == .all
         let visibleItems = isCombined ? Array(viewModel.results.prefix(6)) : viewModel.results
-        let hasMoreTitles = viewModel.hasMore || viewModel.total > visibleItems.count
+        // Estimated Meili totals must not invent a See All affordance.
+        let hasMoreTitles = viewModel.hasMore
+            || (viewModel.totalExact && viewModel.total > visibleItems.count)
         let contentCount = viewModel.results.count + viewModel.people.count + requestsViewModel.results.count
 
         return VStack(alignment: .leading, spacing: SiloTheme.padding) {
@@ -746,7 +754,7 @@ struct SearchView: View {
 
     private func titleResults(items: [BrowseItem], showsPagination: Bool) -> some View {
         VStack(alignment: .leading, spacing: SiloTheme.padding) {
-            Text("\(viewModel.total) result\(viewModel.total == 1 ? "" : "s")")
+            Text("\(viewModel.total)\(viewModel.totalExact ? "" : "+") result\(viewModel.total == 1 && viewModel.totalExact ? "" : "s")")
                 .font(.siloCaption)
                 .foregroundColor(.siloSecondaryText)
 #if os(tvOS)

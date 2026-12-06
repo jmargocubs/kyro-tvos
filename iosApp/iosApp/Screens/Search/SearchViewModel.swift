@@ -86,6 +86,13 @@ class SearchViewModel {
     var hasSearched = false
     var hasMore = false
     var total = 0
+    /// False when Silo’s `total` is a window estimate (common for Meilisearch).
+    /// The UI must not treat that number as an exact catalog size.
+    private(set) var totalExact = true
+    /// True while the current title pages came from Meilisearch without a
+    /// fallback, so tvOS keeps server order and server totals. Reset on a new
+    /// search.
+    private(set) var usesServerTitleOrder = false
 
     var contentState: SearchContentState {
         if (isSearching || isSearchingPeople) && results.isEmpty && people.isEmpty { return .loading }
@@ -103,6 +110,10 @@ class SearchViewModel {
     /// Only the Search screen lists episodes under "All"; pickers that reuse
     /// this model choose movies and series.
     private let includesEpisodes: Bool
+    /// When true, Postgres and Meili-fallback pages use Build 8 local ranking.
+    /// Meilisearch pages without a fallback keep server order instead.
+    private let usesTitleRelevance: Bool
+    private var resultRanks: [String: KyroSearchMatch] = [:]
     private let pageSize = 60
     private let peopleLimit = 20
     /// The server's search features; `nil` until a search first needs them.
@@ -121,10 +132,16 @@ class SearchViewModel {
     /// cannot append to (or hand its continuation to) the new ones.
     private var generation = 0
 
-    init(api: SiloAPI = .shared, includesPeople: Bool = false, includesEpisodes: Bool = false) {
+    init(
+        api: SiloAPI = .shared,
+        includesPeople: Bool = false,
+        includesEpisodes: Bool = false,
+        usesTitleRelevance: Bool = false
+    ) {
         self.api = api
         self.includesPeople = includesPeople
         self.includesEpisodes = includesEpisodes
+        self.usesTitleRelevance = usesTitleRelevance
     }
 
     /// Debounced search triggered on query change.
@@ -225,16 +242,38 @@ class SearchViewModel {
             }
             guard !Task.isCancelled, myGeneration == generation else { return }
             let response = page.response
+            let replacing = reset || page.startsOver
+            if replacing {
+                usesServerTitleOrder = CatalogSearchOrderPolicy.prefersServerOrder(page.searchDiagnostics)
+            }
 
-            if reset || page.startsOver {
-                results = response.items
+            let applyLocalTitleRanking = usesTitleRelevance && !usesServerTitleOrder
+            if applyLocalTitleRanking {
+                if replacing { results = []; resultRanks = [:] }
+                let term = KyroSearchMatch.normalize(trimmed)
+                for item in response.items where resultRanks[item.contentId] == nil {
+                    let match = KyroSearchMatch.relevance(
+                        title: item.title,
+                        alternateTitles: (item.alternateTitles ?? []) + [item.originalTitle].compactMap { $0 },
+                        metadata: Self.titleMatchMetadata(item),
+                        normalized: term
+                    )
+                    resultRanks[item.contentId] = match
+                    if match != .none { results.append(item) }
+                }
+                results = results.rankedByRelevance { resultRanks[$0.contentId] ?? .none }
             } else {
-                let existingIds = Set(results.map(\.contentId))
-                results.append(contentsOf: response.items.filter { !existingIds.contains($0.contentId) })
+                appendServerResults(response.items, replacing: replacing)
             }
 
             continuation = page.continuation
-            total = response.total ?? results.count
+            if applyLocalTitleRanking {
+                total = results.count
+                totalExact = true
+            } else {
+                total = response.total ?? results.count
+                totalExact = response.totalExact != false
+            }
             hasMore = page.continuation != nil
             hasSearched = true
         } catch let err {
@@ -242,14 +281,38 @@ class SearchViewModel {
             self.error = ErrorState(err)
             if reset {
                 results = []
+                usesServerTitleOrder = false
+                resultRanks = [:]
                 cancelPeopleSearch()
                 total = 0
+                totalExact = true
                 hasMore = false
                 continuation = nil
                 hasSearched = true
             }
         }
         isSearching = false
+    }
+
+    private func appendServerResults(_ items: [BrowseItem], replacing: Bool) {
+        if replacing {
+            results = items
+            resultRanks = [:]
+        } else {
+            let existingIds = Set(results.map(\.contentId))
+            results.append(contentsOf: items.filter { !existingIds.contains($0.contentId) })
+        }
+    }
+
+    /// Fields Build 8 local ranking may use when Meilisearch is not trusted.
+    /// Year belongs here so a Postgres/fallback hit like `dune 2021` is not
+    /// dropped solely because the year lived outside the title string.
+    private static func titleMatchMetadata(_ item: BrowseItem) -> [String] {
+        var fields = (item.genres ?? []) + (item.studios ?? []) + (item.networks ?? [])
+        if let seriesTitle = item.seriesTitle { fields.append(seriesTitle) }
+        if let overview = item.overview { fields.append(overview) }
+        if let year = item.year { fields.append(String(year)) }
+        return fields
     }
 
     /// The `type` for a new search, also sent as the people `media_scope`.
@@ -312,7 +375,8 @@ class SearchViewModel {
     private func matchingPeople(for query: String, mediaScope: String?) async -> [Person] {
         do {
             guard try await loadSearchFeatures().peopleMediaScope else { return [] }
-            return try await api.searchPeople(query: query, mediaScope: mediaScope, limit: peopleLimit)
+            let results = try await api.searchPeople(query: query, mediaScope: mediaScope, limit: peopleLimit)
+            return usesTitleRelevance ? results.rankedByMatch(query, title: \.name) : results
         } catch {
             if !Task.isCancelled {
                 Self.logger.error("people search failed: \(error.localizedDescription, privacy: .public)")
@@ -324,12 +388,15 @@ class SearchViewModel {
     private func resetState() {
         generation += 1
         results = []
+        usesServerTitleOrder = false
+        resultRanks = [:]
         cancelPeopleSearch()
         isSearching = false
         error = nil
         hasSearched = false
         hasMore = false
         total = 0
+        totalExact = true
         continuation = nil
     }
 }

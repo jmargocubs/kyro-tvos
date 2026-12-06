@@ -14,13 +14,15 @@ final class RequestSearchSectionViewModel {
     private var searchTask: Task<Void, Never>?
     private var searchGeneration = 0
     private let api: SiloAPI
+    private let usesTitleRelevance: Bool
 
     /// Cap the inline strip — it supplements library results, it doesn't
     /// replace the hub's full search.
     private let maxResults = 12
 
-    init(api: SiloAPI = .shared) {
+    init(api: SiloAPI = .shared, usesTitleRelevance: Bool = false) {
         self.api = api
+        self.usesTitleRelevance = usesTitleRelevance
     }
 
     func onQueryChanged(_ query: String) {
@@ -80,10 +82,14 @@ final class RequestSearchSectionViewModel {
             }
             // Only titles the library can't already answer — in-library
             // matches are what the catalog grid above is for.
-            results = page.results
-                .filter { $0.availability != .available && $0.mediaType != .unknown }
-                .prefix(maxResults)
-                .map { $0 }
+            let eligible = page.results.filter { $0.availability != .available && $0.mediaType != .unknown }
+            if usesTitleRelevance {
+                var seen = Set<String>()
+                let ranked = eligible.rankedByMatch(trimmed, title: \.title)
+                results = Array(ranked.filter { seen.insert($0.id).inserted }.prefix(maxResults))
+            } else {
+                results = Array(eligible.prefix(maxResults))
+            }
         } catch {
             guard !Task.isCancelled, generation == searchGeneration else {
                 if generation == searchGeneration { isLoading = false }
