@@ -175,9 +175,13 @@ final class KyroSportsStreamDiscoveryCorrectionsTests: XCTestCase {
         return Matcher.match(request: .init(game: game ?? buccaneersAtBears(), now: now), index: index, guide: guide, guideKeys: keys)
     }
 
-    /// The Build 44 reference: every accepted match by rank, and its automatic-playback choice.
+    /// The reference: every accepted match in broadcast-ranking order (evidence, reliability, then
+    /// dedicated feeds and quality before affiliates; Build 44 score breaks ties), and its
+    /// automatic-playback choice.
     private func reference(_ result: KyroSportsStreamMatchResult) -> (ranked: [KyroSportsStreamMatch], autoPlay: [String]) {
-        let ranked = (result.matches + result.overflowMatches).sorted(by: Matcher.rankedBefore)
+        let game = buccaneersAtBears()
+        let ranked = KyroSportsBroadcastRanking.order(result.matches + result.overflowMatches, game: game,
+                                                      context: Matcher.MatchContext(game: game), input: .standard, now: now)
         let autoPlay = ranked.prefix(Matcher.maximumMatches).filter(\.isAutoPlayEligible)
             .prefix(Matcher.maximumAutoPlayCandidates).map(\.channel.id)
         return (ranked, Array(autoPlay))
@@ -194,15 +198,18 @@ final class KyroSportsStreamDiscoveryCorrectionsTests: XCTestCase {
         let shownAffiliates = result.matches.filter { affiliates.contains($0.channel.id) }
         XCTAssertLessThanOrEqual(shownAffiliates.count, Matcher.maximumInitialPerBroadcast,
                                  "one repeated broadcast takes at most three initial rows")
-        XCTAssertEqual(Set(shownAffiliates.compactMap { Matcher.broadcastGroup($0, context: context) }).count, 1,
-                       "the affiliates are one broadcast group")
+        XCTAssertLessThanOrEqual(Set(shownAffiliates.compactMap { Matcher.broadcastGroup($0, context: context) }).count, 1,
+                                 "the affiliates are one broadcast group")
         XCTAssertGreaterThanOrEqual(result.matches.filter { $0.source == .channelName }.count, Matcher.reservedEventChannelSlots,
                                     "event channels are visible without expanding anything")
-        XCTAssertTrue(result.matches.contains { s.variantIDs.contains($0.channel.id) },
-                      "quality and language variants are not collapsed into the affiliates")
+        let order = (result.matches + result.overflowMatches).map(\.channel.id)
+        let lastVariant = order.lastIndex { s.variantIDs.contains($0) }
+        let firstAffiliate = order.firstIndex { affiliates.contains($0) }
+        XCTAssertTrue(s.variantIDs.allSatisfy(order.contains), "quality and language variants are not collapsed into the affiliates")
+        XCTAssertLessThan(lastVariant ?? .max, firstAffiliate ?? .max, "network variants rank ahead of local affiliates")
         let ranks = Dictionary(uniqueKeysWithValues: reference(result).ranked.enumerated().map { ($1.channel.id, $0) })
         XCTAssertEqual(result.matches.map { ranks[$0.channel.id]! }, result.matches.map { ranks[$0.channel.id]! }.sorted(),
-                       "the initial list keeps score order")
+                       "the initial list keeps ranking order")
     }
 
     func testEveryAcceptedMatchIsInitialOrOverflowAndNeverDowngraded() throws {
@@ -218,7 +225,9 @@ final class KyroSportsStreamDiscoveryCorrectionsTests: XCTestCase {
         XCTAssertEqual(result.omittedMatchCount, 0)
         XCTAssertTrue(result.overflowMatches.allSatisfy { $0.source == .guide || $0.source == .channelName },
                       "overflow keeps its event evidence")
-        XCTAssertEqual(result.overflowMatches, result.overflowMatches.sorted(by: Matcher.rankedBefore))
+        let overflowIDs = Set(result.overflowMatches.map(\.channel.id))
+        XCTAssertEqual(result.overflowMatches.map(\.channel.id),
+                       reference(result).ranked.map(\.channel.id).filter(overflowIDs.contains), "overflow keeps ranking order")
         let broadcasters = Set(result.possibleBroadcasters.map(\.channel.id))
         XCTAssertTrue(broadcasters.isDisjoint(with: expected), "accepted matches are never listed as unconfirmed")
         XCTAssertTrue(broadcasters.contains("nbcbare"))
@@ -284,7 +293,7 @@ final class KyroSportsStreamDiscoveryCorrectionsTests: XCTestCase {
 
     // MARK: Automatic playback
 
-    func testAutoPlayCandidatesKeepTheBuild44Ranking() throws {
+    func testAutoPlayCandidatesFollowTheBroadcastRanking() throws {
         let s = sundayNight()
         for guide in [try memoryGuide(s), try sqliteGuide(s)] {
             let result = try match(s, guide: guide)

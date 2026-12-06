@@ -18,6 +18,12 @@ struct KyroSportsStreamRow: View {
                         .foregroundStyle(KyroTheme.textPrimary)
                         .lineLimit(2)
                         .truncationMode(.tail)
+                    if model.recommendation != nil || model.broadcastDetail != nil {
+                        Text([model.recommendation, model.broadcastDetail].compactMap { $0 }.joined(separator: " · "))
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(model.recommendation == "Recommended" ? KyroTheme.accentInk : KyroTheme.textSecondary)
+                            .lineLimit(2)
+                    }
                     if model.programmeTitle != nil || hasProgrammeInterval {
                         VStack(alignment: .leading, spacing: 1) {
                             if let title = model.programmeTitle {

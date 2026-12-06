@@ -345,6 +345,15 @@ struct TVSportsEventDetailView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(match.channel.name).font(.system(size: 26, weight: .semibold))
+                            // The ranking's pick and the broadcast's kind, quality and feed. Text
+                            // inside the same button: the focus graph is unchanged.
+                            let detail = [KyroSportsStreamRowModel.recommendation(for: match),
+                                          KyroSportsStreamRowModel.broadcastDetail(for: match)]
+                                .compactMap { $0 }.joined(separator: " · ")
+                            if !detail.isEmpty {
+                                Text(detail).font(.system(size: 19, weight: .medium))
+                                    .foregroundStyle(Color.siloOnSurface.opacity(0.85))
+                            }
                             if let reason = match.reasons.first {
                                 Text(reason).font(.system(size: 19)).foregroundStyle(Color.siloSecondaryText)
                             }

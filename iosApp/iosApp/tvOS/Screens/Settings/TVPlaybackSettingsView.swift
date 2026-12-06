@@ -11,6 +11,8 @@ struct TVPlaybackSettingsPane: View {
     @State private var seekIntervals = SeekIntervalPreferences.shared
     @State private var spoilers = EpisodeSpoilerPreferences.shared
     @State private var showUseProfileSettingsConfirmation = false
+    @AppStorage(KyroSportsBroadcastPreference.defaultsKey)
+    private var sportsBroadcastQuality = KyroSportsBroadcastPreference.bestAvailable
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -36,6 +38,7 @@ struct TVPlaybackSettingsPane: View {
             }
             skipIntervalSection(media: .video)
             skipIntervalSection(media: .audiobook)
+            sportsSection
             resetSection
         }
         .task { await seekIntervals.refresh() }
@@ -412,6 +415,21 @@ struct TVPlaybackSettingsPane: View {
         TVSettingsFooter("Removes the settings changed on this Apple TV, so it uses your profile's settings again.")
     }
 
+    /// Which broadcast Sports recommends first. Kept on this Apple TV; a stream picked by hand
+    /// always plays, and an event's confirmed matches always rank ahead of quality.
+    @ViewBuilder
+    private var sportsSection: some View {
+        TVSettingsSectionHeader("SPORTS")
+
+        TVSettingsPickerRow(
+            title: "Preferred Broadcast Quality",
+            value: sportsBroadcastQuality.title
+        ) { showPicker(.sportsBroadcastQuality) }
+        .focused(detailFocus, equals: .playbackSportsBroadcastQuality)
+
+        TVSettingsFooter("\(sportsBroadcastQuality.summary) Streams that match the event always come first, and a stream you choose always plays.")
+    }
+
     // MARK: - Pickers
 
     private func showPicker(_ kind: PickerKind) {
@@ -509,6 +527,21 @@ struct TVPlaybackSettingsPane: View {
                 selection: selection(.introSkipMode),
                 returnFocus: .playbackIntroSkipMode
             )
+        case .sportsBroadcastQuality:
+            TVSettingsPickerRequest(
+                title: "Preferred Broadcast Quality",
+                options: KyroSportsBroadcastPreference.allCases.map {
+                    TVSettingsOption(id: $0.rawValue, label: $0.title, detail: $0.summary)
+                },
+                selection: Binding(
+                    get: { sportsBroadcastQuality.rawValue },
+                    set: { value in
+                        guard let preference = KyroSportsBroadcastPreference(rawValue: value) else { return }
+                        sportsBroadcastQuality = preference
+                    }
+                ),
+                returnFocus: .playbackSportsBroadcastQuality
+            )
         case .autoPlayNext:
             TVSettingsPickerRequest(
                 title: "Auto-Play Next Episode",
@@ -560,6 +593,7 @@ struct TVPlaybackSettingsPane: View {
         case deinterlaceFieldRate
         case nextUpPrompt
         case introSkipMode
+        case sportsBroadcastQuality
         case skipInterval(SeekMedia, SeekDirection)
     }
 }

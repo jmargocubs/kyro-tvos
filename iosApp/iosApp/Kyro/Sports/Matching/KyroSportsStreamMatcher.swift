@@ -6,11 +6,16 @@ struct KyroSportsStreamMatchRequest: Sendable {
     let game: KyroSportsGame
     let now: Date
     let eventWindow: TimeInterval
+    /// The viewer's quality preference and this device's playback history. Orders accepted
+    /// matches; never decides whether a channel matches.
+    var ranking: KyroSportsRankingInput
 
-    init(game: KyroSportsGame, now: Date = .now, eventWindow: TimeInterval = 2 * 60 * 60) {
+    init(game: KyroSportsGame, now: Date = .now, eventWindow: TimeInterval = 2 * 60 * 60,
+         ranking: KyroSportsRankingInput = .standard) {
         self.game = game
         self.now = now
         self.eventWindow = max(15 * 60, eventWindow)
+        self.ranking = ranking
     }
 }
 
@@ -35,6 +40,8 @@ struct KyroSportsStreamMatch: Identifiable, Equatable, Sendable {
     /// Strong enough to try without asking: both participants identified, on time in a fresh
     /// guide or spelled out in the channel name. Playback still has to prove the stream works.
     var isAutoPlayEligible = false
+    /// Broadcast kind, quality and recent playback, set by `KyroSportsBroadcastRanking`.
+    var broadcast: KyroSportsBroadcastAssessment? = nil
 
     enum Source: Sendable {
         /// A guide programme names the event.
@@ -245,7 +252,9 @@ enum KyroSportsStreamMatcher {
         }
 
         let ordered = best.values.sorted(by: rankedBefore)
-        let broadcasters = possibleBroadcasters(index: index, context: context, excluding: Set(best.keys), stale: stale)
+        let broadcasters = KyroSportsBroadcastRanking.annotate(
+            possibleBroadcasters(index: index, context: context, excluding: Set(best.keys), stale: stale),
+            context: context, input: request.ranking, now: request.now)
         if Task.isCancelled { return finish(emptyResult(for: request, guide: guide, cancelled: true)) }
         guard !ordered.isEmpty else {
             var empty = emptyResult(for: request, guide: guide, cancelled: false)
@@ -263,16 +272,16 @@ enum KyroSportsStreamMatcher {
         } else {
             confidence = .medium
         }
-        let adjusted = ordered.map { match -> KyroSportsStreamMatch in
+        let adjusted = KyroSportsBroadcastRanking.order(ordered.map { match -> KyroSportsStreamMatch in
             let level: KyroSportsStreamMatchConfidence = confidence == .high ? .high
                 : (match.confidence == .high ? .medium : match.confidence)
             return KyroSportsStreamMatch(id: match.id, channel: match.channel, program: match.program,
                                          confidence: level, score: match.score, reasons: match.reasons,
                                          isStale: match.isStale, source: match.source,
                                          isAutoPlayEligible: match.isAutoPlayEligible)
-        }
-        // Automatic playback keeps its Build 44 ranking: the best eligible matches among the top
-        // `maximumMatches` by score, whatever the initial list shows around them.
+        }, game: game, context: context, input: request.ranking, now: request.now)
+        // Automatic playback tries the best eligible matches in broadcast-ranking order (evidence
+        // first, then reliability, then the quality preference), whatever the initial list shows.
         let autoPlay = Array(adjusted.prefix(maximumMatches).filter(\.isAutoPlayEligible).prefix(maximumAutoPlayCandidates))
         let selection = initialSelection(adjusted, pinned: Set(autoPlay.map(\.channel.id)), context: context)
         diagnostics.acceptedMatches = adjusted.count

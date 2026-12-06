@@ -1011,3 +1011,24 @@ private enum LiveTVTrackLabel {
     }
 }
 #endif
+
+#if os(iOS) || os(tvOS)
+extension LiveTVService {
+    /// What the engine reports for the stream now playing, for Sports broadcast ranking. Reads
+    /// published engine state only; starts no sampling and no extra connection.
+    var sportsPlaybackVideoFacts: KyroSportsVideoFacts? {
+        guard let engine = (playerSession.engine as? AetherLiveTVEngine)?.engine, engine.sourceVideoHeight > 0 else {
+            return nil
+        }
+        let range: KyroSportsDynamicRange? = switch engine.sourceVideoFormat {
+        case .sdr: nil
+        case .hdr10, .hdr10Plus: .hdr10
+        case .hlg: .hlg
+        case .dolbyVision: .dolbyVision
+        }
+        let rate = engine.sourceVideoFrameRate
+        return KyroSportsVideoFacts(height: Int(engine.sourceVideoHeight),
+                                    frameRate: rate.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }, dynamicRange: range)
+    }
+}
+#endif

@@ -752,6 +752,7 @@ enum TVSettingsDetailFocus: Hashable {
     case playbackVideoSkipForward
     case playbackAudiobookSkipBack
     case playbackAudiobookSkipForward
+    case playbackSportsBroadcastQuality
     case subtitleBehavior
     case subtitleUseDeviceSettings
     case subtitleMetadataLanguage

@@ -134,6 +134,7 @@ final class LiveTVService {
     @ObservationIgnored private(set) lazy var sportsPlayback: KyroSportsPlaybackCoordinator = {
         let coordinator = KyroSportsPlaybackCoordinator(scheduler: LiveTVTaskScheduler())
         coordinator.driver = self
+        coordinator.health = .shared
         return coordinator
     }()
     /// Sports Hub Live Now: live events with strong local stream evidence. Metadata only; it
@@ -987,12 +988,17 @@ final class LiveTVService {
         }
     }
 
+    /// The viewer's broadcast-quality preference and this device's Sports playback history.
+    func sportsRankingInput() -> KyroSportsRankingInput {
+        KyroSportsRankingInput(preference: .load(), health: KyroSportsStreamHealthStore.shared.snapshot())
+    }
+
     /// Local event-to-stream candidates against the selected provider. Reuses one channel index
     /// per catalog revision and one guide-key map per guide generation, and reads only guide
     /// programmes around the event; nothing here touches the network except the due-only
     /// playlist refresh that makes cached channels playable.
     func sportsStreamMatches(for game: KyroSportsGame, now: Date = .now) async -> KyroSportsStreamMatchResult {
-        let request = KyroSportsStreamMatchRequest(game: game, now: now)
+        let request = KyroSportsStreamMatchRequest(game: game, now: now, ranking: sportsRankingInput())
         guard let providerID = selectedProviderID else {
             return KyroSportsStreamMatcher.emptyResult(for: request, guide: nil, cancelled: false)
         }
@@ -1757,7 +1763,7 @@ extension LiveTVService: KyroSportsLiveNowSource {
         let guide = guideIndexes[revision.providerID]
         let keys = await guide.asyncFlatMap { await self.sportsGuideKeys(index: index, guide: $0, providerID: revision.providerID) }
         guard !Task.isCancelled, guide == nil || keys != nil else { return nil }
-        let request = KyroSportsStreamMatchRequest(game: game, now: now)
+        let request = KyroSportsStreamMatchRequest(game: game, now: now, ranking: sportsRankingInput())
         let work = Task.detached(priority: .utility) {
             KyroSportsStreamMatcher.match(request: request, index: index, guide: guide, guideKeys: keys)
         }
