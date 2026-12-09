@@ -1,21 +1,20 @@
 # Repository Guidelines
 
-## Kyro X workspace rules (set by the project owner, Jon — consolidated 2026-12-07)
+## Kyro X workspace rules (owner-approved repository separation, 2026-12-08)
 
 These rules override any older notes about projects, worktrees or branches.
 
-- **T3 projects (two permanent entries):** `Kyro X — iOS` (`~/.t3/worktrees/kyro-ios`, `defaultThreadEnvMode: local`) and `Kyro X — tvOS` (`~/.t3/worktrees/kyro-tvos`, `defaultThreadEnvMode: local`). Do not create new T3 projects for Kyro.
-- **iPhone / iPad (iOS):** canonical worktree `~/.t3/worktrees/kyro-ios`, branch `kyro/ios`. State snapshot (not a permanent HEAD gate): development Build 17 at `a550bf859767d7fd3fa7ad9d09388c97926ec483`; privately packaged Build 17 from that source, awaiting physical acceptance; latest owner-confirmed physical playback baseline is Build 14 (`kyro-ios-v1.0.166-build14-dev`). Keep development, packaged, and physically accepted state separate; do not infer one from another.
-- **Apple TV (tvOS):** canonical worktree `~/.t3/worktrees/kyro-tvos`, branch `kyro/tvos`. State snapshot (not a permanent HEAD gate): development / latest packaged and published Marquee-era Build 11 at `0a4baf6fe7265f616560fcd8ac1c36e28e9c961a`; current Marquee identity has no physical acceptance verified. Preserve the archived legacy stable Build 107 reference (`kyro-tvos-v1.0.107-build107-stable`; source checkpoint `c4b12f3f`) and published Build 104 (`f66d9e92`) separately.
-- **Shared repository:** `~/.t3/scratch/kyro-silo` (origin `jmargocubs/Kyro`). Both worktrees are checkouts of it. Never delete, move or re-clone it, and don't change its checked-out branch.
+- **Independent permanent T3 projects:** `Kyro X — iOS` uses `~/.t3/projects/kyro-ios`, private repository `jmargocubs/kyro-ios`, branch `main`, Local mode; and `Kyro X — tvOS` uses `~/.t3/projects/kyro-tvos`, private repository `jmargocubs/kyro-tvos`, branch `main`, Local mode. Do not create additional routine T3 registrations, worktrees, or branches.
+- **iPhone / iPad (iOS):** canonical checkout `~/.t3/projects/kyro-ios`, branch `main`. Development checkpoint: Build 18 at `5c3f0e8851d23adfba0ef353b8a4861a7c2081cc` (tag `kyro-ios-v1.0.166-build18-dev`). Latest privately packaged source is Build 17; latest owner-confirmed physical playback baseline is Build 14 (`kyro-ios-v1.0.166-build14-dev`). Keep development, packaged, and physically accepted state separate; do not infer one from another.
+- **Apple TV (tvOS):** canonical checkout `~/.t3/projects/kyro-tvos`, branch `main`. Current migrated development checkpoint is Build 12 at `d5247de41862c5c029361ac2b2dc6a833fb3e642`. Packaging and physical acceptance of this checkpoint are not established by this migration; preserve prior release records separately.
+- **Original shared repository and worktrees:** `~/.t3/scratch/kyro-silo` (`jmargocubs/Kyro`) and the former `~/.t3/worktrees/kyro-*` checkouts are retained as recovery material. Do not delete, move, rewrite, or develop in them as part of routine work.
 - **No new worktrees, branches-as-worktrees, or routine branches:** Never create a new worktree or development branch for a thread, build, bug fix, feature, performance milestone, testing, or packaging without Jon's explicit approval and documented technical justification. Use ordinary Git commits for development checkpoints and release tags for published builds and rollback points.
 - **Mandatory assignment preflight:** Before editing, verify (1) selected T3 project and intended platform, (2) canonical worktree path, (3) canonical branch, (4) record `git rev-parse HEAD`, (5) verify expected ancestry against the canonical lineage and the assignment-specific base/commit/tag (a newer legitimate descendant is not an error), (6) inspect tracked and untracked changes and preserve owner work, and (7) check T3 assignment status plus conflicting build/process activity. Stop for a wrong project/platform/path/branch, unexpected divergence, missing required assignment base, or conflicting active work; do not stop merely because a valid descendant advances HEAD. Report exact start/end commits and any preserved dirty state.
 - **Release-state ledger:** Record latest development source, latest packaged artifact (including whether private/public), and latest physically accepted artifact as separate facts. Mark unknown/unverified explicitly; never equate compilation, packaging, publication, or physical acceptance.
 - **Cross-platform product direction:** Kyro X is one product with independent iOS and tvOS interfaces. Share functionality and appropriate capabilities, not UI designs. Maintain functional parity where appropriate and the cross-platform feature-parity matrix; prioritize radio metadata and artwork coverage. Preserve platform-specific playback architectures. This is private personal-use development. Avoid unnecessary branches, worktrees, and repository duplication.
 - **User-facing names:** Installed app name on both platforms is `Kyro X`. Platform labels are `Kyro X — iOS` and `Kyro X — tvOS`. Future artifacts use `Kyro-X-iOS-v[version]-Build[number]-Unsigned.ipa` and `Kyro-X-tvOS-v[version]-Build[number]-Unsigned.ipa`. Historical Rooms/Marquee/Experimental terms may remain in immutable reports, tags, and internal identifiers, but not new routine labels or app display names.
-- **No source push** without Jon's approval, and never bypass push guards or force-push. Don't change bundle identifiers or signing configuration. Never print or commit secrets (e.g. `iosApp/Signing/*`).
+- **No source push** without Jon's approval, and never bypass push guards or force-push. The owner authorized this migration's documentation-only commits to the two private repositories. Don't change bundle identifiers or signing configuration. Never print or commit secrets (e.g. `iosApp/Signing/*`).
 - **This Mac has 8 GB RAM:** run only one Xcode build/archive at a time (check `pgrep -x xcodebuild` first and wait if one is running), and never interrupt another session's build. Don't launch simulators unless the task strictly requires it.
-- `~/.t3/worktrees/kyro-legacy-migration` is temporary; keep it until Jon confirms the physical iPhone migration.
 
 ## Project Structure & Module Organization
 
@@ -70,21 +69,13 @@ iPhone 16 Plus running unsigned IPAs installed through Feather.
 - Use `-jobs 2` and one Xcode build at a time. Never modify production
   authentication to support testing.
 
-## IPA Builds: GitHub Actions Only
+## Build and publication automation status
 
-Kyro tvOS and iOS IPAs are compiled, archived, and packaged only on GitHub Actions.
-Never run `xcodebuild archive`, `-exportArchive`, or manual IPA zipping locally, and
-never use a local archive as a fallback when a hosted run is slow or fails.
-
-- Dispatch `Cloud unsigned IPA (free runner)` (`cloud-unsigned-ipa.yml`, which lives on
-  the default branch `kyro/m1-rebrand`) with `gh workflow run cloud-unsigned-ipa.yml
-  --ref kyro/m1-rebrand -f platform=tvos -f ref=kyro/tvos -f expected_sha=<full sha>
-  -f build_number=<n> -f marketing_version=1.0.0 -f use_cache=true`. Push the commit first.
-- `Publish approved IPA and update catalog` runs automatically after a successful build
-  and can be recovered with `-f source_run_id=<run id>`.
-- If a hosted run fails, read its logs (`gh run view <id> --log-failed`) and fix the
-  cause. Do not rebuild locally.
-- Local work stays lightweight: editing, Git, static checks, and focused host tests.
+GitHub Actions are disabled in the new private repositories as of the repository
+separation migration. Do not enable workflows, dispatch builds, package, or publish
+from this repository unless the owner explicitly authorizes that work. The current
+assignment scope is development-only; local resource and device-testing safeguards
+above remain in force.
 
 ## Coding Style & Naming Conventions
 
