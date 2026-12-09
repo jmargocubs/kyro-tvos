@@ -216,25 +216,19 @@ struct TVSportsEventDetailView: View {
         }
     }
 
-    private var bestMatch: KyroSportsStreamMatch? { streamResult?.matches.first }
-
     private var matchupHeader: some View {
         TVSportsScoreboard(game: game) {
             if KyroSportsPlaybackEligibility.isInProgress(game) {
                 // Present from the first frame, so it can hold focus while channels are matched.
                 Button {
-                    if let match = bestMatch, let streamResult {
-                        service.playSportsStream(match, for: game, result: streamResult)
-                    } else {
-                        service.playSportsEvent(game)
-                    }
+                    service.playSportsEvent(game)
                 } label: {
-                    Label(bestMatch.map { "Watch on \($0.channel.name)" } ?? "Watch Live", systemImage: "play.fill")
+                    Label("Watch Live", systemImage: "play.fill")
                 }
                 .buttonStyle(TVKyroActionStyle(isPrimary: true))
                 .focused($watchFocused)
-                if let count = streamResult?.matches.count, count > 1 {
-                    Button("\(count - 1) other \(count == 2 ? "channel" : "channels")") {
+                if let result = streamResult, !result.matches.isEmpty || !result.possibleBroadcasters.isEmpty {
+                    Button("Browse Feeds") {
                         tab = .streams
                         focusedTab = .streams
                     }
@@ -391,21 +385,29 @@ struct TVSportsEventDetailView: View {
         } else if isSearchingStreams {
             HStack(spacing: 14) { ProgressView(); Text("Searching your Live TV channels…") }
                 .font(.system(size: 25)).foregroundStyle(Color.siloSecondaryText)
-        } else if let result = streamResult, !result.matches.isEmpty {
+        } else if let result = streamResult, !result.matches.isEmpty || !result.possibleBroadcasters.isEmpty {
+            let confirmed = result.verifiedTVFeeds
+            let seen = Set(confirmed.map(\.channel.streamURL))
+            let leads = Array((result.matches + result.possibleBroadcasters)
+                .filter { !seen.contains($0.channel.streamURL) }.prefix(5))
+            let listed = confirmed + leads
             // Experimental 8: the same measurements and confidence states as Alternate Feeds.
             // Reading the revision re-evaluates this list when a play is measured.
             let _ = service.smartStreamRevision
             let summaries = AppEdition.current == .marqueeTV
-                ? service.tvStreamSummaries(for: result.matches.map(\.channel)) : [:]
-            ForEach(result.matches) { match in
+                ? service.tvStreamSummaries(for: listed.map(\.channel)) : [:]
+            if confirmed.isEmpty { row("Verified feeds", "No feed has strong enough evidence for automatic playback.") }
+            ForEach(listed, id: \.channel.id) { match in
                 Button {
                     service.playSportsStream(match, for: game, result: result)
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(match.channel.name).font(.system(size: 26, weight: .semibold))
+                            Text(match.broadcast.map { "Same event · " + $0.kind.label } ?? "Unverified lead")
+                                .font(.system(size: 23)).foregroundStyle(Color.siloSecondaryText)
                             if let reason = match.reasons.first {
-                                Text(reason).font(.system(size: 23)).foregroundStyle(Color.siloSecondaryText)
+                                Text(reason).font(.system(size: 21)).foregroundStyle(Color.siloSecondaryText).lineLimit(1)
                             }
                             if let summary = summaries[match.channel.id] {
                                 Text(TVSmartStreamSelection.cardLine(summary))
@@ -461,7 +463,9 @@ struct TVSportsEventDetailView: View {
     private func findStreams() async {
         guard KyroSportsPlaybackEligibility.isInProgress(game) else { return }
         isSearchingStreams = true
-        streamResult = await service.sportsStreamMatches(for: game)
+        let result = await service.tvSportsDiscovery(for: game)
+        guard !Task.isCancelled else { return }
+        streamResult = result
         isSearchingStreams = false
     }
 }

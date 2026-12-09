@@ -72,6 +72,7 @@ final class KyroRadioPlayer {
     @ObservationIgnored private var audioClaim: AetherAudioSessionOwnership.Claim?
     @ObservationIgnored private var trackEntryID: UUID?
     @ObservationIgnored private var trackArtworkTask: Task<Void, Never>?
+    @ObservationIgnored private var albumTask: Task<Void, Never>?
     @ObservationIgnored private var trackExpiry: Task<Void, Never>?
     @ObservationIgnored private var guideTask: Task<Void, Never>?
     @ObservationIgnored private var stationArtwork: MPMediaItemArtwork?
@@ -605,6 +606,7 @@ final class KyroRadioPlayer {
         trackEntryID = nil
         if verified { recordSong(next, station: station) }
         publishNowPlayingInfo()
+        enrichCurrentAlbum()
         let entryID = trackEntryID
         let identity = next.identity
         // No album cover is fetched or looked up while covers are off; the station artwork stays.
@@ -621,6 +623,39 @@ final class KyroRadioPlayer {
             if next.artist == nil { self.track = match.track }
             if let entryID, next.artist == nil { self.songs.update(entryID, artwork: nil, resolved: match.track) }
             await self.showArtwork(match.artwork, entryID: entryID, identity: identity)
+        }
+    }
+
+    func metadataPreferencesChanged() {
+        if UserDefaults.standard.object(forKey: KyroRadioAlbumCatalog.xmPlaylistKey) as? Bool == false {
+            stopXMPlaylistIfNeeded()
+        } else if isPlaying {
+            startXMPlaylistIfNeeded()
+        }
+        enrichCurrentAlbum()
+    }
+
+    private func enrichCurrentAlbum() {
+        albumTask?.cancel()
+        albumTask = nil
+        guard let track, track.album == nil, track.artist != nil, let stationID = station?.id else { return }
+        let defaults = UserDefaults.standard
+        let providers: [KyroRadioAlbumCatalog.Provider] = [
+            defaults.object(forKey: KyroRadioAlbumCatalog.musicBrainzKey) as? Bool != false ? .musicBrainz : nil,
+            defaults.bool(forKey: KyroRadioAlbumCatalog.iTunesKey) ? .iTunes : nil,
+        ].compactMap { $0 }
+        guard !providers.isEmpty else { return }
+        let generation = machine.generation
+        albumTask = Task { [weak self] in
+            guard let album = await KyroRadioAlbumCatalog.shared.album(for: track, providers: providers),
+                  !Task.isCancelled, let self, self.machine.generation == generation,
+                  self.station?.id == stationID, var current = self.track,
+                  current.title == track.title, current.artist == track.artist,
+                  current.album == nil else { return }
+            current.album = album
+            self.track = current
+            if let id = self.trackEntryID { self.songs.update(id, artwork: nil, resolved: current) }
+            self.publishNowPlayingInfo()
         }
     }
 
@@ -666,7 +701,8 @@ final class KyroRadioPlayer {
     /// SiriusXM channels: XMPlaylist's listing for the station, shown as unconfirmed and never
     /// counted. One request at a time, with the client's own back-off, only while playing.
     private func startXMPlaylistIfNeeded() {
-        guard providerTask == nil, let station, station.iptv?.collection == .siriusXM else { return }
+        guard UserDefaults.standard.object(forKey: KyroRadioAlbumCatalog.xmPlaylistKey) as? Bool != false,
+              providerTask == nil, let station, station.iptv?.collection == .siriusXM else { return }
         let stationID = station.id
         let generation = machine.generation
         let name = station.name
@@ -764,6 +800,8 @@ final class KyroRadioPlayer {
     private func clearTrack(publish: Bool) {
         trackArtworkTask?.cancel()
         trackArtworkTask = nil
+        albumTask?.cancel()
+        albumTask = nil
         trackExpiry?.cancel()
         trackExpiry = nil
         guideTask?.cancel()

@@ -1083,8 +1083,14 @@ final class LiveTVService {
     /// when its listing is shared by more than one station: IPTV catalogs often give every
     /// regional affiliate of a network one guide ID, so the listing names one market's game while
     /// each affiliate airs its own. That was how unrelated local affiliates were started.
-    func tvConfirmedSportsMatches(_ matches: [KyroSportsStreamMatch], game: KyroSportsGame,
+    func tvConfirmedSportsMatches(_ discovery: KyroSportsStreamMatchResult, game: KyroSportsGame,
                                   providerID: UUID, now: Date) async -> [KyroSportsStreamMatch] {
+        let revision = channelCatalogRevision
+        let generation = guideGenerations.generation(for: providerID)
+        guard !Task.isCancelled, selectedProviderID == providerID,
+              discovery.tvEvidenceRevision == .init(providerID: providerID, catalogRevision: revision,
+                                                     guideGeneration: generation) else { return [] }
+        let matches = discovery.matches + discovery.overflowMatches
         let strict = matches.filter { KyroSportsStreamMatcher.hasStrictTVEventIdentity($0, game: game, now: now) }
             .sorted(by: KyroSportsStreamMatcher.rankedBefore)
         guard strict.contains(where: { $0.source == .guide }) else { return strict }
@@ -1093,6 +1099,8 @@ final class LiveTVService {
            let keys = await sportsGuideKeys(index: index, guide: guide, providerID: providerID) {
             listing = (guide, index, keys)
         }
+        guard !Task.isCancelled, selectedProviderID == providerID, channelCatalogRevision == revision,
+              guideGenerations.generation(for: providerID) == generation else { return [] }
         let result = TVSmartStreamSelection.eligibleMatches(
             strict, isGuide: { $0.source == .guide }, channelName: { $0.channel.name },
             stationsOnListing: { match in
@@ -1111,12 +1119,39 @@ final class LiveTVService {
 
     /// The Watch Live queue: playable confirmed matches ranked by the shared engine with this Apple
     /// TV's play history, best first, at most three (tried one at a time by the coordinator).
-    func tvWatchLiveQueue(_ matches: [KyroSportsStreamMatch], providerID: UUID, now: Date) -> [KyroSportsStreamMatch] {
+    private func tvRankSportsFeeds(_ matches: [KyroSportsStreamMatch], game: KyroSportsGame,
+                                  providerID: UUID, excluding current: LiveTVChannel? = nil,
+                                  now: Date, limit: Int) -> [KyroSportsStreamMatch] {
         let playable = matches.filter { canPlay($0.channel) }
-        let history = smartStreamHistory.observations(for: playable.map { smartFeed($0.channel) })
-        return TVSmartStreamSelection.watchLiveQueue(playable, feed: { self.smartFeed($0.channel) }, provider: providerID,
-                                                     history: history, now: now,
-                                                     limit: KyroSportsStreamMatcher.maximumAutoPlayCandidates)
+        let feeds = playable.map { smartFeed($0.channel) }
+        let history = smartStreamHistory.observations(for: feeds)
+        let input = KyroSportsRankingInput(
+            preference: .load(from: defaults), health: TVSmartStreamSelection.sportsHealth(history, now: now),
+            preferredNetwork: defaults.string(forKey: TVSportsBroadcastSettings.networkKey),
+            preferredFeed: defaults.string(forKey: TVSportsBroadcastSettings.feedKey).flatMap(KyroSportsBroadcastFeed.init(rawValue:)))
+        let ordered = KyroSportsBroadcastRanking.order(playable, game: game, context: .init(game: game), input: input, now: now)
+        return TVSmartStreamSelection.sportsQueue(ordered, feed: { self.smartFeed($0.channel) },
+                                                  excluding: current.map(smartFeed), provider: providerID, limit: limit)
+    }
+
+    func tvSportsDiscovery(for game: KyroSportsGame, now: Date = .now) async -> KyroSportsStreamMatchResult {
+        let providerID = selectedProviderID
+        var result = await sportsStreamMatches(for: game, now: now)
+        func empty() -> KyroSportsStreamMatchResult {
+            KyroSportsStreamMatcher.emptyResult(for: .init(game: game, now: now), guide: nil, cancelled: true)
+        }
+        guard let providerID, providerID == selectedProviderID, !Task.isCancelled, !result.indexWasCancelled else {
+            return empty()
+        }
+        let confirmed = await tvConfirmedSportsMatches(result, game: game, providerID: providerID, now: now)
+        guard !Task.isCancelled, selectedProviderID == providerID,
+              result.tvEvidenceRevision == .init(providerID: providerID, catalogRevision: channelCatalogRevision,
+                                                 guideGeneration: guideGenerations.generation(for: providerID)) else {
+            return empty()
+        }
+        let limit = TVAlternateFeedLimit.limit(expanded: defaults.bool(forKey: TVAlternateFeedLimit.storageKey))
+        result.verifiedTVFeeds = tvRankSportsFeeds(confirmed, game: game, providerID: providerID, now: now, limit: limit + 1)
+        return result
     }
 
     /// What this Apple TV has measured for each channel, for the Alternate Feeds cards. Reads only
@@ -1149,17 +1184,22 @@ final class LiveTVService {
             let candidates = candidates.filter { visibleIDs.contains($0.id) }
             return Array(rankTVStreams(candidates, excluding: current, providerID: providerID, now: now).prefix(limit))
         }
-        if let context = sportsPlayback.context, let primary = context.match(for: current.id),
-           KyroSportsPlaybackEligibility.isInProgress(context.game) {
+        if let context = sportsPlayback.context, let primary = context.match(for: current.id) {
+            guard KyroSportsPlaybackEligibility.isInProgress(context.game) else { return [] }
             let latest = await liveNowMatches(for: context.game, now: now)
             guard selectionIsCurrent(), sportsPlayback.context?.id == context.id else { return [] }
             if let latest {
-                let sameEvent = await tvConfirmedSportsMatches(latest.matches + latest.overflowMatches,
+                let sameEvent = await tvConfirmedSportsMatches(latest,
                                                                game: context.game, providerID: providerID, now: now)
-                if sameEvent.contains(where: { $0.channel.id == primary.channel.id }) {
-                    return ranked(sameEvent.compactMap { sportsResolve($0.channel) })
+                if selectionIsCurrent(), sportsPlayback.context?.id == context.id,
+                   sameEvent.contains(where: { $0.channel.id == primary.channel.id }) {
+                    return tvRankSportsFeeds(sameEvent.filter { visibleIDs.contains($0.channel.id) },
+                                            game: context.game, providerID: providerID, excluding: current,
+                                            now: now, limit: limit).compactMap { sportsResolve($0.channel) }
                 }
             }
+            // A Sports context must never fall through to a generic programme comparison.
+            return []
         }
         guard let guide = guideIndexes[providerID], EPGRefreshPolicy().freshness(of: guide, now: now).isUsable,
               let index = await sportsChannelIndex(for: providerID),
@@ -1228,11 +1268,21 @@ final class LiveTVService {
             return KyroSportsStreamMatcher.emptyResult(for: request, guide: nil, cancelled: true)
         }
         let guide = guideIndexes[providerID]
+        let revision = channelCatalogRevision
+        let generation = guideGenerations.generation(for: providerID)
         let keys = await guide.asyncFlatMap { await self.sportsGuideKeys(index: index, guide: $0, providerID: providerID) }
         let matcher = Task.detached(priority: .userInitiated) {
             KyroSportsStreamMatcher.match(request: request, index: index, guide: guide, guideKeys: keys)
         }
-        return await withTaskCancellationHandler { await matcher.value } onCancel: { matcher.cancel() }
+        var result = await withTaskCancellationHandler { await matcher.value } onCancel: { matcher.cancel() }
+        guard !Task.isCancelled, selectedProviderID == providerID, index.catalogRevision == revision,
+              channelCatalogRevision == revision, guideGenerations.generation(for: providerID) == generation else {
+            return KyroSportsStreamMatcher.emptyResult(for: request, guide: nil, cancelled: true)
+        }
+        #if os(tvOS)
+        result.tvEvidenceRevision = .init(providerID: providerID, catalogRevision: revision, guideGeneration: generation)
+        #endif
+        return result
     }
 
     /// Cached rows are browseable, not playable. A tap needs this session's downloaded catalog,
@@ -1339,9 +1389,10 @@ final class LiveTVService {
                 // Experimental 6: the only automatic candidates are strict same-event matches whose
                 // evidence is specific to that channel, ranked by the shared engine.
                 let all = result.matches + result.overflowMatches
-                let matches = await self.tvConfirmedSportsMatches(all, game: game, providerID: providerID, now: now)
+                let matches = await self.tvConfirmedSportsMatches(result, game: game, providerID: providerID, now: now)
                 guard !Task.isCancelled, token == coordinator.generation else { return }
-                result.autoPlayCandidates = self.tvWatchLiveQueue(matches, providerID: providerID, now: now)
+                result.autoPlayCandidates = self.tvRankSportsFeeds(matches, game: game, providerID: providerID,
+                    now: now, limit: KyroSportsStreamMatcher.maximumAutoPlayCandidates)
                 TVSmartStreamDiagnostics.recordSelection(considered: all.count, confirmed: matches.count,
                                                          ranked: result.autoPlayCandidates.map(\.channel.name))
             }
@@ -2080,8 +2131,12 @@ extension LiveTVService: KyroSportsLiveNowSource {
         let work = Task.detached(priority: .utility) {
             KyroSportsStreamMatcher.match(request: request, index: index, guide: guide, guideKeys: keys)
         }
-        let result = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
-        return Task.isCancelled || result.indexWasCancelled ? nil : result
+        var result = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
+        guard !Task.isCancelled, !result.indexWasCancelled, liveNowAvailability == .ready(revision) else { return nil }
+        #if os(tvOS)
+        result.tvEvidenceRevision = revision
+        #endif
+        return result
     }
 }
 

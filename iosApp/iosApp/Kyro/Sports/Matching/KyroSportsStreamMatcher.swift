@@ -35,6 +35,7 @@ struct KyroSportsStreamMatch: Identifiable, Equatable, Sendable {
     /// Strong enough to try without asking: both participants identified, on time in a fresh
     /// guide or spelled out in the channel name. Playback still has to prove the stream works.
     var isAutoPlayEligible = false
+    var broadcast: KyroSportsBroadcastAssessment? = nil
 
     enum Source: Sendable {
         /// A guide programme names the event.
@@ -79,6 +80,9 @@ struct KyroSportsStreamMatchResult: Equatable, Sendable {
     /// Accepted event matches that did not fit `matches`, best first. Same evidence and labels as
     /// `matches`, never tried automatically, at most `KyroSportsStreamMatcher.maximumOverflowMatches`.
     var overflowMatches: [KyroSportsStreamMatch] = []
+    /// tvOS's display list; independent of the smaller, bounded automatic startup queue.
+    var verifiedTVFeeds: [KyroSportsStreamMatch] = []
+    var tvEvidenceRevision: KyroSportsLiveNowRevision? = nil
     /// Accepted matches beyond the overflow bound, counted but not kept.
     var omittedMatchCount = 0
     let manualSearchQuery: String
@@ -123,7 +127,7 @@ struct KyroSportsStreamMatchResult: Equatable, Sendable {
 /// - High confidence needs both participants, a matchup structure or two
 ///   strong names, a start within 30 minutes, and a fresh guide.
 enum KyroSportsStreamMatcher {
-    #if os(tvOS)
+    #if os(tvOS) || KYRO_SPORTS_RANKING_HOST_TESTS
     /// Preserve weaker discovery leads for manual selection, but do not use them for a smart tune.
     static func hasStrictTVEventIdentity(_ match: KyroSportsStreamMatch, game: KyroSportsGame, now: Date) -> Bool {
         guard match.isAutoPlayEligible, !game.isStartTimeTBD, let start = game.startTime else { return false }

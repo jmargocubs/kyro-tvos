@@ -49,8 +49,88 @@ struct KyroTVRadioSocialHostChecks {
         await experimental11RadioBrowser()
         experimental11Exclusivity()
         experimental11Metadata()
+        await build12AlbumCatalog()
         print("\(passed) checks passed, \(failures) failed")
         if failures > 0 { exit(1) }
+    }
+
+    private actor AlbumRequests {
+        var hosts: [String] = []
+        func append(_ request: URLRequest) { hosts.append(request.url?.host ?? "") }
+    }
+
+    private actor AlbumResponseGate {
+        private var started = false
+        private var startWaiter: CheckedContinuation<Void, Never>?
+        private var responseWaiter: CheckedContinuation<Void, Never>?
+
+        func begin() async {
+            started = true
+            startWaiter?.resume()
+            startWaiter = nil
+            await withCheckedContinuation { responseWaiter = $0 }
+        }
+
+        func waitUntilStarted() async {
+            if !started { await withCheckedContinuation { startWaiter = $0 } }
+        }
+
+        func finish() {
+            responseWaiter?.resume()
+            responseWaiter = nil
+        }
+    }
+
+    @MainActor
+    static func build12AlbumCatalog() async {
+        let requests = AlbumRequests()
+        let tracks = Data("""
+        {"results":[{"artistName":"Another Band","trackName":"Night","collectionName":"Wrong"},
+        {"artistName":"The Band","trackName":"Night (Live)","collectionName":"Live Album"},
+        {"artistName":"The Band","trackName":"Night","collectionName":"Correct Album"}]}
+        """.utf8)
+        let catalog = KyroRadioAlbumCatalog(fetch: { request in
+            await requests.append(request)
+            if request.url?.host == "musicbrainz.org" {
+                return .init(data: Data(), status: 503, retryAfter: "600")
+            }
+            return .init(data: tracks, status: 200, retryAfter: nil)
+        })
+        let track = KyroRadioTrack(title: "Night", artist: "The Band")
+        let result = await catalog.album(for: track, providers: [.musicBrainz, .iTunes])
+        check(result == "Correct Album", "catalog fallback rejects wrong artist and other edition")
+        let cached = await catalog.album(for: track, providers: [.musicBrainz, .iTunes])
+        let calls = await requests.hosts
+        check(cached == result && calls == ["musicbrainz.org", "itunes.apple.com"], "cache deduplicates; 503 backs off the provider")
+        let disabled = await catalog.album(for: track, providers: [])
+        check(disabled == nil, "disabled providers cannot supply cached metadata")
+        let date = Date(timeIntervalSince1970: 0)
+        check(KyroRadioAlbumCatalog.cooldown("Thu, 01 Jan 1970 00:05:00 GMT", now: date) == 300,
+              "HTTP-date Retry-After is honored")
+
+        let gate = AlbumResponseGate()
+        let late = KyroRadioAlbumCatalog(fetch: { _ in
+            await gate.begin()
+            return .init(data: tracks, status: 200, retryAfter: nil)
+        })
+        let task = Task { await late.album(for: track, providers: [.iTunes]) }
+        await gate.waitUntilStarted()
+        let duplicate = await late.album(for: track, providers: [.iTunes])
+        check(duplicate == nil, "a pending lookup cannot start the same request again")
+        task.cancel()
+        await gate.finish()
+        let cancelled = await task.value
+        check(cancelled == nil, "cancelled track lookup cannot produce an album")
+
+        let musicBrainz = KyroRadioAlbumCatalog(fetch: { _ in
+            .init(data: Data("""
+            {"recordings":[{"title":"Night","artist-credit":[{"name":"The Band","joinphrase":""}],
+              "releases":[{"status":"Official","release-group":{"title":"Wrong Compilation","primary-type":"Album","secondary-types":["Compilation"]}},
+              {"status":"Official","release-group":{"title":"Studio Record","primary-type":"Album","secondary-types":[]}}]}]}
+            """.utf8), status: 200, retryAfter: nil)
+        })
+        let official = await musicBrainz.album(for: track, providers: [.musicBrainz])
+        check(official == "Studio Record", "official MusicBrainz album wins over compilation")
     }
 
     static func experimental7Guide() {

@@ -14,6 +14,9 @@ struct TVPlaybackSettingsPane: View {
     @State private var showUseProfileSettingsConfirmation = false
     /// Experimental 6: moved here from Player Settings. Same stored key, so the earlier choice stands.
     @AppStorage(TVAlternateFeedLimit.storageKey) private var showsTenAlternateFeeds = false
+    @AppStorage(KyroSportsBroadcastPreference.defaultsKey) private var sportsQuality: KyroSportsBroadcastPreference = .bestAvailable
+    @AppStorage(TVSportsBroadcastSettings.networkKey) private var sportsNetwork = ""
+    @AppStorage(TVSportsBroadcastSettings.feedKey) private var sportsFeed = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -23,6 +26,7 @@ struct TVPlaybackSettingsPane: View {
             }
             streamingSection
             liveTVSection
+            sportsSection
             episodesSection
             // Hidden entirely on servers that do not serve the two keys.
             if spoilers.showsSettings {
@@ -273,6 +277,28 @@ struct TVPlaybackSettingsPane: View {
             TVSettingsPickerRow(title: "Manage Providers", value: "Live TV", action: manageLiveTVProviders)
                 .focused(detailFocus, equals: .playbackLiveTVProviders)
         }
+    }
+
+    @ViewBuilder
+    private var sportsSection: some View {
+        TVSettingsSectionHeader("Sports Broadcasts")
+        TVSettingsPickerRow(title: "Broadcast Quality", value: sportsQuality.title) {
+            sportsQuality = next(sportsQuality, in: KyroSportsBroadcastPreference.allCases)
+        }
+        .focused(detailFocus, equals: .playbackSportsQuality)
+        TVSettingsPickerRow(title: "Preferred Network", value: sportsNetwork.isEmpty ? "Any" : sportsNetwork) {
+            sportsNetwork = next(sportsNetwork, in: TVSportsBroadcastSettings.networks)
+        }
+        .focused(detailFocus, equals: .playbackSportsNetwork)
+        TVSettingsPickerRow(title: "Preferred Commentary", value: sportsFeed.isEmpty ? "Any" : sportsFeed.capitalized) {
+            sportsFeed = next(sportsFeed, in: ["", KyroSportsBroadcastFeed.home.rawValue, KyroSportsBroadcastFeed.away.rawValue])
+        }
+        .focused(detailFocus, equals: .playbackSportsFeed)
+        TVSettingsFooter(sportsQuality.summary + " Preferences apply only to confirmed feeds. Alternate Feeds to Show applies to Sports too.")
+    }
+
+    private func next<T: Equatable>(_ value: T, in values: [T]) -> T {
+        values[((values.firstIndex(of: value) ?? -1) + 1) % values.count]
     }
 
     @ViewBuilder

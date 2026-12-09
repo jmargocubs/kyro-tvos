@@ -13,7 +13,7 @@ final class KyroTVRemoteFocusUITests: XCTestCase {
     private let remote = XCUIRemote.shared
     private var currentApp: XCUIApplication?
     private let liveTVControls = ["All Channels", "Categories", "Favorites", "TV Guide", "Providers"]
-    private let sportsCategories = ["All", "NFL", "NCAA", "NBA", "NHL", "MLB", "SOC", "ATP", "WTA"]
+    private let sportsCategories = ["All", "NFL", "NCAA", "NBA", "NHL", "MLB", "SOC", "ATP", "WTA", "Teams & Leagues"]
 
     override func setUp() {
         continueAfterFailure = false
@@ -427,6 +427,24 @@ final class KyroTVRemoteFocusUITests: XCTestCase {
         var path: [String] = []
         XCTAssertEqual(upUntilMenu(app, path: &path, maxPresses: 6), "Menu Live TV")
         XCTAssertFalse(press(.down, app, "sports return").hasPrefix("Menu "))
+    }
+
+    func testSportsScheduleBrowserClosesToItsLauncher() {
+        let app = launch(.sports)
+        XCTAssertTrue(app.buttons["All"].waitForExistence(timeout: 20))
+        for _ in 0..<5 where !sportsCategories.contains(focusedLabel(app)) {
+            _ = press(focusedLabel(app) == "Refresh" ? .left : .up, app, "sports to categories")
+        }
+        for _ in 0..<sportsCategories.count where focusedLabel(app) != "Teams & Leagues" {
+            _ = press(.right, app, "sports to teams and leagues")
+        }
+        XCTAssertEqual(focusedLabel(app), "Teams & Leagues")
+        remote.press(.select)
+        let close = app.buttons["Close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 8))
+        remote.press(.menu)
+        XCTAssertTrue(waitUntil(8) { !close.exists && focusedLabel(app) == "Teams & Leagues" },
+                      "Back closes the browser and restores its launcher")
     }
 
     private func focusedElement(_ app: XCUIApplication) -> XCUIElement {

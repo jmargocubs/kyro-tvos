@@ -22,6 +22,8 @@ struct TVSportsHubView: View {
     /// Entry skips days without events, until the viewer picks a day.
     @State private var choseDay = false
     @State private var detailGame: KyroSportsGame?
+    @State private var showsScheduleBrowser = false
+    @State private var browsedGame: KyroSportsGame?
     @State private var shelfBeforeDetails: Focus?
     @State private var lastPlayedGame: KyroSportsGame?
     @State private var carousel = TVSportsCarousel()
@@ -44,6 +46,7 @@ struct TVSportsHubView: View {
         case day(Date)
         case game(Shelf, KyroGameID)
         case bannerAction
+        case browseSchedule
         case retry
     }
 
@@ -87,6 +90,18 @@ struct TVSportsHubView: View {
         // The one shared player cover. A verified Sports stream opens here, over the feed, and
         // Back returns to the same card.
         .modifier(LiveTVChannelCover(service: service, presenter: .shell, isEnabled: true))
+        .sheet(isPresented: $showsScheduleBrowser, onDismiss: {
+            if let game = browsedGame {
+                browsedGame = nil
+                shelfBeforeDetails = .browseSchedule
+                detailGame = game
+            }
+        }) {
+            TVSportsScheduleBrowser(games: page.games) { game in
+                browsedGame = game
+                showsScheduleBrowser = false
+            }
+        }
         .task(id: LoadKey(category: store.selectedCategory, day: store.selectedDay)) {
             await store.loadIfNeeded()
             skipEmptyDay()
@@ -130,11 +145,13 @@ struct TVSportsHubView: View {
     private func findWatchable(_ games: [KyroSportsGame]) async {
         var found = Set<KyroGameID>()
         for game in games where KyroSportsPlaybackEligibility.isInProgress(game) {
+            guard !Task.isCancelled else { return }
             let now = Date.now
-            guard let result = await service.liveNowMatches(for: game, now: now) else { continue }
-            if (result.matches + result.overflowMatches).contains(where: {
-                KyroSportsStreamMatcher.hasStrictTVEventIdentity($0, game: game, now: now)
-            }) { found.insert(game.id) }
+            guard let providerID = service.selectedProviderID,
+                  let result = await service.liveNowMatches(for: game, now: now) else { continue }
+            let confirmed = await service.tvConfirmedSportsMatches(result,
+                                                                    game: game, providerID: providerID, now: now)
+            if !confirmed.isEmpty { found.insert(game.id) }
         }
         if !Task.isCancelled { watchable = found }
     }
@@ -305,6 +322,10 @@ struct TVSportsHubView: View {
                     }
                     .focused($focus, equals: .category(category))
                 }
+                chip("Teams & Leagues", systemImage: "list.bullet", selected: false) {
+                    showsScheduleBrowser = true
+                }
+                .focused($focus, equals: .browseSchedule)
                 // Never disabled: a disabled button loses focus, and polling runs a refresh every
                 // 10-60 s. `refresh()` ignores repeat presses.
                 Button { Task { await store.refresh() } } label: {
@@ -459,6 +480,7 @@ struct TVSportsHubView: View {
             case .game(_, let id)?:
                 cards.first { $0 == shelfBeforeDetails } ?? cards.first { if case .game(_, id) = $0 { true } else { false } }
                     ?? entryFocus
+            case .browseSchedule?: .browseSchedule
             default: entryFocus
             }
             TVFocusDiagnostics.value("request", "Sports", "restoreAfterYieldExecuted", target)
@@ -522,6 +544,66 @@ private final class TVSportsPageMemo {
 }
 
 /// Sports feed grid geometry: four cards across a television.
+private struct TVSportsScheduleBrowser: View {
+    let games: [KyroSportsGame]
+    let select: (KyroSportsGame) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Button("Close") { dismiss() }
+                if games.isEmpty { Text("No events in the loaded schedule. Choose another sport or day.") }
+                ForEach(KyroSportLeague.allCases) { league in
+                    let schedule = gamesForLeague(league)
+                    if !schedule.isEmpty {
+                        NavigationLink(league.displayName) { leaguePage(league, schedule: schedule) }
+                    }
+                }
+            }
+            .navigationTitle("Teams & Leagues")
+        }
+    }
+
+    private func gamesForLeague(_ league: KyroSportLeague) -> [KyroSportsGame] {
+        var found = Set<KyroGameID>()
+        return games.filter { $0.league == league && found.insert($0.id).inserted }
+            .sorted { ($0.startTime ?? .distantFuture) < ($1.startTime ?? .distantFuture) }
+    }
+
+    private func leaguePage(_ league: KyroSportLeague, schedule: [KyroSportsGame]) -> some View {
+        let participants = schedule.flatMap { [$0.away.team, $0.home.team] }
+        var seen = Set<String>()
+        let teams = participants.filter { seen.insert($0.id).inserted }.sorted { $0.fullName < $1.fullName }
+        return List {
+            NavigationLink("All Events") { events(schedule, title: league.displayName) }
+            ForEach(teams) { team in
+                NavigationLink(team.fullName) {
+                    events(schedule.filter { $0.away.team.id == team.id || $0.home.team.id == team.id }, title: team.fullName)
+                }
+            }
+        }
+        .navigationTitle(league.displayName)
+    }
+
+    private func events(_ schedule: [KyroSportsGame], title: String) -> some View {
+        List(schedule) { game in
+            Button {
+                select(game)
+            } label: {
+                VStack(alignment: .leading) {
+                    Text(game.away.team.fullName + " at " + game.home.team.fullName)
+                    if let start = game.startTime {
+                        Text(start.formatted(date: .abbreviated, time: .shortened))
+                            .font(.caption)
+                    }
+                }
+            }
+        }
+        .navigationTitle(title)
+    }
+}
+
 enum TVSportsLayout {
     static let minimumCardWidth: CGFloat = 380
     static let columnSpacing: CGFloat = 32

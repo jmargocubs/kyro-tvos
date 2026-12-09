@@ -16,6 +16,9 @@ struct TVRadioManagePage: View {
     @State private var stateText = ""
     @State private var confirmReset = false
     @State private var resetMessage: String?
+    @AppStorage(KyroRadioAlbumCatalog.musicBrainzKey) private var musicBrainz = true
+    @AppStorage(KyroRadioAlbumCatalog.iTunesKey) private var iTunesMetadata = false
+    @AppStorage(KyroRadioAlbumCatalog.xmPlaylistKey) private var xmPlaylist = true
     @FocusState private var focus: String?
 
     var body: some View {
@@ -141,10 +144,22 @@ struct TVRadioManagePage: View {
     private var songDetails: some View {
         section("Song Details", note: KyroRadioAlbumArtPolicy.isEnabled
                 ? "Songs come from the stream itself, the TV guide or the station’s own service. Song recognition and Music Choice screen reading are not available on Apple TV."
-                : "Songs come from the stream itself, the TV guide or the station’s own service. Radio shows station artwork rather than album covers. Song recognition and Music Choice screen reading are not available on Apple TV.") {
+                : "Radio shows station artwork. Album lookups send only the artist and track title, and never change playback.") {
             if KyroRadioAlbumArtPolicy.isEnabled {
                 toggle("Look up album artwork (artist and title only, from Apple’s iTunes Search)", isOn: tracks.preferences.artworkLookup,
                        id: "songs.artwork") { value in tracks.update { $0.artworkLookup = value } }
+            }
+            toggle("SiriusXM listings from XMPlaylist", isOn: xmPlaylist, id: "songs.xmplaylist") {
+                xmPlaylist = $0
+                KyroRadioPlayer.shared.metadataPreferencesChanged()
+            }
+            toggle("Album names from MusicBrainz", isOn: musicBrainz, id: "songs.musicbrainz") {
+                musicBrainz = $0
+                KyroRadioPlayer.shared.metadataPreferencesChanged()
+            }
+            toggle("Album names from iTunes Search", isOn: iTunesMetadata, id: "songs.itunes") {
+                iTunesMetadata = $0
+                KyroRadioPlayer.shared.metadataPreferencesChanged()
             }
             toggle("Keep Recently Played Songs on this Apple TV", isOn: tracks.preferences.recordSongs,
                    id: "songs.record") { value in tracks.update { $0.recordSongs = value } }

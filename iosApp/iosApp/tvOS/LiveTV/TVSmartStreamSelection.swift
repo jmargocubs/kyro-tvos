@@ -44,6 +44,47 @@ enum TVSmartStreamSelection {
     /// Shared with `TVAlternateFeedLimit.storageKey` (main Settings since Experimental 6).
     static let expandedAlternatesKey = "kyro.tv.smartStream.expandedAlternates"
 
+    #if os(tvOS) || KYRO_SPORTS_RANKING_HOST_TESTS
+    /// Reuses observations already written by the tvOS engine; no probes or second store.
+    static func sportsHealth(_ history: [String: [Sample]], now: Date) -> KyroSportsStreamHealthSnapshot {
+        var snapshot = KyroSportsStreamHealthSnapshot()
+        for (id, samples) in history {
+            var health = KyroSportsStreamHealth()
+            for sample in samples.sorted(by: { $0.date < $1.date })
+            where now.timeIntervalSince(sample.date) < historyLifetime {
+                if sample.started {
+                    let video = sample.height.flatMap { $0 > 0 ? KyroSportsVideoFacts(height: $0, frameRate: sample.frameRate, dynamicRange: nil) : nil }
+                    health.recordSuccess(at: sample.date, startup: sample.secondsToStart, video: video)
+                } else {
+                    health.recordFailure(at: sample.date, unavailableAtSource: false)
+                }
+            }
+            snapshot.channels[id] = health
+        }
+        return snapshot
+    }
+
+    static func sportsQueue(_ ordered: [KyroSportsStreamMatch], feed: (KyroSportsStreamMatch) -> Feed,
+                            excluding current: Feed? = nil, provider: UUID, limit: Int) -> [KyroSportsStreamMatch] {
+        var ids = Set([current?.id].compactMap { $0 })
+        var urls = Set([current?.url].compactMap { $0 })
+        var streams = Set([current?.streamID].compactMap { $0 })
+        let prefix = provider.uuidString + ":"
+        var result: [KyroSportsStreamMatch] = []
+        for match in ordered {
+            guard result.count < limit else { break }
+            let candidate = feed(match)
+            guard candidate.id.hasPrefix(prefix), !ids.contains(candidate.id), !urls.contains(candidate.url),
+                  candidate.streamID.map({ !streams.contains($0) }) ?? true else { continue }
+            ids.insert(candidate.id)
+            urls.insert(candidate.url)
+            if let streamID = candidate.streamID { streams.insert(streamID) }
+            result.append(match)
+        }
+        return result
+    }
+    #endif
+
     static func rank(_ feeds: [Feed], excluding current: Feed? = nil, provider: UUID,
                      history: [String: [Sample]], now: Date, weights: Weights = .init()) -> [Feed] {
         func value(_ feed: Feed) -> Double {
