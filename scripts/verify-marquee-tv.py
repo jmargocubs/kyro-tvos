@@ -1,4 +1,4 @@
-"""Fail closed if the archive is not the dedicated unsigned Marquee TV app."""
+"""Fail closed if the archive is not the dedicated unsigned Kyro X tvOS app."""
 import plistlib
 import re
 import sys
@@ -46,7 +46,7 @@ with ZipFile(ipa) as archive:
         with archive.open(folder + binary) as stream:
             require(stream.read(8) == bytes.fromhex("cffaedfe0c000001"), "Not thin arm64 Mach-O")
         if folder == root:
-            require(info.get("CFBundleDisplayName") == "Kyro X Marquee", "Wrong display name")
+            require(info.get("CFBundleDisplayName") == "Kyro X", "Wrong display name")
             require([s for entry in info["CFBundleURLTypes"] for s in entry["CFBundleURLSchemes"]]
                     == ["kyro-marquee-tv"], "Wrong URL scheme")
         else:
@@ -54,4 +54,4 @@ with ZipFile(ipa) as archive:
                     "Wrong extension point")
     for name in ("AetherLibavcodec", "AetherLibavformat", "AetherLibavutil", "AetherLibavfilter"):
         require(f"{root}Frameworks/{name}.framework/{name}" in names, f"Missing {name}")
-print("Marquee TV IPA identity and integrity verified")
+print("Kyro X tvOS IPA identity and integrity verified")
