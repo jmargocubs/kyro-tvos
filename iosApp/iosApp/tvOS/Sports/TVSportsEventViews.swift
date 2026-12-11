@@ -398,30 +398,49 @@ struct TVSportsEventDetailView: View {
                 ? service.tvStreamSummaries(for: listed.map(\.channel)) : [:]
             if confirmed.isEmpty { row("Verified feeds", "No feed has strong enough evidence for automatic playback.") }
             ForEach(listed, id: \.channel.id) { match in
-                Button {
-                    service.playSportsStream(match, for: game, result: result)
-                } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(match.channel.name).font(.system(size: 26, weight: .semibold))
-                            Text(match.broadcast.map { "Same event · " + $0.kind.label } ?? "Unverified lead")
-                                .font(.system(size: 23)).foregroundStyle(Color.siloSecondaryText)
-                            if let reason = match.reasons.first {
-                                Text(reason).font(.system(size: 21)).foregroundStyle(Color.siloSecondaryText).lineLimit(1)
+                let isVerified = seen.contains(match.channel.streamURL)
+                HStack(spacing: 16) {
+                    Button {
+                        service.playSportsStream(match, for: game, result: result)
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(match.channel.name).font(.system(size: 26, weight: .semibold))
+                                Text(match.isLocallyConfirmed
+                                     ? "Confirmed by you"
+                                     : (match.broadcast.map { "Same event · " + $0.kind.label } ?? "Unverified lead"))
+                                    .font(.system(size: 23)).foregroundStyle(Color.siloSecondaryText)
+                                if let reason = match.reasons.first {
+                                    Text(reason).font(.system(size: 21)).foregroundStyle(Color.siloSecondaryText).lineLimit(1)
+                                }
+                                if let summary = summaries[match.channel.id] {
+                                    Text(TVSmartStreamSelection.cardLine(summary))
+                                        .font(.system(size: 21, weight: .medium)).foregroundStyle(Color.siloSecondaryText)
+                                        .lineLimit(1)
+                                }
                             }
-                            if let summary = summaries[match.channel.id] {
-                                Text(TVSmartStreamSelection.cardLine(summary))
-                                    .font(.system(size: 21, weight: .medium)).foregroundStyle(Color.siloSecondaryText)
-                                    .lineLimit(1)
-                            }
+                            Spacer()
+                            Image(systemName: "play.fill")
                         }
-                        Spacer()
-                        Image(systemName: "play.fill")
+                        .padding(20)
+                        .background(Color.siloSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
-                    .padding(20)
-                    .background(Color.siloSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .buttonStyle(TVKyroCardFocusStyle(cornerRadius: 16))
+
+                    if match.isLocallyConfirmed {
+                        Button("Remove Confirmation") {
+                            service.revokeTVSportsMatchConfirmation(match.channel.id, for: game)
+                            Task { await findStreams() }
+                        }
+                        .buttonStyle(TVKyroActionStyle())
+                    } else if !isVerified {
+                        Button("Confirm Match") {
+                            service.confirmTVSportsMatch(match.channel.id, for: game)
+                            Task { await findStreams() }
+                        }
+                        .buttonStyle(TVKyroActionStyle())
+                    }
                 }
-                .buttonStyle(TVKyroCardFocusStyle(cornerRadius: 16))
             }
         } else {
             row("Streams", "No channel in your Live TV provider matches this event.")

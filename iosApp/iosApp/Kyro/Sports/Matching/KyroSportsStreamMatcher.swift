@@ -35,6 +35,7 @@ struct KyroSportsStreamMatch: Identifiable, Equatable, Sendable {
     /// Strong enough to try without asking: both participants identified, on time in a fresh
     /// guide or spelled out in the channel name. Playback still has to prove the stream works.
     var isAutoPlayEligible = false
+    var isLocallyConfirmed = false
     var broadcast: KyroSportsBroadcastAssessment? = nil
 
     enum Source: Sendable {
@@ -182,8 +183,9 @@ enum KyroSportsStreamMatcher {
         var pieces = kickoff.prefix.components(separatedBy: ":")
         guard pieces.count >= 2, let pair = pieces.popLast() else { return .missingTournament }
         let header = pieces.joined(separator: " ")
-        guard let tournament = game.tournament, let expected = tennisTournamentKey(tournament),
-              contains(expected, in: tennisTournamentWords(header)) else { return .missingTournament }
+        guard let tournament = game.tournament,
+              tennisTournamentMatches(tournament, inHeader: header, league: game.league)
+        else { return .missingTournament }
         let sides = pair
             .replacingOccurrences(of: #"\s+(?:VS\.?|V\.?|VERSUS|[-–—])\s+"#, with: "|",
                                   options: [.regularExpression, .caseInsensitive])
@@ -209,9 +211,14 @@ enum KyroSportsStreamMatcher {
         return .confirmed
     }
 
-    private static func tennisTournamentKey(_ name: String) -> [String]? {
+    private static func tennisTournamentMatches(_ name: String, inHeader header: String, league: KyroSportLeague) -> Bool {
         let words = tennisTournamentWords(name)
-        return words.count >= 2 ? words : nil
+        let headerWords = tennisTournamentWords(header)
+        if words.count >= 2 { return contains(words, in: headerWords) }
+        guard words.count == 1 else { return false }
+        let tour = league == .atp ? "atp" : "wta"
+        guard phraseTokens(name).contains(tour), phraseTokens(header).contains(tour) else { return false }
+        return contains(words, in: headerWords)
     }
 
     private static func hasFullTennisName(_ player: [String], in tokens: [String]) -> Bool {
@@ -345,13 +352,15 @@ enum KyroSportsStreamMatcher {
             switch assess(channelName: channel, context: context, stale: stale) {
             case .accepted(let candidate):
                 #if os(tvOS) || KYRO_SPORTS_RANKING_HOST_TESTS
-                if (game.league == .atp || game.league == .wta), !stale, let guide,
+                if !stale, let guide,
                    let key = guide.channelKey(guideID: channel.guideID, name: channel.name),
                    guideKeys?[key]?.count == 1, let current = guide.nowNext(channelKey: key, at: request.now).current {
                     let guideEvidence = analyze(current.title, context: context)
                     if (guideEvidence.anySide && guideEvidence.isRejected)
                         || (guideEvidence.conflict && !guideEvidence.anySide) {
-                        diagnostics.tennisCatalogVetoes["conflictingCurrentGuide", default: 0] += 1
+                        if game.league == .atp || game.league == .wta {
+                            diagnostics.tennisCatalogVetoes["conflictingCurrentGuide", default: 0] += 1
+                        }
                         continue
                     }
                 }
@@ -965,7 +974,7 @@ enum KyroSportsStreamMatcher {
     }
 
     private static func isSeparator(_ token: String) -> Bool {
-        token == "vs" || token == "v" || token == "versus" || token == "at" || token == "x"
+        token == "vs" || token == "v" || token == "versus" || token == "at" || token == "x" || token == "contra"
     }
 
     /// Splits on title punctuation (`:`, `|`, parentheses, dashes, commas) so
@@ -1003,7 +1012,8 @@ enum KyroSportsStreamMatcher {
 
     private static let nonEventTokens: Set<String> = [
         "replay", "replays", "rebroadcast", "encore", "highlights", "highlight", "recap", "preview",
-        "previews", "pregame", "postgame", "countdown", "rewind", "reair", "condensed", "analysis", "debate"
+        "previews", "pregame", "postgame", "countdown", "rewind", "reair", "condensed", "analysis", "debate",
+        "repeticion", "diferido", "rediffusion", "wiederholung", "replica", "reprise", "resumen", "retransmision"
     ]
 
     private static let nonEventPhrases: [[String]] = [
@@ -1155,7 +1165,8 @@ enum KyroSportsStreamMatcher {
         "los angeles dodgers": ["la dodgers"], "los angeles angels": ["la angels"],
         "new york yankees": ["ny yankees"], "new york mets": ["ny mets"],
         "los angeles kings": ["la kings"], "new york rangers": ["ny rangers"],
-        "new york islanders": ["ny islanders"], "tampa bay buccaneers": ["bucs"]
+        "new york islanders": ["ny islanders"], "tampa bay buccaneers": ["bucs"],
+        "atletico madrid": ["atletico de madrid", "atleti"]
     ]
 
     static func leagueTokens(for league: KyroSportLeague) -> Set<String> {
