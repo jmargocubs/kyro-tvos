@@ -29,6 +29,8 @@ DOCS = {
     "build.sh": "scripts/build-tvos.sh", "relink-check.sh": "scripts/check-tvos-relink.sh",
     "verify.yml": ".github/workflows/verify-tvos.yml",
 }
+# These upstream paths have legacy iOS names but contain code compiled in SiloTV.
+TV_SHARED_LEGACY = {f"{SHARED}iOSApp.swift", f"{SHARED}Control/iOS/NowPlayingBarStyle.swift"}
 
 
 def destination(name):
@@ -38,10 +40,12 @@ def destination(name):
         return name
     if not name.startswith(PREFIXES):
         return None
+    if name in TV_SHARED_LEGACY:
+        return name
     parts = PurePosixPath(name).parts
     if any(part.lower() in {"ios", "macos"} for part in parts[2:-1]):
         return None
-    if name in {f"{SHARED}Info.plist", f"{SHARED}iOSApp.swift"}:
+    if name == f"{SHARED}Info.plist":
         return None
     if name.startswith(f"{SHARED}Kyro/") and parts[3] not in {"Radio", "Social", "Sports"}:
         return None
