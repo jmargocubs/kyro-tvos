@@ -96,3 +96,13 @@ entries and failed the existing verifier. It was retained as
 `iosApp/artifacts/Kyro-X-tvOS-v1.0.0-Build12-Unsigned-rejected-AppleDouble.ipa`
 for audit; it was not delivered. Repackaging without resource forks produced
 the verified IPA listed above.
+
+### Build 14 Corresponding Source (2026-12-11)
+
+- Source commit: `da14722e` (exact IPA source), archived at `ec3cd3c7`, which
+  adds only `.gitleaksignore`, `scripts/release-source.sh` and logo
+  provenance notes.
+- Archive `Silo-source-ec3cd3c7c4e2a6001b2bac61c50b95b1bb76d3b8.tar.gz`, SHA-256
+  `3e81e2dc8a867f823427fb3d02d86d9ae4b499b7a4af668a19f0c610991abbf0`, uploaded
+  with its `.sha256` to the `kyro-tvos-marquee-v1.0.0-build14` release beside
+  the IPA. gitleaks: no unreviewed findings.

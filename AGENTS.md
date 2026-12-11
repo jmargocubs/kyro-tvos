@@ -1,21 +1,22 @@
 # Repository Guidelines
 
-## Kyro X workspace rules (owner-approved repository separation, 2026-12-08)
+## Kyro X working policy (owner revision, 2026-12-11)
 
-These rules override any older notes about projects, worktrees or branches.
+This replaces all earlier owner rules about branches, approvals, packaging and
+publishing. Newer owner instructions win over older ones. Owner preferences are
+defaults: use engineering judgment, finish routine work, and investigate and fix
+blockers instead of stopping. Escalate only what genuinely needs the owner.
 
-- **Independent permanent T3 projects:** `Kyro X — iOS` uses `~/.t3/projects/kyro-ios`, private repository `jmargocubs/kyro-ios`, branch `main`, Local mode; and `Kyro X — tvOS` uses `~/.t3/projects/kyro-tvos`, private repository `jmargocubs/kyro-tvos`, branch `main`, Local mode. Do not create additional routine T3 registrations, worktrees, or branches.
-- **iPhone / iPad (iOS):** canonical checkout `~/.t3/projects/kyro-ios`, branch `main`. Development checkpoint: Build 18 at `5c3f0e8851d23adfba0ef353b8a4861a7c2081cc` (tag `kyro-ios-v1.0.166-build18-dev`). Latest privately packaged source is Build 17; latest owner-confirmed physical playback baseline is Build 14 (`kyro-ios-v1.0.166-build14-dev`). Keep development, packaged, and physically accepted state separate; do not infer one from another.
-- **Apple TV (tvOS):** canonical checkout `~/.t3/projects/kyro-tvos`, branch `main`. Current migrated development checkpoint is Build 12 at `d5247de41862c5c029361ac2b2dc6a833fb3e642`. Packaging and physical acceptance of this checkpoint are not established by this migration; preserve prior release records separately.
-- **Original shared repository and worktrees:** `~/.t3/scratch/kyro-silo` (`jmargocubs/Kyro`) and the former `~/.t3/worktrees/kyro-*` checkouts are retained as recovery material. Do not delete, move, rewrite, or develop in them as part of routine work.
-- **No new worktrees, branches-as-worktrees, or routine branches:** Never create a new worktree or development branch for a thread, build, bug fix, feature, performance milestone, testing, or packaging without Jon's explicit approval and documented technical justification. Use ordinary Git commits for development checkpoints and release tags for published builds and rollback points.
-- **Mandatory assignment preflight:** Before editing, verify (1) selected T3 project and intended platform, (2) canonical worktree path, (3) canonical branch, (4) record `git rev-parse HEAD`, (5) verify expected ancestry against the canonical lineage and the assignment-specific base/commit/tag (a newer legitimate descendant is not an error), (6) inspect tracked and untracked changes and preserve owner work, and (7) check T3 assignment status plus conflicting build/process activity. Stop for a wrong project/platform/path/branch, unexpected divergence, missing required assignment base, or conflicting active work; do not stop merely because a valid descendant advances HEAD. Report exact start/end commits and any preserved dirty state.
-- **Release-state ledger:** Record latest development source, latest packaged artifact (including whether private/public), and latest physically accepted artifact as separate facts. Mark unknown/unverified explicitly; never equate compilation, packaging, publication, or physical acceptance.
-- **Cross-platform product direction:** Kyro X is one product with independent iOS and tvOS interfaces. Share functionality and appropriate capabilities, not UI designs. Maintain functional parity where appropriate and the cross-platform feature-parity matrix; prioritize radio metadata and artwork coverage. Preserve platform-specific playback architectures. This is private personal-use development. Avoid unnecessary branches, worktrees, and repository duplication.
-- **User-facing names:** Installed app name on both platforms is `Kyro X`. Platform labels are `Kyro X — iOS` and `Kyro X — tvOS`. Future artifacts use `Kyro-X-iOS-v[version]-Build[number]-Unsigned.ipa` and `Kyro-X-tvOS-v[version]-Build[number]-Unsigned.ipa`. Historical Rooms/Marquee/Experimental terms may remain in immutable reports, tags, and internal identifiers, but not new routine labels or app display names.
-- **No source push** without Jon's approval, and never bypass push guards or force-push. The owner authorized this migration's documentation-only commits to the two private repositories. Don't change bundle identifiers or signing configuration. Never print or commit secrets (e.g. `iosApp/Signing/*`).
-- **This Mac has 8 GB RAM:** run only one Xcode build/archive at a time (check `pgrep -x xcodebuild` first and wait if one is running), and never interrupt another session's build. Don't launch simulators unless the task strictly requires it.
-
+- **Projects:** `Kyro X — tvOS` is `~/.t3/projects/kyro-tvos` (`jmargocubs/kyro-tvos`, `main`); `Kyro X — iOS` is `~/.t3/projects/kyro-ios` (`jmargocubs/kyro-ios`, `main`). Work on `main` with ordinary commits; create a branch or worktree when it is technically useful. `~/.t3/scratch/kyro-silo` and old `~/.t3/worktrees/kyro-*` checkouts are recovery material: leave them alone.
+- **Before editing:** confirm the platform and checkout, note `git rev-parse HEAD`, and preserve uncommitted work that isn't yours.
+- **Commits and pushes:** commit and push `main` to the Kyro X repositories when work is done. Never force-push or rewrite published history.
+- **Builds:** build, package and test IPAs whenever useful; no per-build approval. This Mac has 8 GB RAM: one Xcode build at a time (check `pgrep -x xcodebuild`), `-jobs 2`, and never interrupt another session's build.
+- **Distribution:** the stages are independent. Build → verify the IPA (`scripts/verify-marquee-tv.py`) → deliver privately (T3 chat attachment, local file) → publish. Nullsign is the default public channel: publish verified IPAs with `feather-apps/scripts/publish_ipa.py` from a clean clone, then run `scripts/release-source.sh <release-tag>` so the matching source archive sits beside the IPA. A problem with public publishing never blocks private delivery.
+- **Source and licensing:** Kyro X is AGPL-3.0 and may be public. Each public IPA gets its Corresponding Source archive from `scripts/release-source.sh`, which archives committed HEAD with pinned package and native-library sources, rebuild/relink instructions (`scripts/ci/REBUILD-SOURCE.md`), and fails on unreviewed gitleaks hits (`.gitleaksignore`) or signing files. Third-party marks and their provenance are in `iosApp/iosApp/ThirdPartyLogos.xcassets/README.md`.
+- **Security:** never read, print or commit credentials or signing material (`iosApp/Signing/Local.xcconfig`, `.env*`, `*.p8`, `*.p12`, `*.mobileprovision`, `*.cer`, keychains). Don't change bundle identifiers or signing configuration without a reason.
+- **Physical devices:** don't launch or control apps on the owner's devices unless asked in that session.
+- **Release ledger:** `RELEASES.md` records source commit, packaged artifact, publication and physical acceptance as separate facts.
+- **Names:** the app is `Kyro X`; artifacts are `Kyro-X-tvOS-v[version]-Build[number]-Unsigned.ipa`. Share functionality with iOS, not UI design.
 ## Project Structure & Module Organization
 
 This repository contains only the Silo Apple clients. SwiftUI app code lives under `iosApp/iosApp/`, tests live in `iosApp/Tests/`, Top Shelf code lives in `iosApp/TopShelf/`, resources live in `iosApp/Resources/`, and generated Xcode structure is controlled by `iosApp/project.yml`. Apple TV playback notes live in `docs/tvos-player/`; release automation lives in `fastlane/`.
@@ -51,40 +52,31 @@ reasonable build recovery are part of an authorized run; ask only for an ambiguo
 target or a change that would lose protected state. Unsigned compilation with
 `CODE_SIGNING_ALLOWED=NO` is compile-only evidence; do not install that artifact
 for an authenticated run. See `docs/mac-builder.md` for setup and background.
-Build recovery must follow the Mac Resource Limits in global instructions (no clean builds, DerivedData deletion, or extra simulators without approval).
+Build recovery must follow the Mac Resource Limits in global instructions.
 
-## Device Testing Workflow
+## Testing and devices
 
-This section overrides the simulator guidance above. The primary test device is an
-iPhone 16 Plus running unsigned IPAs installed through Feather.
+The test device is an Apple TV running unsigned IPAs installed through Nullsign.
 
-- Do not boot or launch iOS Simulator for routine functionality or visual checks
-  unless the developer explicitly approves it. Do not add debug launch routes whose
-  only purpose is to reach a screen in Simulator.
-- Verify without Simulator first: static checks and focused unit tests that run
-  without a simulator where they cover the change.
-- When device testing is needed and the implementation is ready, build one unsigned
-  Release IPA for Feather. Do not build or archive it until the developer approves.
-  Avoid repeated archives, concurrent builds, and full test runs without new risk.
-- Use `-jobs 2` and one Xcode build at a time. Never modify production
-  authentication to support testing.
+- Prefer static checks and host check scripts (`scripts/run-*-host-checks.sh`,
+  `scripts/run-tv-performance-host-bench.sh`); use the tvOS Simulator when it is
+  the practical way to check a change. Don't add debug-only launch routes.
+- Build a Release IPA when device testing is useful; avoid needless repeat
+  archives. Never modify production authentication to support testing.
 
-## Build and publication automation status
+## Build and publication
 
-GitHub Actions are disabled in the new private repositories. Do not enable or
-dispatch workflows without owner approval. An IPA build still requires explicit
-authorization and must follow the local resource and device-testing safeguards.
+Nullsign listing: match by bundle ID `com.cubbiestream.kyro.tvos.marquee`
+(publisher ID `kyro-marquee-tv`), not the legacy `kyro-tvos` listing. Publish
+with:
 
-Build 13 and future owner-authorized Kyro X — tvOS IPAs are approved for
-automatic publication after verification. Use the existing Nullsign
-AltStore-compatible catalog and match the app by
-`com.cubbiestream.kyro.tvos.marquee` (publisher ID `kyro-marquee-tv`), not the
-legacy `kyro-tvos` listing with a different bundle ID. Use the release host in
-that entry's live download URL. Run the approved publisher from a clean clone
-of `jmargocubs/feather-apps`, preserve existing catalog history, and verify the
-live catalog and download checksum. Never push private app source or change
-another listing to publish an IPA. Record packaging, publication, T3 delivery,
-and owner physical acceptance separately.
+```sh
+python3 scripts/publish_ipa.py <ipa> --app kyro-marquee-tv --version <v> --build <n> --notes "…" --approved   # in a clean feather-apps clone
+scripts/release-source.sh kyro-tvos-marquee-v<v>-build<n>                                                       # in this repo, HEAD = IPA source
+```
+
+Verify the live catalog lists the build and the download checksum matches.
+GitHub Actions in the Kyro X repositories are off; enable them when useful.
 
 ## Coding Style & Naming Conventions
 
