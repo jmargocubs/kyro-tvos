@@ -47,4 +47,7 @@ cat "$archive.sha256"
 if [ "$upload" = 1 ]; then
   gh release upload "$tag" "$archive" "$archive.sha256" -R "$repo" --clobber
   echo "uploaded to https://github.com/$repo/releases/tag/$tag"
+  if [[ $tag == kyro-tvos-marquee-v*-build* ]]; then
+    bash "$root/scripts/public-tvos/sync.sh" "$tag" --publish
+  fi
 fi
