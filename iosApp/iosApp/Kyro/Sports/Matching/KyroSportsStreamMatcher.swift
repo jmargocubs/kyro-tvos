@@ -1216,7 +1216,8 @@ enum KyroSportsStreamMatcher {
     private static let nonEventTokens: Set<String> = [
         "replay", "replays", "rebroadcast", "encore", "highlights", "highlight", "recap", "preview",
         "previews", "pregame", "postgame", "countdown", "rewind", "reair", "condensed", "analysis", "debate",
-        "repeticion", "diferido", "rediffusion", "wiederholung", "replica", "reprise", "resumen", "retransmision"
+        "classic", "classics", "repeticion", "diferido", "rediffusion", "wiederholung", "replica", "reprise",
+        "resumen", "retransmision"
     ]
 
     private static let nonEventPhrases: [[String]] = [

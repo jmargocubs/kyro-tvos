@@ -1261,7 +1261,7 @@ final class LiveTVService {
             providerID: providerID, patternStore: providerPatternStore, now: now, manualLimit: 8)
         result.tvIntelligence = intelligence
         result.likelyManualLeads = intelligence.rankedManualCandidates.filter { $0.id.hasPrefix("fuzzy|") }
-        proactiveAssociationCache.store(result, for: cacheKey, now: now)
+        proactiveAssociationCache.store(result, for: cacheKey, origin: .onDemand, now: now)
         return result
     }
 
@@ -2267,7 +2267,7 @@ extension LiveTVService: KyroSportsLiveNowSource {
             revisionKey: revKey,
             signature: KyroSportsPlaybackEligibility.signature(of: game),
             confirmationRevision: smartStreamRevision)
-        proactiveAssociationCache.store(result, for: cacheKey, now: now)
+        proactiveAssociationCache.store(result, for: cacheKey, origin: .proactive, now: now)
         #endif
         return result
     }

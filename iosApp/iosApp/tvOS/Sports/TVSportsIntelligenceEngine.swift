@@ -317,12 +317,22 @@ enum TVSportsIntelligenceEngine {
                 && summaryEvidence.matchup && !summaryEvidence.isRejected
 
         case .channelName:
-            guard adapter.supportsInitialCorroboration, game.status.isLive, game.isSingles,
+            guard game.status.isLive,
                   (-15 * 60...6 * 3_600).contains(now.timeIntervalSince(start)) else { return false }
             let name = KyroSportsStreamMatcher.analyze(match.channel.name, context: context)
             let category = KyroSportsStreamMatcher.analyze(match.channel.category, context: context)
+            guard !name.isRejected, !category.isRejected else { return false }
+            guard KyroSportsEventNameDate.check(match.channel.name, event: start) != .conflicts else { return false }
+            // Path C: Undated strong matchup channel on the canonical listed broadcaster during
+            // the live window (non-tennis team sports; tennis still requires tournament + kickoff).
+            if game.league != .atp && game.league != .wta {
+                return name.bothSides && name.strongSides == 2 && name.matchup
+                    && (name.mentionsLeague || category.mentionsLeague)
+            }
+            // Path B: Live singles tennis both-initials slot corroborated by canonical listed broadcaster.
+            guard adapter.supportsInitialCorroboration, game.isSingles else { return false }
             let words = Set(KyroSportsStreamMatcher.phraseTokens(match.channel.name + " " + match.channel.category))
-            guard !name.isRejected, !category.isRejected, !words.contains("doubles"),
+            guard !words.contains("doubles"),
                   !words.contains(game.league == .atp ? "wta" : "atp") else { return false }
             let kickoff = TVSmartStreamSelection.tennisKickoff(match.channel.name, at: start)
             guard kickoff.agrees else { return false }
@@ -507,8 +517,11 @@ enum TVSportsIntelligenceEngine {
             return lhs.match.channel.id < rhs.match.channel.id
         }
 
-        let rankedManual = Array(scoredManual.prefix(manualLimit))
-        for item in rankedManual { evidenceMap[item.match.channel.id] = item.evidence }
+        let rankedManualPool = Array(scoredManual.prefix(max(manualLimit, 16)))
+        for item in rankedManualPool { evidenceMap[item.match.channel.id] = item.evidence }
+        let trigramRanked = TVSportsLocalTrigramRanker.rankManualCandidates(
+            rankedManualPool.map(\.match), evidence: evidenceMap, game: game)
+        let rankedManual = Array(trigramRanked.prefix(manualLimit))
 
         let availability: TVSportsAvailabilityState
         if !verified.isEmpty {
@@ -522,7 +535,7 @@ enum TVSportsIntelligenceEngine {
         return TVSportsIntelligenceOutput(
             availability: availability,
             verifiedFeeds: verified,
-            rankedManualCandidates: rankedManual.map(\.match),
+            rankedManualCandidates: rankedManual,
             evidenceByChannelID: evidenceMap
         )
     }
@@ -535,6 +548,11 @@ enum TVSportsIntelligenceEngine {
 /// and a hard 48-event cap so catalog, guide, schedule, or confirmation changes invalidate stale
 /// entries immediately without unbounded memory growth.
 struct TVSportsProactiveAssociationCache {
+    enum Origin: String, Sendable {
+        case proactive
+        case onDemand
+    }
+
     struct Key: Hashable {
         let eventID: String
         let revisionKey: String
@@ -545,14 +563,19 @@ struct TVSportsProactiveAssociationCache {
     private struct Entry {
         let result: KyroSportsStreamMatchResult
         let storedAt: Date
+        let origin: Origin
     }
 
     static let maxEntries = 48
     static let ttl: TimeInterval = 5 * 60
     private var entries: [Key: Entry] = [:]
-    private(set) var hits = 0
+    private(set) var proactiveStores = 0
+    private(set) var onDemandStores = 0
+    private(set) var proactiveHits = 0
+    private(set) var onDemandHits = 0
     private(set) var misses = 0
 
+    var hits: Int { proactiveHits + onDemandHits }
     var count: Int { entries.count }
 
     mutating func lookup(_ key: Key, now: Date) -> KyroSportsStreamMatchResult? {
@@ -565,13 +588,21 @@ struct TVSportsProactiveAssociationCache {
             misses += 1
             return nil
         }
-        hits += 1
+        switch entry.origin {
+        case .proactive: proactiveHits += 1
+        case .onDemand: onDemandHits += 1
+        }
         return entry.result
     }
 
-    mutating func store(_ result: KyroSportsStreamMatchResult, for key: Key, now: Date) {
+    mutating func store(_ result: KyroSportsStreamMatchResult, for key: Key,
+                        origin: Origin = .proactive, now: Date) {
         entries = entries.filter { now.timeIntervalSince($0.value.storedAt) < Self.ttl }
-        entries[key] = Entry(result: result, storedAt: now)
+        entries[key] = Entry(result: result, storedAt: now, origin: origin)
+        switch origin {
+        case .proactive: proactiveStores += 1
+        case .onDemand: onDemandStores += 1
+        }
         if entries.count > Self.maxEntries {
             let newest = entries.sorted { $0.value.storedAt > $1.value.storedAt }.prefix(Self.maxEntries)
             entries = Dictionary(uniqueKeysWithValues: Array(newest))

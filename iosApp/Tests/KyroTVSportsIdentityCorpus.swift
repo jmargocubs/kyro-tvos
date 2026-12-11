@@ -275,6 +275,7 @@ enum KyroTVSportsIdentityCorpus {
         try runHeldOut(provider: provider)
         try runEngine20Evaluation(provider: provider)
         try runBatch2And3Evaluation(provider: provider)
+        try runBatch4ScaleAndCorroborationEvaluation(provider: provider)
         try benchmark(provider: provider)
     }
 
@@ -510,6 +511,140 @@ enum KyroTVSportsIdentityCorpus {
                      coldIndexMs, warmP50, warmP95, memBefore, memAfter, max(0, memAfter - memBefore)))
     }
 
+    /// Separate held-out suite for Path C (undated broadcaster-corroborated team slots + adversarial
+    /// negatives), proactive-vs-onDemand cache accounting, and 20k/40k catalog stress benchmarks.
+    static func runBatch4ScaleAndCorroborationEvaluation(provider: UUID) throws {
+        func residentMemoryMiB() -> Double {
+            var info = mach_task_basic_info()
+            var count = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info>.size) / 4
+            let kr = withUnsafeMutablePointer(to: &info) {
+                $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                    task_info(mach_task_self_, task_flavor_t(MACH_TASK_BASIC_INFO), $0, &count)
+                }
+            }
+            return kr == KERN_SUCCESS ? Double(info.resident_size) / (1024 * 1024) : 0
+        }
+
+        // 1. Distinguish proactive warming vs on-demand cache hits/stores + invalidation latency.
+        var cache = TVSportsProactiveAssociationCache()
+        let sampleGame = event(profiles[0])
+        let sampleResult = KyroSportsStreamMatcher.emptyResult(for: .init(game: sampleGame, now: now), guide: nil, cancelled: false)
+        let proKey = TVSportsProactiveAssociationCache.Key(eventID: "pro-1", revisionKey: "p|1|1", signature: "sig", confirmationRevision: 0)
+        let onDemandKey = TVSportsProactiveAssociationCache.Key(eventID: "od-1", revisionKey: "p|1|1", signature: "sig", confirmationRevision: 0)
+        cache.store(sampleResult, for: proKey, origin: .proactive, now: now)
+        cache.store(sampleResult, for: onDemandKey, origin: .onDemand, now: now)
+        let hitStart = DispatchTime.now().uptimeNanoseconds
+        _ = cache.lookup(proKey, now: now)
+        let proHitMs = Double(DispatchTime.now().uptimeNanoseconds - hitStart) / 1_000_000
+        _ = cache.lookup(onDemandKey, now: now)
+        precondition(cache.proactiveStores == 1 && cache.proactiveHits == 1
+                     && cache.onDemandStores == 1 && cache.onDemandHits == 1,
+                     "cache must track proactive warming separately from on-demand caching")
+        let invStart = DispatchTime.now().uptimeNanoseconds
+        cache.invalidate(keepingRevisionKey: "p|2|1")
+        let invMs = Double(DispatchTime.now().uptimeNanoseconds - invStart) / 1_000_000
+        precondition(cache.count == 0)
+        print(String(format: "PASS proactive-vs-onDemand cache: proHit=%.4f ms, invalidate=%.4f ms, separate counters verified", proHitMs, invMs))
+
+        // 2. Genuinely separate held-out Path C corroboration + adversarial suite across 6 team sports (24 cases).
+        struct PathCCase {
+            let league: KyroSportLeague
+            let home: String, homeAbbr: String, homeLoc: String?
+            let away: String, awayAbbr: String, awayLoc: String?
+            let other: String, broadcast: String, category: String
+            var pair: String { "\(homeLoc.map { "\($0) " } ?? "")\(home) vs \(awayLoc.map { "\($0) " } ?? "")\(away)" }
+        }
+        let pathCSports: [PathCCase] = [
+            .init(league: .nfl, home: "49ers", homeAbbr: "SF", homeLoc: "San Francisco", away: "Seahawks", awayAbbr: "SEA", awayLoc: "Seattle", other: "Rams", broadcast: "FOX", category: "NFL"),
+            .init(league: .nba, home: "Suns", homeAbbr: "PHX", homeLoc: "Phoenix", away: "Mavericks", awayAbbr: "DAL", awayLoc: "Dallas", other: "Clippers", broadcast: "ESPN", category: "NBA"),
+            .init(league: .collegeFootball, home: "Alabama", homeAbbr: "ALA", homeLoc: "Alabama", away: "Georgia", awayAbbr: "UGA", awayLoc: "Georgia", other: "LSU", broadcast: "ABC", category: "NCAAF"),
+            .init(league: .mlb, home: "Cubs", homeAbbr: "CHC", homeLoc: "Chicago", away: "Cardinals", awayAbbr: "STL", awayLoc: "St. Louis", other: "Brewers", broadcast: "Marquee", category: "MLB"),
+            .init(league: .nhl, home: "Avalanche", homeAbbr: "COL", homeLoc: "Colorado", away: "Stars", awayAbbr: "DAL", awayLoc: "Dallas", other: "Wild", broadcast: "TNT", category: "NHL"),
+            .init(league: .soccer, home: "Liverpool", homeAbbr: "LIV", homeLoc: nil, away: "Manchester City", awayAbbr: "MCI", awayLoc: nil, other: "Tottenham", broadcast: "Sky Sports", category: "Soccer"),
+        ]
+        var pcPosAuto = 0, pcAdvFalse = 0, pcUncertainCov = 0
+        for s in pathCSports {
+            let g = KyroSportsGame(
+                id: .init(provider: "pc", league: s.league, rawID: s.league.rawValue), league: s.league,
+                startTime: start, status: .live,
+                home: .init(team: .init(id: "h", league: s.league, abbreviation: s.homeAbbr, nickname: s.home, location: s.homeLoc)),
+                away: .init(team: .init(id: "a", league: s.league, abbreviation: s.awayAbbr, nickname: s.away, location: s.awayLoc)),
+                broadcast: s.broadcast)
+            let subCases: [(String, String, String?, Bool, Bool)] = [
+                ("corroborated-undated-broadcaster", "US | \(s.broadcast): \(s.pair)", nil, true, true),
+                ("unlisted-undated-abstain", "Event 12: \(s.pair)", nil, true, false),
+                ("adv-classic-veto", "US | \(s.broadcast) Classic: \(s.pair)", nil, false, false),
+                ("adv-conflicting-guide-veto", "US | \(s.broadcast): \(s.pair)", "\(s.home) vs \(s.other)", false, false),
+            ]
+            for (idx, (label, title, guideTitle, isPos, expectAuto)) in subCases.enumerated() {
+                let channel = LiveTVChannel(
+                    id: provider.uuidString + ":pc:\(s.league.rawValue):\(idx)",
+                    guideID: guideTitle == nil ? nil : "gpc", name: title,
+                    streamURL: URL(string: "https://example.invalid/pc/\(idx)")!, logoURL: nil,
+                    category: s.category, streamID: 70_000 + idx)
+                let index = KyroSportsChannelIndex.build(channels: [channel], providerID: provider)!
+                let guide: EPGIndex? = try guideTitle.map { gt in
+                    try EPGIndex(document: .init(
+                        channels: [.init(id: "gpc", displayNames: [title])],
+                        programs: [.init(channelID: "gpc", start: start, end: start.addingTimeInterval(10_800), title: gt, summary: nil)]),
+                                 fetchedAt: now, now: now, limits: EPGLimits())
+                }
+                let keys = guide.flatMap { index.guideKeyMap(for: $0) }
+                let disc = KyroSportsStreamMatcher.match(request: .init(game: g, now: now), index: index, guide: guide, guideKeys: keys)
+                let strict = (disc.matches + disc.overflowMatches).filter { KyroSportsStreamMatcher.hasStrictTVEventIdentity($0, game: g, now: now) }
+                let out = TVSportsIntelligenceEngine.evaluate(discovery: disc, strictVerified: strict, game: g, index: index, providerID: provider, now: now)
+                let isAuto = out.verifiedFeeds.contains { $0.channel.id == channel.id }
+                precondition(isAuto == expectAuto, "PATHC mismatch \(s.league.rawValue)/\(label): expected \(expectAuto), got \(isAuto)")
+                if isPos && expectAuto && isAuto { pcPosAuto += 1 }
+                if isPos && !expectAuto && out.rankedManualCandidates.contains(where: { $0.channel.id == channel.id }) { pcUncertainCov += 1 }
+                if !isPos && isAuto { pcAdvFalse += 1 }
+            }
+        }
+        print("BATCH4 Path C separate held-out (24 cases across 6 team sports): corroboratedAuto=\(pcPosAuto)/6 unlistedManualCov=\(pcUncertainCov)/6 advFalseAuto=\(pcAdvFalse)/12")
+
+        // 3. 20,000-channel and 40,000-channel stress tests (cold index, warm Engine 2.0 + integrated trigram, memory)
+        for size in [20_000, 40_000] {
+            let memStart = residentMemoryMiB()
+            let target = LiveTVChannel(
+                id: provider.uuidString + ":scale:\(size)", guideID: nil,
+                name: "US | FOX: San Francisco 49ers vs Seattle Seahawks",
+                streamURL: URL(string: "https://example.invalid/scale/\(size)")!, logoURL: nil,
+                category: "NFL", streamID: size + 1)
+            let typoBackup = LiveTVChannel(
+                id: provider.uuidString + ":scale-typo:\(size)", guideID: nil,
+                name: "VIP 09: 49ers vs Seahwaks",
+                streamURL: URL(string: "https://example.invalid/scale-typo/\(size)")!, logoURL: nil,
+                category: "NFL", streamID: size + 2)
+            let catalog = [target, typoBackup] + (1...size).map { (id: Int) in
+                LiveTVChannel(id: provider.uuidString + ":s\(size):\(id)", guideID: nil,
+                              name: "Regional Backup Stream \(id)",
+                              streamURL: URL(string: "https://example.invalid/s/\(id)")!,
+                              logoURL: nil, category: "Sports", streamID: id)
+            }
+            let c0 = DispatchTime.now().uptimeNanoseconds
+            let idx = KyroSportsChannelIndex.build(channels: catalog, providerID: provider)!
+            let coldMs = Double(DispatchTime.now().uptimeNanoseconds - c0) / 1_000_000
+            let memPeak = residentMemoryMiB()
+            let g = KyroSportsGame(
+                id: .init(provider: "scale", league: .nfl, rawID: "\(size)"), league: .nfl,
+                startTime: start, status: .live,
+                home: .init(team: .init(id: "h", league: .nfl, abbreviation: "SF", nickname: "49ers", location: "San Francisco")),
+                away: .init(team: .init(id: "a", league: .nfl, abbreviation: "SEA", nickname: "Seahawks", location: "Seattle")),
+                broadcast: "FOX")
+            let samples = (0..<7).map { _ -> Double in
+                let t0 = DispatchTime.now().uptimeNanoseconds
+                let disc = KyroSportsStreamMatcher.match(request: .init(game: g, now: now), index: idx, guide: nil, guideKeys: nil)
+                let strict = (disc.matches + disc.overflowMatches).filter { KyroSportsStreamMatcher.hasStrictTVEventIdentity($0, game: g, now: now) }
+                let out = TVSportsIntelligenceEngine.evaluate(discovery: disc, strictVerified: strict, game: g, index: idx, providerID: provider, now: now)
+                precondition(out.verifiedFeeds.contains { $0.channel.id == target.id }
+                             && out.rankedManualCandidates.contains { $0.channel.id == typoBackup.id })
+                return Double(DispatchTime.now().uptimeNanoseconds - t0) / 1_000_000
+            }.sorted()
+            print(String(format: "BATCH4 stress %d-ch: coldIndex=%.2f ms, warmE20+trigram p50/p95=%.2f/%.2f ms, residentMiB=%.1f -> %.1f (delta +%.1f MiB)",
+                         catalog.count, coldMs, samples[3], samples[6], memStart, memPeak, max(0, memPeak - memStart)))
+        }
+    }
+
     /// Evaluates Sports Intelligence Engine 2.0 (Batch 1) on:
     /// 1. Event-level coverage & Top-1/Top-3/Top-5 candidate recall across all 8 sports in a
     ///    realistic multi-channel catalog (including missing-EPG, summary-only + broadcaster,
@@ -607,7 +742,7 @@ enum KyroTVSportsIdentityCorpus {
                       (ch(108, "Sports 9: Warriros vs Nuggetz (Replay)", "NBA"), nil)
                   ],
                   expectAutoV2: false),
-            // 5. NHL undated event slot + listed broadcaster (Sportsnet) -> ranked #1 manual candidate (not hidden!)
+            // 5. NHL undated event slot + listed broadcaster (Sportsnet) -> Path C corroborates!
             .init(label: "nhl-undated-sportsnet",
                   game: makeGame(.nhl, "5", home: "Maple Leafs", homeAbbr: "TOR", homeLoc: "Toronto",
                                  away: "Canadiens", awayAbbr: "MTL", awayLoc: "Montreal", broadcast: "Sportsnet"),
@@ -616,7 +751,7 @@ enum KyroTVSportsIdentityCorpus {
                   distractors: [
                       (ch(110, "CA | TSN: Maple Leafs vs Bruins", "NHL"), nil)
                   ],
-                  expectAutoV2: false),
+                  expectAutoV2: true),
             // 6. NCAAF fresh guide + extra undated backup feed -> verified AND rankedManualCandidates BOTH populated!
             .init(label: "ncaaf-verified-plus-manual",
                   game: makeGame(.collegeFootball, "6", home: "Michigan", homeAbbr: "MICH", homeLoc: "Michigan",

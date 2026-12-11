@@ -111,9 +111,52 @@ Implemented tvOS-only in `iosApp/iosApp/tvOS/Sports/TVSportsIntelligenceEngine.s
   - Warm Engine 2.0 end-to-end p50/p95: `10.21 ms / 53.53 ms` (proactive cache hits return immediately).
   - Resident memory delta (`mach_task_basic_info`): `23.2 -> 31.3 MiB` (`+8.1 MiB` for 10,000 channels + postings index).
 
-## 5. Remaining Opportunities & Next Steps
+## 5. Batch 4: Trigram Integration, 24-Miss Audit, Proactive Accounting & 20k/40k Stress Results
 
-1. **Deferred generic tvOS compile:** Run compile-only `xcodebuild -scheme SiloTV -destination generic/platform=tvOS -configuration Release CODE_SIGNING_ALLOWED=NO -jobs 2 build` once the competing iOS Build 24 `xcodebuild` (PID 16997) finishes.
-2. **Adopt `TVSportsLocalTrigramRanker` for manual tie-breaking:** Now that it demonstrated a `+2.1%` Top-1 lift (`46/48 -> 47/48`) on the independent 48-event held-out set, wire it into `TVSportsIntelligenceEngine.evaluate` as the manual-only tie-breaker and test on 20k–40k channel catalogs.
-3. **Wire `TVSportsExtendedAdapter` into live schedule providers** as NCAAB, Combat, and Motorsports schedule endpoints are enabled in `KyroSportsProvider`.
-4. **Consolidation & Physical Acceptance:** Fold Build 16 Apple TV physical acceptance feedback and sanitized real-world provider titles into Build 17 (packaging/publishing only upon explicit per-release owner authorization).
+- **Integrated On-Device Trigram Manual Ranker:** `TVSportsLocalTrigramRanker` is now integrated
+  directly into `TVSportsIntelligenceEngine.evaluate` for manual candidate ranking (strictly
+  `isAutoPlayEligible = false`), bringing integrated Top-1 accuracy on the 48 live held-out events
+  to **`47/48 (97.9%)`** (`Top-3 = 48/48`, `Top-5 = 48/48`, `0/16` false autoplay).
+- **Audit of the 24/48 Held-Out Automatic Misses:**
+  - `8` × `undated-manual` (`Event 07: <pair>`): no EPG, no kickoff, no listed broadcaster -> stays
+    `.uncertain` (manual-only) unless independently corroborated.
+  - `8` × `typo-manual` (`VIP 09: <typo>`): misspelled names, no EPG -> stays manual-only (`0%`
+    fuzzy autoplay).
+  - `8` × `broadcaster-only` (`US | <broadcast> 4K`): no participant names or EPG -> stays
+    manual-only because regional/national channels carry other games.
+  - **New Path C Multi-Evidence Corroboration (Team Sports):** Undated strong matchup channel on
+    the event's canonical listed broadcaster during the live window (`[-15m, +6h]`), with league
+    agreement and zero conflicts (`classic`/`classics` added to `nonEventTokens`, no replay, no
+    date conflict, no conflicting fresh EPG) -> verified. On a **genuinely separate 24-case held-out
+    suite across 6 team sports**: `6/6` corroborated auto-verified, `6/6` unlisted undated covered
+    in manual candidates, and **`0/12` adversarial false autoplays** (rejecting `Classic`, replays,
+    and conflicting fresh guides). On the Engine 2.0 9-event suite, auto recall rose from
+    **`v1 1/9 -> v2 6/9 (66.7%)`** with `0/1` false autoplay.
+- **Schedule Endpoint Honesty:** All 8 existing `ESPNMapping` schedule endpoints (`NFL`, `NBA`,
+  `MLB`, `NHL`, `NCAAF`, `ATP`, `WTA`, and the 45-competition `Soccer` registry) are connected
+  end-to-end. `NCAAB`, `Combat`, and `Motorsports` have **no existing schedule endpoints** in
+  `ESPNMapping`/`KyroSportLeague` yet and remain fixture-verified only (not claimed live-supported).
+- **Proactive Warming vs. On-Demand Cache Accounting:** `TVSportsProactiveAssociationCache` now
+  tracks `origin` (`.proactive` from `LiveTVService.liveNowMatches` vs `.onDemand` from
+  `tvSportsDiscovery`) with separate `proactiveStores`/`proactiveHits` and
+  `onDemandStores`/`onDemandHits` counters. Measured proactive hit latency: `0.0013 ms`; revision
+  invalidation: `0.0019 ms`.
+- **20,002- and 40,002-Channel Stress Benchmarks (Mac Host, Not Apple TV Telemetry):**
+  - `20,002 ch`: cold index `159.50 ms`, warm Engine 2.0 + trigram p50/p95 `53.21 / 56.32 ms`,
+    resident memory `34.7 -> 48.7 MiB` (`+14.0 MiB`).
+  - `40,002 ch`: cold index `336.02 ms`, warm Engine 2.0 + trigram p50/p95 `119.86 / 120.58 ms`,
+    resident memory `48.8 -> 76.4 MiB` (`+27.6 MiB`).
+- **Generic tvOS Release Compile:** `xcodebuild -project iosApp/Silo.xcodeproj -scheme SiloTV -destination generic/platform=tvOS -configuration Release CODE_SIGNING_ALLOWED=NO -jobs 2 build`
+  succeeded (`** BUILD SUCCEEDED **`, exit 0).
+
+## 6. Remaining Opportunities
+
+1. **40k-channel warm optimization:** At 40,002 channels, uncached warm Engine 2.0 latency is
+   `~120 ms` (proactive cache hits are `0.0013 ms`) primarily due to scanning the full postings
+   vocabulary in `fuzzyOffsets`; indexing tokens by length bucket (`[Int: [String]]`) can cut
+   40k warm fuzzy fallback latency by ~5–8×.
+2. **New schedule endpoints:** Wire `TVSportsExtendedAdapter` to live NCAAB, Combat, and
+   Motorsports schedule endpoints once those routes are added to `ESPNMapping`/`KyroSportLeague`.
+3. **Physical acceptance & Build 17 consolidation:** Fold Build 16 Apple TV physical acceptance
+   feedback and sanitized real-world provider titles into Build 17 only upon explicit per-release
+   owner authorization.
