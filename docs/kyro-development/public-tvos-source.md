@@ -26,7 +26,8 @@ TV build with a changed local AetherEngine. Its linker proof is separate from
 the native SwiftLibass rebuild instructions and from physical acceptance.
 
 Initial public snapshot: `ffeff54b8626114c24348dab0a3381bb3a76e3f8` (Build 14).
-[Initial verification run](https://github.com/jmargocubs/kyro-x-tvos/actions/runs/48811445074)
+Snapshot `8b1cf99e7f472d89b4387d1c2532f477aea5ed27` corrects the linker probe
+without changing application source. The [verification run](https://github.com/jmargocubs/kyro-x-tvos/actions/runs/48811850529)
 checks the exported tooling and real modified-dependency linkage. Project
 generation, secret scanning, and all 12 source archive fixtures passed locally
 before the public push. The local Xcode build slot was occupied, so the full
