@@ -11,32 +11,26 @@ blockers instead of stopping. Escalate only what genuinely needs the owner.
 - **Before editing:** confirm the platform and checkout, note `git rev-parse HEAD`, and preserve uncommitted work that isn't yours.
 - **Commits and pushes:** commit and push `main` to the Kyro X repositories when work is done. Never force-push or rewrite published history.
 - **Builds:** build, package and test IPAs whenever useful; no per-build approval. This Mac has 8 GB RAM: one Xcode build at a time (check `pgrep -x xcodebuild`), `-jobs 2`, and never interrupt another session's build.
-- **Distribution:** the stages are independent. Build → verify the IPA (`scripts/verify-marquee-tv.py`) → deliver privately (T3 chat attachment, local file) → publish. Nullsign is the default public channel: publish verified IPAs with `feather-apps/scripts/publish_ipa.py` from a clean clone, then run `scripts/release-source.sh <release-tag>` so the matching source archive sits beside the IPA. A problem with public publishing never blocks private delivery.
-- **Source and licensing:** Kyro X is AGPL-3.0 and may be public. Each public IPA gets its Corresponding Source archive from `scripts/release-source.sh`, which archives committed HEAD with pinned package and native-library sources, rebuild/relink instructions (`scripts/ci/REBUILD-SOURCE.md`), and fails on unreviewed gitleaks hits (`.gitleaksignore`) or signing files. Third-party marks and their provenance are in `iosApp/iosApp/ThirdPartyLogos.xcassets/README.md`.
+- **Distribution:** stages are independent — a public-publishing problem never blocks private delivery. Public publishing requires explicit owner authorization for the specific release; this file authorizes no destination by default. Packaging/publishing mechanics: see `docs/packaging-reference.md` (nonbinding reference).
+- **Source and licensing:** Kyro X is AGPL-3.0 and may be public. Keep signing/credential material out of source releases (see Security); mechanics in `docs/packaging-reference.md`.
 - **Security:** never read, print or commit credentials or signing material (`iosApp/Signing/Local.xcconfig`, `.env*`, `*.p8`, `*.p12`, `*.mobileprovision`, `*.cer`, keychains). Don't change bundle identifiers or signing configuration without a reason.
 - **Physical devices:** don't launch or control apps on the owner's devices unless asked in that session.
 - **Release ledger:** `RELEASES.md` records source commit, packaged artifact, publication and physical acceptance as separate facts.
-- **Names:** the app is `Kyro X`; artifacts are `Kyro-X-tvOS-v[version]-Build[number]-Unsigned.ipa`. Share functionality with iOS, not UI design.
+- **Names:** the app is `Kyro X`. Share functionality with iOS, not UI design.
 ## Project Structure & Module Organization
 
 This repository contains only the Silo Apple clients. SwiftUI app code lives under `iosApp/iosApp/`, tests live in `iosApp/Tests/`, Top Shelf code lives in `iosApp/TopShelf/`, resources live in `iosApp/Resources/`, and generated Xcode structure is controlled by `iosApp/project.yml`. Apple TV playback notes live in `docs/tvos-player/`; release automation lives in `fastlane/`.
 
 ## Silo Workspace Context
 
-This repository is part of a broader multi-repo Silo workspace. The sibling
-repositories are usually checked out alongside this repository.
-
-- `silo-apple` owns iOS, tvOS, and macOS client code only.
-- `silo-server` owns the Go backend, web admin UI, API contracts, auth/session
-  behavior, catalog/scanner/playback services, database migrations, Jellyfin
-  compatibility, and host-side plugin runtime.
-- `silo-android` owns the Android phone and TV clients. When changing shared
-  client behavior, compare Android so Apple and Android stay aligned.
-
-When a task touches auth, API models, playback/session state, library browsing,
-metadata display, or server-driven behavior, check whether the server and
-Android client need coordinated changes. Do not force server concerns into this
-repo.
+This repository is part of a broader multi-repo Silo workspace; sibling
+repositories are usually checked out alongside. `silo-apple` owns the Apple
+clients, `silo-server` owns the Go backend/web/API contracts/auth/catalog
+services, `silo-android` owns Android. When a task touches auth, API models,
+playback/session state, library browsing, metadata display, or server-driven
+behavior, check whether the server and other clients need coordinated changes
+(compare Android for shared client behavior). Do not force server concerns
+into this repo.
 
 ## Build, Test, and Development Commands
 
@@ -66,19 +60,11 @@ The test device is an Apple TV running unsigned IPAs installed through Nullsign.
 
 ## Build and publication
 
-Nullsign listing: match by bundle ID `com.cubbiestream.kyro.tvos.marquee`
-(publisher ID `kyro-marquee-tv`), not the legacy `kyro-tvos` listing. Publish
-with:
-
-```sh
-python3 scripts/publish_ipa.py <ipa> --app kyro-marquee-tv --version <v> --build <n> --notes "…" --approved   # in a clean feather-apps clone
-scripts/release-source.sh kyro-tvos-marquee-v<v>-build<n>                                                       # in this repo, HEAD = IPA source
-```
-
-Verify the live catalog lists the build and the download checksum matches.
-GitHub Actions in the Kyro X repositories are off; enable them when useful.
-The tvOS source release script also synchronizes the separate public snapshot
-repository. See [the public source workflow](docs/kyro-development/public-tvos-source.md).
+Building, packaging and testing IPAs is authorized without per-build
+approval. Public publishing requires explicit owner authorization for
+the specific release. Mechanics (Nullsign listing, publish/source
+scripts, catalog verification): see `docs/packaging-reference.md`
+(nonbinding reference).
 
 ## Coding Style & Naming Conventions
 
@@ -97,55 +83,13 @@ Avoid tests that only mirror wording or implementation. Run relevant checks whil
 iterating and complete repository-required gates at their stated milestone.
 Broaden or repeat testing only for new changes, failures, or unresolved risks.
 
-## Writing
-
-Run a final readability pass on every human-facing issue, pull request,
-document, or status update.
-
-- Lead with the outcome.
-- Use concrete, plain language and active voice.
-- Cut filler, stock framing, repetition, and promotional claims.
-- Preserve meaning, evidence, citations, uncertainty, and established
-  terminology.
-- Never rewrite exact quotations, commands, logs, identifiers, API names, or
-  contractual language.
-- Match the tone to the audience and use only formatting that improves
-  readability.
-
 ## Pull requests
 
 Never create a pull request unless the developer explicitly asks for one.
-
-Use a Conventional Commit title in plain language. Start the body with the
-problem, explain the solution next, and end with the required AI disclosure,
-including the exact model identifier, agent harness, and any other AI tooling.
-Include repository-required issue links, validation evidence, risks, and
-follow-up work.
-
-- Keep one concern per pull request. Split changes that solve independent
-  problems or can be reviewed and shipped separately.
-- Every pull request that changes what a user sees must include evidence, as
-  [Show visible changes](CONTRIBUTING.md#show-visible-changes) defines. That
-  covers UI and UX changes and changes to which items appear or what they show,
-  such as search results, home sections, recommendations, sorting, filtering,
-  metadata, or artwork. Use before-and-after captures of the same screen with the
-  same data, and a short recording when motion, timing, or focus matters.
-  Capture each device the change can reach: iPhone, iPhone Duo (folded and
-  open), iPad, Mac, and Apple TV, or say why a device is unaffected. Write
-  `Evidence: none, no user-visible change` only when that is true.
-- Attach evidence on GitHub under the PR body's Evidence heading, or publish it
-  with `npx @silo-server/evidence publish <folder> --pr <number>` and put its
-  `Evidence:` link there. Only Silo maintainers and the pull request's author can
-  open a published page. GitHub has no API for attaching images to a pull
-  request, so an agent either publishes with the CLI or gives the developer the
-  captures to attach. Check media for private information before it goes on
-  GitHub. When publishing exits 4, ask the developer to run
-  `npx @silo-server/evidence login`; never approve that login or read the saved
-  key. Never commit PR-only assets such as `.github/pr-assets/`.
-- When babysitting a pull request, poll checks and review comments created
-  after the last push. Verify bot findings against the source, fix real issues,
-  and dismiss false positives with a written reason. Remain quiet when nothing
-  new has appeared. Stop when the latest commit is green.
+Check media for private information before it goes on GitHub, and never
+commit PR-only assets such as `.github/pr-assets/`. Former upstream
+evidence/PR workflow: see `docs/packaging-reference.md` (nonbinding
+reference).
 
 ## Security & Configuration Tips
 
