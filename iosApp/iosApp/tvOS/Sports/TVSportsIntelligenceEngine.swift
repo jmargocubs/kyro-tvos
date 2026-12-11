@@ -168,6 +168,144 @@ enum TVSportsEntityRegistry {
         guard !expected.isEmpty else { return false }
         return !expected.isDisjoint(with: networkIDs(inChannel: channel))
     }
+
+    /// Affiliate/sub-network family mapping for cross-slate broadcaster intelligence (manual ranking only).
+    static func affiliateFamily(for networkID: String) -> String {
+        switch networkID {
+        case "espn", "espn2", "espnu", "espnews", "espn_plus", "espn_deportes": return "espn_family"
+        case "fox", "fs1", "fs2", "fox_deportes": return "fox_family"
+        case "cbs", "cbssn", "paramount_plus": return "cbs_family"
+        case "nbc", "nbcsn", "peacock", "usa_network", "telemundo", "universo": return "nbc_family"
+        case "tnt", "tbs", "trutv": return "wbd_family"
+        default: return networkID
+        }
+    }
+
+    /// Extracts ONLY explicitly evidenced feed tags (quality, language, home/away) from channel
+    /// metadata and measured summary. Never guesses or fabricates labels.
+    static func evidencedFeedTags(channel: LiveTVChannel, measuredHeight: Int? = nil,
+                                  measuredFPS: Double? = nil) -> [String] {
+        var tags: [String] = []
+        let tokens = Set(KyroSportsStreamMatcher.phraseTokens(channel.name + " " + channel.category))
+        if let h = measuredHeight, h >= 2160 { tags.append("4K") }
+        else if let h = measuredHeight, h >= 1080 { tags.append("1080p") }
+        else if let h = measuredHeight, h >= 720 { tags.append("720p") }
+        else if tokens.contains("4k") || tokens.contains("uhd") { tags.append("4K") }
+        else if tokens.contains("fhd") || tokens.contains("1080p") { tags.append("1080p") }
+        if let fps = measuredFPS, fps >= 55 { tags.append("60fps") }
+        if tokens.contains("home") { tags.append("Home Feed") }
+        else if tokens.contains("away") { tags.append("Away Feed") }
+        if let lang = tokens.lazy.compactMap({ KyroSportsStreamMatcher.languageTags[$0] }).first {
+            tags.append(lang.uppercased())
+        }
+        return tags
+    }
+}
+
+/// Freshness- and completeness-checked live slate context for cross-slate broadcaster exclusivity.
+struct TVSportsSlateContext: Sendable {
+    let liveGames: [KyroSportsGame]
+    let fetchedAt: Date
+    let isComplete: Bool
+    let maxAge: TimeInterval
+
+    init(liveGames: [KyroSportsGame], fetchedAt: Date = .now, isComplete: Bool = true, maxAge: TimeInterval = 5 * 60) {
+        self.liveGames = liveGames
+        self.fetchedAt = fetchedAt
+        self.isComplete = isComplete
+        self.maxAge = maxAge
+    }
+
+    func isUsable(at now: Date) -> Bool {
+        isComplete && !liveGames.isEmpty && abs(now.timeIntervalSince(fetchedAt)) <= maxAge
+    }
+}
+
+/// Local, bounded, privacy-preserving structural miss telemetry recorded ONLY on explicit user
+/// confirmations of unverified leads. Stores gate reason codes and boolean evidence presence only:
+/// zero raw titles, URLs, credentials, event/player names, or account data; never leaves device.
+struct TVSanitizedMissTelemetryEntry: Codable, Equatable, Sendable {
+    let league: String
+    let abstainReason: String
+    let hadEPG: Bool
+    let hadDatedKickoff: Bool
+    let hadBroadcasterMatch: Bool
+    let hadFuzzyMatch: Bool
+    let dayBucket: String
+}
+
+final class TVSanitizedMissTelemetryStore {
+    private static let dataKey = "kyro.tv.sanitizedMissTelemetry.v1"
+    private static let maxEntries = 64
+    private static let retentionDays = 30
+    private let defaults: UserDefaults
+    private var entries: [TVSanitizedMissTelemetryEntry]
+
+    init(defaults: UserDefaults) {
+        self.defaults = defaults
+        entries = defaults.data(forKey: Self.dataKey)
+            .flatMap { try? JSONDecoder().decode([TVSanitizedMissTelemetryEntry].self, from: $0) } ?? []
+    }
+
+    func recordExplicitConfirmation(
+        league: KyroSportLeague,
+        evidence: TVSportsCandidateEvidence,
+        now: Date = .now
+    ) {
+        guard !evidence.isVerified else { return }
+        let reason: String
+        if evidence.isFuzzyLead { reason = "fuzzyLead" }
+        else if evidence.hasExpiredGuide { reason = "expiredGuide" }
+        else if evidence.matchesListedBroadcaster && !evidence.hasFreshGuide && !evidence.hasDatedKickoff { reason = "broadcasterOnly" }
+        else if evidence.hasFreshGuide { reason = "summaryOrWeakGuide" }
+        else if !evidence.hasDatedKickoff { reason = "undatedSlot" }
+        else { reason = "otherUnverified" }
+        let entry = TVSanitizedMissTelemetryEntry(
+            league: league.rawValue,
+            abstainReason: reason,
+            hadEPG: evidence.hasFreshGuide || evidence.hasExpiredGuide,
+            hadDatedKickoff: evidence.hasDatedKickoff,
+            hadBroadcasterMatch: evidence.matchesListedBroadcaster,
+            hadFuzzyMatch: evidence.isFuzzyLead,
+            dayBucket: Self.dayBucket(for: now)
+        )
+        prune(now: now)
+        entries.append(entry)
+        if entries.count > Self.maxEntries { entries = Array(entries.suffix(Self.maxEntries)) }
+        persist()
+    }
+
+    func allEntries(now: Date = .now) -> [TVSanitizedMissTelemetryEntry] {
+        prune(now: now)
+        return entries
+    }
+
+    func summaryByReason(now: Date = .now) -> [String: Int] {
+        var counts: [String: Int] = [:]
+        for item in allEntries(now: now) { counts[item.abstainReason, default: 0] += 1 }
+        return counts
+    }
+
+    func clearAll() {
+        entries.removeAll()
+        defaults.removeObject(forKey: Self.dataKey)
+    }
+
+    private func prune(now: Date) {
+        let cutoff = Self.dayBucket(for: now.addingTimeInterval(-Double(Self.retentionDays) * 86_400))
+        entries = entries.filter { $0.dayBucket >= cutoff }
+    }
+
+    private func persist() {
+        if let data = try? JSONEncoder().encode(entries) { defaults.set(data, forKey: Self.dataKey) }
+    }
+
+    private static func dayBucket(for date: Date) -> String {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0)!
+        let c = cal.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", c.year ?? 2026, c.month ?? 1, c.day ?? 1)
+    }
 }
 
 // MARK: - Provider-Specific Learned Confirmation Patterns (Explicit Only)
@@ -292,6 +430,8 @@ enum TVSportsIntelligenceEngine {
     static func hasMultiEvidenceCorroboration(
         _ match: KyroSportsStreamMatch,
         game: KyroSportsGame,
+        originalStartTime: Date? = nil,
+        doubleheaderNumber: Int? = nil,
         now: Date
     ) -> Bool {
         let adapter = TVSportsEntityRegistry.adapter(for: game.league)
@@ -299,6 +439,12 @@ enum TVSportsIntelligenceEngine {
               !game.isStartTimeTBD, let start = game.startTime,
               TVSportsEntityRegistry.channelMatchesBroadcaster(match.channel, broadcast: game.broadcast)
         else { return false }
+        // Doubleheader guard: never cross-wire Game 1 and Game 2.
+        if let expectedGame = doubleheaderNumber,
+           let channelGame = TVSmartStreamSelection.doubleheaderGameNumber(in: match.channel.name + " " + (match.program?.title ?? "")),
+           expectedGame != channelGame {
+            return false
+        }
 
         let context = KyroSportsStreamMatcher.MatchContext(game: game)
         switch match.source {
@@ -329,14 +475,28 @@ enum TVSportsIntelligenceEngine {
                 return name.bothSides && name.strongSides == 2 && name.matchup
                     && (name.mentionsLeague || category.mentionsLeague)
             }
-            // Path B: Live singles tennis both-initials slot corroborated by canonical listed broadcaster.
+            // Path E (Rain-delay / Reschedule > ±15m up to 4h, corroborated by canonical broadcaster
+            // + tournament + both full players, checking revised or original scheduled start).
+            let referenceStarts = [start, originalStartTime].compactMap { $0 }
+            let rainDelayAgrees = referenceStarts.contains { ref in
+                guard let delta = TVSmartStreamSelection.zonedKickoffDelta(match.channel.name, from: ref) else { return false }
+                return delta <= 4 * 3_600
+            }
+            // Path B: Live singles tennis both-initials or rain-delayed slot corroborated by canonical broadcaster.
             guard adapter.supportsInitialCorroboration, game.isSingles else { return false }
             let words = Set(KyroSportsStreamMatcher.phraseTokens(match.channel.name + " " + match.channel.category))
             guard !words.contains("doubles"),
                   !words.contains(game.league == .atp ? "wta" : "atp") else { return false }
             let kickoff = TVSmartStreamSelection.tennisKickoff(match.channel.name, at: start)
-            guard kickoff.agrees else { return false }
-            var pieces = kickoff.prefix.components(separatedBy: ":")
+            let prefixSource: String
+            if kickoff.agrees {
+                prefixSource = kickoff.prefix
+            } else if rainDelayAgrees, let at = match.channel.name.lastIndex(of: "@") {
+                prefixSource = String(match.channel.name[..<at]).uppercased()
+            } else {
+                return false
+            }
+            var pieces = prefixSource.components(separatedBy: ":")
             guard pieces.count >= 2, let pair = pieces.popLast(),
                   let tournament = game.tournament else { return false }
             let header = pieces.joined(separator: " ")
@@ -416,15 +576,21 @@ enum TVSportsIntelligenceEngine {
         }
     }
 
-    /// Networks that carry ONLY `game` among all currently live events in `liveSlate`.
-    static func exclusiveLiveBroadcasterIDs(for game: KyroSportsGame, in liveSlate: [KyroSportsGame]) -> Set<String> {
+    /// Networks that carry ONLY `game` among all currently live events in a fresh, complete slate.
+    static func exclusiveLiveBroadcasterIDs(for game: KyroSportsGame, in slate: TVSportsSlateContext?, now: Date) -> Set<String> {
+        guard let slate, slate.isUsable(at: now) else { return [] }
         let own = TVSportsEntityRegistry.networkIDs(inBroadcast: game.broadcast)
-        guard !own.isEmpty, !liveSlate.isEmpty else { return [] }
+        guard !own.isEmpty else { return [] }
         var otherNetworks = Set<String>()
-        for other in liveSlate where other.id != game.id && other.status.isLive {
+        for other in slate.liveGames where other.id != game.id && other.status.isLive {
             otherNetworks.formUnion(TVSportsEntityRegistry.networkIDs(inBroadcast: other.broadcast))
         }
         return own.subtracting(otherNetworks)
+    }
+
+    static func exclusiveLiveBroadcasterIDs(for game: KyroSportsGame, in liveSlate: [KyroSportsGame]) -> Set<String> {
+        guard !liveSlate.isEmpty else { return [] }
+        return exclusiveLiveBroadcasterIDs(for: game, in: TVSportsSlateContext(liveGames: liveSlate, fetchedAt: .now, isComplete: true), now: .now)
     }
 
     /// Fuses deterministic matches, multi-evidence corroboration, broadcaster leads, and bounded
@@ -438,6 +604,9 @@ enum TVSportsIntelligenceEngine {
         providerID: UUID?,
         patternStore: TVProviderPatternStore? = nil,
         liveSlate: [KyroSportsGame] = [],
+        slateContext: TVSportsSlateContext? = nil,
+        originalStartTime: Date? = nil,
+        doubleheaderNumber: Int? = nil,
         now: Date,
         manualLimit: Int = 8
     ) -> TVSportsIntelligenceOutput {
@@ -458,7 +627,8 @@ enum TVSportsIntelligenceEngine {
         // 1. Multi-evidence corroboration on deterministic candidates that abstained from the single gate.
         let deterministicPool = discovery.matches + discovery.overflowMatches
         for candidate in deterministicPool where !verifiedIDs.contains(candidate.channel.id) {
-            if hasMultiEvidenceCorroboration(candidate, game: game, now: now) {
+            if hasMultiEvidenceCorroboration(candidate, game: game, originalStartTime: originalStartTime,
+                                             doubleheaderNumber: doubleheaderNumber, now: now) {
                 let reasons = ["Corroborated by event broadcaster and schedule"] + candidate.reasons
                 let promoted = KyroSportsStreamMatch(
                     id: candidate.id, channel: candidate.channel, program: candidate.program,
@@ -501,7 +671,8 @@ enum TVSportsIntelligenceEngine {
                 fuzzyLeads.append(candidate)
             }
         }
-        let exclusiveNetworks = exclusiveLiveBroadcasterIDs(for: game, in: liveSlate)
+        let effectiveSlate = slateContext ?? (liveSlate.isEmpty ? nil : TVSportsSlateContext(liveGames: liveSlate, fetchedAt: now, isComplete: true))
+        let exclusiveNetworks = exclusiveLiveBroadcasterIDs(for: game, in: effectiveSlate, now: now)
 
         // 3. Build unified ranked manual candidates (excluding channels already in verified).
         var seenManualURLs = Set(verified.map(\.channel.streamURL))

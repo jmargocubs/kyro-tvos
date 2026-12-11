@@ -100,6 +100,7 @@ final class LiveTVService {
     @ObservationIgnored private lazy var smartStreamHistory = TVSmartStreamHistory(defaults: defaults)
     @ObservationIgnored private lazy var localMatchConfirmations = TVLocalMatchConfirmationStore(defaults: defaults)
     @ObservationIgnored private lazy var providerPatternStore = TVProviderPatternStore(defaults: defaults)
+    @ObservationIgnored private lazy var missTelemetryStore = TVSanitizedMissTelemetryStore(defaults: defaults)
     @ObservationIgnored private var proactiveAssociationCache = TVSportsProactiveAssociationCache()
     /// Experimental 8: bumped on every stored play observation, so open stream cards (Alternate
     /// Feeds, Sports streams) re-read their summaries when a real measurement arrives.
@@ -1182,7 +1183,8 @@ final class LiveTVService {
         "\(game.id.provider)|\(game.league.rawValue)|\(game.id.rawID)"
     }
 
-    func confirmTVSportsMatch(_ channelID: String, for game: KyroSportsGame, now: Date = .now) {
+    func confirmTVSportsMatch(_ channelID: String, for game: KyroSportsGame,
+                              evidence: TVSportsCandidateEvidence? = nil, now: Date = .now) {
         guard let providerID = selectedProviderID, KyroSportsPlaybackEligibility.isInProgress(game) else { return }
         localMatchConfirmations.confirm(channelID: channelID, providerID: providerID,
                                         eventID: Self.localConfirmationEventID(for: game),
@@ -1190,7 +1192,18 @@ final class LiveTVService {
         if let channel = channels.first(where: { $0.id == channelID }) {
             providerPatternStore.recordConfirmation(channel: channel, providerID: providerID, league: game.league)
         }
+        if let evidence, !evidence.isVerified {
+            missTelemetryStore.recordExplicitConfirmation(league: game.league, evidence: evidence, now: now)
+        }
         smartStreamRevision += 1
+    }
+
+    func tvMissTelemetrySummary(now: Date = .now) -> [String: Int] {
+        missTelemetryStore.summaryByReason(now: now)
+    }
+
+    func clearTVMissTelemetry() {
+        missTelemetryStore.clearAll()
     }
 
     func revokeTVSportsMatchConfirmation(_ channelID: String, for game: KyroSportsGame) {
@@ -1275,6 +1288,66 @@ final class LiveTVService {
             summaries[feed.id] = TVSmartStreamSelection.summary(for: feed, samples: history[feed.id] ?? [], now: now)
         }
         return summaries
+    }
+
+    struct TVPlayerRankedFeed: Identifiable, Equatable {
+        let channel: LiveTVChannel
+        let isVerified: Bool
+        let evidenceLabel: String
+        let tags: [String]
+        var id: String { channel.id }
+    }
+
+    /// In-player instant feed switcher backed by `proactiveAssociationCache` for Sports playback.
+    /// Returns verified feeds first, followed by ranked manual candidates with explicit uncertain
+    /// labeling and evidenced-only quality/language/home-away tags. Preserves non-Sports behavior.
+    func tvRankedPlayerFeeds(for current: LiveTVChannel, among visible: [LiveTVChannel],
+                             limit: Int, now: Date = .now) async -> [TVPlayerRankedFeed] {
+        guard let providerID = UUID(uuidString: String(current.id.prefix(36))), selectedProviderID == providerID,
+              playerSession.activeChannelID == current.id, playerSession.activeArchive == nil else { return [] }
+        let visibleIDs = Set(visible.map(\.id))
+        func measuredHeight(_ summary: TVSmartStreamSelection.Summary?) -> Int? {
+            if case .measured(let h) = summary?.quality { return h }
+            return nil
+        }
+        if let context = sportsPlayback.context, KyroSportsPlaybackEligibility.isInProgress(context.game) {
+            let result = await tvSportsDiscovery(for: context.game, now: now)
+            guard !Task.isCancelled, selectedProviderID == providerID,
+                  playerSession.activeChannelID == current.id, playerSession.activeArchive == nil else { return [] }
+            let intelligence = result.tvIntelligence
+            let verified = result.verifiedTVFeeds
+                .filter { $0.channel.id != current.id && visibleIDs.contains($0.channel.id) }
+            let manual = (intelligence?.rankedManualCandidates ?? [])
+                .filter { $0.channel.id != current.id && visibleIDs.contains($0.channel.id) }
+            let summaries = tvStreamSummaries(for: (verified + manual).map(\.channel), now: now)
+            var seen = Set<String>([current.id])
+            var out: [TVPlayerRankedFeed] = []
+            for item in verified where seen.insert(item.channel.id).inserted {
+                guard let resolved = sportsResolve(item.channel) else { continue }
+                let s = summaries[resolved.id]
+                let tags = TVSportsEntityRegistry.evidencedFeedTags(
+                    channel: resolved, measuredHeight: measuredHeight(s), measuredFPS: s?.frameRate)
+                let label = intelligence?.evidenceByChannelID[resolved.id]?.label ?? "Verified feed"
+                out.append(TVPlayerRankedFeed(channel: resolved, isVerified: true, evidenceLabel: label, tags: tags))
+            }
+            for item in manual where seen.insert(item.channel.id).inserted {
+                guard let resolved = sportsResolve(item.channel) else { continue }
+                let s = summaries[resolved.id]
+                let tags = TVSportsEntityRegistry.evidencedFeedTags(
+                    channel: resolved, measuredHeight: measuredHeight(s), measuredFPS: s?.frameRate)
+                let label = intelligence?.evidenceByChannelID[resolved.id]?.label ?? "Uncertain · manual only"
+                out.append(TVPlayerRankedFeed(channel: resolved, isVerified: false, evidenceLabel: label, tags: tags))
+            }
+            return Array(out.prefix(limit))
+        }
+        let standard = await tvAlternateFeeds(for: current, among: visible, limit: limit, now: now)
+        let summaries = tvStreamSummaries(for: standard, now: now)
+        return standard.map { ch in
+            let s = summaries[ch.id]
+            let tags = TVSportsEntityRegistry.evidencedFeedTags(
+                channel: ch, measuredHeight: measuredHeight(s), measuredFPS: s?.frameRate)
+            return TVPlayerRankedFeed(channel: ch, isVerified: true, evidenceLabel: "Confirmed feed", tags: tags)
+        }
     }
 
     /// Same-event matches from the current Sports context, or exact currently airing guide

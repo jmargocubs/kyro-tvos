@@ -456,6 +456,74 @@ enum TVSmartStreamSelection {
         return iso + clock12 + clock24
     }
 
+    /// Extracts an explicit doubleheader game number ("Game 1", "Gm 2", "G1") when present.
+    static func doubleheaderGameNumber(in text: String) -> Int? {
+        let upper = text.uppercased()
+        let matches = upper.matches(of: #/\b(?:GAME|GM\.?|G)\s*([12])\b/#)
+        let numbers = Set(matches.compactMap { Int($0.output.1) })
+        return numbers.count == 1 ? numbers.first : nil
+    }
+
+    /// True when both strings specify explicit doubleheader game numbers and they disagree.
+    static func doubleheaderConflicts(_ lhs: String, _ rhs: String) -> Bool {
+        guard let a = doubleheaderGameNumber(in: lhs), let b = doubleheaderGameNumber(in: rhs) else { return false }
+        return a != b
+    }
+
+    /// Parses a single explicit zoned timestamp in `name` and returns its absolute delta in seconds
+    /// from `kickoff`, or `nil` if unzoned, malformed, or containing multiple timestamps.
+    static func zonedKickoffDelta(_ name: String, from kickoff: Date) -> TimeInterval? {
+        let upper = name.uppercased()
+        guard kickoffAnnotationCount(in: upper) == 1 else { return nil }
+        let formatter = ISO8601DateFormatter()
+        let iso = name.matches(of: #/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})/#)
+            .compactMap { formatter.date(from: String($0.output)) }
+        if iso.count == 1, let ts = iso.first { return abs(ts.timeIntervalSince(kickoff)) }
+        guard iso.isEmpty else { return nil }
+        func delta(year: Int?, month: Int, day: Int, hour: Int, minute: Int, zone: TimeZone) -> TimeInterval? {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = zone
+            let expected = calendar.dateComponents([.year], from: kickoff)
+            var comps = DateComponents()
+            comps.year = year ?? expected.year ?? 2026
+            comps.month = month; comps.day = day; comps.hour = hour; comps.minute = minute; comps.timeZone = zone
+            guard let parsed = calendar.date(from: comps) else { return nil }
+            return abs(parsed.timeIntervalSince(kickoff))
+        }
+        let m12 = upper.matches(of:
+            #/\b(\d{1,2})\/(\d{1,2})\s+@?\s*(\d{1,2}):(\d{2})\s*(AM|PM)\s+(ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT|UTC|GMT|BST|CET|CEST)\b/#)
+        if m12.count == 1, let g = m12.first?.output,
+           let mo = Int(g.1), let dy = Int(g.2), let hr = Int(g.3), (1...12).contains(hr),
+           let mn = Int(g.4), (0...59).contains(mn), let z = kickoffTimeZone(String(g.6)) {
+            return delta(year: nil, month: mo, day: dy, hour: hr % 12 + (g.5 == "PM" ? 12 : 0), minute: mn, zone: z)
+        }
+        let m24 = upper.matches(of:
+            #/\b(\d{1,2})\/(\d{1,2})\s+@?\s*([01]?\d|2[0-3]):([0-5]\d)\s+(ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT|UTC|GMT|BST|CET|CEST)\b/#)
+        if m24.count == 1, let g = m24.first?.output,
+           let mo = Int(g.1), let dy = Int(g.2), let hr = Int(g.3),
+           let mn = Int(g.4), let z = kickoffTimeZone(String(g.5)) {
+            return delta(year: nil, month: mo, day: dy, hour: hr, minute: mn, zone: z)
+        }
+        let months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+        let n12 = upper.matches(of:
+            #/\b(\d{1,2})\s+(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUN(?:E)?|JUL(?:Y)?|AUG(?:UST)?|SEP(?:TEMBER)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\.?(?:\s+(20\d{2}))?\s+@?\s*(\d{1,2}):(\d{2})\s*(AM|PM)\s+(ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT|UTC|GMT|BST|CET|CEST)\b/#)
+        if n12.count == 1, let g = n12.first?.output,
+           let dy = Int(g.1), let mo = months.firstIndex(of: String(g.2.prefix(3))),
+           let hr = Int(g.4), (1...12).contains(hr), let mn = Int(g.5), (0...59).contains(mn),
+           let z = kickoffTimeZone(String(g.7)) {
+            return delta(year: g.3.flatMap { Int($0) }, month: mo + 1, day: dy,
+                         hour: hr % 12 + (g.6 == "PM" ? 12 : 0), minute: mn, zone: z)
+        }
+        let n24 = upper.matches(of:
+            #/\b(\d{1,2})\s+(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUN(?:E)?|JUL(?:Y)?|AUG(?:UST)?|SEP(?:TEMBER)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\.?(?:\s+(20\d{2}))?\s+@?\s*([01]?\d|2[0-3]):([0-5]\d)\s+(ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT|UTC|GMT|BST|CET|CEST)\b/#)
+        if n24.count == 1, let g = n24.first?.output,
+           let dy = Int(g.1), let mo = months.firstIndex(of: String(g.2.prefix(3))),
+           let hr = Int(g.4), let mn = Int(g.5), let z = kickoffTimeZone(String(g.6)) {
+            return delta(year: g.3.flatMap { Int($0) }, month: mo + 1, day: dy, hour: hr, minute: mn, zone: z)
+        }
+        return nil
+    }
+
     /// Checks whether a parsed zoned date/time agrees with `kickoff` within a bounded ±15 min
     /// tolerance (accommodating tip-off / rain-delay shifts while still rejecting wrong days,
     /// wrong timezones, and other-game slots).

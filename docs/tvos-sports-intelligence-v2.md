@@ -190,13 +190,51 @@ Implemented tvOS-only in `iosApp/iosApp/tvOS/Sports/TVSportsIntelligenceEngine.s
   - Verified clean `.noCandidate` classification (`4/4 missingProviderStream`, `0` matching misses)
     when the provider catalog genuinely lacks a stream for a live event.
 
-## 7. Real Limitations & Remaining Opportunities
+## 7. Batch 6: All Six Owner-Approved Expansions (Implemented & Verified)
 
-1. **Sports Hub UI exposure for extended disciplines:** `TVSportsExtendedScheduleClient` and
-   `TVSportsExtendedAdapter` are verified end-to-end on tvOS, while Sports Hub tabs currently
-   display the 8 `KyroSportLeague` filters; surfacing NCAAB/UFC/F1/NASCAR tabs in the hub UI is
-   a clean UI follow-up once desired.
-2. **Real-world provider title diversity:** Only 1 owner-observed provider title (Sakamoto–Kouamé)
-   exists in the sanitized corpus so far; Build 16 Apple TV physical acceptance and sanitized
-   real-world titles remain the key input before consolidating Build 17 (packaging/publishing only
-   upon explicit per-release owner authorization).
+1. **Doubleheader `Game 1`/`Game 2` Guards & Corroborated Rain-Delay/Reschedule (> `±15 min` up to `4h`):**
+   - `TVSmartStreamSelection.doubleheaderGameNumber` / `doubleheaderConflicts` strictly veto `Game 1`
+     vs `Game 2` cross-wiring.
+   - `TVSmartStreamSelection.zonedKickoffDelta` + `TVSportsIntelligenceEngine.hasMultiEvidenceCorroboration`
+     (Path E) support rain-delay / rescheduled shifts up to 4 hours (checking revised or original
+     start time under the stable `game.id`) **only** when corroborated by the canonical listed
+     broadcaster + full participants + tournament (for tennis); unlisted channels >15m stay manual-only.
+2. **Expanded Localized International Soccer Club Aliases:**
+   - Added 20 collision-safe localized aliases (`FC Köln`/`Cologne`, `Crvena Zvezda`/`Red Star Belgrade`,
+     `Sporting CP`/`Sporting Lisbon`, `Athletic Club`/`Bilbao`, `Lyon`, `Marseille`, `PSV`, `Ajax`,
+     `Feyenoord`, `Benfica`, `Porto`, `Boca`, `River`, `Club América`, `Chivas`, `Roma`, `Betis`, etc.).
+3. **Cross-Slate Broadcaster Intelligence (Freshness/Completeness, Affiliates, Evidenced-Only Tags):**
+   - `TVSportsSlateContext` enforces freshness (`<= 5 min`) and completeness (`isComplete == true`)
+     before claiming exclusivity; stale or incomplete slates never claim exclusivity, and exclusivity
+     remains manual ranking/labeling only (`0%` autoplay).
+   - `TVSportsEntityRegistry.affiliateFamily(for:)` and `evidencedFeedTags(...)` emit quality
+     (`4K`/`1080p`/`60fps`), language (`ES`/`FR`/`DE`), and `Home Feed`/`Away Feed` tags **only**
+     when explicitly evidenced (bare channels emit `[]`).
+4. **tvOS Sports Hub Extended Sports Shelf & Boxing Investigation:**
+   - Wired verified `NCAAB`, `UFC`, `Formula 1`, and `NASCAR Cup` schedules into `TVSportsHubView`
+     (`More Sports · NCAAB · UFC · F1 · NASCAR`, native tvOS focus shelf, non-blocking).
+   - Probed ESPN Boxing routes: `boxing/boxing` returned **HTTP 400** and `boxing` returned **HTTP 404**
+     (PFL MMA returned HTTP 200). Boxing is **not** claimed as live-supported until a verified free
+     schedule source is confirmed.
+5. **In-Player Instant Alternate & Ranked Feed Switcher:**
+   - `LiveTVService.tvRankedPlayerFeeds(for:among:limit:now:)` uses `proactiveAssociationCache`
+     (`0.0015 ms` hit) to serve verified alternate feeds first followed by ranked manual candidates
+     in `TVPlayerAlternateFeeds`, with explicit **Verified** vs **Uncertain · Manual** badges and
+     evidenced-only tags while preserving existing playback, catch-up, and Return-to-Live behavior.
+6. **Local Sanitized Structural Miss Telemetry:**
+   - `TVSanitizedMissTelemetryStore` records **only** on explicit **Confirm Match** of unverified
+     leads (bounded 64 entries, 30-day retention, `clearAll()` / `tvMissTelemetrySummary()` controls).
+   - Persists gate reason codes and boolean evidence presence only — zero raw titles, URLs,
+     credentials, player/team names, or external transmission.
+
+- **Verification:** `bash scripts/run-sports-broadcast-ranking-host-checks.sh` (`PASS BATCH6 all 6 pillars`,
+  all frozen/held-out/40k stress suites), `bash scripts/run-marquee-radio-social-host-checks.sh`
+  (`439/439`), and compile-only generic tvOS Release build (`** BUILD SUCCEEDED **`, exit 0, 7m16s).
+
+## 8. Remaining Opportunities
+
+1. **Physical acceptance & Build 17 consolidation:** Build 16 Apple TV physical acceptance
+   (catch-up and live singles tennis) and explicit per-release owner authorization remain required
+   before packaging or publishing Build 17.
+2. **Boxing schedule source:** Identify a verified zero-cost Boxing schedule endpoint before
+   enabling live Boxing in `TVSportsExtendedScheduleRoute`.

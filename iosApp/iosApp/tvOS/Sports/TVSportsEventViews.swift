@@ -484,7 +484,7 @@ struct TVSportsEventDetailView: View {
                 .buttonStyle(TVKyroActionStyle())
             } else if !isVerified {
                 Button("Confirm Match") {
-                    service.confirmTVSportsMatch(match.channel.id, for: game)
+                    service.confirmTVSportsMatch(match.channel.id, for: game, evidence: evidence)
                     Task { await findStreams() }
                 }
                 .buttonStyle(TVKyroActionStyle())

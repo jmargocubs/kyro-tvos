@@ -277,6 +277,7 @@ enum KyroTVSportsIdentityCorpus {
         try runBatch2And3Evaluation(provider: provider)
         try runBatch4ScaleAndCorroborationEvaluation(provider: provider)
         try runBatch5ExtendedAndCorroborationEvaluation(provider: provider)
+        try runBatch6AllSixPillarsEvaluation(provider: provider)
         try benchmark(provider: provider)
     }
 
@@ -776,6 +777,102 @@ enum KyroTVSportsIdentityCorpus {
         }
         precondition(missingProviderStreams == 4 && matchingMisses == 0)
         print("PASS BATCH5 soccer aliases, cross-slate exclusivity (manual-only), and missing-stream classification (4/4 missingProviderStream, 0 matchingMiss)")
+    }
+
+    /// Batch 6 verification for all six owner-approved expansions:
+    /// 1. Doubleheader Game 1/2 guards + rain-delay/reschedule > ±15m only with broadcaster corroboration.
+    /// 2. Localized international soccer club aliases.
+    /// 3. Cross-slate freshness/completeness exclusivity guards + evidenced-only feed tags.
+    /// 4. Local sanitized structural miss telemetry (explicit confirmation only, zero raw text, clearable).
+    static func runBatch6AllSixPillarsEvaluation(provider: UUID) throws {
+        func ch(_ id: Int, _ name: String, _ cat: String) -> LiveTVChannel {
+            LiveTVChannel(id: provider.uuidString + ":b6:\(id)", guideID: nil, name: name,
+                          streamURL: URL(string: "https://example.invalid/b6/\(id)")!, logoURL: nil, category: cat, streamID: id)
+        }
+
+        // 1. Doubleheader Game 1/2 guard + Rain-delay > ±15m corroborated vs uncorroborated
+        precondition(TVSmartStreamSelection.doubleheaderConflicts("Yankees vs Red Sox Game 1", "Yankees vs Red Sox Game 2"))
+        precondition(!TVSmartStreamSelection.doubleheaderConflicts("Yankees vs Red Sox Game 1", "Yankees vs Red Sox G1"))
+
+        let mlbDH = KyroSportsGame(
+            id: .init(provider: "b6", league: .mlb, rawID: "dh-g1"), league: .mlb, startTime: start, status: .live,
+            home: .init(team: .init(id: "h", league: .mlb, abbreviation: "NYY", nickname: "Yankees", location: "New York")),
+            away: .init(team: .init(id: "a", league: .mlb, abbreviation: "BOS", nickname: "Red Sox", location: "Boston")),
+            broadcast: "YES")
+        let dhWrong = ch(1, "USA | YES Network: New York Yankees vs Boston Red Sox Game 2", "MLB")
+        let dhRight = ch(2, "USA | YES Network: New York Yankees vs Boston Red Sox Game 1", "MLB")
+        let dhIdx = KyroSportsChannelIndex.build(channels: [dhWrong, dhRight], providerID: provider)!
+        let dhDisc = KyroSportsStreamMatcher.match(request: .init(game: mlbDH, now: now), index: dhIdx, guide: nil, guideKeys: nil)
+        let dhOut = TVSportsIntelligenceEngine.evaluate(
+            discovery: dhDisc, strictVerified: [], game: mlbDH, index: dhIdx, providerID: provider,
+            doubleheaderNumber: 1, now: now)
+        precondition(dhOut.verifiedFeeds.contains { $0.channel.id == dhRight.id }
+                     && !dhOut.verifiedFeeds.contains { $0.channel.id == dhWrong.id },
+                     "doubleheader guard must verify Game 1 and reject Game 2")
+
+        // Tennis rain-delay: original start was 2h earlier; channel still prints original 08:10 AM ET
+        let originalStart = start.addingTimeInterval(-2 * 3_600)
+        let rainTennis = KyroSportsGame(
+            id: .init(provider: "b6", league: .atp, rawID: "rain-1"), league: .atp, startTime: start, status: .live,
+            home: .init(team: .init(id: "h", league: .atp, abbreviation: "SAK", nickname: "Rei Sakamoto")),
+            away: .init(team: .init(id: "a", league: .atp, abbreviation: "KOU", nickname: "Moïse Kouamé")),
+            broadcast: "Tennis Channel", tournament: "Next Gen ATP Finals", isSingles: true)
+        let rainCorroborated = ch(3, "Tennis Channel 02: Next Gen ATP Finals: Rei Sakamoto vs Moise Kouame @ 11 Dec 08:10 AM ET", "ATP")
+        let rainUnlisted = ch(4, "VIP 09: Next Gen ATP Finals: Rei Sakamoto vs Moise Kouame @ 11 Dec 08:10 AM ET", "ATP")
+        let rainIdx = KyroSportsChannelIndex.build(channels: [rainCorroborated, rainUnlisted], providerID: provider)!
+        let rainDisc = KyroSportsStreamMatcher.match(request: .init(game: rainTennis, now: now), index: rainIdx, guide: nil, guideKeys: nil)
+        let rainOut = TVSportsIntelligenceEngine.evaluate(
+            discovery: rainDisc, strictVerified: [], game: rainTennis, index: rainIdx, providerID: provider,
+            originalStartTime: originalStart, now: now)
+        precondition(rainOut.verifiedFeeds.contains { $0.channel.id == rainCorroborated.id }
+                     && !rainOut.verifiedFeeds.contains { $0.channel.id == rainUnlisted.id },
+                     "rain-delay > ±15m must corroborate only with canonical listed broadcaster")
+
+        // 2. Localized international soccer club aliases
+        let euroGame = KyroSportsGame(
+            id: .init(provider: "b6", league: .soccer, rawID: "koln-cz"), league: .soccer, startTime: start, status: .live,
+            home: .init(team: .init(id: "h", league: .soccer, abbreviation: "KOE", nickname: "FC Köln")),
+            away: .init(team: .init(id: "a", league: .soccer, abbreviation: "CZV", nickname: "Crvena Zvezda")),
+            broadcast: "DAZN")
+        let euroCh = ch(5, "DE | DAZN: Cologne vs Red Star Belgrade", "Soccer")
+        let euroIdx = KyroSportsChannelIndex.build(channels: [euroCh], providerID: provider)!
+        let euroDisc = KyroSportsStreamMatcher.match(request: .init(game: euroGame, now: now), index: euroIdx, guide: nil, guideKeys: nil)
+        let euroOut = TVSportsIntelligenceEngine.evaluate(discovery: euroDisc, strictVerified: [], game: euroGame, index: euroIdx, providerID: provider, now: now)
+        precondition(euroOut.verifiedFeeds.contains { $0.channel.id == euroCh.id },
+                     "localized soccer aliases (Cologne vs Red Star Belgrade) must resolve cleanly")
+
+        // 3. Cross-slate freshness & completeness exclusivity guards + evidenced-only feed tags
+        let staleSlate = TVSportsSlateContext(liveGames: [mlbDH], fetchedAt: now.addingTimeInterval(-10 * 60), isComplete: true)
+        let incompleteSlate = TVSportsSlateContext(liveGames: [mlbDH], fetchedAt: now, isComplete: false)
+        precondition(TVSportsIntelligenceEngine.exclusiveLiveBroadcasterIDs(for: mlbDH, in: staleSlate, now: now).isEmpty,
+                     "stale slate must never claim broadcaster exclusivity")
+        precondition(TVSportsIntelligenceEngine.exclusiveLiveBroadcasterIDs(for: mlbDH, in: incompleteSlate, now: now).isEmpty,
+                     "incomplete slate must never claim broadcaster exclusivity")
+        let tagsEvidenced = TVSportsEntityRegistry.evidencedFeedTags(
+            channel: ch(6, "ES | YES Network Home 4K", "MLB"), measuredHeight: 2160, measuredFPS: 59.94)
+        precondition(tagsEvidenced == ["4K", "60fps", "Home Feed", "ES"], "evidenced tags must match exact evidence")
+        let tagsBare = TVSportsEntityRegistry.evidencedFeedTags(channel: ch(7, "Sports Channel 1", "Sports"))
+        precondition(tagsBare.isEmpty, "bare channel must never receive fabricated quality/language/home-away tags")
+
+        // 4. Local sanitized structural miss telemetry (explicit confirmation only, zero raw text, clearable)
+        let telSuite = "kyro.missTelemetry.hostCheck.\(UUID().uuidString)"
+        let telDefaults = UserDefaults(suiteName: telSuite)!
+        defer { telDefaults.removePersistentDomain(forName: telSuite) }
+        let telemetry = TVSanitizedMissTelemetryStore(defaults: telDefaults)
+        let unverifiedEv = TVSportsCandidateEvidence(
+            channelID: "secret-channel-url-42", isVerified: false, isMultiEvidenceCorroborated: false,
+            isFuzzyLead: false, matchesListedBroadcaster: false, hasDatedKickoff: false,
+            hasFreshGuide: false, hasExpiredGuide: false, matchesLeagueOrCategory: true,
+            providerPatternBoost: 0, rankScore: 48, label: "Uncertain lead · manual only")
+        telemetry.recordExplicitConfirmation(league: .atp, evidence: unverifiedEv, now: now)
+        let summary = telemetry.summaryByReason(now: now)
+        precondition(summary["undatedSlot"] == 1)
+        let rawTel = String(data: telDefaults.data(forKey: "kyro.tv.sanitizedMissTelemetry.v1")!, encoding: .utf8)!
+        precondition(!rawTel.contains("secret-channel-url-42"), "sanitized telemetry must never store raw channel IDs or titles")
+        telemetry.clearAll()
+        precondition(telemetry.allEntries(now: now).isEmpty, "clearAll must wipe sanitized miss telemetry")
+
+        print("PASS BATCH6 all 6 pillars: doubleheader Game 1/2 guard, corroborated rain-delay > ±15m, localized soccer aliases, stale/incomplete slate exclusivity guard, evidenced-only tags, and sanitized clearable miss telemetry")
     }
 
     /// Evaluates Sports Intelligence Engine 2.0 (Batch 1) on:
