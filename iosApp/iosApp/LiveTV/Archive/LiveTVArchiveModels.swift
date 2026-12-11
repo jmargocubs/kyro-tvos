@@ -216,6 +216,7 @@ enum LiveTVCatchupAvailability: Equatable, Sendable {
     case providerTimeUnknown
     case notSupportedForSource
     case providerSaysUnavailable
+    case providerListingRequired
 
     var isPlayable: Bool { self == .playable }
 
@@ -227,6 +228,7 @@ enum LiveTVCatchupAvailability: Equatable, Sendable {
         case .providerTimeUnknown: "Provider time zone unknown"
         case .notSupportedForSource: "Catch-up for this playlist type isn't supported yet"
         case .providerSaysUnavailable: "Not in the provider's archive"
+        case .providerListingRequired: "The provider hasn’t confirmed a recording for this program."
         }
     }
 
@@ -244,7 +246,8 @@ enum LiveTVCatchupAvailability: Equatable, Sendable {
         guard support.isPlaybackImplemented else { return .notSupportedForSource }
         if hasArchive == false { return .providerSaysUnavailable }
         guard let retention = support.retention else {
-            guard acceptsExplicitListingWithoutRetention, hasArchive == true else { return .outsideRetention }
+            guard acceptsExplicitListingWithoutRetention else { return .outsideRetention }
+            guard hasArchive == true else { return .providerListingRequired }
             return panelZoneKnown ? .playable : .providerTimeUnknown
         }
         guard start >= now.addingTimeInterval(-(retention - retentionMargin)) else { return .outsideRetention }
@@ -286,7 +289,16 @@ struct LiveTVArchiveRequest: Equatable, Hashable, Sendable {
         self.programmeTitle = programmeTitle
         self.programmeStart = programmeStart
         self.programmeEnd = programmeEnd
-        self.startOffset = max(0, (startOffset / 60).rounded(.down) * 60)
+        let requested = max(0, (startOffset / 60).rounded(.down) * 60)
+        if let availableThrough, availableThrough < programmeEnd {
+            let programmeMinute = (programmeStart.timeIntervalSince1970 / 60).rounded(.down) * 60
+            let elapsed = availableThrough.timeIntervalSince1970 - programmeMinute
+            // Keep at least one complete minute after the requested start. The provider
+            // can't address a fractional minute and must not be asked for unaired video.
+            self.startOffset = min(requested, max(0, (elapsed / 60).rounded(.down) * 60 - 60))
+        } else {
+            self.startOffset = requested
+        }
         self.availableThrough = availableThrough
     }
 

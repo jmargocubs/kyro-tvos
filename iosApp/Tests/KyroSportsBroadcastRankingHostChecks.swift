@@ -160,6 +160,11 @@ enum KyroSportsBroadcastRankingHostChecks {
         check(restart?.kind == .startOver && restart?.durationMinutes == 5 && restart?.requestStart == entry.start
               && rewind?.durationMinutes == 1 && rewind?.requestStart == entry.start.addingTimeInterval(240),
               "start-from-beginning and live rewind open the same channel's archive without requesting unaired minutes")
+        let unevenNow = now.addingTimeInterval(31)
+        let nearEdge = LiveTVArchiveTransport.request(entry: entry, channel: sample, offset: 301,
+                                                       now: unevenNow, elapsedOnly: true)
+        check(nearEdge.map { $0.requestStart.addingTimeInterval(Double($0.durationMinutes) * 60) <= unevenNow } == true,
+              "rounding the live rewind to the provider minute does not request part of an unaired minute")
         check(LiveTVArchiveTransport.request(entry: entry, channel: off, offset: 0, now: now, elapsedOnly: true) == nil &&
               LiveTVArchiveEndAction.resolve(rewind!) == .returnToLive,
               "explicit catalog denial cannot transition into archive; an ended archive returns to live")
