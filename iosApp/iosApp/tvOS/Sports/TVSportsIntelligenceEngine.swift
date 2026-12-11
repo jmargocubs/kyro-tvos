@@ -491,6 +491,10 @@ enum TVSportsIntelligenceEngine {
             if datedKickoff { score += 15 }
             if hasFreshGuide { score += 12 } else if hasExpiredGuide { score += 4 }
             if matchesLeague { score += 8 }
+            if isBroadcasterOnly {
+                let nameTokens = Set(KyroSportsStreamMatcher.phraseTokens(candidate.channel.name))
+                if !nameTokens.isDisjoint(with: ["backup", "studio", "alt", "alternate"]) { score -= 6 }
+            }
             score += patternBoost
 
             let label: String

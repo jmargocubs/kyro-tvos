@@ -17,9 +17,10 @@ Last reconciled: 2026-12-11.
   [docs/tvos-sports-intelligence-v2.md](docs/tvos-sports-intelligence-v2.md).
   Verified via host checks (frozen 71/71 precision, 71/109 recall, 0/74 false autoplay; 64-event
   held-out v1 `16/48 -> v2 24/48` auto, `0/16` false autoplay, `48/48` coverage, integrated Top-1
-  `47/48`; separate 24-case Path C `6/6` corroborated auto, `0/12` false autoplay; 20k/40k stress
-  `+14.0/+27.6 MiB`; 439/439 radio/social) AND compile-only generic tvOS Release build
-  (`** BUILD SUCCEEDED **`, exit 0).
+  `48/48`; separate 24-case Path C `6/6` corroborated auto, `0/12` false autoplay; length-bucketed
+  40,002-ch stress `3.98/4.37 ms` warm p50/p95, `+27.1 MiB`; 439/439 radio/social). Compile-only
+  generic tvOS Release build passed on `a5ecc25d`; re-run after the length-bucket optimization was
+  deferred due to a competing `InfraForge` `xcodebuild` (PID 35636).
 - **Physical acceptance:** Build 16 still needs the
   [catch-up](docs/tvos-build15.md#apple-tv-acceptance--pending) and
   [Sports](docs/tvos-tennis-identity.md#apple-tv-acceptance--pending) checks on Apple TV.

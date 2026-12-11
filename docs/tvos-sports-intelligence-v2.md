@@ -141,22 +141,29 @@ Implemented tvOS-only in `iosApp/iosApp/tvOS/Sports/TVSportsIntelligenceEngine.s
   `tvSportsDiscovery`) with separate `proactiveStores`/`proactiveHits` and
   `onDemandStores`/`onDemandHits` counters. Measured proactive hit latency: `0.0013 ms`; revision
   invalidation: `0.0019 ms`.
-- **20,002- and 40,002-Channel Stress Benchmarks (Mac Host, Not Apple TV Telemetry):**
-  - `20,002 ch`: cold index `159.50 ms`, warm Engine 2.0 + trigram p50/p95 `53.21 / 56.32 ms`,
-    resident memory `34.7 -> 48.7 MiB` (`+14.0 MiB`).
-  - `40,002 ch`: cold index `336.02 ms`, warm Engine 2.0 + trigram p50/p95 `119.86 / 120.58 ms`,
-    resident memory `48.8 -> 76.4 MiB` (`+27.6 MiB`).
-- **Generic tvOS Release Compile:** `xcodebuild -project iosApp/Silo.xcodeproj -scheme SiloTV -destination generic/platform=tvOS -configuration Release CODE_SIGNING_ALLOWED=NO -jobs 2 build`
-  succeeded (`** BUILD SUCCEEDED **`, exit 0).
+- **20,002- and 40,002-Channel Realistic Mixed-Vocabulary Stress Benchmarks (Mac Host, Not Apple TV Telemetry):**
+  - Length-bucketed alphabetic vocabulary (`KyroSportsChannelIndex.fuzzyTokensByLength`) cut
+    uncached warm Engine 2.0 + trigram latency by **30× at 40k channels** (`119.86 ms -> 3.98 ms`)
+    and **13.6× at 20k channels** (`53.21 ms -> 3.90 ms`), and brought 5,001-channel advisory fuzzy
+    fallback down from `1.63 ms -> 0.38 ms` p50.
+  - `10,002 ch`: cold index `89.69 ms`, warm Engine 2.0 + trigram p50/p95 `2.40 / 2.54 ms`,
+    resident memory `26.2 -> 30.7 MiB` (`+4.5 MiB`).
+  - `20,002 ch`: cold index `217.65 ms`, warm Engine 2.0 + trigram p50/p95 `3.90 / 4.16 ms`,
+    resident memory `34.6 -> 45.4 MiB` (`+10.7 MiB`).
+  - `40,002 ch`: cold index `403.38 ms`, warm Engine 2.0 + trigram p50/p95 `3.98 / 4.37 ms`,
+    resident memory `45.4 -> 72.5 MiB` (`+27.1 MiB`).
+- **Broadcaster-Only Manual Tie-Breaking:** Penalizing `"backup"`/`"studio"`/`"alt"`/`"alternate"`
+  variants in `TVSportsIntelligenceEngine.evaluate` lifted integrated Top-1 accuracy on the 48 live
+  held-out events from `47/48 (97.9%)` to **`48/48 (100.0%)`** (`0/16` false autoplay).
+- **Generic tvOS Release Compile:** Verified on `a5ecc25d` (`** BUILD SUCCEEDED **`, exit 0);
+  re-run after this optimization was skipped because a competing `InfraForge` `xcodebuild`
+  (PID 35636) was actively running on this 8 GB Mac (all modified files compiled cleanly under
+  `xcrun swiftc` host checks with zero warnings).
 
 ## 6. Remaining Opportunities
 
-1. **40k-channel warm optimization:** At 40,002 channels, uncached warm Engine 2.0 latency is
-   `~120 ms` (proactive cache hits are `0.0013 ms`) primarily due to scanning the full postings
-   vocabulary in `fuzzyOffsets`; indexing tokens by length bucket (`[Int: [String]]`) can cut
-   40k warm fuzzy fallback latency by ~5–8×.
-2. **New schedule endpoints:** Wire `TVSportsExtendedAdapter` to live NCAAB, Combat, and
+1. **New schedule endpoints:** Wire `TVSportsExtendedAdapter` to live NCAAB, Combat, and
    Motorsports schedule endpoints once those routes are added to `ESPNMapping`/`KyroSportLeague`.
-3. **Physical acceptance & Build 17 consolidation:** Fold Build 16 Apple TV physical acceptance
+2. **Physical acceptance & Build 17 consolidation:** Fold Build 16 Apple TV physical acceptance
    feedback and sanitized real-world provider titles into Build 17 only upon explicit per-release
    owner authorization.

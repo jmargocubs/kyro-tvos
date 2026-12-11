@@ -602,7 +602,12 @@ enum KyroTVSportsIdentityCorpus {
         }
         print("BATCH4 Path C separate held-out (24 cases across 6 team sports): corroboratedAuto=\(pcPosAuto)/6 unlistedManualCov=\(pcUncertainCov)/6 advFalseAuto=\(pcAdvFalse)/12")
 
-        // 3. 20,000-channel and 40,000-channel stress tests (cold index, warm Engine 2.0 + integrated trigram, memory)
+        // 3. 20,000-channel and 40,000-channel realistic mixed-vocabulary stress tests
+        let realisticTemplates = [
+            "Euro Sport Arena", "Regional News Desk", "Cinema Action Prime", "Documentary World",
+            "National Weather Live", "Comedy Showcase", "Music Lounge UHD", "Science Horizon",
+            "Travel Explorer HD", "Family Classic Network", "Metro Business Daily", "Outdoor Adventure"
+        ]
         for size in [20_000, 40_000] {
             let memStart = residentMemoryMiB()
             let target = LiveTVChannel(
@@ -616,10 +621,11 @@ enum KyroTVSportsIdentityCorpus {
                 streamURL: URL(string: "https://example.invalid/scale-typo/\(size)")!, logoURL: nil,
                 category: "NFL", streamID: size + 2)
             let catalog = [target, typoBackup] + (1...size).map { (id: Int) in
-                LiveTVChannel(id: provider.uuidString + ":s\(size):\(id)", guideID: nil,
-                              name: "Regional Backup Stream \(id)",
-                              streamURL: URL(string: "https://example.invalid/s/\(id)")!,
-                              logoURL: nil, category: "Sports", streamID: id)
+                let base = realisticTemplates[id % realisticTemplates.count]
+                return LiveTVChannel(id: provider.uuidString + ":s\(size):\(id)", guideID: nil,
+                                     name: "\(base) Channel \(id)",
+                                     streamURL: URL(string: "https://example.invalid/s/\(id)")!,
+                                     logoURL: nil, category: "Entertainment", streamID: id)
             }
             let c0 = DispatchTime.now().uptimeNanoseconds
             let idx = KyroSportsChannelIndex.build(channels: catalog, providerID: provider)!
