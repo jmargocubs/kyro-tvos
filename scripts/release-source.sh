@@ -26,7 +26,7 @@ done
 git -C "$root" diff --quiet HEAD -- || { echo "Commit tracked changes first: the archive must match the IPA source." >&2; exit 1; }
 
 out=$(mktemp -d)
-archive=$(python3 "$root/scripts/ci/package-release-source.py" "$out" | tail -1)
+archive=$(uv run --no-project --python ">=3.12" python "$root/scripts/ci/package-release-source.py" "$out" | tail -1)
 [ -f "$archive" ] || { echo "packager produced no archive" >&2; exit 1; }
 
 scan=$(mktemp -d)
