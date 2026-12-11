@@ -244,6 +244,7 @@ struct TVLiveTVLandingView: View {
                             channel: channel,
                             target: .landing(.init(rowID: row.id, channelID: channel.id)),
                             program: service.programPair(for: channel),
+                            hasCatchUp: service.archive.offersTVCatchUp(for: channel),
                             isFavorite: service.isFavorite(channel),
                             isPlaying: service.playerSession.activeChannelID == channel.id,
                             focus: focus,

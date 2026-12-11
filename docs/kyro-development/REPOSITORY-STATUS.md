@@ -1,7 +1,7 @@
 # Kyro X tvOS Repository Status
 
-Last verified: 2026-12-08. This is an organizational and provenance record, not
-an authorization to build, package, publish, or begin feature work.
+Last verified: 2026-12-08. See `RELEASES.md` for the verified release ledger and
+`docs/tvos-build12.md` for the development/build evidence.
 
 ## Canonical development environment
 
@@ -17,13 +17,12 @@ an authorization to build, package, publish, or begin feature work.
 - Development Bridge route: `kyro-tvos`; route remains suspended. No queued task
   was dispatched by this migration.
 
-## Release-state ledger
+## Current release state
 
-- Latest development checkpoint: Build 12 source above.
-- Packaging and physical acceptance of this migrated Build 12 checkpoint are
-  not verified by this migration. Keep prior published/accepted records and
-  historical Marquee/legacy release references distinct; do not infer release
-  state from the branch head.
+The authoritative, separated state for the Build 12 checkpoint and later
+packaging is in the repository-root `RELEASES.md`. At migration time Build 12
+was source-only; the original Build 11 prerelease was the latest verified
+package. Do not infer physical acceptance from compilation or packaging.
 
 ## Repository and automation
 

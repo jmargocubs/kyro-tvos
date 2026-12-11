@@ -81,6 +81,29 @@ enum KyroSportsBroadcastRankingHostChecks {
         check(!LiveTVPlaybackPosition.live(programmeStart: now.addingTimeInterval(-300),
                                             programmeEnd: now.addingTimeInterval(600), now: now).isSeekable,
               "ordinary live broadcast remains non-seekable")
+        let current = LiveTVArchiveRequest(kind: .startOver, channelID: channels[0].id, streamID: 1,
+                                           programmeID: "p2", programmeTitle: "Live",
+                                           programmeStart: now.addingTimeInterval(-300),
+                                           programmeEnd: now.addingTimeInterval(600))
+        let position = LiveTVPlaybackPosition.archive(current, enginePosition: 120, now: now)
+        check(position.clampedTarget(-1) == 0 && position.clampedTarget(900) == 270,
+              "start-over seeks stay between programme start and the provider's live-edge margin")
+        check(current.shifted(toProgrammeOffset: position.clampedTarget(900)).startOffset == 240,
+              "starting behind live floors to an addressable minute without seeking past live")
+        let decoded = try JSONDecoder().decode(XtreamLiveStreamResponse.self,
+            from: Data(#"{"stream_id":1,"tv_archive":"1","tv_archive_duration":"3"}"#.utf8))
+        check(decoded.archiveSupport?.retention == 3 * 86_400 &&
+              LiveTVArchiveSupport.xtream(archive: 0, durationDays: 3) == nil,
+              "archive duration does not enable a channel when tv_archive is disabled")
+        func panelEntry(_ sinceNow: TimeInterval, _ offset: Int) -> XtreamArchiveListing {
+            .init(program: EPGProgram(channelID: "panel", start: now.addingTimeInterval(sinceNow),
+                                      end: now.addingTimeInterval(sinceNow + 600), title: "Listing"),
+                  hasArchive: true, observedOffsetSeconds: offset)
+        }
+        check(XtreamArchiveListings.currentPanelOffset([panelEntry(-3_600, 0), panelEntry(-600, 0)], now: now) == 0 &&
+              XtreamArchiveListings.currentPanelOffset([panelEntry(-3_600, 0), panelEntry(-600, 3_600)], now: now) == nil &&
+              XtreamArchiveListings.currentPanelOffset([panelEntry(-90_000, 0), panelEntry(-600, 0)], now: now) == nil,
+              "missing panel zone can use agreeing recent listings, never stale or conflicting offsets")
     }
 }
 #endif

@@ -13,6 +13,7 @@ struct KyroTVRadioSocialHostChecks {
     }
 
     @MainActor static func main() async throws {
+        build14PreviousChannelMemo()
         transport()
         artwork()
         sourceForm()
@@ -554,6 +555,50 @@ struct KyroTVRadioSocialHostChecks {
               "the hero's default is inside the hero")
         check(!TVRadioFocusPlan.defaultStaysInside(section: "control", target: TVRadioFocusPlan.heroEntry),
               "the Experimental 5 trap (controls defaulting to the hero) is detectable")
+    }
+
+    struct MemoChannel: Identifiable { let id: String; let name: String }
+
+    @MainActor static func build14PreviousChannelMemo() {
+        let memo = TVLivePreviousChannelMemo<MemoChannel>()
+        var scans = 0
+        func lookup(_ id: String) -> () -> MemoChannel? { { scans += 1; return MemoChannel(id: id, name: id.uppercased()) } }
+        check(memo.resolve(previousID: "b", providerID: "p1", revision: 1, catalogLookup: lookup("b"))?.name == "B", "memo resolves the previous channel")
+        _ = memo.resolve(previousID: "b", providerID: "p1", revision: 1, catalogLookup: lookup("b"))
+        check(scans == 1, "repeated renders reuse the previous channel without rescanning")
+        check(memo.resolve(previousID: "c", providerID: "p1", revision: 1, catalogLookup: lookup("c"))?.name == "C" && scans == 2,
+              "a new previous channel is looked up again")
+        _ = memo.resolve(previousID: "c", providerID: "p1", revision: 2, catalogLookup: lookup("c"))
+        check(scans == 3, "a catalog revision invalidates the cached channel")
+        check(memo.resolve(previousID: "c", providerID: "p1", revision: 2) { scans += 1; return nil } != nil && scans == 3,
+              "the cached answer holds until a key changes")
+        _ = memo.resolve(previousID: "c", providerID: "p2", revision: 2) { scans += 1; return nil }
+        check(scans == 4, "a provider change invalidates the cached channel, even at the same revision")
+        check(memo.resolve(previousID: "c", providerID: "p2", revision: 2) { scans += 1; return nil } == nil && scans == 4,
+              "a channel missing from the catalog is remembered as missing, not rescanned")
+        check(memo.resolve(previousID: nil, providerID: "p2", revision: 2) { scans += 1; return nil } == nil && scans == 4,
+              "no history means no previous channel and no scan")
+
+        // The player-list fallback is never memoized: an interior replacement with unchanged size
+        // and ends is seen at once. Mirrors TVLivePlayerView.previousChannel.
+        func previous(_ id: String, list: [MemoChannel]) -> MemoChannel? {
+            let cataloged = memo.resolve(previousID: id, providerID: "p3", revision: 9) { nil }
+            guard cataloged == nil else { return cataloged }
+            return list.first { $0.id == id }
+        }
+        let before = [MemoChannel(id: "a", name: ""), MemoChannel(id: "x", name: "old"), MemoChannel(id: "z", name: "")]
+        let after = [MemoChannel(id: "a", name: ""), MemoChannel(id: "y", name: "new"), MemoChannel(id: "z", name: "")]
+        check(previous("x", list: before)?.name == "old" && previous("x", list: after) == nil,
+              "an interior same-size list replacement is never served from the memo")
+
+        let provider = UUID()
+
+        var sources = LiveTVProviderSourceCache<String>()
+        check(sources.source(for: provider) { "decoded" } == "decoded" && sources.source(for: provider) { "again" } == "decoded" && sources.loads == 1,
+              "a provider source is decoded once")
+        sources.remove(provider)
+        check(sources.source(for: provider) { "new" } == "new" && sources.loads == 2, "removing a provider drops its source")
+        check(sources.source(for: UUID()) { nil } == nil && sources.loads == 3, "a missing secret is not cached")
     }
 
     static func experimental6Guide() {
@@ -1341,13 +1386,17 @@ extension KyroTVRadioSocialHostChecks {
                        genres: ["holiday"], shortDescription: "Upbeat feel-good holiday hits"),
             XM.Channel(id: "ba107a8d", name: "Holly", number: "144", deeplink: "holly", genres: ["holiday"]),
             XM.Channel(id: "194adbca", name: "SiriusXM Hits 1", number: "2", deeplink: "siriusxmhits1", genres: ["pop"]),
-            XM.Channel(id: "aaaa", name: "Yacht Rock Radio", number: "15", deeplink: "yachtrockradio"),
+            XM.Channel(id: "aaaa", name: "Yacht Rock Radio", number: "15", deeplink: "YachtRockRadio"),
         ]
         check(XM.resolve(name: "Radio: Jolly Christmas", guideID: nil, directory: directory)?.deeplink == "jollychristmas",
               "the provider's 'Radio:' name resolves to the directory channel (Experimental 10 never did)")
         check(XM.resolve(name: "USA | SXM: Hits 1 HD", guideID: nil, directory: directory)?.deeplink == "siriusxmhits1" &&
-              XM.resolve(name: "Radio: Yacht Rock Radio", guideID: nil, directory: directory)?.deeplink == "yachtrockradio",
+              XM.resolve(name: "Radio: Yacht Rock Radio", guideID: nil, directory: directory)?.deeplink == "YachtRockRadio",
               "region, brand and quality decorations are ignored")
+        check(XM.resolve(name: "IPTV station name", guideID: "YACHTROCKRADIO.US", directory: directory)?.number == "15",
+              "mixed-case public directory IDs match the provider's explicit guide ID")
+        check(XM.resolve(name: "Radio: Holly", guideID: "yachtrockradio.us", directory: directory) == nil,
+              "mixed-case guide IDs still reject conflicting station identity")
         check(XM.resolve(name: "Radio: Holly Jolly", guideID: nil, directory: directory) == nil &&
               XM.resolve(name: "Radio: Jolly Christmas Channel 5", guideID: nil, directory: directory) == nil,
               "a different name or a disagreeing channel number still resolves to nothing")
@@ -1462,6 +1511,13 @@ extension KyroTVRadioSocialHostChecks {
 
     static func experimental11Metadata() {
         typealias Parse = KyroRadioTrackParser
+        var delivery = TVRadioMetadataDelivery()
+        check(delivery.accept(sequence: 2, generation: 4, currentGeneration: 4, active: true) &&
+              !delivery.accept(sequence: 1, generation: 4, currentGeneration: 4, active: true),
+              "asynchronous loads cannot overwrite newer stream metadata")
+        check(!delivery.accept(sequence: 3, generation: 4, currentGeneration: 5, active: true) &&
+              !delivery.accept(sequence: 3, generation: 4, currentGeneration: 4, active: false),
+              "callbacks cannot cross retunes or publish after the station is stopped")
         // Owner decision before publication: no unlicensed album covers, including covers saved earlier.
         check(!KyroRadioAlbumArtPolicy.isEnabled && KyroRadioAlbumArtPolicy.displayable(URL(string: "https://i.scdn.co/image/x")) == nil,
               "album covers stay off until a licensed source is approved")

@@ -66,7 +66,7 @@ enum KyroXMPlaylist {
         let cleanName = regex?.stringByReplacingMatches(in: name, range: range, withTemplate: "") ?? name
         let guide = guideID?.lowercased().replacingOccurrences(of: #"\.us$"#, with: "", options: .regularExpression)
         let byName = directory.filter { key($0.name) == key(cleanName) || key($0.deeplink) == key(cleanName) }
-        let byGuide = directory.filter { $0.deeplink == guide || $0.id == guide }
+        let byGuide = directory.filter { $0.deeplink.lowercased() == guide || $0.id.lowercased() == guide }
         // Conflicting explicit identities are not resolved by preferring one guess.
         if let first = byGuide.first, !byName.isEmpty, !byName.contains(first) { return nil }
         let matches = byGuide.isEmpty ? byName : byGuide
@@ -76,10 +76,16 @@ enum KyroXMPlaylist {
         return channel
     }
 
-    static func date(_ value: String) -> Date? {
+    // Build 14: parsed once per playlist item on every station poll; reuse the formatters.
+    private static let fractionalISO: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f.date(from: value) ?? ISO8601DateFormatter().date(from: value)
+        return f
+    }()
+    private static let plainISO = ISO8601DateFormatter()
+
+    static func date(_ value: String) -> Date? {
+        fractionalISO.date(from: value) ?? plainISO.date(from: value)
     }
 
     struct Evaluation {
@@ -128,12 +134,16 @@ enum KyroXMPlaylist {
 
     static func httpDate(_ value: String?) -> Date? {
         guard let value else { return nil }
+        return httpDateFormatter.date(from: value)
+    }
+
+    private static let httpDateFormatter: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.timeZone = TimeZone(secondsFromGMT: 0)
         f.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
-        return f.date(from: value)
-    }
+        return f
+    }()
 
     static func freshness(_ response: HTTPURLResponse) -> TimeInterval {
         let fields = (response.value(forHTTPHeaderField: "Cache-Control") ?? "").lowercased().split(separator: ",")

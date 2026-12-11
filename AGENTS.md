@@ -71,11 +71,20 @@ iPhone 16 Plus running unsigned IPAs installed through Feather.
 
 ## Build and publication automation status
 
-GitHub Actions are disabled in the new private repositories as of the repository
-separation migration. Do not enable workflows, dispatch builds, package, or publish
-from this repository unless the owner explicitly authorizes that work. The current
-assignment scope is development-only; local resource and device-testing safeguards
-above remain in force.
+GitHub Actions are disabled in the new private repositories. Do not enable or
+dispatch workflows without owner approval. An IPA build still requires explicit
+authorization and must follow the local resource and device-testing safeguards.
+
+Build 13 and future owner-authorized Kyro X — tvOS IPAs are approved for
+automatic publication after verification. Use the existing Nullsign
+AltStore-compatible catalog and match the app by
+`com.cubbiestream.kyro.tvos.marquee` (publisher ID `kyro-marquee-tv`), not the
+legacy `kyro-tvos` listing with a different bundle ID. Use the release host in
+that entry's live download URL. Run the approved publisher from a clean clone
+of `jmargocubs/feather-apps`, preserve existing catalog history, and verify the
+live catalog and download checksum. Never push private app source or change
+another listing to publish an IPA. Record packaging, publication, T3 delivery,
+and owner physical acceptance separately.
 
 ## Coding Style & Naming Conventions
 
@@ -147,3 +156,12 @@ follow-up work.
 ## Security & Configuration Tips
 
 Do not commit local signing overrides. Start from `iosApp/Signing/Local.xcconfig.sample`, create `iosApp/Signing/Local.xcconfig`, and regenerate with XcodeGen after signing changes. Keep App Store Connect keys, Match repo URLs, and team identifiers in environment variables only.
+
+## Project memory
+
+- `STATUS.md` — verified snapshot (branch/HEAD/dirty/blockers/next). Read it
+  first; replace the snapshot at phase boundaries, do not append a diary.
+- `ROADMAP.md` — sequencing and non-goals. `HANDOFF.md` — temporary transfer
+  delta only; archive or delete it once the receiving agent acknowledges.
+- The repo is the record and git/tests are the proof; conversation is a
+  scratchpad. Do not redo work STATUS marks done without new evidence.

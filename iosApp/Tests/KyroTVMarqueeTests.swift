@@ -126,6 +126,33 @@ final class KyroTVMarqueeTests: XCTestCase {
         XCTAssertFalse(actions(isReplay: true).contains(.startOver))
         XCTAssertTrue(actions(isReplay: false).contains(.startOver))
         XCTAssertFalse(actions(isReplay: false).contains(.returnToLive))
+        XCTAssertTrue(actions(isReplay: false).contains(.rewindLive))
+        XCTAssertFalse(actions(isReplay: false).contains(.skipForward), "broadcast progress is not a live buffer")
+        XCTAssertTrue(actions(isReplay: true).contains(.skipForward))
+        XCTAssertFalse(actions(isReplay: true).contains(.rewindLive))
+        let ordinary = TVLivePlayerAction.available(state: .playing, canRetry: false, isFavorite: false, hasPicture: true)
+        XCTAssertFalse(ordinary.contains(.rewindLive))
+    }
+
+    func testCatchUpUsesPanelsCurrentProgrammeAndItsNegativeFlag() {
+        let guide = program("guide", from: -300, minutes: 30)
+        let panel = program("panel", from: -240, minutes: 30)
+        var rules = TVReplayRules(support: .init(source: .xtream, days: 3), panelZoneKnown: true)
+        XCTAssertEqual(rules.currentProgramme(panel: [panel], guide: [guide], now: noon)?.id, panel.id)
+        rules.archived[TVReplayRules.key(panel.start)] = false
+        XCTAssertNil(rules.currentProgramme(panel: [panel], guide: [guide], now: noon))
+    }
+
+    func testRecoverPanelTimezoneOnlyFromAgreeingRecentListings() {
+        let old = program("old", from: -90_000, minutes: 30)
+        let a = program("a", from: -3_600, minutes: 30)
+        let b = program("b", from: -1_800, minutes: 30)
+        func entry(_ program: EPGProgram, _ offset: Int) -> XtreamArchiveListing {
+            .init(program: program, hasArchive: true, observedOffsetSeconds: offset)
+        }
+        XCTAssertEqual(XtreamArchiveListings.currentPanelOffset([entry(old, 3_600), entry(a, 0), entry(b, 0)], now: noon), 0)
+        XCTAssertNil(XtreamArchiveListings.currentPanelOffset([entry(a, 0), entry(b, 3_600)], now: noon))
+        XCTAssertNil(XtreamArchiveListings.currentPanelOffset([entry(old, 0), entry(a, 0)], now: noon))
     }
 
     func testSurfingAnEmptyListHasNoRows() {

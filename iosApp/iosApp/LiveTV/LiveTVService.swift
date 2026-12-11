@@ -87,6 +87,12 @@ final class LiveTVService {
     private static let warmGuideChannels = 96
     private static let residencyBatch = 64
     private var shortEPGInFlight = Set<String>()
+    /// Build 14: decoded provider sources. Launch read the same keychain item three times, and
+    /// every tune (short guide) and catch-up request (archive URL) read and decoded it again on the
+    /// main actor. A provider's secret is written once, by `store`, under a new ID, and only ever
+    /// removed: there is no credential edit or reconnect path that rewrites it. The entry stays
+    /// valid until `removeProvider` drops it; a failed read is not cached.
+    @ObservationIgnored private var sourceConfigurations = LiveTVProviderSourceCache<LiveTVSourceConfiguration>()
     private var shortEPGFreshUntil: [String: Date] = [:]
     private let shortEPGNow: () -> Date
     private let defaults: UserDefaults
@@ -427,6 +433,7 @@ final class LiveTVService {
         recentHistoryStore.save(recentlyWatchedRecords)
         shortEPGInFlight = shortEPGInFlight.filter { !$0.hasPrefix("\(id.uuidString):") }
         shortEPGFreshUntil = shortEPGFreshUntil.filter { !$0.key.hasPrefix("\(id.uuidString):") }
+        sourceConfigurations.remove(id)
         _ = secretStore.remove(account: Self.secretAccount(id))
         let wasSelected = selectedProviderID == id
         #if os(tvOS)
@@ -831,9 +838,7 @@ final class LiveTVService {
             return
         }
         guard
-              let serialized = secretStore.read(account: Self.secretAccount(providerID)),
-              let data = serialized.data(using: .utf8),
-              let source = try? JSONDecoder().decode(LiveTVSourceConfiguration.self, from: data),
+              let source = loadSourceConfiguration(providerID: providerID),
               source.kind == .xtream, let server = source.serverURL,
               let username = source.username, let password = source.password else { return }
         shortEPGInFlight.insert(channel.id)
@@ -1905,6 +1910,10 @@ final class LiveTVService {
     }
 
     private func loadSourceConfiguration(providerID: UUID) -> LiveTVSourceConfiguration? {
+        sourceConfigurations.source(for: providerID) { readSourceConfiguration(providerID: providerID) }
+    }
+
+    private func readSourceConfiguration(providerID: UUID) -> LiveTVSourceConfiguration? {
         guard let serialized = secretStore.read(account: Self.secretAccount(providerID)),
               let data = serialized.data(using: .utf8) else { return nil }
         return try? JSONDecoder().decode(LiveTVSourceConfiguration.self, from: data)

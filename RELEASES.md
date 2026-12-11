@@ -1,0 +1,98 @@
+# Kyro X — tvOS Release Ledger
+
+Keep development, packaging, publication, and owner physical acceptance as
+separate facts. A build number in the artifact name is the owner-facing release
+designation; `CFBundleVersion` is the monotonically increasing installed-app
+counter. They happen to agree for Builds 11 and 12 based on the evidence below;
+do not assume they always will.
+
+| State | Build | Version / counter | Source | Evidence / status |
+| --- | --- | --- | --- | --- |
+| Development checkpoint | 14 | `1.0.0` / `CFBundleVersion=14` | `af07a38ad8943533761d0585b5c6dcb442dcbf26` plus local Build 13 and 14 changes | 460 host checks and generic tvOS Release compile passed. |
+| Latest packaged | 14 | `1.0.0` / `CFBundleVersion=14` | same as development | [Verified unsigned arm64 IPA](iosApp/artifacts/Kyro-X-tvOS-v1.0.0-Build14-Unsigned.ipa). |
+| Latest published | 14 | `1.0.0` / `CFBundleVersion=14` | same as packaged | [GitHub prerelease](https://github.com/jmargocubs/Kyro/releases/tag/kyro-tvos-marquee-v1.0.0-build14); downloaded bytes verified. Build 13 stays published as the rollback. |
+| Latest physically accepted | Unknown | Unknown | No verified physical acceptance for the current tvOS identity | Legacy Build 107/104 references are not evidence of acceptance for this app identity or Build 12. |
+
+## Build 14 packaging and publication (performance only)
+
+- Five host-verified performance passes; no new features. Details and
+  measurements: [`docs/tvos-build14-performance.md`](docs/tvos-build14-performance.md).
+- Packaged the pass 5 unsigned arm64 Release compile without another Xcode
+  run. App and Top Shelf bundle IDs and the tvOS 26.0 minimum are unchanged;
+  `scripts/verify-marquee-tv.py` passed for 1.0.0 (14).
+- Source: `main` at `af07a38ad8943533761d0585b5c6dcb442dcbf26` plus the
+  uncommitted worktree. `git diff --binary HEAD -- iosApp/iosApp iosApp/Tests`
+  SHA-256: `59aee13e266707a566dd156d8b5e848431b8c996d0b54da1594a57826b96d75c`.
+  No app source was pushed.
+- Size: 30,284,059 bytes. SHA-256:
+  `4c985273c47c4d61b92d5ac6648ffe8f885a6b5012df13ee5459b1ad2fb275ad`.
+- Catalog commit `9ba17afa501b10c93efaaec57764f56c50193571` (from a clean
+  clone). [Deploy Pages](https://github.com/jmargocubs/feather-apps/actions/runs/48708099592)
+  passed, both live feeds return Build 14 (30,284,059 bytes, tvOS 26.0), and
+  the release download matched the local SHA-256. The separate
+  [Validate job](https://github.com/jmargocubs/feather-apps/actions/runs/48708099647)
+  failed again on the pre-existing catalog test; no change was made to it.
+- Apple TV acceptance is pending. No simulator or physical device was used.
+
+## Build 13 packaging and publication
+
+- Packaged the existing successful unsigned arm64 Release compile, without
+  another Xcode run. App and Top Shelf bundle IDs and the tvOS 26.0 minimum
+  are unchanged. The IPA passed ZIP, identity and security validation.
+- Canonical `main` started and ended at `af07a38ad8943533761d0585b5c6dcb442dcbf26`.
+  Build 13 is not that commit alone. The Build 13 app/test worktree diff
+  (`git diff --binary HEAD -- iosApp/iosApp iosApp/Tests`) had SHA-256
+  `d174f40fdba2eba7561f4c8322d4b7d6ed599c719964bd25395322069c24d42b`.
+  The public release tag identifies the downloadable asset, not the private
+  source revision. No app source was pushed.
+- Size: 30,276,385 bytes. SHA-256:
+  `d9d9a1584bd8fb71630fc1f42502ed5e767e852e400823a4c0bb3f0e544983f4`.
+  T3 returned HTTP 204 and accepted the attachment.
+- Catalog commit: `3185212f929cccc6de4bc1ce05f6a0b2c5dfb89c`.
+  [Deploy Pages](https://github.com/jmargocubs/feather-apps/actions/runs/48645461633)
+  passed, both live feeds returned Build 13, and the catalog download matched
+  the local SHA-256. The separate
+  [Validate job](https://github.com/jmargocubs/feather-apps/actions/runs/48645461984)
+  failed on the iOS Rooms asset naming expectation; no change was made to it.
+- [Apple TV acceptance](docs/tvos-build13.md#owner-acceptance--pending)
+  remains pending. No simulator or physical device was used.
+
+## Build 12 private packaging
+
+Authorized by the current user request. Target artifact name:
+`Kyro-X-tvOS-v1.0.0-Build12-Unsigned.ipa`. Preserve the Build 11 upgrade
+identity: app `com.cubbiestream.kyro.tvos.marquee`, Top Shelf
+`com.cubbiestream.kyro.tvos.marquee.topshelf`, group
+`group.com.cubbiestream.kyro.tvos.marquee`, and keychain group
+`com.cubbiestream.kyro.tvos.marquee.shared`. The display name must be `Kyro X`.
+The source project's default `CURRENT_PROJECT_VERSION=92` is an inherited
+upstream value, not this private release counter; the historical Build 12
+Release compile explicitly passed `CURRENT_PROJECT_VERSION=12`, and Build 11's
+shipped IPA contains `CFBundleVersion=11`. Retain this evidenced 11 → 12
+upgrade sequence unless a later verified release ledger supersedes it.
+
+Archive: `iosApp/artifacts/Kyro-X-tvOS-v1.0.0-Build12.xcarchive` (`ARCHIVE
+SUCCEEDED`, Xcode 27.1, generic tvOS Release, arm64, signing disabled). The
+archive and IPA Info.plists confirm app ID `com.cubbiestream.kyro.tvos.marquee`,
+Top Shelf ID `com.cubbiestream.kyro.tvos.marquee.topshelf`, display name `Kyro
+X`, build 12, and tvOS 26.0 minimum. App and extension executables are arm64
+and unsigned. The app retains the Build 11 app-group/keychain entitlement
+manifest and keychain metadata. ZIP integrity, archive paths, expected files,
+and secret/signing-material filename scan passed `scripts/verify-marquee-tv.py`.
+
+Distribution remains private for this assignment: no GitHub release, Nullsign
+catalog update, or workflow was triggered. The Nullsign publisher's validation
+refused this historical version/build combination: its current `kyro-tvos`
+policy requires marketing version `1.0.12` for build 12, while the verified
+Build 11 IPA and archived Build 12 compile establish `1.0.0` / counters 11 → 12.
+That catalog policy did not change the evidenced upgrade sequence; no version
+change or catalog update occurred for Build 12. Build 11 was the latest
+published build at that point. The T3 IPA attachment is confirmed; physical
+acceptance remains unknown. The verified Build 12 IPA was 23,384,062 bytes,
+SHA-256 `b58ce83086f6557958f81d57135bd5aa018411750772c2a9e2b39b85832fbe2e`.
+
+The first locally generated IPA candidate contained AppleDouble resource-fork
+entries and failed the existing verifier. It was retained as
+`iosApp/artifacts/Kyro-X-tvOS-v1.0.0-Build12-Unsigned-rejected-AppleDouble.ipa`
+for audit; it was not delivered. Repackaging without resource forks produced
+the verified IPA listed above.

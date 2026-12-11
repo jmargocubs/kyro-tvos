@@ -111,6 +111,32 @@ enum TVLiveChannelHistory {
     }
 }
 
+/// Build 14: the player's controls ask for the previous channel several times per render (the
+/// action list, each caption), and resolving it scanned the provider catalog. The memo caches only
+/// the catalog answer, keyed by the authoritative catalog identity: provider and
+/// `channelCatalogRevision`, which `LiveTVService` bumps whenever it installs a catalog. A
+/// catalog removed without a bump belongs to a removed provider, which changes the provider key.
+/// The player's own list is not part of the key and never cached: callers consult it, uncached,
+/// only when the catalog lacks the channel, so a list replaced in place (same size and ends
+/// included) can never be served from the memo.
+@MainActor
+final class TVLivePreviousChannelMemo<Channel: Identifiable> where Channel.ID == String {
+    private struct Key: Equatable { let id: String; let providerID: String?; let revision: Int }
+    private var key: Key?
+    private var value: Channel?
+    private(set) var lookups = 0
+
+    func resolve(previousID: String?, providerID: String?, revision: Int, catalogLookup: () -> Channel?) -> Channel? {
+        guard let previousID else { key = nil; value = nil; return nil }
+        let next = Key(id: previousID, providerID: providerID, revision: revision)
+        if next == key { return value }
+        lookups += 1
+        value = catalogLookup()
+        key = next
+        return value
+    }
+}
+
 // MARK: - Mute
 
 /// Mute keeps the stream and the connection; only the engine's output volume changes.

@@ -53,6 +53,7 @@ final class KyroRadioPlayer {
     @ObservationIgnored private var player: AVPlayer?
     @ObservationIgnored private var metadataOutput: AVPlayerItemMetadataOutput?
     @ObservationIgnored private var metadataDelegate: MetadataDelegate?
+    @ObservationIgnored private var metadataDelivery = TVRadioMetadataDelivery()
     @ObservationIgnored private var observations: [NSKeyValueObservation] = []
     @ObservationIgnored private var itemNotifications: [NSObjectProtocol] = []
     @ObservationIgnored private var sessionNotifications: [NSObjectProtocol] = []
@@ -133,6 +134,8 @@ final class KyroRadioPlayer {
         if self.station?.id == station.id, machine.isActive { isShowingNowPlaying = true; return }
         // The same choice again while its look-up runs: no second look-up, no second connection.
         if pendingStation?.id == station.id { return }
+        let interval = KyroPerformanceDiagnostics.begin("Radio tune", .radioTune)
+        defer { KyroPerformanceDiagnostics.end(interval) }
         transportNote = nil
         detailsTask?.cancel()
         pendingStation = nil
@@ -349,7 +352,9 @@ final class KyroRadioPlayer {
             apply { machine in machine.playerStarted(generation: generation); return [] }
             setActivityPlaying(true)
             if wasWaiting { publishNowPlayingInfo() }
-            if guideTask == nil, track == nil { scheduleGuideCheck(after: 0, retryIfMissing: true) }
+            if guideTask == nil, track == nil || track?.source == .providerListing {
+                scheduleGuideCheck(after: 0, retryIfMissing: true)
+            }
             startXMPlaylistIfNeeded()
         case .waiting:
             setActivityPlaying(false)
@@ -382,14 +387,21 @@ final class KyroRadioPlayer {
 
     private func startPlayer(_ url: URL, generation: Int) {
         activateAudioSession()
-        let options: [String: Any]? = station?.streamHeaders.map { ["AVURLAssetHTTPHeaderFieldsKey": $0] }
+        var headers = station?.streamHeaders ?? [:]
+        if station?.isHLS != true, url.pathExtension.lowercased() != "m3u8",
+           !headers.keys.contains(where: { $0.caseInsensitiveCompare("Icy-MetaData") == .orderedSame }) {
+            headers["Icy-MetaData"] = "1"
+        }
+        let options: [String: Any]? = headers.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": headers]
         let item = AVPlayerItem(asset: AVURLAsset(url: url, options: options))
         // Live radio: a short forward buffer keeps it near the live edge.
         item.preferredForwardBufferDuration = 8
         let output = AVPlayerItemMetadataOutput(identifiers: nil)
         let metadataDelegate = MetadataDelegate()
-        metadataDelegate.onMetadata = { [weak self] value in
-            guard let self, self.machine.generation == generation else { return }
+        metadataDelegate.onMetadata = { [weak self, weak metadataDelegate] sequence, value in
+            guard let self, self.metadataDelegate === metadataDelegate, metadataDelegate != nil,
+                  self.metadataDelivery.accept(sequence: sequence, generation: generation,
+                                               currentGeneration: self.machine.generation, active: self.machine.isActive) else { return }
             self.receiveStreamMetadata(value)
         }
         self.metadataDelegate = metadataDelegate
@@ -508,6 +520,7 @@ final class KyroRadioPlayer {
         player = nil
         metadataOutput = nil
         metadataDelegate = nil
+        metadataDelivery = TVRadioMetadataDelivery()
         // The connection is closed: forget its relay route.
         if let relayURL { relay.release(relayURL) }
         relayURL = nil
@@ -742,7 +755,6 @@ final class KyroRadioPlayer {
               let id = station.customGuideID, let url = KyroIHeartNowPlaying.url(stationID: id) else { return }
         let stationID = station.id
         let name = station.name
-        providerOwnsTrack = true
         providerTask = Task { [weak self] in
             var failures = 0
             while !Task.isCancelled {
@@ -765,10 +777,12 @@ final class KyroRadioPlayer {
                 }
                 if failures == 0 {
                     if let answer {
+                        self.providerOwnsTrack = true
                         let end = answer.end.map { $0.addingTimeInterval(5) } ?? Date().addingTimeInterval(4 * 60)
                         self.adopt(answer.track, expiresAt: max(end, Date().addingTimeInterval(20)))
-                    } else if self.track?.source == .provider {
-                        self.clearTrack(publish: true)
+                    } else {
+                        self.providerOwnsTrack = false
+                        if self.track?.source == .provider { self.clearTrack(publish: true) }
                     }
                 }
                 let delay = KyroIHeartNowPlaying.nextCheck(after: answer, failures: failures)
@@ -843,12 +857,23 @@ final class KyroRadioPlayer {
         guideTask?.cancel()
         guard let station, station.iptv != nil else { return }
         let stationID = station.id
+        let generation = machine.generation
         guideTask = Task { [weak self] in
             if seconds > 0 { try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)) }
-            guard !Task.isCancelled, let self, self.station?.id == stationID, self.machine.state == .playing,
-                  let station = self.station, let channel = KyroIPTVMusicLibrary.shared.liveChannel(for: station) else { return }
+            guard !Task.isCancelled, let self, self.station?.id == stationID, self.machine.generation == generation else { return }
+            guard self.machine.state == .playing,
+                  let station = self.station, let channel = KyroIPTVMusicLibrary.shared.liveChannel(for: station) else {
+                self.guideTask = nil
+                return
+            }
+            let service = LiveTVService.shared
+            if service.programPair(for: channel).current == nil {
+                await service.refreshShortEPG(for: channel)
+            }
+            guard !Task.isCancelled, self.station?.id == stationID, self.machine.generation == generation else { return }
             self.guideTask = nil
-            let program = LiveTVService.shared.programPair(for: channel).current
+            guard self.machine.state == .playing, !self.waitingForIPTVAudio else { return }
+            let program = service.programPair(for: channel).current
             let source = station.iptv?.collection.rawValue ?? "iptv"
             guard let program else {
                 if retryIfMissing { self.scheduleGuideCheck(after: 10, retryIfMissing: false) }
@@ -1072,12 +1097,16 @@ struct KyroRadioStreamMetadata: Equatable, Sendable {
 /// Receives the stream's timed metadata (Shoutcast/Icecast `StreamTitle`, HLS ID3 title, artist
 /// and album) on the main queue.
 private final class MetadataDelegate: NSObject, AVPlayerItemMetadataOutputPushDelegate {
-    var onMetadata: (@MainActor (KyroRadioStreamMetadata) -> Void)?
+    var onMetadata: (@MainActor (Int, KyroRadioStreamMetadata) -> Void)?
+    // AVPlayer delivers this delegate on the main queue.
+    private var sequence = 0
 
     func metadataOutput(_ output: AVPlayerItemMetadataOutput, didOutputTimedMetadataGroups groups: [AVTimedMetadataGroup],
                         from track: AVPlayerItemTrack?) {
-        let items = groups.flatMap(\.items)
-        guard !items.isEmpty else { return }
+        for group in groups { deliver(group.items) }
+    }
+
+    private func deliver(_ items: [AVMetadataItem]) {
         func first(_ identifiers: [AVMetadataIdentifier], _ key: AVMetadataKey) -> AVMetadataItem? {
             items.first { item in item.identifier.map(identifiers.contains) == true || item.commonKey == key }
         }
@@ -1085,18 +1114,22 @@ private final class MetadataDelegate: NSObject, AVPlayerItemMetadataOutputPushDe
         let title = first([.id3MetadataTitleDescription, .iTunesMetadataSongName, .quickTimeMetadataTitle], .commonKeyTitle)
         let artist = first([.id3MetadataLeadPerformer, .iTunesMetadataArtist, .quickTimeMetadataArtist], .commonKeyArtist)
         let album = first([.id3MetadataAlbumTitle, .iTunesMetadataAlbum, .quickTimeMetadataAlbum], .commonKeyAlbumName)
-        guard icy != nil || title != nil || artist != nil else { return }
+        guard icy != nil || title != nil else { return }
+        sequence += 1
+        let sequence = self.sequence
         Task { [onMetadata] in
             var value = KyroRadioStreamMetadata()
             if let icy {
-                value.icyTitle = (try? await icy.load(.stringValue)) ?? ""
+                guard let text = try? await icy.load(.stringValue) else { return }
+                value.icyTitle = text
             } else {
-                value.title = try? await title?.load(.stringValue)
+                guard let title, let text = try? await title.load(.stringValue) else { return }
+                value.title = text
                 value.artist = try? await artist?.load(.stringValue)
                 value.album = try? await album?.load(.stringValue)
             }
             let loaded = value
-            await MainActor.run { onMetadata?(loaded) }
+            await MainActor.run { onMetadata?(sequence, loaded) }
         }
     }
 }

@@ -119,6 +119,10 @@ enum KyroPerformanceMetric: String, CaseIterable {
     case categoryDirectory = "Category data"
     case listReveal = "List reveal"
     case sportsDetailLoad = "Detail load"
+    // Build 14 (tvOS): app-side portions only; provider and network time are not separable here.
+    case channelTune = "Channel tune (app)"
+    case archiveSeek = "Archive seek"
+    case radioTune = "Radio tune (app)"
 }
 
 /// Frame pacing over some stretch of active time.

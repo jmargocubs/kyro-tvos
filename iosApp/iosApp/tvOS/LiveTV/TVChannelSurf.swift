@@ -106,7 +106,7 @@ enum TVLivePlayerLayer: Equatable {
 }
 
 enum TVLivePlayerAction: String, CaseIterable, Identifiable {
-    case retry, pause, resume, skipBack, skipForward, returnToLive, startOver, earlier
+    case retry, pause, resume, rewindLive, skipBack, skipForward, returnToLive, startOver, earlier
     case guide, channelBrowser, alternateFeeds, previousChannel, mute, unmute, favorite, unfavorite, options
     var id: String { rawValue }
 
@@ -118,8 +118,9 @@ enum TVLivePlayerAction: String, CaseIterable, Identifiable {
         case .retry: "Try Again"
         case .pause: "Pause"
         case .resume: "Resume"
-        case .skipBack: "10 Seconds"
-        case .skipForward: "30 Seconds"
+        case .rewindLive: "Rewind From Live (Catch-up)"
+        case .skipBack: "Rewind 10 Seconds"
+        case .skipForward: "Forward 30 Seconds"
         case .returnToLive: "Return to Live"
         case .startOver: "Start Over"
         case .earlier: "Earlier Programs"
@@ -140,6 +141,7 @@ enum TVLivePlayerAction: String, CaseIterable, Identifiable {
         case .retry: "arrow.clockwise"
         case .pause: "pause.fill"
         case .resume: "play.fill"
+        case .rewindLive: "gobackward.30"
         case .skipBack: "gobackward.10"
         case .skipForward: "goforward.30"
         case .returnToLive: "dot.radiowaves.left.and.right"
@@ -160,7 +162,7 @@ enum TVLivePlayerAction: String, CaseIterable, Identifiable {
     /// Acts on what is playing, as opposed to opening something else.
     var isTransport: Bool {
         switch self {
-        case .retry, .pause, .resume, .skipBack, .skipForward, .returnToLive, .startOver: true
+        case .retry, .pause, .resume, .rewindLive, .skipBack, .skipForward, .returnToLive, .startOver: true
         case .earlier, .guide, .channelBrowser, .alternateFeeds, .previousChannel, .mute, .unmute,
              .favorite, .unfavorite, .options: false
         }
@@ -182,9 +184,13 @@ enum TVLivePlayerAction: String, CaseIterable, Identifiable {
         case nil: break
         }
         if isReplay {
-            if hasPicture { actions += [.skipBack, .skipForward] }
+            if hasPicture {
+                actions.insert(.skipBack, at: 0)
+                actions.append(.skipForward)
+            }
             actions.append(.returnToLive)
         } else if canStartOver {
+            if hasPicture { actions.insert(.rewindLive, at: 0) }
             actions.append(.startOver)
         }
         if hasCatchUp { actions.append(.earlier) }
@@ -212,8 +218,13 @@ struct TVReplayRules: Equatable {
 
     /// Catch-up the viewer can actually use. An M3U playlist that only describes catch-up, a panel
     /// without a known clock, or a channel without a stated window offers nothing.
-    var isOffered: Bool {
-        support?.isPlaybackImplemented == true && support?.retention != nil && panelZoneKnown
+    var canCheckListings: Bool { support?.isPlaybackImplemented == true && support?.retention != nil }
+    var isOffered: Bool { canCheckListings && panelZoneKnown }
+
+    func currentProgramme(panel: [EPGProgram], guide: [EPGProgram], now: Date) -> EPGProgram? {
+        guard isOffered, let current = (panel + guide).first(where: { $0.start <= now && now < $0.end }),
+              availability(current, now: now).isPlayable else { return nil }
+        return current
     }
 
     func earliest(now: Date) -> Date? {

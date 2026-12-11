@@ -1045,7 +1045,7 @@ struct TVLiveGuideHomeView: View {
             Text(channel.name).font(.system(size: 23, weight: .semibold)).lineLimit(1)
             Spacer(minLength: 2)
             if rules(for: channel).isOffered {
-                Image(systemName: "clock.arrow.circlepath").font(.system(size: 17, weight: .semibold)).opacity(0.7)
+                TVCatchUpBadge(compact: true)
             }
             if isPlaying { Image(systemName: "chart.bar.fill").font(.system(size: 17)).foregroundStyle(KyroTheme.live) }
         }

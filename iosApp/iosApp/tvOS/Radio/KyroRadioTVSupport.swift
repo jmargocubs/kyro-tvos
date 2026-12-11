@@ -17,6 +17,17 @@ enum KyroRadioTransport: Equatable, Sendable {
     }
 }
 
+/// Delayed metadata must not cross a tune or displace a newer accepted update from that tune.
+struct TVRadioMetadataDelivery {
+    private var latest = 0
+
+    mutating func accept(sequence: Int, generation: Int, currentGeneration: Int, active: Bool) -> Bool {
+        guard generation == currentGeneration, active, sequence > latest else { return false }
+        latest = sequence
+        return true
+    }
+}
+
 
 /// Marquee Experimental 8: what choosing a station while browsing does. Every choice opens the
 /// Modern Radio Lounge at once; only a station that is not already this session's starts a tune.

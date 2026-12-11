@@ -834,6 +834,7 @@ struct TVLiveTVRootView: View {
                                         channel: channel,
                                         target: .channel(channel.id),
                                         program: service.programPair(for: channel),
+                                        hasCatchUp: service.archive.offersTVCatchUp(for: channel),
                                         isFavorite: service.isFavorite(channel),
                                         isPlaying: service.playerSession.activeChannelID == channel.id,
                                         focus: $focusedControl,
@@ -1160,6 +1161,7 @@ struct TVLiveTVChannelCard: View {
     let channel: LiveTVChannel
     let target: TVLiveTVBrowseFocus
     let program: LiveTVProgramPair
+    let hasCatchUp: Bool
     let isFavorite: Bool
     let isPlaying: Bool
     let focus: FocusState<TVLiveTVBrowseFocus?>.Binding
@@ -1188,7 +1190,8 @@ struct TVLiveTVChannelCard: View {
             .buttonStyle(TVKyroCardFocusStyle(cornerRadius: SiloTheme.cornerRadius))
             .focused(focus, equals: target)
             .accessibilityLabel("Watch \(channel.name)")
-            .accessibilityValue([program.current?.title, isFavorite ? "Favorite" : nil].compactMap { $0 }.joined(separator: ", "))
+            .accessibilityValue([program.current?.title, isFavorite ? "Favorite" : nil,
+                                 hasCatchUp ? "Catch-up" : nil].compactMap { $0 }.joined(separator: ", "))
             // A native tvOS context menu owns the long Select press. It does not
             // also dispatch the Button's short-press action, and dismissing it
             // returns to this stable channel ID in the existing lazy grid.
@@ -1208,6 +1211,7 @@ struct TVLiveTVChannelCard: View {
                     .font(.system(size: 25, weight: .semibold))
                     .foregroundStyle(Color.siloOnSurface)
                     .lineLimit(2)
+                if hasCatchUp { TVCatchUpBadge() }
                 if let title = program.current?.title {
                     Text(title)
                         .font(.system(size: 23))

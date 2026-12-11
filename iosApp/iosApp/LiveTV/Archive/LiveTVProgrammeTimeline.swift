@@ -53,6 +53,19 @@ enum XtreamArchiveListings {
         return counts.max { $0.value < $1.value || ($0.value == $1.value && $0.key > $1.key) }?.key
     }
 
+    #if os(tvOS) || KYRO_STANDALONE_TESTS
+    /// A missing account zone can be recovered from recent, agreeing panel-local/epoch pairs.
+    /// Do not guess across conflicting offsets (e.g. a daylight-saving transition).
+    static func currentPanelOffset(_ listings: [XtreamArchiveListing], now: Date) -> Int? {
+        let offsets = listings.filter { abs($0.program.start.timeIntervalSince(now)) <= 6 * 3_600 }
+            .compactMap(\.observedOffsetSeconds)
+        guard offsets.count >= 2, let offset = offsets.first,
+              (-12 * 3_600...14 * 3_600).contains(offset),
+              offsets.allSatisfy({ $0 == offset }) else { return nil }
+        return offset
+    }
+    #endif
+
     private static func number(_ value: Any?) -> Double? {
         switch value {
         case let number as NSNumber: return number.doubleValue
@@ -162,13 +175,26 @@ struct LiveTVProgrammeTimeline: Equatable, Sendable {
         if day == today { return "Today" }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: today), day == yesterday { return "Yesterday" }
         if let tomorrow = calendar.date(byAdding: .day, value: 1, to: today), day == tomorrow { return "Tomorrow" }
+        // "Tuesday, December 1" on the portrait timeline; "Tue 1" on the landscape day tabs.
+        return dayFormatter(calendar: calendar, template: longDates ? "EEEEMMMMd" : "EEE d").string(from: day)
+    }
+
+    /// Build 14: one formatter per calendar, zone, locale and template instead of one per day header.
+    private static let dayFormatterLock = NSLock()
+    nonisolated(unsafe) private static var dayFormatters: [String: DateFormatter] = [:]
+
+    static func dayFormatter(calendar: Calendar, template: String) -> DateFormatter {
+        let locale = calendar.locale ?? .current
+        let key = "\(calendar.identifier)|\(calendar.timeZone.identifier)|\(locale.identifier)|\(template)"
+        dayFormatterLock.lock(); defer { dayFormatterLock.unlock() }
+        if let cached = dayFormatters[key] { return cached }
         let formatter = DateFormatter()
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
-        formatter.locale = calendar.locale ?? .current
-        // "Tuesday, December 1" on the portrait timeline; "Tue 1" on the landscape day tabs.
-        formatter.setLocalizedDateFormatFromTemplate(longDates ? "EEEEMMMMd" : "EEE d")
-        return formatter.string(from: day)
+        formatter.locale = locale
+        formatter.setLocalizedDateFormatFromTemplate(template)
+        dayFormatters[key] = formatter
+        return formatter
     }
 
     /// Build 166: the portrait watch screen's timeline. One list, newest first: a few upcoming

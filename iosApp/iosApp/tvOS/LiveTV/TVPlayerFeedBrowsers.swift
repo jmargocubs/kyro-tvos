@@ -4,6 +4,7 @@ import SwiftUI
 struct TVPlayerChannelBrowser: View {
     let current: LiveTVChannel
     let channels: [LiveTVChannel]
+    let service: LiveTVService
     let favoriteIDs: Set<String>
     let onTune: (LiveTVChannel) -> Bool
 
@@ -19,10 +20,11 @@ struct TVPlayerChannelBrowser: View {
         case all, category(String)
     }
 
-    init(current: LiveTVChannel, channels: [LiveTVChannel], favoriteIDs: Set<String>,
+    init(current: LiveTVChannel, channels: [LiveTVChannel], service: LiveTVService, favoriteIDs: Set<String>,
          onTune: @escaping (LiveTVChannel) -> Bool) {
         self.current = current
         self.channels = channels
+        self.service = service
         self.favoriteIDs = favoriteIDs
         self.onTune = onTune
         _category = State(initialValue: channels.contains { $0.category == current.category } ? current.category : nil)
@@ -65,7 +67,8 @@ struct TVPlayerChannelBrowser: View {
                             ScrollView {
                                 LazyVStack(spacing: 12) {
                                     ForEach(results) { channel in
-                                        TVPlayerFeedRow(channel: channel, isCurrent: channel.id == current.id) {
+                                        TVPlayerFeedRow(channel: channel, isCurrent: channel.id == current.id,
+                                                        hasCatchUp: service.archive.offersTVCatchUp(for: channel)) {
                                             if onTune(channel) { dismiss() }
                                             else { notice = "This channel is no longer available." }
                                         }
@@ -418,6 +421,7 @@ private struct TVPlayerPickerPanel<Content: View>: View {
 private struct TVPlayerFeedRow: View {
     let channel: LiveTVChannel
     let isCurrent: Bool
+    let hasCatchUp: Bool
     let onSelect: () -> Void
 
     var body: some View {
@@ -429,6 +433,7 @@ private struct TVPlayerFeedRow: View {
                     Text(channel.category).font(.system(size: 20)).opacity(0.7).lineLimit(1)
                 }
                 Spacer()
+                if hasCatchUp { TVCatchUpBadge() }
                 if isCurrent { Image(systemName: "dot.radiowaves.left.and.right").accessibilityLabel("Playing") }
             }
         }

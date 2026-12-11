@@ -93,13 +93,15 @@ extension LiveTVService {
     /// Catch-up for a finished programme, or Start Over for the one on now, on the channel that is
     /// playing. False when the entry cannot be played or the provider cannot be addressed.
     @discardableResult
-    func playFromArchive(_ entry: LiveTVProgrammeTimeline.Entry, on channel: LiveTVChannel) -> Bool {
+    func playFromArchive(_ entry: LiveTVProgrammeTimeline.Entry, on channel: LiveTVChannel,
+                         startingAt offset: TimeInterval = 0) -> Bool {
         guard entry.isPlayable, entry.phase != .upcoming, let streamID = channel.streamID else { return false }
         let request = LiveTVArchiveRequest(kind: entry.phase == .current ? .startOver : .catchup,
                                            channelID: channel.id, streamID: streamID, programmeID: entry.id,
                                            programmeTitle: entry.title, programmeStart: entry.start,
                                            programmeEnd: entry.end)
-        return startArchive(request, on: channel)
+        let position = LiveTVPlaybackPosition.archive(request, enginePosition: nil, now: .now)
+        return startArchive(request.shifted(toProgrammeOffset: position.clampedTarget(offset)), on: channel)
     }
 
     @discardableResult
@@ -127,6 +129,8 @@ extension LiveTVService {
     /// (before the request's start, or ahead of what has arrived) it re-requests from that minute.
     func seekArchive(toProgrammeOffset target: TimeInterval, now: Date = .now) async {
         guard let request = playerSession.activeArchive, let channel = playerSession.playbackChannel else { return }
+        let interval = KyroPerformanceDiagnostics.begin("Archive seek", .archiveSeek)
+        defer { KyroPerformanceDiagnostics.end(interval) }
         let position = LiveTVPlaybackPosition.archive(request, enginePosition: playerSession.playbackPosition, now: now)
         let clamped = position.clampedTarget(target)
         if let engineTarget = request.enginePosition(forProgrammeOffset: clamped),
@@ -136,7 +140,7 @@ extension LiveTVService {
             return
         }
         // The viewer may have moved on while the engine answered.
-        guard playerSession.activeArchive == request else { return }
+        guard !Task.isCancelled, playerSession.activeArchive == request else { return }
         KyroLifecycleJournal.record("livetv", "archive_seek_rerequest", "offset_min=\(Int(clamped / 60))")
         startArchive(request.shifted(toProgrammeOffset: clamped), on: channel)
     }

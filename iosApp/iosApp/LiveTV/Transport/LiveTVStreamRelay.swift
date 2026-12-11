@@ -358,6 +358,13 @@ enum LiveTVRelayHTTP {
     static func parseResponseHead(_ head: Data) -> Response? {
         guard let lines = lines(head), let first = lines.first else { return nil }
         let parts = first.split(separator: " ", maxSplits: 2)
+        #if os(tvOS)
+        // Legacy Shoutcast sends ICY instead of an HTTP version. Preserve its metadata
+        // headers and audio bytes, but write an HTTP status line for AVPlayer.
+        if parts.count >= 2, parts[0] == "ICY", parts[1] == "200" {
+            return Response(status: 200, statusLine: "HTTP/1.1 200 OK", headers: headers(lines.dropFirst()))
+        }
+        #endif
         guard parts.count >= 2, parts[0].hasPrefix("HTTP/"), let status = Int(parts[1]) else { return nil }
         return Response(status: status, statusLine: first, headers: headers(lines.dropFirst()))
     }

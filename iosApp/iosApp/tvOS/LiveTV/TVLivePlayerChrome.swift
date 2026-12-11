@@ -18,6 +18,7 @@ struct TVLivePlayerChrome: View {
     let notice: String?
     let actions: [TVLivePlayerAction]
     let selected: TVLivePlayerAction
+    let hasCatchUp: Bool
     /// Measured stream facts (`TVLiveStreamFacts.chips`), shown with the controls. Never invented.
     var chips: [String] = []
     /// Experimental 9: the playing stream's score from the shared summary (the same one as Sports
@@ -36,6 +37,7 @@ struct TVLivePlayerChrome: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 12) {
                         TVLiveOrReplayBadge(archive: archive)
+                        if hasCatchUp { TVCatchUpBadge() }
                         Text(channel.name).lineLimit(1).foregroundStyle(Color.white.opacity(0.78))
                     }
                     .font(.system(size: 22, weight: .semibold))
@@ -53,8 +55,8 @@ struct TVLivePlayerChrome: View {
         .padding(.top, 170)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(LinearGradient(stops: [.init(color: .clear, location: 0),
-                                           .init(color: .black.opacity(0.45), location: 0.45),
-                                           .init(color: .black.opacity(0.82), location: 1)],
+                                           .init(color: .black.opacity(0.62), location: 0.42),
+                                           .init(color: .black.opacity(0.90), location: 1)],
                                    startPoint: .top, endPoint: .bottom))
         .accessibilityHidden(true)
     }
@@ -152,13 +154,13 @@ struct TVLivePlayerChrome: View {
     /// Playback centered; browsing, shortcuts and settings compact on the right. Only the selected
     /// control is named, in a label above it.
     private var controls: some View {
-        ZStack {
+        HStack(spacing: 30) {
+            Spacer(minLength: 0)
             HStack(spacing: 22) {
                 ForEach(actions.filter(\.isTransport)) { control($0, prominent: true) }
             }
-            .frame(maxWidth: .infinity)
+            Spacer(minLength: 0)
             HStack(spacing: 16) {
-                Spacer(minLength: 0)
                 ForEach(actions.filter { !$0.isTransport }) { control($0, prominent: false) }
             }
         }
@@ -191,6 +193,38 @@ struct TVLivePlayerChrome: View {
     private func captionAlignment(_ action: TVLivePlayerAction) -> Alignment {
         if !action.isTransport, action == actions.last { return .trailing }
         return .center
+    }
+}
+
+struct TVCatchUpBadge: View {
+    var compact = false
+
+    var body: some View {
+        Label("Catch-up", systemImage: "clock.arrow.circlepath")
+            .labelStyle(CatchUpLabelStyle(compact: compact))
+            .font(.system(size: compact ? 17 : 19, weight: .semibold))
+            .padding(.horizontal, 9)
+            .padding(.vertical, 5)
+            .background(.white.opacity(0.16), in: Capsule())
+            .accessibilityLabel("Catch-up")
+    }
+
+    private struct CatchUpLabelStyle: LabelStyle {
+        var compact: Bool
+        func makeBody(configuration: Configuration) -> some View {
+            HStack(spacing: 6) {
+                configuration.icon
+                if !compact { configuration.title }
+            }
+            .fixedSize()
+        }
+    }
+}
+
+extension LiveTVArchiveCenter {
+    func offersTVCatchUp(for channel: LiveTVChannel) -> Bool {
+        channel.streamID != nil
+            && TVReplayRules(support: channel.archive, panelZoneKnown: panelZone(for: channel) != nil).isOffered
     }
 }
 

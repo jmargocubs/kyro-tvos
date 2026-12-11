@@ -21,6 +21,13 @@ final class LiveTVArchiveCenter {
     private(set) var verification: [UUID: LiveTVArchiveVerification] = [:]
     /// Panel-local minus UTC as the listings' own `start` strings show it, per provider.
     private(set) var listingOffsets: [UUID: Int] = [:]
+    #if os(tvOS)
+    private var observedListingClocks: [UUID: ListingClock] = [:]
+    private struct ListingClock {
+        let offset: Int
+        let checkedAt: Date
+    }
+    #endif
     /// Build 166: the last listing answer's counts, per provider, for diagnostics.
     private(set) var listingStats: [UUID: LiveTVArchiveListingStats] = [:]
 
@@ -55,7 +62,14 @@ final class LiveTVArchiveCenter {
 
     /// The zone archive URLs use, or nil when catch-up must not be offered.
     func panelZone(for channel: LiveTVChannel) -> TimeZone? {
-        panelClock(for: channel)?.resolvedTimeZone
+        if let explicitZone = panelClock(for: channel)?.resolvedTimeZone { return explicitZone }
+        #if os(tvOS)
+        if let id = providerID(of: channel), let observed = observedListingClocks[id],
+           (0..<Self.listingFreshness).contains(now().timeIntervalSince(observed.checkedAt)) {
+            return TimeZone(secondsFromGMT: observed.offset)
+        }
+        #endif
+        return nil
     }
 
     // MARK: Listings
@@ -89,6 +103,12 @@ final class LiveTVArchiveCenter {
            let offset = XtreamArchiveListings.consensusOffset(result.listings) {
             listingOffsets[providerID] = offset
         }
+        #if os(tvOS)
+        if !result.failed, let id = providerID(of: channel) {
+            observedListingClocks[id] = XtreamArchiveListings.currentPanelOffset(result.listings, now: result.fetchedAt)
+                .map { ListingClock(offset: $0, checkedAt: result.fetchedAt) }
+        }
+        #endif
         // Build 166: counts and hours only, so a device run shows how the panel flags its archive
         // and whether its listing clock agrees with its account clock.
         let stats = LiveTVArchiveListingStats.make(result.listings, support: support,

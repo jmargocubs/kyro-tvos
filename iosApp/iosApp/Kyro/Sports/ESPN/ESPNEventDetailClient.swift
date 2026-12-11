@@ -789,8 +789,10 @@ enum ESPNEventDetailMapping {
 
     private static func parseDate(_ value: String?) -> Date? {
         guard let value else { return nil }
-        return ISO8601DateFormatter().date(from: value)
+        return isoFormatter.date(from: value)
     }
+
+    private static let isoFormatter = ISO8601DateFormatter()
 
     private static func nonempty(_ value: String?) -> String? {
         guard let value = value?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else { return nil }
