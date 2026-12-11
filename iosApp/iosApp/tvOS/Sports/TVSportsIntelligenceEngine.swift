@@ -1,0 +1,528 @@
+#if os(tvOS) || KYRO_SPORTS_RANKING_HOST_TESTS
+import CryptoKit
+import Foundation
+
+/// Sports Intelligence Engine 2.0 (tvOS) — Batch 1 Foundation.
+///
+/// Separates canonical entity/network resolution, sport-specific adapters, multi-evidence
+/// corroboration, provider-scoped explicit confirmation patterns, and unified manual candidate
+/// ranking from the legacy single-path matcher. Never transmits provider data off-device and
+/// never promotes passive playback or uncorroborated fuzzy matches to automatic playback.
+
+// MARK: - Canonical Entity & Network Registry
+
+enum TVSportsEntityRegistry {
+    struct CanonicalNetwork: Hashable, Sendable {
+        let id: String
+        let displayName: String
+        let phrases: [[String]]
+    }
+
+    struct SportAdapter: Hashable, Sendable {
+        let leagueID: String
+        let sportFamily: String
+        let supportsBroadcastCorroboration: Bool
+        let supportsSummaryCorroboration: Bool
+        let supportsDoubles: Bool
+        let supportsInitialCorroboration: Bool
+    }
+
+    static func adapter(for league: KyroSportLeague) -> SportAdapter {
+        switch league {
+        case .nfl:
+            return .init(leagueID: "nfl", sportFamily: "american_football",
+                         supportsBroadcastCorroboration: true, supportsSummaryCorroboration: true,
+                         supportsDoubles: false, supportsInitialCorroboration: false)
+        case .mlb:
+            return .init(leagueID: "mlb", sportFamily: "baseball",
+                         supportsBroadcastCorroboration: true, supportsSummaryCorroboration: true,
+                         supportsDoubles: false, supportsInitialCorroboration: false)
+        case .nba:
+            return .init(leagueID: "nba", sportFamily: "basketball",
+                         supportsBroadcastCorroboration: true, supportsSummaryCorroboration: true,
+                         supportsDoubles: false, supportsInitialCorroboration: false)
+        case .nhl:
+            return .init(leagueID: "nhl", sportFamily: "ice_hockey",
+                         supportsBroadcastCorroboration: true, supportsSummaryCorroboration: true,
+                         supportsDoubles: false, supportsInitialCorroboration: false)
+        case .collegeFootball:
+            return .init(leagueID: "ncaaf", sportFamily: "american_football",
+                         supportsBroadcastCorroboration: true, supportsSummaryCorroboration: true,
+                         supportsDoubles: false, supportsInitialCorroboration: false)
+        case .soccer:
+            return .init(leagueID: "soccer", sportFamily: "soccer",
+                         supportsBroadcastCorroboration: true, supportsSummaryCorroboration: true,
+                         supportsDoubles: false, supportsInitialCorroboration: false)
+        case .atp:
+            return .init(leagueID: "atp", sportFamily: "tennis",
+                         supportsBroadcastCorroboration: true, supportsSummaryCorroboration: true,
+                         supportsDoubles: true, supportsInitialCorroboration: true)
+        case .wta:
+            return .init(leagueID: "wta", sportFamily: "tennis",
+                         supportsBroadcastCorroboration: true, supportsSummaryCorroboration: true,
+                         supportsDoubles: true, supportsInitialCorroboration: true)
+        }
+    }
+
+    /// Canonical national, regional, streaming, and international sports networks.
+    static let networks: [CanonicalNetwork] = {
+        let raw: [(String, String, [String])] = [
+            ("espn", "ESPN", ["espn", "espn hd", "espn fhd", "espn 4k", "espn uhd"]),
+            ("espn2", "ESPN2", ["espn2", "espn 2"]),
+            ("espnu", "ESPNU", ["espnu", "espn u"]),
+            ("espnews", "ESPNews", ["espnews", "espn news"]),
+            ("espn_plus", "ESPN+", ["espn+", "espn plus", "espnplus"]),
+            ("espn_deportes", "ESPN Deportes", ["espn deportes"]),
+            ("abc", "ABC", ["abc"]),
+            ("cbs", "CBS", ["cbs"]),
+            ("cbssn", "CBS Sports Network", ["cbssn", "cbs sports network", "cbs sports net", "cbs sports"]),
+            ("nbc", "NBC", ["nbc", "nbc4k", "nbcuhd", "nbcfhd", "nbchd"]),
+            ("nbcsn", "NBC Sports", ["nbc sports", "nbcsn"]),
+            ("peacock", "Peacock", ["peacock"]),
+            ("fox", "FOX", ["fox"]),
+            ("fs1", "FS1", ["fs1", "fox sports 1"]),
+            ("fs2", "FS2", ["fs2", "fox sports 2"]),
+            ("fox_deportes", "FOX Deportes", ["fox deportes"]),
+            ("tnt", "TNT", ["tnt"]),
+            ("tbs", "TBS", ["tbs"]),
+            ("trutv", "truTV", ["trutv", "tru tv"]),
+            ("nfl_network", "NFL Network", ["nfl network", "nfl net", "nfln"]),
+            ("nfl_redzone", "NFL RedZone", ["nfl redzone", "redzone"]),
+            ("nba_tv", "NBA TV", ["nba tv", "nbatv"]),
+            ("nhl_network", "NHL Network", ["nhl network", "nhl net", "nhln"]),
+            ("mlb_network", "MLB Network", ["mlb network", "mlb net", "mlbn"]),
+            ("sec_network", "SEC Network", ["sec network", "secn"]),
+            ("acc_network", "ACC Network", ["acc network", "accn"]),
+            ("btn", "Big Ten Network", ["big ten network", "btn"]),
+            ("tennis_channel", "Tennis Channel", ["tennis channel", "tc plus", "tennis channel plus"]),
+            ("yes", "YES Network", ["yes network", "yes"]),
+            ("nesn", "NESN", ["nesn"]),
+            ("sny", "SNY", ["sny"]),
+            ("msg", "MSG", ["msg", "msg network"]),
+            ("masn", "MASN", ["masn"]),
+            ("marquee", "Marquee Sports", ["marquee sports", "marquee"]),
+            ("fanduel_sports", "FanDuel Sports Network", ["fanduel sports", "bally sports"]),
+            ("spectrum_sportsnet", "Spectrum SportsNet", ["spectrum sportsnet", "sportsnet la"]),
+            ("prime_video", "Prime Video", ["prime video", "amazon prime", "tnf prime"]),
+            ("apple_tv", "Apple TV+", ["apple tv", "mls season pass"]),
+            ("paramount_plus", "Paramount+", ["paramount+", "paramount plus"]),
+            ("universo", "Universo", ["universo", "universo4k", "universohd"]),
+            ("telemundo", "Telemundo", ["telemundo"]),
+            ("tudn", "TUDN", ["tudn", "univision"]),
+            ("sky_sports", "Sky Sports", ["sky sports", "sky sport"]),
+            ("tnt_sports_uk", "TNT Sports", ["tnt sports", "bt sport"]),
+            ("dazn", "DAZN", ["dazn"]),
+            ("bein_sports", "beIN Sports", ["bein sports", "bein sport", "bein"]),
+            ("eurosport", "Eurosport", ["eurosport"]),
+            ("canal_plus", "Canal+", ["canal+", "canal plus"]),
+            ("movistar", "Movistar", ["movistar", "m+ laliga", "laliga tv"]),
+            ("tsn", "TSN", ["tsn"]),
+            ("sportsnet", "Sportsnet", ["sportsnet", "sn1", "sn360"]),
+            ("supersport", "SuperSport", ["supersport"]),
+            ("viaplay", "Viaplay", ["viaplay"])
+        ]
+        return raw.map { id, name, aliases in
+            var phrases: [[String]] = []
+            for alias in aliases {
+                let tokens = KyroSportsStreamMatcher.phraseTokens(alias)
+                if !tokens.isEmpty, !phrases.contains(tokens) { phrases.append(tokens) }
+            }
+            return CanonicalNetwork(id: id, displayName: name, phrases: phrases)
+        }
+    }()
+
+    /// Resolves canonical network IDs named in an ESPN/provider broadcast string (e.g. "ESPN / TNT").
+    static func networkIDs(inBroadcast broadcast: String?) -> Set<String> {
+        guard let broadcast, !broadcast.isEmpty else { return [] }
+        var matched = Set<String>()
+        for part in broadcast.split(whereSeparator: { "/,&+".contains($0) }) {
+            let tokens = KyroSportsStreamMatcher.phraseTokens(String(part))
+            guard !tokens.isEmpty else { continue }
+            for network in networks {
+                if network.phrases.contains(where: { KyroSportsStreamMatcher.contains($0, in: tokens) }) {
+                    matched.insert(network.id)
+                }
+            }
+        }
+        return matched
+    }
+
+    /// Resolves canonical network IDs present in a channel's name or category.
+    static func networkIDs(inChannel channel: LiveTVChannel) -> Set<String> {
+        let tokens = KyroSportsStreamMatcher.phraseTokens(channel.name + " " + channel.category)
+        guard !tokens.isEmpty else { return [] }
+        var matched = Set<String>()
+        for network in networks {
+            if network.phrases.contains(where: { KyroSportsStreamMatcher.contains($0, in: tokens) }) {
+                matched.insert(network.id)
+            }
+        }
+        return matched
+    }
+
+    /// True when the channel matches at least one canonical network listed for the event.
+    static func channelMatchesBroadcaster(_ channel: LiveTVChannel, broadcast: String?) -> Bool {
+        let expected = networkIDs(inBroadcast: broadcast)
+        guard !expected.isEmpty else { return false }
+        return !expected.isDisjoint(with: networkIDs(inChannel: channel))
+    }
+}
+
+// MARK: - Provider-Specific Learned Confirmation Patterns (Explicit Only)
+
+/// Privacy-preserving, salted, provider-scoped channel-pattern memory learned ONLY from explicit
+/// user confirmations ("Confirm Match"). Never populated by passive playback or stream metrics,
+/// never stores raw channel names/URLs/credentials, and used solely to boost manual candidate
+/// ranking (never automatic playback).
+final class TVProviderPatternStore {
+    private static let dataKey = "kyro.tv.providerConfirmationPatterns.v1"
+    private static let saltKey = "kyro.tv.providerConfirmationPatterns.salt.v1"
+    private static let maxEntries = 128
+    private let defaults: UserDefaults
+    private let salt: String
+    private var counts: [String: Int]
+
+    init(defaults: UserDefaults) {
+        self.defaults = defaults
+        salt = defaults.string(forKey: Self.saltKey) ?? UUID().uuidString
+        defaults.set(salt, forKey: Self.saltKey)
+        counts = defaults.data(forKey: Self.dataKey)
+            .flatMap { try? JSONDecoder().decode([String: Int].self, from: $0) } ?? [:]
+    }
+
+    func recordConfirmation(channel: LiveTVChannel, providerID: UUID, league: KyroSportLeague) {
+        for key in patternDigests(for: channel, providerID: providerID, league: league) {
+            counts[key] = min(10, (counts[key] ?? 0) + 1)
+        }
+        if counts.count > Self.maxEntries {
+            let kept = counts.sorted { $0.value > $1.value }.prefix(Self.maxEntries)
+            counts = Dictionary(uniqueKeysWithValues: Array(kept))
+        }
+        persist()
+    }
+
+    func revokeConfirmation(channel: LiveTVChannel, providerID: UUID, league: KyroSportLeague) {
+        for key in patternDigests(for: channel, providerID: providerID, league: league) {
+            let next = (counts[key] ?? 0) - 1
+            if next <= 0 { counts.removeValue(forKey: key) } else { counts[key] = next }
+        }
+        persist()
+    }
+
+    /// Bounded manual-ranking boost (0...15) from prior explicit confirmations on this provider.
+    func manualRankingBoost(for channel: LiveTVChannel, providerID: UUID, league: KyroSportLeague) -> Int {
+        let total = patternDigests(for: channel, providerID: providerID, league: league)
+            .reduce(0) { $0 + (counts[$1] ?? 0) }
+        return min(15, total * 5)
+    }
+
+    static func normalizedPrefix(of channelName: String) -> String? {
+        let rawPrefix = channelName.components(separatedBy: ":").first ?? channelName
+        let tokens = KyroSportsStreamMatcher.phraseTokens(rawPrefix)
+            .filter { $0.contains(where: \.isLetter) }
+            .prefix(2)
+        guard !tokens.isEmpty else { return nil }
+        return tokens.joined(separator: " ")
+    }
+
+    private func patternDigests(for channel: LiveTVChannel, providerID: UUID, league: KyroSportLeague) -> [String] {
+        var keys: [String] = []
+        let category = KyroSportsStreamMatcher.phraseTokens(channel.category).prefix(3).joined(separator: " ")
+        if !category.isEmpty {
+            keys.append(digest("cat|\(providerID.uuidString)|\(league.rawValue)|\(category)"))
+        }
+        if let prefix = Self.normalizedPrefix(of: channel.name) {
+            keys.append(digest("pfx|\(providerID.uuidString)|\(league.rawValue)|\(prefix)"))
+        }
+        return keys
+    }
+
+    private func persist() {
+        if let data = try? JSONEncoder().encode(counts) {
+            defaults.set(data, forKey: Self.dataKey)
+        }
+    }
+
+    private func digest(_ payload: String) -> String {
+        Data(SHA256.hash(data: Data((salt + ":" + payload).utf8))).base64EncodedString()
+    }
+}
+
+// MARK: - Multi-Evidence Fusion, Availability States & Unified Candidate Ranking
+
+enum TVSportsAvailabilityState: Equatable, Sendable {
+    case verified
+    case uncertain
+    case noCandidate
+    case unavailable(reason: String)
+}
+
+struct TVSportsCandidateEvidence: Equatable, Sendable {
+    let channelID: String
+    let isVerified: Bool
+    let isMultiEvidenceCorroborated: Bool
+    let isFuzzyLead: Bool
+    let matchesListedBroadcaster: Bool
+    let hasDatedKickoff: Bool
+    let hasFreshGuide: Bool
+    let hasExpiredGuide: Bool
+    let matchesLeagueOrCategory: Bool
+    let providerPatternBoost: Int
+    let rankScore: Int
+    let label: String
+}
+
+struct TVSportsIntelligenceOutput: Equatable, Sendable {
+    let availability: TVSportsAvailabilityState
+    let verifiedFeeds: [KyroSportsStreamMatch]
+    /// Ranked manual candidates (always populated when non-empty, even when verified feeds exist).
+    let rankedManualCandidates: [KyroSportsStreamMatch]
+    let evidenceByChannelID: [String: TVSportsCandidateEvidence]
+}
+
+enum TVSportsIntelligenceEngine {
+    /// Checks whether an otherwise-abstained deterministic candidate has independent multi-evidence
+    /// corroboration strong enough for automatic playback without raising false autoplay:
+    /// 1. Fresh, tight-timing guide whose summary names both strong participants AND channel matches
+    ///    the event's listed canonical broadcast network (zero conflicts).
+    /// 2. Live singles tennis slot with unique surnames, matching tournament, exact zoned kickoff,
+    ///    both sides matching `initial + surname`, AND channel matches the event's listed broadcaster.
+    static func hasMultiEvidenceCorroboration(
+        _ match: KyroSportsStreamMatch,
+        game: KyroSportsGame,
+        now: Date
+    ) -> Bool {
+        let adapter = TVSportsEntityRegistry.adapter(for: game.league)
+        guard adapter.supportsBroadcastCorroboration,
+              !game.isStartTimeTBD, let start = game.startTime,
+              TVSportsEntityRegistry.channelMatchesBroadcaster(match.channel, broadcast: game.broadcast)
+        else { return false }
+
+        let context = KyroSportsStreamMatcher.MatchContext(game: game)
+        switch match.source {
+        case .guide:
+            guard adapter.supportsSummaryCorroboration, !match.isStale,
+                  let program = match.program, program.isAiring(at: now),
+                  let timing = KyroSportsStreamMatcher.timing(of: program, game: game, now: now),
+                  timing.isTight else { return false }
+            let headline = KyroSportsStreamMatcher.analyze(program.title, context: context)
+            guard !headline.isRejected else { return false }
+            let channelEvidence = KyroSportsStreamMatcher.channelContextEvidence(match.channel, context: context)
+            guard !channelEvidence.isRejected else { return false }
+            guard let summary = program.summary else { return false }
+            let summaryEvidence = KyroSportsStreamMatcher.analyze(String(summary.prefix(280)), context: context)
+            return summaryEvidence.bothSides && summaryEvidence.strongSides == 2
+                && summaryEvidence.matchup && !summaryEvidence.isRejected
+
+        case .channelName:
+            guard adapter.supportsInitialCorroboration, game.status.isLive, game.isSingles,
+                  (-15 * 60...6 * 3_600).contains(now.timeIntervalSince(start)) else { return false }
+            let name = KyroSportsStreamMatcher.analyze(match.channel.name, context: context)
+            let category = KyroSportsStreamMatcher.analyze(match.channel.category, context: context)
+            let words = Set(KyroSportsStreamMatcher.phraseTokens(match.channel.name + " " + match.channel.category))
+            guard !name.isRejected, !category.isRejected, !words.contains("doubles"),
+                  !words.contains(game.league == .atp ? "wta" : "atp") else { return false }
+            let kickoff = TVSmartStreamSelection.tennisKickoff(match.channel.name, at: start)
+            guard kickoff.agrees else { return false }
+            var pieces = kickoff.prefix.components(separatedBy: ":")
+            guard pieces.count >= 2, let pair = pieces.popLast(),
+                  let tournament = game.tournament else { return false }
+            let header = pieces.joined(separator: " ")
+            let tournamentWords = KyroSportsStreamMatcher.phraseTokens(tournament)
+                .filter { !["atp", "wta", "tennis"].contains($0) }.map { $0 == "generation" ? "gen" : $0 }
+            let headerWords = KyroSportsStreamMatcher.phraseTokens(header)
+                .filter { !["atp", "wta", "tennis"].contains($0) }.map { $0 == "generation" ? "gen" : $0 }
+            if tournamentWords.count >= 2 {
+                guard KyroSportsStreamMatcher.contains(tournamentWords, in: headerWords) else { return false }
+            } else if tournamentWords.count == 1 {
+                let tour = game.league == .atp ? "atp" : "wta"
+                guard KyroSportsStreamMatcher.phraseTokens(tournament).contains(tour),
+                      KyroSportsStreamMatcher.phraseTokens(header).contains(tour),
+                      KyroSportsStreamMatcher.contains(tournamentWords, in: headerWords) else { return false }
+            } else { return false }
+            let sides = pair
+                .replacingOccurrences(of: #"\s+(?:VS\.?|V\.?|VERSUS|[-–—])\s+"#, with: "|",
+                                      options: [.regularExpression, .caseInsensitive])
+                .trimmingCharacters(in: CharacterSet(charactersIn: " @\t"))
+                .split(separator: "|", omittingEmptySubsequences: false)
+            guard sides.count == 2 else { return false }
+            let left = KyroSportsStreamMatcher.phraseTokens(String(sides[0]))
+            let right = KyroSportsStreamMatcher.phraseTokens(String(sides[1]))
+            let home = KyroSportsStreamMatcher.phraseTokens(game.home.team.fullName)
+            let away = KyroSportsStreamMatcher.phraseTokens(game.away.team.fullName)
+            guard home.count >= 2, away.count >= 2, let homeSurname = home.last, let awaySurname = away.last,
+                  homeSurname != awaySurname,
+                  let homeInit = home.first?.first, let awayInit = away.first?.first else { return false }
+            func matchesInitialOrFull(_ tokens: [String], player: [String], surname: String, initial: Character) -> Bool {
+                tokens == player || tokens == [surname] + player.dropLast()
+                    || tokens == [String(initial), surname] || tokens == [surname, String(initial)]
+            }
+            let fwd = matchesInitialOrFull(left, player: home, surname: homeSurname, initial: homeInit)
+                && matchesInitialOrFull(right, player: away, surname: awaySurname, initial: awayInit)
+            let rev = matchesInitialOrFull(left, player: away, surname: awaySurname, initial: awayInit)
+                && matchesInitialOrFull(right, player: home, surname: homeSurname, initial: homeInit)
+            return fwd != rev
+
+        case .manual, .broadcaster:
+            return false
+        }
+    }
+
+    /// Fuses deterministic matches, multi-evidence corroboration, broadcaster leads, and bounded
+    /// advisory fuzzy leads into verified feeds + ranked manual candidates (always populated even
+    /// when verified feeds exist) + explicit availability state.
+    static func evaluate(
+        discovery: KyroSportsStreamMatchResult,
+        strictVerified: [KyroSportsStreamMatch],
+        game: KyroSportsGame,
+        index: KyroSportsChannelIndex?,
+        providerID: UUID?,
+        patternStore: TVProviderPatternStore? = nil,
+        now: Date,
+        manualLimit: Int = 8
+    ) -> TVSportsIntelligenceOutput {
+        guard game.status.isLive else {
+            return .init(availability: .unavailable(reason: "Matching streams are offered once the event is live."),
+                         verifiedFeeds: [], rankedManualCandidates: [], evidenceByChannelID: [:])
+        }
+        guard !discovery.indexWasCancelled else {
+            return .init(availability: .unavailable(reason: "Live TV catalog is currently unavailable."),
+                         verifiedFeeds: [], rankedManualCandidates: [], evidenceByChannelID: [:])
+        }
+
+        let context = KyroSportsStreamMatcher.MatchContext(game: game)
+        var verified = strictVerified
+        var verifiedIDs = Set(verified.map(\.channel.id))
+        var corroboratedIDs = Set<String>()
+
+        // 1. Multi-evidence corroboration on deterministic candidates that abstained from the single gate.
+        let deterministicPool = discovery.matches + discovery.overflowMatches
+        for candidate in deterministicPool where !verifiedIDs.contains(candidate.channel.id) {
+            if hasMultiEvidenceCorroboration(candidate, game: game, now: now) {
+                let reasons = ["Corroborated by event broadcaster and schedule"] + candidate.reasons
+                let promoted = KyroSportsStreamMatch(
+                    id: candidate.id, channel: candidate.channel, program: candidate.program,
+                    confidence: .high, score: max(candidate.score, 82), reasons: reasons,
+                    isStale: candidate.isStale, source: candidate.source,
+                    isAutoPlayEligible: true, isLocallyConfirmed: candidate.isLocallyConfirmed,
+                    broadcast: candidate.broadcast)
+                verified.append(promoted)
+                verifiedIDs.insert(candidate.channel.id)
+                corroboratedIDs.insert(candidate.channel.id)
+            }
+        }
+
+        // 2. Always collect advisory fuzzy leads for ranked manual candidates (even when verified feeds exist),
+        //    strictly excluded from automatic playback.
+        let existingIDs = Set((deterministicPool + discovery.possibleBroadcasters + verified).map(\.channel.id))
+        let fuzzyLeads: [KyroSportsStreamMatch]
+        if !discovery.likelyManualLeads.isEmpty {
+            fuzzyLeads = discovery.likelyManualLeads
+        } else if let index {
+            fuzzyLeads = KyroSportsStreamMatcher.advisoryFuzzyLeads(
+                for: game, index: index, excluding: existingIDs, stale: discovery.guideWasStale, limit: 5)
+        } else {
+            fuzzyLeads = []
+        }
+
+        // 3. Build unified ranked manual candidates (excluding channels already in verified).
+        var seenManualURLs = Set(verified.map(\.channel.streamURL))
+        var seenManualIDs = verifiedIDs
+        var rawManual: [KyroSportsStreamMatch] = []
+        for candidate in deterministicPool + fuzzyLeads + discovery.possibleBroadcasters {
+            guard !seenManualIDs.contains(candidate.channel.id),
+                  seenManualURLs.insert(candidate.channel.streamURL).inserted else { continue }
+            seenManualIDs.insert(candidate.channel.id)
+            rawManual.append(candidate)
+        }
+
+        var evidenceMap: [String: TVSportsCandidateEvidence] = [:]
+        for item in verified {
+            let matchesNet = TVSportsEntityRegistry.channelMatchesBroadcaster(item.channel, broadcast: game.broadcast)
+            let isCorroborated = corroboratedIDs.contains(item.channel.id)
+            evidenceMap[item.channel.id] = TVSportsCandidateEvidence(
+                channelID: item.channel.id, isVerified: true, isMultiEvidenceCorroborated: isCorroborated,
+                isFuzzyLead: false, matchesListedBroadcaster: matchesNet,
+                hasDatedKickoff: game.startTime.map { TVSmartStreamSelection.namesKickoff(item.channel.name, at: $0) } ?? false,
+                hasFreshGuide: item.source == .guide && !item.isStale,
+                hasExpiredGuide: item.source == .guide && item.isStale,
+                matchesLeagueOrCategory: true, providerPatternBoost: 0,
+                rankScore: item.score,
+                label: item.isLocallyConfirmed ? "Confirmed by you"
+                    : (isCorroborated ? "Verified · multi-evidence" : "Verified feed"))
+        }
+
+        let scoredManual: [(match: KyroSportsStreamMatch, evidence: TVSportsCandidateEvidence)] = rawManual.map { candidate in
+            let isFuzzy = candidate.id.hasPrefix("fuzzy|")
+            let isBroadcasterOnly = candidate.source == .broadcaster
+            let matchesNet = isBroadcasterOnly
+                || TVSportsEntityRegistry.channelMatchesBroadcaster(candidate.channel, broadcast: game.broadcast)
+            let datedKickoff: Bool
+            if let start = game.startTime, !game.isStartTimeTBD {
+                datedKickoff = TVSmartStreamSelection.namesKickoff(candidate.channel.name, at: start)
+                    || TVSmartStreamSelection.tennisKickoff(candidate.channel.name, at: start).agrees
+            } else {
+                datedKickoff = false
+            }
+            let hasFreshGuide = candidate.source == .guide && !candidate.isStale
+            let hasExpiredGuide = candidate.source == .guide && candidate.isStale
+            let chanEv = KyroSportsStreamMatcher.channelContextEvidence(candidate.channel, context: context)
+            let matchesLeague = chanEv.mentionsLeague || (candidate.program != nil)
+            let patternBoost = providerID.flatMap {
+                patternStore?.manualRankingBoost(for: candidate.channel, providerID: $0, league: game.league)
+            } ?? 0
+
+            var score = 0
+            if !isBroadcasterOnly && !isFuzzy { score += 40 }
+            else if isFuzzy { score += candidate.score }
+            if matchesNet { score += 22 }
+            if datedKickoff { score += 15 }
+            if hasFreshGuide { score += 12 } else if hasExpiredGuide { score += 4 }
+            if matchesLeague { score += 8 }
+            score += patternBoost
+
+            let label: String
+            if isFuzzy {
+                label = "Likely match · manual only"
+            } else if isBroadcasterOnly {
+                label = "Listed broadcaster · manual only"
+            } else if hasExpiredGuide {
+                label = "Uncertain · guide out of date"
+            } else {
+                label = "Uncertain lead · manual only"
+            }
+            let ev = TVSportsCandidateEvidence(
+                channelID: candidate.channel.id, isVerified: false, isMultiEvidenceCorroborated: false,
+                isFuzzyLead: isFuzzy, matchesListedBroadcaster: matchesNet, hasDatedKickoff: datedKickoff,
+                hasFreshGuide: hasFreshGuide, hasExpiredGuide: hasExpiredGuide,
+                matchesLeagueOrCategory: matchesLeague, providerPatternBoost: patternBoost,
+                rankScore: score, label: label)
+            return (candidate, ev)
+        }
+        .sorted { lhs, rhs in
+            if lhs.evidence.rankScore != rhs.evidence.rankScore { return lhs.evidence.rankScore > rhs.evidence.rankScore }
+            if lhs.match.score != rhs.match.score { return lhs.match.score > rhs.match.score }
+            return lhs.match.channel.id < rhs.match.channel.id
+        }
+
+        let rankedManual = Array(scoredManual.prefix(manualLimit))
+        for item in rankedManual { evidenceMap[item.match.channel.id] = item.evidence }
+
+        let availability: TVSportsAvailabilityState
+        if !verified.isEmpty {
+            availability = .verified
+        } else if !rankedManual.isEmpty {
+            availability = .uncertain
+        } else {
+            availability = .noCandidate
+        }
+
+        return TVSportsIntelligenceOutput(
+            availability: availability,
+            verifiedFeeds: verified,
+            rankedManualCandidates: rankedManual.map(\.match),
+            evidenceByChannelID: evidenceMap
+        )
+    }
+}
+#endif

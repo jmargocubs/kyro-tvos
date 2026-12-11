@@ -102,6 +102,10 @@ struct KyroSportsStreamMatchResult: Equatable, Sendable {
     /// Advisory-only approximate spelling leads surfaced solely when no deterministic verified
     /// feed exists. Never promoted to automatic playback or `verifiedTVFeeds`.
     var likelyManualLeads: [KyroSportsStreamMatch] = []
+    #if os(tvOS) || KYRO_SPORTS_RANKING_HOST_TESTS
+    /// Engine 2.0 structured availability state, verified feeds, and ranked manual candidates.
+    var tvIntelligence: TVSportsIntelligenceOutput? = nil
+    #endif
     var diagnostics = KyroSportsStreamMatchDiagnostics()
     /// Filled after automatic playback ran: which streams were tried and how they did.
     var attemptStatuses: [String: KyroSportsStreamStatus] = [:]

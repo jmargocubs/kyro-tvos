@@ -99,6 +99,7 @@ final class LiveTVService {
     #if os(tvOS)
     @ObservationIgnored private lazy var smartStreamHistory = TVSmartStreamHistory(defaults: defaults)
     @ObservationIgnored private lazy var localMatchConfirmations = TVLocalMatchConfirmationStore(defaults: defaults)
+    @ObservationIgnored private lazy var providerPatternStore = TVProviderPatternStore(defaults: defaults)
     /// Experimental 8: bumped on every stored play observation, so open stream cards (Alternate
     /// Feeds, Sports streams) re-read their summaries when a real measurement arrives.
     private(set) var smartStreamRevision = 0
@@ -1144,6 +1145,19 @@ final class LiveTVService {
         if KyroSportsPlaybackEligibility.isInProgress(game) {
             let eventID = Self.localConfirmationEventID(for: game)
             var seen = Set(eligible.map(\.channel.id))
+            for candidate in matches where !seen.contains(candidate.channel.id) {
+                if TVSportsIntelligenceEngine.hasMultiEvidenceCorroboration(candidate, game: game, now: now) {
+                    let reasons = ["Corroborated by event broadcaster and schedule"] + candidate.reasons
+                    let promoted = KyroSportsStreamMatch(
+                        id: candidate.id, channel: candidate.channel, program: candidate.program,
+                        confidence: .high, score: max(candidate.score, 82), reasons: reasons,
+                        isStale: candidate.isStale, source: candidate.source,
+                        isAutoPlayEligible: true, isLocallyConfirmed: candidate.isLocallyConfirmed,
+                        broadcast: candidate.broadcast)
+                    eligible.append(promoted)
+                    seen.insert(candidate.channel.id)
+                }
+            }
             let pool = matches + discovery.possibleBroadcasters + discovery.likelyManualLeads
             for candidate in pool where !seen.contains(candidate.channel.id) {
                 if localMatchConfirmations.isConfirmed(channelID: candidate.channel.id, providerID: providerID,
@@ -1172,6 +1186,9 @@ final class LiveTVService {
         localMatchConfirmations.confirm(channelID: channelID, providerID: providerID,
                                         eventID: Self.localConfirmationEventID(for: game),
                                         catalogRevision: channelCatalogRevision, eventStart: game.startTime, now: now)
+        if let channel = channels.first(where: { $0.id == channelID }) {
+            providerPatternStore.recordConfirmation(channel: channel, providerID: providerID, league: game.league)
+        }
         smartStreamRevision += 1
     }
 
@@ -1179,6 +1196,9 @@ final class LiveTVService {
         guard let providerID = selectedProviderID else { return }
         localMatchConfirmations.revoke(channelID: channelID, providerID: providerID,
                                        eventID: Self.localConfirmationEventID(for: game))
+        if let channel = channels.first(where: { $0.id == channelID }) {
+            providerPatternStore.revokeConfirmation(channel: channel, providerID: providerID, league: game.league)
+        }
         smartStreamRevision += 1
     }
 
@@ -1215,15 +1235,19 @@ final class LiveTVService {
             return empty()
         }
         let limit = TVAlternateFeedLimit.limit(expanded: defaults.bool(forKey: TVAlternateFeedLimit.storageKey))
-        result.verifiedTVFeeds = tvRankSportsFeeds(confirmed, game: game, providerID: providerID, now: now, limit: limit + 1)
-        if result.verifiedTVFeeds.isEmpty, let index = await sportsChannelIndex(for: providerID),
-           !Task.isCancelled, selectedProviderID == providerID,
-           result.tvEvidenceRevision == .init(providerID: providerID, catalogRevision: channelCatalogRevision,
-                                              guideGeneration: guideGenerations.generation(for: providerID)) {
-            let excluded = Set((result.matches + result.overflowMatches + result.possibleBroadcasters).map(\.channel.id))
-            result.likelyManualLeads = KyroSportsStreamMatcher.advisoryFuzzyLeads(
-                for: game, index: index, excluding: excluded, stale: result.guideWasStale, limit: 5)
+        let rankedVerified = tvRankSportsFeeds(confirmed, game: game, providerID: providerID, now: now, limit: limit + 1)
+        result.verifiedTVFeeds = rankedVerified
+        let index = await sportsChannelIndex(for: providerID)
+        guard !Task.isCancelled, selectedProviderID == providerID,
+              result.tvEvidenceRevision == .init(providerID: providerID, catalogRevision: channelCatalogRevision,
+                                                 guideGeneration: guideGenerations.generation(for: providerID)) else {
+            return empty()
         }
+        let intelligence = TVSportsIntelligenceEngine.evaluate(
+            discovery: result, strictVerified: rankedVerified, game: game, index: index,
+            providerID: providerID, patternStore: providerPatternStore, now: now, manualLimit: 8)
+        result.tvIntelligence = intelligence
+        result.likelyManualLeads = intelligence.rankedManualCandidates.filter { $0.id.hasPrefix("fuzzy|") }
         return result
     }
 
