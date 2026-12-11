@@ -1,5 +1,22 @@
 # Kyro X — tvOS Release Ledger
 
+## Build 15 — catch-up acceptance build
+
+- Release source: `2e2b3687b4b5683cbbd7d8064753a03c88b8eb8d`. Release
+  compilation, 439 radio/lifecycle and 31 Sports/catch-up host checks passed.
+- `Kyro-X-tvOS-v1.0.0-Build15-Unsigned.ipa`: 30,278,447 bytes; unsigned arm64;
+  minimum tvOS 26.0. SHA-256
+  `76a95ae8413bb7d6dda51daad5a43e7eda7406a38ec6dc7428bc66501d4329a9`.
+- T3 attachment delivered and [published](https://github.com/jmargocubs/Kyro/releases/tag/kyro-tvos-marquee-v1.0.0-build15).
+  Both live Nullsign catalogs list Build 15 and retain Builds 14 and 13. The
+  live IPA download hash matched. Catalog validation and Pages deployment passed.
+  The release includes matching Corresponding Source, synchronized to the
+  [public tvOS repository](https://github.com/jmargocubs/kyro-x-tvos/commit/50836de2801cb787d5ac3cfaed92095f4d2cbcdd).
+- Build 14 failed the owner's catch-up acceptance. Build 15 physical acceptance
+  is pending; see the [checklist](docs/tvos-build15.md#apple-tv-acceptance--pending).
+  The follow-up tennis report arrived after Build 15 was published and is not
+  part of this IPA.
+
 Keep development, packaging, publication, and owner physical acceptance as
 separate facts. A build number in the artifact name is the owner-facing release
 designation; `CFBundleVersion` is the monotonically increasing installed-app
@@ -8,10 +25,10 @@ do not assume they always will.
 
 | State | Build | Version / counter | Source | Evidence / status |
 | --- | --- | --- | --- | --- |
-| Development checkpoint | 14 | `1.0.0` / `CFBundleVersion=14` | `af07a38ad8943533761d0585b5c6dcb442dcbf26` plus local Build 13 and 14 changes | 460 host checks and generic tvOS Release compile passed. |
-| Latest packaged | 14 | `1.0.0` / `CFBundleVersion=14` | same as development | [Verified unsigned arm64 IPA](iosApp/artifacts/Kyro-X-tvOS-v1.0.0-Build14-Unsigned.ipa). |
-| Latest published | 14 | `1.0.0` / `CFBundleVersion=14` | same as packaged | [GitHub prerelease](https://github.com/jmargocubs/Kyro/releases/tag/kyro-tvos-marquee-v1.0.0-build14); downloaded bytes verified. Build 13 stays published as the rollback. |
-| Latest physically accepted | Unknown | Unknown | No verified physical acceptance for the current tvOS identity | Legacy Build 107/104 references are not evidence of acceptance for this app identity or Build 12. |
+| Development | Next checkpoint | Pending | Tennis identity fix on top of Build 15 | See [Sports identity evidence](docs/tvos-tennis-identity.md). |
+| Latest packaged | 15 | `1.0.0` / `CFBundleVersion=15` | `2e2b3687b4b5683cbbd7d8064753a03c88b8eb8d` | [Verified unsigned arm64 IPA](iosApp/artifacts/Kyro-X-tvOS-v1.0.0-Build15-Unsigned.ipa). |
+| Latest published | 15 | `1.0.0` / `CFBundleVersion=15` | same as packaged | [GitHub prerelease](https://github.com/jmargocubs/Kyro/releases/tag/kyro-tvos-marquee-v1.0.0-build15); live download verified. Builds 14 and 13 remain listed. |
+| Latest physically accepted | Unknown | Unknown | No verified physical acceptance for the current tvOS identity | Build 14 failed catch-up and tennis acceptance. Build 15 acceptance is pending. |
 
 ## Build 14 packaging and publication (performance only)
 
