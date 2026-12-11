@@ -26,9 +26,11 @@ TV build with a changed local AetherEngine. Its linker proof is separate from
 the native SwiftLibass rebuild instructions and from physical acceptance.
 
 Initial public snapshot: `ffeff54b8626114c24348dab0a3381bb3a76e3f8` (Build 14).
-Snapshot `8b1cf99e7f472d89b4387d1c2532f477aea5ed27` corrects the linker probe
-without changing application source. The [verification run](https://github.com/jmargocubs/kyro-x-tvos/actions/runs/48811850529)
-checks the exported tooling and real modified-dependency linkage. Project
-generation, secret scanning, and all 12 source archive fixtures passed locally
-before the public push. The local Xcode build slot was occupied, so the full
-rebuild and relink verification was sent to public CI.
+Snapshot `0fb1c7c1626242819460333824f2cfaf14ab18cc` retains two shared source
+files with legacy iOS names that the tvOS target needs. Project generation,
+secret scanning, and all 12 source archive fixtures passed before public push.
+The [verification run](https://github.com/jmargocubs/kyro-x-tvos/actions/runs/48813700515)
+checks archive tooling and real modified-dependency linkage on the Xcode 27
+runner. Local Xcode is also checking the corrected projection; expected proof
+is an unsigned arm64 app containing `_kyro_public_relink_probe` with the other
+package pins unchanged. Local log: `iosApp/artifacts/public-tvos-relink-recheck.log`.
