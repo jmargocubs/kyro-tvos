@@ -99,6 +99,9 @@ struct KyroSportsStreamMatchResult: Equatable, Sendable {
     /// Channels of the listed broadcaster that no evidence ties to this event. Shown separately,
     /// never tried automatically.
     var possibleBroadcasters: [KyroSportsStreamMatch] = []
+    /// Advisory-only approximate spelling leads surfaced solely when no deterministic verified
+    /// feed exists. Never promoted to automatic playback or `verifiedTVFeeds`.
+    var likelyManualLeads: [KyroSportsStreamMatch] = []
     var diagnostics = KyroSportsStreamMatchDiagnostics()
     /// Filled after automatic playback ran: which streams were tried and how they did.
     var attemptStatuses: [String: KyroSportsStreamStatus] = [:]
@@ -137,20 +140,27 @@ enum KyroSportsStreamMatcher {
         case .guide:
             guard match.isAutoPlayEligible, !match.isStale, let program = match.program,
                   program.isAiring(at: now) else { return false }
-            if (game.league == .atp || game.league == .wta), game.isSingles {
+            if game.league == .atp || game.league == .wta {
                 let title = phraseTokens(program.title)
-                guard !title.contains("doubles") else { return false }
-                let home = phraseTokens(game.home.team.fullName), away = phraseTokens(game.away.team.fullName)
-                if let surname = home.last, surname == away.last {
-                    return home != away && home.count >= 2 && away.count >= 2
-                        && title.filter { $0 == surname }.count >= 2
-                        && hasFullTennisName(home, in: title) && hasFullTennisName(away, in: title)
+                if game.isSingles {
+                    guard !title.contains("doubles") else { return false }
+                    let home = phraseTokens(game.home.team.fullName), away = phraseTokens(game.away.team.fullName)
+                    if let surname = home.last, surname == away.last {
+                        return home != away && home.count >= 2 && away.count >= 2
+                            && title.filter { $0 == surname }.count >= 2
+                            && hasFullTennisName(home, in: title) && hasFullTennisName(away, in: title)
+                    }
+                } else {
+                    guard !title.contains("singles"),
+                          hasConfirmedDoublesSides(in: program.title, game: game) else { return false }
                 }
             }
             return true
         case .channelName:
             if game.league == .atp || game.league == .wta {
-                return tennisTVIdentity(match.channel, game: game, now: now) == .confirmed
+                return game.isSingles
+                    ? tennisTVIdentity(match.channel, game: game, now: now) == .confirmed
+                    : tennisDoublesTVIdentity(match.channel, game: game, now: now) == .confirmed
             }
             guard match.isAutoPlayEligible else { return false }
             let context = MatchContext(game: game)
@@ -229,6 +239,175 @@ enum KyroSportsStreamMatcher {
     private static func tennisTournamentWords(_ text: String) -> [String] {
         phraseTokens(text).filter { !["atp", "wta", "tennis"].contains($0) }
             .map { $0 == "generation" ? "gen" : $0 }
+    }
+
+    /// Parses a doubles team string ("Marcelo Arevalo / Mate Pavic" or "Siniakova & Townsend")
+    /// into exactly two partner token arrays.
+    static func tennisDoublesPartners(_ name: String) -> [[String]]? {
+        let split = name
+            .replacingOccurrences(of: #"\s+(?:AND|&|\+|/)\s+|\s*[/&+]\s*"#, with: "|",
+                                  options: [.regularExpression, .caseInsensitive])
+            .split(separator: "|", omittingEmptySubsequences: true)
+            .map { phraseTokens(String($0)) }
+            .filter { !$0.isEmpty }
+        return split.count == 2 ? split : nil
+    }
+
+    /// Verifies that a doubles title names two distinct sides, each naming both expected partners
+    /// (in either side order and either partner order), rejecting wrong partners, singles feeds,
+    /// and shared-surname ambiguities.
+    private static func hasConfirmedDoublesSides(in text: String, game: KyroSportsGame) -> Bool {
+        guard let homePartners = tennisDoublesPartners(game.home.team.fullName),
+              let awayPartners = tennisDoublesPartners(game.away.team.fullName) else { return false }
+        let cleaned = text
+            .replacingOccurrences(of: #"(?<=\p{L}),\s+(?=\p{L})"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #"\b(?:doubles|atp|wta|tennis|live)\b"#, with: " ",
+                                  options: [.regularExpression, .caseInsensitive])
+        let matchupPiece = cleaned.components(separatedBy: ":").last ?? cleaned
+        let sides = matchupPiece
+            .replacingOccurrences(of: #"\s+(?:VS\.?|V\.?|VERSUS|CONTRA|[-–—])\s+"#, with: "|",
+                                  options: [.regularExpression, .caseInsensitive])
+            .trimmingCharacters(in: CharacterSet(charactersIn: " @\t"))
+            .split(separator: "|", omittingEmptySubsequences: false)
+        guard sides.count == 2 else { return false }
+        let allSurnames = (homePartners + awayPartners).compactMap(\.last)
+        let duplicateSurnames = Set(allSurnames.filter { s in allSurnames.filter { $0 == s }.count > 1 })
+        func partnerMatches(_ candidate: [String], expected: [String]) -> Bool {
+            guard !candidate.isEmpty, let surname = expected.last, surname.count >= 3 else { return false }
+            if duplicateSurnames.contains(surname) {
+                guard expected.count >= 2 else { return false }
+                return candidate == expected || candidate == [surname] + expected.dropLast()
+            }
+            if candidate == [surname] { return true }
+            if expected.count >= 2 {
+                if candidate == expected || candidate == [surname] + expected.dropLast() { return true }
+                if let initial = expected.first?.first,
+                   candidate == [String(initial), surname] || candidate == [surname, String(initial)] { return true }
+            }
+            return false
+        }
+        func sideMatches(_ rawSide: Substring, expectedPair: [[String]]) -> Bool {
+            guard let parsed = tennisDoublesPartners(String(rawSide)) else { return false }
+            let direct = partnerMatches(parsed[0], expected: expectedPair[0])
+                && partnerMatches(parsed[1], expected: expectedPair[1])
+            let swapped = partnerMatches(parsed[0], expected: expectedPair[1])
+                && partnerMatches(parsed[1], expected: expectedPair[0])
+            return direct || swapped
+        }
+        let forward = sideMatches(sides[0], expectedPair: homePartners) && sideMatches(sides[1], expectedPair: awayPartners)
+        let reverse = sideMatches(sides[0], expectedPair: awayPartners) && sideMatches(sides[1], expectedPair: homePartners)
+        return forward != reverse
+    }
+
+    /// Strict no-EPG identity check for dedicated live tennis doubles slots.
+    static func tennisDoublesTVIdentity(_ channel: LiveTVChannel, game: KyroSportsGame, now: Date) -> TVTennisIdentity {
+        guard game.status.isLive, !game.isSingles, !game.isStartTimeTBD, let start = game.startTime,
+              (-15 * 60...6 * 3_600).contains(now.timeIntervalSince(start)) else { return .outsideLiveWindow }
+        let context = MatchContext(game: game)
+        let name = analyze(channel.name, context: context)
+        let category = analyze(channel.category, context: context)
+        let words = Set(phraseTokens(channel.name + " " + channel.category))
+        guard !name.isRejected, !category.isRejected, !words.contains("singles"),
+              !words.contains(game.league == .atp ? "wta" : "atp") else { return .nonEvent }
+        let kickoff = TVSmartStreamSelection.tennisKickoff(channel.name, at: start)
+        guard kickoff.agrees else { return .missingOrConflictingKickoff }
+        var pieces = kickoff.prefix.components(separatedBy: ":")
+        guard pieces.count >= 2, let pair = pieces.popLast() else { return .missingTournament }
+        let header = pieces.joined(separator: " ")
+        guard let tournament = game.tournament,
+              tennisTournamentMatches(tournament, inHeader: header, league: game.league)
+        else { return .missingTournament }
+        guard hasConfirmedDoublesSides(in: pair, game: game) else { return .ambiguousPlayers }
+        return .confirmed
+    }
+
+    /// Single-edit Damerau-Levenshtein check (substitution, insertion, deletion, adjacent swap).
+    static func oneEdit(_ lhs: String, _ rhs: String) -> Bool {
+        let a = Array(lhs), b = Array(rhs)
+        guard abs(a.count - b.count) <= 1 else { return false }
+        if a.count != b.count {
+            let (short, long) = a.count < b.count ? (a, b) : (b, a)
+            let first = zip(short, long).prefix(while: { $0 == $1 }).count
+            return short.dropFirst(first).elementsEqual(long.dropFirst(first + 1))
+        }
+        let diffs = a.indices.filter { a[$0] != b[$0] }
+        if diffs.count == 1 { return true }
+        guard diffs.count == 2, diffs[1] == diffs[0] + 1 else { return false }
+        return a[diffs[0]] == b[diffs[1]] && a[diffs[1]] == b[diffs[0]]
+    }
+
+    /// Advisory-only approximate spelling retrieval for manual selection when no deterministic
+    /// verified feed exists. Never eligible for automatic playback.
+    static func advisoryFuzzyLeads(
+        for game: KyroSportsGame,
+        index: KyroSportsChannelIndex,
+        excluding matchedIDs: Set<String>,
+        stale: Bool,
+        limit: Int = 5
+    ) -> [KyroSportsStreamMatch] {
+        let context = MatchContext(game: game)
+        guard context.isMatchable else { return [] }
+        let offsets = index.fuzzyOffsets(nearStrongAnchors: context.strongAnchors, oneEdit: oneEdit)
+        struct ScoredLead {
+            let channel: LiveTVChannel
+            let exactSides: Int
+            let leagueEvidence: Bool
+            let dateMatches: Bool
+        }
+        func hits(_ side: Participant, in tokens: [String]) -> [(offset: Int, exact: Bool)] {
+            tokens.enumerated().compactMap { offset, token in
+                if side.strongAnchors.contains(token) { return (offset, true) }
+                return side.strongAnchors.contains(where: { $0.count >= 5 && oneEdit($0, token) })
+                    ? (offset, false) : nil
+            }
+        }
+        var leads: [ScoredLead] = []
+        for offset in offsets {
+            let channel = index.channels[offset]
+            guard !matchedIDs.contains(channel.id) else { continue }
+            let evidence = analyze(channel.name, context: context)
+            let group = analyze(channel.category, context: context)
+            guard !evidence.nonEvent, !evidence.leagueConflict, !group.nonEvent, !group.leagueConflict else { continue }
+            let date = KyroSportsEventNameDate.check(channel.name, event: game.isStartTimeTBD ? nil : game.startTime)
+            guard date != .conflicts else { continue }
+            let tokens = phraseTokens(channel.name)
+            let homeHits = hits(context.home, in: tokens)
+            let awayHits = hits(context.away, in: tokens)
+            guard !homeHits.isEmpty, !awayHits.isEmpty else { continue }
+            var bestExact = -1
+            for lhs in homeHits {
+                for rhs in awayHits where lhs.offset != rhs.offset && (!lhs.exact || !rhs.exact) {
+                    let exact = (lhs.exact ? 1 : 0) + (rhs.exact ? 1 : 0)
+                    if exact > bestExact { bestExact = exact }
+                }
+            }
+            guard bestExact >= 0 else { continue }
+            leads.append(ScoredLead(
+                channel: channel,
+                exactSides: bestExact,
+                leagueEvidence: evidence.mentionsLeague || group.mentionsLeague,
+                dateMatches: date == .matches
+            ))
+        }
+        leads.sort { lhs, rhs in
+            if lhs.exactSides != rhs.exactSides { return lhs.exactSides > rhs.exactSides }
+            if lhs.leagueEvidence != rhs.leagueEvidence { return lhs.leagueEvidence }
+            if lhs.dateMatches != rhs.dateMatches { return lhs.dateMatches }
+            return lhs.channel.id < rhs.channel.id
+        }
+        return leads.prefix(limit).map { lead in
+            KyroSportsStreamMatch(
+                id: "fuzzy|\(lead.channel.id)",
+                channel: lead.channel,
+                program: nil,
+                confidence: .low,
+                score: 20 + lead.exactSides * 5 + (lead.leagueEvidence ? 3 : 0) + (lead.dateMatches ? 2 : 0),
+                reasons: ["Likely match (approximate spelling) · manual only"],
+                isStale: stale,
+                source: .channelName,
+                isAutoPlayEligible: false
+            )
+        }
     }
     #endif
 
@@ -650,6 +829,9 @@ enum KyroSportsStreamMatcher {
         /// "Chicago Bears", never "chicago" or "chi"). Every text that contains a strong alias
         /// contains one of these, so the first guide pass loses no strong evidence.
         var strongAnchors: [String] = []
+        /// Official 3+ character league abbreviation (e.g. "nyg", "lal") for contextual matchup
+        /// promotion in fresh league-tagged guides. Never includes shared city names.
+        var officialAbbreviation: String? = nil
 
         func strength(in tokens: [String]) -> Strength? {
             var best: Strength?
@@ -658,6 +840,12 @@ enum KyroSportsStreamMatcher {
                 best = .weak
             }
             return best
+        }
+
+        func matchesStrongOrOfficialAbbreviation(in tokens: [String]) -> Bool {
+            if strength(in: tokens) == .strong { return true }
+            guard let abbr = officialAbbreviation else { return false }
+            return tokens.contains(abbr)
         }
     }
 
@@ -677,10 +865,10 @@ enum KyroSportsStreamMatcher {
 
         init(game: KyroSportsGame) {
             self.game = game
-            home = KyroSportsStreamMatcher.participant(for: game.home.team, league: game.league)
-            away = KyroSportsStreamMatcher.participant(for: game.away.team, league: game.league)
+            home = KyroSportsStreamMatcher.participant(for: game.home.team, league: game.league, isSingles: game.isSingles)
+            away = KyroSportsStreamMatcher.participant(for: game.away.team, league: game.league, isSingles: game.isSingles)
             ownLeagueTokens = KyroSportsStreamMatcher.leagueTokens(for: game.league)
-            otherLeaguePhrases = KyroSportsStreamMatcher.otherLeaguePhrases(for: game.league)
+            otherLeaguePhrases = KyroSportsStreamMatcher.otherLeaguePhrases(for: game.league, isSingles: game.isSingles)
             otherSportTokens = KyroSportsStreamMatcher.otherSportTokens(for: game.league)
             networkPhrases = KyroSportsStreamMatcher.networkPhrases(for: game.broadcast)
             anchors = Array(Set(home.anchors + away.anchors)).sorted()
@@ -830,7 +1018,12 @@ enum KyroSportsStreamMatcher {
             reasons.append(fromSummary
                 ? "Both \(context.participantNoun) named in the programme description"
                 : "Both \(context.participantNoun) named in the guide title")
-            let identified = evidence.strongSides >= 1 && (evidence.matchup || evidence.strongSides == 2)
+            let headlineTokens = phraseTokensNormalized(headline)
+            let pairedAbbreviations = evidence.matchup && leagueEvidence && !fromSummary && !stale
+                && context.home.matchesStrongOrOfficialAbbreviation(in: headlineTokens)
+                && context.away.matchesStrongOrOfficialAbbreviation(in: headlineTokens)
+            let identified = (evidence.strongSides >= 1 && (evidence.matchup || evidence.strongSides == 2))
+                || pairedAbbreviations
             confidence = identified && timing.isTight && !fromSummary ? .high : .medium
         } else {
             // One participant only. Plausible solely when the title is
@@ -915,9 +1108,15 @@ enum KyroSportsStreamMatcher {
     static func analyze(_ text: String, context: MatchContext) -> Evidence {
         var evidence = Evidence()
         #if os(tvOS) || KYRO_SPORTS_RANKING_HOST_TESTS
-        let analysisText = context.game.league == .atp || context.game.league == .wta
-            ? text.replacingOccurrences(of: #"(?<=\p{L}),\s+(?=\p{L})"#, with: " ", options: .regularExpression)
-            : text
+        let analysisText: String
+        if context.game.league == .atp || context.game.league == .wta {
+            let unfoldedComma = text.replacingOccurrences(of: #"(?<=\p{L}),\s+(?=\p{L})"#, with: " ", options: .regularExpression)
+            analysisText = context.game.isSingles
+                ? unfoldedComma
+                : unfoldedComma.replacingOccurrences(of: #"(?<=\p{L})\s*[/&+]\s*(?=\p{L})"#, with: " ", options: .regularExpression)
+        } else {
+            analysisText = text
+        }
         #else
         let analysisText = text
         #endif
@@ -965,7 +1164,7 @@ enum KyroSportsStreamMatcher {
         // Jax State") is always a different event.
         if !context.otherSportTokens.isDisjoint(with: allTokens) {
             evidence.leagueConflict = true
-        } else if !evidence.mentionsLeague,
+        } else if (!evidence.mentionsLeague || context.game.league == .soccer),
                   context.otherLeaguePhrases.contains(where: { contains($0, in: allTokens) }) {
             evidence.leagueConflict = true
         }
@@ -1063,7 +1262,7 @@ enum KyroSportsStreamMatcher {
 
     // MARK: Aliases
 
-    static func participant(for team: KyroSportsTeam, league: KyroSportLeague) -> Participant {
+    static func participant(for team: KyroSportsTeam, league: KyroSportLeague, isSingles: Bool = true) -> Participant {
         var aliases: [Alias] = []
         func add(_ text: String?, strong: Bool, guarded: Bool) {
             guard let text else { return }
@@ -1084,14 +1283,35 @@ enum KyroSportsStreamMatcher {
         if normalized(full).trimmingCharacters(in: .whitespaces) == "tbd" {
             return Participant(displayName: full, aliases: [], anchors: [])
         }
+        var officialAbbreviation: String?
         switch league {
         case .atp, .wta:
+            #if os(tvOS) || KYRO_SPORTS_RANKING_HOST_TESTS
+            if !isSingles, let partners = tennisDoublesPartners(full) {
+                let first = partners[0], second = partners[1]
+                add((first + second).joined(separator: " "), strong: true, guarded: false)
+                add((second + first).joined(separator: " "), strong: true, guarded: false)
+                if let s1 = first.last, let s2 = second.last, s1.count >= 3, s2.count >= 3 {
+                    add("\(s1) \(s2)", strong: true, guarded: false)
+                    add("\(s2) \(s1)", strong: true, guarded: false)
+                }
+                for name in team.alternateNames { add(name, strong: true, guarded: false) }
+            } else {
+                add(full, strong: true, guarded: false)
+                for name in team.alternateNames { add(name, strong: true, guarded: false) }
+                // Guides usually print surnames: "Alcaraz v Shelton".
+                if let surname = phraseTokens(full).last, surname.count >= 3 {
+                    add(surname, strong: true, guarded: false)
+                }
+            }
+            #else
             add(full, strong: true, guarded: false)
             for name in team.alternateNames { add(name, strong: true, guarded: false) }
             // Guides usually print surnames: "Alcaraz v Shelton".
             if let surname = phraseTokens(full).last, surname.count >= 3 {
                 add(surname, strong: true, guarded: false)
             }
+            #endif
         case .soccer:
             add(full, strong: true, guarded: false)
             add(team.nickname, strong: true, guarded: false)
@@ -1118,6 +1338,8 @@ enum KyroSportsStreamMatcher {
             // City names are shared by every team in a market.
             add(team.location, strong: false, guarded: false)
             add(team.abbreviation, strong: false, guarded: false)
+            let abbrTokens = phraseTokens(team.abbreviation)
+            if abbrTokens.count == 1, abbrTokens[0].count >= 3 { officialAbbreviation = abbrTokens[0] }
         }
         for key in [full, team.location].compactMap({ $0 }) {
             for extra in curatedAliases[phraseTokens(key).joined(separator: " ")] ?? [] {
@@ -1141,7 +1363,8 @@ enum KyroSportsStreamMatcher {
             return (preferred.isEmpty ? pool : preferred).max(by: { $0.count < $1.count })
         }).sorted()
         let display = league == .collegeFootball ? (team.location ?? team.nickname) : team.nickname
-        return Participant(displayName: display, aliases: aliases, anchors: anchors, strongAnchors: strongAnchors)
+        return Participant(displayName: display, aliases: aliases, anchors: anchors,
+                           strongAnchors: strongAnchors, officialAbbreviation: officialAbbreviation)
     }
 
     private static let ignorableAliasTokens: Set<String> = ["the", "of", "university", "fc", "club", "team"]
@@ -1184,7 +1407,8 @@ enum KyroSportsStreamMatcher {
 
     /// Words that put a programme in a different competition. Ignored when
     /// the programme also names this league.
-    static func otherLeaguePhrases(for league: KyroSportLeague) -> [[String]] {
+    static func otherLeaguePhrases(for league: KyroSportLeague, isSingles: Bool = true) -> [[String]] {
+        let tennisFormat: [[String]] = isSingles ? [["doubles"]] : [["singles"]]
         let all: [KyroSportLeague: [[String]]] = [
             .nfl: [["ncaa"], ["ncaaf"], ["college"], ["cfb"], ["ufl"], ["cfl"], ["nba"], ["nhl"], ["mlb"]],
             .collegeFootball: [["nfl"], ["ufl"], ["cfl"], ["nba"], ["nhl"], ["mlb"], ["basketball"], ["hockey"],
@@ -1193,9 +1417,10 @@ enum KyroSportsStreamMatcher {
             .nba: [["wnba"], ["ncaa"], ["ncaab"], ["college"], ["g", "league"], ["nfl"], ["nhl"], ["mlb"]],
             .nhl: [["ahl"], ["echl"], ["ohl"], ["whl"], ["ncaa"], ["college"], ["nfl"], ["nba"], ["mlb"]],
             .mlb: [["milb"], ["ncaa"], ["college"], ["nfl"], ["nba"], ["nhl"]],
-            .atp: [["wta"], ["women"], ["womens"], ["doubles"]],
-            .wta: [["atp"], ["men"], ["mens"], ["doubles"]],
-            .soccer: [["nfl"], ["nba"], ["nhl"], ["mlb"], ["ncaa"], ["college football"], ["futsal"]]
+            .atp: [["wta"], ["women"], ["womens"]] + tennisFormat,
+            .wta: [["atp"], ["men"], ["mens"]] + tennisFormat,
+            .soccer: [["nfl"], ["nba"], ["nhl"], ["mlb"], ["ncaa"], ["ncaaf"], ["cfb"], ["ufl"], ["cfl"],
+                      ["college", "football"], ["american", "football"], ["futsal"]]
         ]
         return all[league] ?? []
     }
@@ -1209,7 +1434,7 @@ enum KyroSportsStreamMatcher {
         case .nhl: return ["football", "basketball", "baseball", "soccer", "tennis"]
         case .mlb: return ["football", "basketball", "hockey", "softball", "soccer", "tennis"]
         case .atp, .wta: return ["football", "basketball", "hockey", "baseball", "soccer", "padel", "pickleball"]
-        case .soccer: return ["football", "basketball", "hockey", "baseball", "tennis", "golf", "rugby"]
+        case .soccer: return ["basketball", "hockey", "baseball", "tennis", "golf", "rugby"]
         }
     }
 

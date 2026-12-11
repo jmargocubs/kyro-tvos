@@ -1100,7 +1100,9 @@ final class LiveTVService {
         var tennisVerdicts: [String: Int] = [:]
         let strict = matches.filter { match in
             if (game.league == .atp || game.league == .wta), match.source == .channelName {
-                let verdict = KyroSportsStreamMatcher.tennisTVIdentity(match.channel, game: game, now: now)
+                let verdict = game.isSingles
+                    ? KyroSportsStreamMatcher.tennisTVIdentity(match.channel, game: game, now: now)
+                    : KyroSportsStreamMatcher.tennisDoublesTVIdentity(match.channel, game: game, now: now)
                 tennisVerdicts[verdict.rawValue, default: 0] += 1
                 return verdict == .confirmed
             }
@@ -1142,7 +1144,7 @@ final class LiveTVService {
         if KyroSportsPlaybackEligibility.isInProgress(game) {
             let eventID = Self.localConfirmationEventID(for: game)
             var seen = Set(eligible.map(\.channel.id))
-            let pool = matches + discovery.possibleBroadcasters
+            let pool = matches + discovery.possibleBroadcasters + discovery.likelyManualLeads
             for candidate in pool where !seen.contains(candidate.channel.id) {
                 if localMatchConfirmations.isConfirmed(channelID: candidate.channel.id, providerID: providerID,
                                                        eventID: eventID, catalogRevision: revision, now: now) {
@@ -1214,6 +1216,14 @@ final class LiveTVService {
         }
         let limit = TVAlternateFeedLimit.limit(expanded: defaults.bool(forKey: TVAlternateFeedLimit.storageKey))
         result.verifiedTVFeeds = tvRankSportsFeeds(confirmed, game: game, providerID: providerID, now: now, limit: limit + 1)
+        if result.verifiedTVFeeds.isEmpty, let index = await sportsChannelIndex(for: providerID),
+           !Task.isCancelled, selectedProviderID == providerID,
+           result.tvEvidenceRevision == .init(providerID: providerID, catalogRevision: channelCatalogRevision,
+                                              guideGeneration: guideGenerations.generation(for: providerID)) {
+            let excluded = Set((result.matches + result.overflowMatches + result.possibleBroadcasters).map(\.channel.id))
+            result.likelyManualLeads = KyroSportsStreamMatcher.advisoryFuzzyLeads(
+                for: game, index: index, excluding: excluded, stale: result.guideWasStale, limit: 5)
+        }
         return result
     }
 

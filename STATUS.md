@@ -6,11 +6,15 @@ Last reconciled: 2026-12-11.
   verified unsigned arm64, minimum tvOS 26.0. Both live Nullsign catalogs and the direct
   download are verified; Builds 15, 14 and 13 remain listed. See [RELEASES.md](RELEASES.md).
 - **Local development batch (unpushed, no intermediate IPA):** Cross-sport identity corpus
-  (183 synthetic + 1 sanitized observed case across 8 sports), strict multi-timestamp and
-  cross-sport contradictory-guide vetoes, multilingual replay/connector handling, 24h/fixed-zone
-  kickoffs, `WTA/ATP Finals` header matching, advisory-only fuzzy retrieval evaluation, and
-  explicit reversible local match confirmation (`TVLocalMatchConfirmationStore` + tvOS event
-  controls). Verified via host checks (0/74 false autoplay, 66/66 precision, 439/439 radio/social)
+  (frozen 183 synthetic + 1 sanitized observed across 8 sports, plus 26 held-out doubles/team/soccer
+  cases), strict multi-timestamp and cross-sport contradictory-guide vetoes, multilingual replay/connector
+  handling, 24h/fixed-zone kickoffs, `WTA/ATP Finals` header matching, soccer `"football"` localization
+  with unconditional American-football vetoes, contextual official 3+ letter team abbreviation matching
+  on fresh league guides, tennis doubles pair parsing with adversarial negatives, advisory manual-only
+  `"Likely match · manual only"` fallback leads with lightweight local ranking, and explicit reversible
+  local match confirmation (`TVLocalMatchConfirmationStore` + tvOS event controls). Verified via host
+  checks (frozen 71/71 precision, 71/109 recall, 0/74 false autoplay; held-out doubles 8/8 precision,
+  0/9 false autoplay; held-out team+soccer 2/2 precision, 0/4 false autoplay; 439/439 radio/social)
   and compile-only generic tvOS Release build.
 - **Physical acceptance:** Build 16 still needs the
   [catch-up](docs/tvos-build15.md#apple-tv-acceptance--pending) and

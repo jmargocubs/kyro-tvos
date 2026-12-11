@@ -52,6 +52,23 @@ struct KyroSportsChannelIndex: Sendable {
         return result.map(Int.init).sorted()
     }
 
+    #if os(tvOS) || KYRO_SPORTS_RANKING_HOST_TESTS
+    /// Advisory-only single-edit token lookup over indexed vocabulary keys.
+    /// Intended only as a manual-only fallback when no deterministic verified feed exists.
+    func fuzzyOffsets(nearStrongAnchors anchors: [String], oneEdit: (String, String) -> Bool) -> [Int] {
+        let targets = anchors.filter { $0.count >= 5 }
+        guard !targets.isEmpty else { return [] }
+        var result = Set<Int32>()
+        for (token, list) in postings {
+            guard token.count >= 4 else { continue }
+            if targets.contains(where: { abs($0.count - token.count) <= 1 && ($0 == token || oneEdit($0, token)) }) {
+                result.formUnion(list)
+            }
+        }
+        return result.map(Int.init).sorted()
+    }
+    #endif
+
     /// Playlist channels for each guide channel key of `guide`. Channels that share a guide ID
     /// (HD/SD/backup variants) all appear under one key. Build it once per guide generation.
     func guideKeyMap(for guide: EPGIndex) -> [String: [Int32]]? {

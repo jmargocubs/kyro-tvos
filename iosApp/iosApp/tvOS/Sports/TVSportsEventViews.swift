@@ -385,11 +385,13 @@ struct TVSportsEventDetailView: View {
         } else if isSearchingStreams {
             HStack(spacing: 14) { ProgressView(); Text("Searching your Live TV channels…") }
                 .font(.system(size: 25)).foregroundStyle(Color.siloSecondaryText)
-        } else if let result = streamResult, !result.matches.isEmpty || !result.possibleBroadcasters.isEmpty {
+        } else if let result = streamResult,
+                  !result.matches.isEmpty || !result.possibleBroadcasters.isEmpty || !result.likelyManualLeads.isEmpty {
             let confirmed = result.verifiedTVFeeds
             let seen = Set(confirmed.map(\.channel.streamURL))
-            let leads = Array((result.matches + result.possibleBroadcasters)
-                .filter { !seen.contains($0.channel.streamURL) }.prefix(5))
+            let manualPool = result.matches + result.possibleBroadcasters + (confirmed.isEmpty ? result.likelyManualLeads : [])
+            var seenManual = seen
+            let leads = Array(manualPool.filter { seenManual.insert($0.channel.streamURL).inserted }.prefix(5))
             let listed = confirmed + leads
             // Experimental 8: the same measurements and confidence states as Alternate Feeds.
             // Reading the revision re-evaluates this list when a play is measured.
@@ -399,6 +401,7 @@ struct TVSportsEventDetailView: View {
             if confirmed.isEmpty { row("Verified feeds", "No feed has strong enough evidence for automatic playback.") }
             ForEach(listed, id: \.channel.id) { match in
                 let isVerified = seen.contains(match.channel.streamURL)
+                let isLikelyManual = match.id.hasPrefix("fuzzy|")
                 HStack(spacing: 16) {
                     Button {
                         service.playSportsStream(match, for: game, result: result)
@@ -408,7 +411,9 @@ struct TVSportsEventDetailView: View {
                                 Text(match.channel.name).font(.system(size: 26, weight: .semibold))
                                 Text(match.isLocallyConfirmed
                                      ? "Confirmed by you"
-                                     : (match.broadcast.map { "Same event · " + $0.kind.label } ?? "Unverified lead"))
+                                     : (isLikelyManual
+                                        ? "Likely match · manual only"
+                                        : (match.broadcast.map { "Same event · " + $0.kind.label } ?? "Unverified lead")))
                                     .font(.system(size: 23)).foregroundStyle(Color.siloSecondaryText)
                                 if let reason = match.reasons.first {
                                     Text(reason).font(.system(size: 21)).foregroundStyle(Color.siloSecondaryText).lineLimit(1)

@@ -40,21 +40,44 @@ single sanitized owner-observed title from synthetic cases across all eight spor
 aliases, doubles, multilingual names and replays, time zones (12h, 24h, fixed-offset and
 DST-aware), stale/expired guides, and conflicting evidence.
 
-### Baseline (Build 16) vs. Post-fix (Mac host fixtures, not Apple TV telemetry)
+### Frozen corpus comparison (183 synthetic + 1 sanitized observed; Mac host fixtures)
 
-| Metric | Baseline (Build 16, 177 synthetic) | Post-fix (183 synthetic) |
-| --- | --- | --- |
-| Sanitized owner evidence (n=1) | 1/1 retrieved, 1/1 precision, 0/0 false autoplay | 1/1 retrieved, 1/1 precision, 0/0 false autoplay |
-| Retrieval recall (synthetic) | 96/105 (91.4%) | 100/109 (91.7%) |
-| Identity precision (synthetic) | 56/70 (80.0%) | 66/66 (100.0%) |
-| Identity recall (synthetic) | 56/105 (53.3%) | 66/109 (60.6%) |
-| False autoplay (synthetic) | 14/72 (19.4%) | 0/74 (0.0%) |
-| Abstention (synthetic) | 107/177 (60.5%) | 117/183 (63.9%) |
-| Advisory fuzzy retrieval delta | +8 TP / +8 FP (50% precision) | +8 TP / +8 FP (50% precision) |
+| Metric | Build 16 Baseline (177 synth) | Batch 1 (`c9f1b183`, 183 synth) | Batch 2 (current, 183 synth) |
+| --- | --- | --- | --- |
+| Sanitized owner evidence (n=1) | 1/1 ret, 1/1 prec, 0/0 false | 1/1 ret, 1/1 prec, 0/0 false | 1/1 ret, 1/1 prec, 0/0 false |
+| Retrieval recall (synthetic) | 96/105 (91.4%) | 100/109 (91.7%) | 101/109 (92.7%) |
+| Identity precision (synthetic) | 56/70 (80.0%) | 66/66 (100.0%) | 71/71 (100.0%) |
+| Identity recall (synthetic) | 56/105 (53.3%) | 66/109 (60.6%) | 71/109 (65.1%) |
+| False autoplay (synthetic) | 14/72 (19.4%) | 0/74 (0.0%) | 0/74 (0.0%) |
+| Abstention (synthetic) | 107/177 (60.5%) | 117/183 (63.9%) | 112/183 (61.2%) |
+| Advisory fuzzy retrieval delta | +8 TP / +8 FP | +8 TP / +8 FP | +8 TP / +8 FP (manual-only) |
+
+### Classification of the 43 missed positives in `c9f1b183`
+
+- **9 retrieval misses:**
+  - `8` × `two-typos` (one per sport): deterministic whole-word index misses misspelled names; now surfaced exclusively as clearly labeled `"Likely match · manual only"` leads when no verified feed exists (`isAutoPlayEligible = false`, `1.88 ms` warm p50 / `2.21 ms` p95 on 5,001 channels).
+  - `1` × `soccer/football-localization`: `"football"` appeared in both `ownLeagueTokens` and `otherSportTokens` for `.soccer`, causing a false `leagueConflict` veto. **Fixed** while keeping explicit American-football/other-league phrases (`nfl`, `college football`, `american football`, `ncaa`, `futsal`) unconditionally vetoed.
+- **4 actionable gate misses (now fixed):**
+  - `4` × `short-guide` (`nfl`, `nba`, `mlb`, `nhl`: `NYG at DAL`, `LAL vs BOS`, `NYY at BOS`, `LAK vs NYR` on fresh, tight-timing league-tagged guides): promoted via official 3+ letter league abbreviation matching in a `vs`/`at` matchup segment with explicit league evidence, while city-only pairs (`Chicago at Detroit`) and 2-letter abbreviations (`BUF at KC`) remain safely abstained.
+- **30 intentional safety abstentions (preserved at 0% false autoplay):**
+  - `8` × `summary-only`, `8` × `expired-guide`, `8` × `undated-slot`, `2` × `24h-unzoned-slot`, `2` × `bare-finals`, `2` × `both-initials`.
+
+### Independent held-out suite (unseen matchups, doubles & manual-only ranking)
+
+- **Held-out ATP & WTA doubles (`n=18`):** `retrieved=9/9 (100%)`, `precision=8/8 (100%)`, `recall=8/9 (88.9%; 1 intentional undated-slot abstention)`, `falseAuto=0/9 (0.0%)`, `abstain=10/18`. Covers full guides, reversed partner/side orders, dated ET/UTC/CET no-EPG slots, and adversarial negatives (wrong partner, singles label, 2-player singles feed, opposite tour, French/German replays, conflicting fresh guide, and shared-surname pairs requiring full given names).
+- **Held-out unseen team + soccer (`n=8`):** `retrieved=3/4`, `precision=2/2 (100%)`, `recall=2/4`, `falseAuto=0/4 (0.0%)`, `abstain=6/8`. Verifies `CHI at DET` promotion, `Chicago at Detroit` city-collision abstention, `BUF at KC` 2-letter abstention, `Football: Bayern Munchen vs Borussia Dortmund` promotion, and `College Football` / `American Football` / `Diferido` vetoes.
+- **Held-out advisory manual-only likely leads & lightweight local ranking:** Replay excluded, `0` autoPlay-eligible, and deterministic local ranking `(exactSides, leagueEvidence, dateMatches, channelID)` ranked `"NFL: Bears vs Loins 12/11 10:10 AM ET"` above near-name collision `"Pears vs Loins"`.
 
 Latency on 5,001 channels (Mac host, warm p50/p95 across all 8 sports):
-- Team sports (NFL/NBA/NCAAF/MLB/NHL/Soccer): warm p50 `0.43–0.46 ms` (p95 `0.57–0.81 ms`); cold median `71.45–94.68 ms`.
-- Tennis (ATP/WTA): warm p50 `1.78–1.95 ms` (p95 `2.10–2.48 ms`); cold median `41.96–44.66 ms`.
+- Team sports (NFL/NBA/NCAAF/MLB/NHL/Soccer): warm p50 `0.40–0.56 ms` (p95 `0.63–0.79 ms`); cold median `71.71–73.02 ms`.
+- Tennis (ATP/WTA): warm p50 `1.80–1.86 ms` (p95 `2.15–2.49 ms`); cold median `41.62–42.00 ms`.
+- Advisory fuzzy fallback (runs only when `verifiedTVFeeds` is empty): warm p50 `1.88 ms` (p95 `2.21 ms`).
+
+### Remaining bottlenecks before next consolidated release
+
+1. **Physical device evidence:** Build 16 Apple TV physical acceptance (catch-up and live singles tennis) and sanitized real-world provider titles across sports, doubles, and rescheduled events remain pending.
+2. **Intentional abstention floor:** The remaining 30 deterministic abstentions on the frozen corpus require missing metadata (EPG freshness, kickoff timezone, tournament name, or full given names) that cannot be safely guessed without raising false autoplay; explicit reversible local confirmation handles those live cases on device.
+3. **Consolidation:** Package and publish consolidated Build 17 IPA once Build 16 physical acceptance feedback is folded in.
 
 ### Root causes fixed in this batch
 
