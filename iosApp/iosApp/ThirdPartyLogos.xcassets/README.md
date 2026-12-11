@@ -28,3 +28,21 @@ unmodified; replace one by swapping the file inside its image set.
 | `RadioLogoRadioBrowser` | `radiobrowser-logo.png` | `https://www.radio-browser.info/favicon.ico` (a 512 × 512 PNG), re-saved as `.png` without other changes. | `1218eb49…a4fbd7` |
 
 Full SHA-256 values are recorded in `docs/kyro-development/BUILD159-IMPLEMENTATION.md` on `kyro/ios`. Marquee Experimental 4 copied these image sets unchanged from `kyro/ios` `a0bca123`.
+
+## Letterboxd attribution mark (tvOS)
+
+`Assets.xcassets/LetterboxdLinkDots.imageset` (`light.png`, `dark.png`,
+500 × 500) is Letterboxd's three-dot mark from its brand page
+(<https://letterboxd.com/about/brand/>). It is Letterboxd's trademark and is not
+covered by this repository's license. `TVLetterboxdAttribution` shows it only
+as attribution beside the Letterboxd name at the top of Letterboxd data pages,
+the linking and attribution use the brand page permits. Do not recolour it or
+use it as Kyro branding.
+
+## Public source releases
+
+Every logo in this catalog, the Letterboxd mark, and the Silo marks covered by
+`Assets.xcassets/NOTICE` ship unmodified in both the IPA and the matching
+source archive. They identify the service shown and are excluded from the AGPL
+grant; see `TRADEMARK.md`. Kyro X's own marks (`KyroBrand.xcassets`,
+`KyroXWordmark`, `KyroTVWordmark`, app icons) belong to the project owner.
