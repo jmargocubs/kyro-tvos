@@ -155,15 +155,48 @@ Implemented tvOS-only in `iosApp/iosApp/tvOS/Sports/TVSportsIntelligenceEngine.s
 - **Broadcaster-Only Manual Tie-Breaking:** Penalizing `"backup"`/`"studio"`/`"alt"`/`"alternate"`
   variants in `TVSportsIntelligenceEngine.evaluate` lifted integrated Top-1 accuracy on the 48 live
   held-out events from `47/48 (97.9%)` to **`48/48 (100.0%)`** (`0/16` false autoplay).
-- **Generic tvOS Release Compile:** Verified on `a5ecc25d` (`** BUILD SUCCEEDED **`, exit 0);
-  re-run after this optimization was skipped because a competing `InfraForge` `xcodebuild`
-  (PID 35636) was actively running on this 8 GB Mac (all modified files compiled cleanly under
-  `xcrun swiftc` host checks with zero warnings).
+- **Generic tvOS Release Compile:** `xcodebuild -project iosApp/Silo.xcodeproj -scheme SiloTV -destination generic/platform=tvOS -configuration Release CODE_SIGNING_ALLOWED=NO -jobs 2 build`
+  succeeded (`** BUILD SUCCEEDED **`, exit 0, 6m19s) covering all Engine 2.0 batches including
+  `TVSportsExtendedSchedule.swift`.
 
-## 6. Remaining Opportunities
+## 6. Batch 5: Verified Extended Schedule Integration, Path D Typo Corroboration & Missing-Stream Accounting
 
-1. **New schedule endpoints:** Wire `TVSportsExtendedAdapter` to live NCAAB, Combat, and
-   Motorsports schedule endpoints once those routes are added to `ESPNMapping`/`KyroSportLeague`.
-2. **Physical acceptance & Build 17 consolidation:** Fold Build 16 Apple TV physical acceptance
-   feedback and sanitized real-world provider titles into Build 17 only upon explicit per-release
-   owner authorization.
+- **Verified tvOS-Only Extended Schedule Integration (`TVSportsExtendedSchedule.swift`):**
+  - Probed ESPN public scoreboard endpoints (HTTP 200 confirmed):
+    - NCAAB: `/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard` (`Tennessee Volunteers at Purdue Boilermakers`)
+    - Combat (UFC): `/apis/site/v2/sports/mma/ufc/scoreboard` (`UFC 335: Oliveira vs. Lopes`)
+    - Motorsports (F1 & NASCAR Cup): `/apis/site/v2/sports/racing/f1/scoreboard` (`Etihad Airways Abu Dhabi Grand Prix`), `/apis/site/v2/sports/racing/nascar-premier/scoreboard` (`NASCAR Cup Series at Miami`)
+  - Implemented `TVSportsExtendedScheduleRoute`, `TVSportsExtendedScheduleMapper`, and
+    `TVSportsExtendedScheduleClient` (tvOS-only; `KyroSportLeague` and iOS targets untouched).
+  - Verified end-to-end JSON decode -> `TVSportsExtendedEvent` -> `TVSportsExtendedAdapter.assess`:
+    `4/4` verified across NCAAB, UFC, F1, NASCAR and `4/4` adversarial negatives rejected
+    (`NCAAF`, `Prelims`, `Qualifying`, `Practice`).
+- **Path D Single-Side Typo Corroboration + `±15 min` Zoned Kickoff Tolerance:**
+  - `namesKickoff` and `tennisKickoff` now allow a bounded `±15 min` zoned tolerance for tip-off /
+    rain-delay shifts while strictly rejecting wrong days, wrong timezones, unzoned times, and
+    multi-timestamp conflicts.
+  - Path D promotes a single-side typo ONLY when 4 independent signals agree: exact strong anchor
+    (`>= 5` chars) on one side + 1-edit strong anchor (`>= 5` chars) on the other + canonical listed
+    broadcaster + matching zoned kickoff within `±15 min` + zero conflicts. Two-side typos, unlisted
+    broadcasters, wrong zones, >15m shifts, and replays stay non-auto (`1/1` verified, `0/5` false
+    autoplay).
+- **Curated International Soccer Club Aliases & Cross-Slate Broadcaster Exclusivity:**
+  - Added collision-safe aliases (`Man Utd`, `Man City`, `Spurs`, `PSG`, `BVB`, `Bayern Munich`,
+    `Juve`, `Inter`, `Barca`, `Wolves`).
+  - Added `exclusiveLiveBroadcasterIDs(for:in:)` so broadcaster-only channels carrying the sole
+    live event on that network receive `"Only live event on broadcaster · manual only"` and a `+6`
+    manual boost (never auto-playing without matchup evidence).
+- **Missing Provider Stream vs. Matching Miss Distinction:**
+  - Verified clean `.noCandidate` classification (`4/4 missingProviderStream`, `0` matching misses)
+    when the provider catalog genuinely lacks a stream for a live event.
+
+## 7. Real Limitations & Remaining Opportunities
+
+1. **Sports Hub UI exposure for extended disciplines:** `TVSportsExtendedScheduleClient` and
+   `TVSportsExtendedAdapter` are verified end-to-end on tvOS, while Sports Hub tabs currently
+   display the 8 `KyroSportLeague` filters; surfacing NCAAB/UFC/F1/NASCAR tabs in the hub UI is
+   a clean UI follow-up once desired.
+2. **Real-world provider title diversity:** Only 1 owner-observed provider title (Sakamoto–Kouamé)
+   exists in the sanitized corpus so far; Build 16 Apple TV physical acceptance and sanitized
+   real-world titles remain the key input before consolidating Build 17 (packaging/publishing only
+   upon explicit per-release owner authorization).

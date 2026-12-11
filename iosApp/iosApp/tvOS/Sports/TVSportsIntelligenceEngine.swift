@@ -380,6 +380,53 @@ enum TVSportsIntelligenceEngine {
         }
     }
 
+    /// Path D: Calibrated single-side typo corroboration (strictly requires 4 independent signals:
+    /// exact strong anchor on one side + 1-edit strong anchor >= 5 chars on the other side at a
+    /// distinct token offset + canonical listed broadcaster + matching zoned kickoff within ±15 min
+    /// + live window + zero conflicts). Never promotes ranking alone or two-side typos.
+    static func hasCorroboratedSingleSideTypo(
+        _ channel: LiveTVChannel,
+        game: KyroSportsGame,
+        now: Date
+    ) -> Bool {
+        guard game.status.isLive, !game.isStartTimeTBD, let start = game.startTime,
+              (-15 * 60...6 * 3_600).contains(now.timeIntervalSince(start)),
+              TVSportsEntityRegistry.channelMatchesBroadcaster(channel, broadcast: game.broadcast)
+        else { return false }
+        let hasKickoff = TVSmartStreamSelection.namesKickoff(channel.name, at: start)
+            || TVSmartStreamSelection.tennisKickoff(channel.name, at: start).agrees
+        guard hasKickoff else { return false }
+        let context = KyroSportsStreamMatcher.MatchContext(game: game)
+        let nameEv = KyroSportsStreamMatcher.analyze(channel.name, context: context)
+        let catEv = KyroSportsStreamMatcher.analyze(channel.category, context: context)
+        guard !nameEv.nonEvent, !nameEv.leagueConflict, !catEv.isRejected else { return false }
+        let tokens = KyroSportsStreamMatcher.phraseTokens(channel.name)
+        func hits(_ side: KyroSportsStreamMatcher.Participant) -> [(offset: Int, exact: Bool)] {
+            tokens.enumerated().compactMap { offset, token in
+                if side.strongAnchors.contains(token) && token.count >= 5 { return (offset, true) }
+                return side.strongAnchors.contains(where: { $0.count >= 5 && KyroSportsStreamMatcher.oneEdit($0, token) })
+                    ? (offset, false) : nil
+            }
+        }
+        let homeHits = hits(context.home)
+        let awayHits = hits(context.away)
+        // Strictly require exactly one side exact and the other side 1-edit (never both edited).
+        return homeHits.contains { lhs in
+            awayHits.contains { rhs in lhs.offset != rhs.offset && (lhs.exact != rhs.exact) }
+        }
+    }
+
+    /// Networks that carry ONLY `game` among all currently live events in `liveSlate`.
+    static func exclusiveLiveBroadcasterIDs(for game: KyroSportsGame, in liveSlate: [KyroSportsGame]) -> Set<String> {
+        let own = TVSportsEntityRegistry.networkIDs(inBroadcast: game.broadcast)
+        guard !own.isEmpty, !liveSlate.isEmpty else { return [] }
+        var otherNetworks = Set<String>()
+        for other in liveSlate where other.id != game.id && other.status.isLive {
+            otherNetworks.formUnion(TVSportsEntityRegistry.networkIDs(inBroadcast: other.broadcast))
+        }
+        return own.subtracting(otherNetworks)
+    }
+
     /// Fuses deterministic matches, multi-evidence corroboration, broadcaster leads, and bounded
     /// advisory fuzzy leads into verified feeds + ranked manual candidates (always populated even
     /// when verified feeds exist) + explicit availability state.
@@ -390,6 +437,7 @@ enum TVSportsIntelligenceEngine {
         index: KyroSportsChannelIndex?,
         providerID: UUID?,
         patternStore: TVProviderPatternStore? = nil,
+        liveSlate: [KyroSportsGame] = [],
         now: Date,
         manualLimit: Int = 8
     ) -> TVSportsIntelligenceOutput {
@@ -424,18 +472,36 @@ enum TVSportsIntelligenceEngine {
             }
         }
 
-        // 2. Always collect advisory fuzzy leads for ranked manual candidates (even when verified feeds exist),
-        //    strictly excluded from automatic playback.
+        // 2. Always collect advisory fuzzy leads for ranked manual candidates (even when verified feeds exist).
+        //    Path D promotes ONLY single-side typos corroborated by canonical broadcaster + zoned kickoff.
         let existingIDs = Set((deterministicPool + discovery.possibleBroadcasters + verified).map(\.channel.id))
-        let fuzzyLeads: [KyroSportsStreamMatch]
+        let rawFuzzyLeads: [KyroSportsStreamMatch]
         if !discovery.likelyManualLeads.isEmpty {
-            fuzzyLeads = discovery.likelyManualLeads
+            rawFuzzyLeads = discovery.likelyManualLeads
         } else if let index {
-            fuzzyLeads = KyroSportsStreamMatcher.advisoryFuzzyLeads(
+            rawFuzzyLeads = KyroSportsStreamMatcher.advisoryFuzzyLeads(
                 for: game, index: index, excluding: existingIDs, stale: discovery.guideWasStale, limit: 5)
         } else {
-            fuzzyLeads = []
+            rawFuzzyLeads = []
         }
+        var fuzzyLeads: [KyroSportsStreamMatch] = []
+        for candidate in rawFuzzyLeads + discovery.possibleBroadcasters {
+            if !verifiedIDs.contains(candidate.channel.id),
+               hasCorroboratedSingleSideTypo(candidate.channel, game: game, now: now) {
+                let promoted = KyroSportsStreamMatch(
+                    id: candidate.channel.id, channel: candidate.channel, program: nil,
+                    confidence: .high, score: 80,
+                    reasons: ["Corroborated by broadcaster, zoned kickoff, and exact opponent"],
+                    isStale: candidate.isStale, source: .channelName,
+                    isAutoPlayEligible: true, isLocallyConfirmed: false, broadcast: candidate.broadcast)
+                verified.append(promoted)
+                verifiedIDs.insert(candidate.channel.id)
+                corroboratedIDs.insert(candidate.channel.id)
+            } else if candidate.id.hasPrefix("fuzzy|") {
+                fuzzyLeads.append(candidate)
+            }
+        }
+        let exclusiveNetworks = exclusiveLiveBroadcasterIDs(for: game, in: liveSlate)
 
         // 3. Build unified ranked manual candidates (excluding channels already in verified).
         var seenManualURLs = Set(verified.map(\.channel.streamURL))
@@ -491,15 +557,20 @@ enum TVSportsIntelligenceEngine {
             if datedKickoff { score += 15 }
             if hasFreshGuide { score += 12 } else if hasExpiredGuide { score += 4 }
             if matchesLeague { score += 8 }
+            let isExclusiveBroadcaster = isBroadcasterOnly
+                && !exclusiveNetworks.isDisjoint(with: TVSportsEntityRegistry.networkIDs(inChannel: candidate.channel))
             if isBroadcasterOnly {
                 let nameTokens = Set(KyroSportsStreamMatcher.phraseTokens(candidate.channel.name))
                 if !nameTokens.isDisjoint(with: ["backup", "studio", "alt", "alternate"]) { score -= 6 }
+                if isExclusiveBroadcaster { score += 6 }
             }
             score += patternBoost
 
             let label: String
             if isFuzzy {
                 label = "Likely match · manual only"
+            } else if isExclusiveBroadcaster {
+                label = "Only live event on broadcaster · manual only"
             } else if isBroadcasterOnly {
                 label = "Listed broadcaster · manual only"
             } else if hasExpiredGuide {

@@ -1394,7 +1394,18 @@ enum KyroSportsStreamMatcher {
         "new york yankees": ["ny yankees"], "new york mets": ["ny mets"],
         "los angeles kings": ["la kings"], "new york rangers": ["ny rangers"],
         "new york islanders": ["ny islanders"], "tampa bay buccaneers": ["bucs"],
-        "atletico madrid": ["atletico de madrid", "atleti"]
+        "atletico madrid": ["atletico de madrid", "atleti"],
+        "manchester united": ["man utd", "man united"],
+        "manchester city": ["man city"],
+        "tottenham hotspur": ["spurs", "tottenham"],
+        "paris saint germain": ["psg", "paris sg"],
+        "borussia dortmund": ["bvb", "dortmund"],
+        "bayern munchen": ["bayern munich", "fc bayern", "bayern"],
+        "juventus": ["juve"],
+        "inter milan": ["inter", "internazionale"],
+        "fc barcelona": ["barca", "barcelona"],
+        "barcelona": ["barca", "fc barcelona"],
+        "wolverhampton wanderers": ["wolves", "wolverhampton"]
     ]
 
     static func leagueTokens(for league: KyroSportLeague) -> Set<String> {

@@ -456,6 +456,26 @@ enum TVSmartStreamSelection {
         return iso + clock12 + clock24
     }
 
+    /// Checks whether a parsed zoned date/time agrees with `kickoff` within a bounded ±15 min
+    /// tolerance (accommodating tip-off / rain-delay shifts while still rejecting wrong days,
+    /// wrong timezones, and other-game slots).
+    private static func zonedDateMatches(year: Int?, month: Int, day: Int, hour: Int, minute: Int,
+                                         zone: TimeZone, kickoff: Date) -> Bool {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let expected = calendar.dateComponents([.year], from: kickoff)
+        let resolvedYear = year ?? expected.year ?? 2026
+        var comps = DateComponents()
+        comps.year = resolvedYear
+        comps.month = month
+        comps.day = day
+        comps.hour = hour
+        comps.minute = minute
+        comps.timeZone = zone
+        guard let parsed = calendar.date(from: comps) else { return false }
+        return abs(parsed.timeIntervalSince(kickoff)) <= 15 * 60
+    }
+
     /// A date without a kickoff is insufficient (for example a same-day doubleheader).
     /// Undated/timeless names can still be shown by Sports' manual discovery.
     static func namesKickoff(_ name: String, at kickoff: Date) -> Bool {
@@ -465,7 +485,7 @@ enum TVSmartStreamSelection {
         let iso = name.matches(of: #/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})/#)
             .compactMap { formatter.date(from: String($0.output)) }
         if iso.count == 1, let timestamp = iso.first {
-            return abs(timestamp.timeIntervalSince(kickoff)) <= 5 * 60
+            return abs(timestamp.timeIntervalSince(kickoff)) <= 15 * 60
         }
         guard iso.isEmpty else { return false }
         let matches12 = upper.matches(of:
@@ -474,21 +494,16 @@ enum TVSmartStreamSelection {
            let month = Int(groups.1), let day = Int(groups.2), let hour = Int(groups.3),
            (1...12).contains(hour), let minute = Int(groups.4), (0...59).contains(minute),
            let zone = kickoffTimeZone(String(groups.6)) {
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = zone
-            let event = calendar.dateComponents([.month, .day, .hour, .minute], from: kickoff)
-            return event.month == month && event.day == day
-                && event.hour == hour % 12 + (groups.5 == "PM" ? 12 : 0) && event.minute == minute
+            return zonedDateMatches(year: nil, month: month, day: day,
+                                    hour: hour % 12 + (groups.5 == "PM" ? 12 : 0),
+                                    minute: minute, zone: zone, kickoff: kickoff)
         }
         let matches24 = upper.matches(of:
             #/\b(\d{1,2})\/(\d{1,2})\s+@?\s*([01]?\d|2[0-3]):([0-5]\d)\s+(ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT|UTC|GMT|BST|CET|CEST)\b/#)
         guard matches24.count == 1, let groups = matches24.first?.output,
               let month = Int(groups.1), let day = Int(groups.2), let hour = Int(groups.3),
               let minute = Int(groups.4), let zone = kickoffTimeZone(String(groups.5)) else { return false }
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = zone
-        let event = calendar.dateComponents([.month, .day, .hour, .minute], from: kickoff)
-        return event.month == month && event.day == day && event.hour == hour && event.minute == minute
+        return zonedDateMatches(year: nil, month: month, day: day, hour: hour, minute: minute, zone: zone, kickoff: kickoff)
     }
 
     /// Dated event slots used by tennis providers (e.g. "11 Dec 10:10 AM ET" or "11 Dec 15:10 UTC").
@@ -505,13 +520,10 @@ enum TVSmartStreamSelection {
             guard let day = Int(g.1), let month = months.firstIndex(of: String(g.2.prefix(3))),
                   let hour = Int(g.4), (1...12).contains(hour), let minute = Int(g.5), (0...59).contains(minute),
                   let zone = kickoffTimeZone(String(g.7)) else { return (false, "") }
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = zone
-            let expected = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: kickoff)
-            let explicitYear = g.3.flatMap { Int($0) }
             let prefix = String(text[..<match.range.lowerBound])
-            return (expected.month == month + 1 && expected.day == day && expected.hour == hour % 12 + (g.6 == "PM" ? 12 : 0)
-                        && expected.minute == minute && (explicitYear == nil || explicitYear == expected.year), prefix)
+            return (zonedDateMatches(year: g.3.flatMap { Int($0) }, month: month + 1, day: day,
+                                     hour: hour % 12 + (g.6 == "PM" ? 12 : 0),
+                                     minute: minute, zone: zone, kickoff: kickoff), prefix)
         }
         let named24 = text.matches(of:
             #/\b(\d{1,2})\s+(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUN(?:E)?|JUL(?:Y)?|AUG(?:UST)?|SEP(?:TEMBER)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\.?(?:\s+(20\d{2}))?\s+@?\s*([01]?\d|2[0-3]):([0-5]\d)\s+(ET|CT|MT|PT|EST|EDT|CST|CDT|MST|MDT|PST|PDT|UTC|GMT|BST|CET|CEST)\b/#)
@@ -520,13 +532,9 @@ enum TVSmartStreamSelection {
             guard let day = Int(g.1), let month = months.firstIndex(of: String(g.2.prefix(3))),
                   let hour = Int(g.4), let minute = Int(g.5),
                   let zone = kickoffTimeZone(String(g.6)) else { return (false, "") }
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = zone
-            let expected = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: kickoff)
-            let explicitYear = g.3.flatMap { Int($0) }
             let prefix = String(text[..<match.range.lowerBound])
-            return (expected.month == month + 1 && expected.day == day && expected.hour == hour
-                        && expected.minute == minute && (explicitYear == nil || explicitYear == expected.year), prefix)
+            return (zonedDateMatches(year: g.3.flatMap { Int($0) }, month: month + 1, day: day,
+                                     hour: hour, minute: minute, zone: zone, kickoff: kickoff), prefix)
         }
         guard named12.isEmpty, named24.isEmpty,
               namesKickoff(name, at: kickoff), let at = name.lastIndex(of: "@") else { return (false, "") }

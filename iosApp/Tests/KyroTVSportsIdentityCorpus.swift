@@ -276,6 +276,7 @@ enum KyroTVSportsIdentityCorpus {
         try runEngine20Evaluation(provider: provider)
         try runBatch2And3Evaluation(provider: provider)
         try runBatch4ScaleAndCorroborationEvaluation(provider: provider)
+        try runBatch5ExtendedAndCorroborationEvaluation(provider: provider)
         try benchmark(provider: provider)
     }
 
@@ -649,6 +650,132 @@ enum KyroTVSportsIdentityCorpus {
             print(String(format: "BATCH4 stress %d-ch: coldIndex=%.2f ms, warmE20+trigram p50/p95=%.2f/%.2f ms, residentMiB=%.1f -> %.1f (delta +%.1f MiB)",
                          catalog.count, coldMs, samples[3], samples[6], memStart, memPeak, max(0, memPeak - memStart)))
         }
+    }
+
+    /// Batch 5 verification:
+    /// 1. End-to-end ESPN JSON decode -> TVSportsExtendedEvent -> TVSportsExtendedAdapter (NCAAB, UFC, F1, NASCAR).
+    /// 2. Path D corroborated single-side typo + ±15 min kickoff tolerance + adversarial negatives.
+    /// 3. Curated international soccer club aliases.
+    /// 4. Cross-slate broadcaster exclusivity (manual ranking & labeling only, 0 autoPlay).
+    /// 5. Explicit missing-provider-stream vs matching-miss classification.
+    static func runBatch5ExtendedAndCorroborationEvaluation(provider: UUID) throws {
+        // 1. End-to-end real-shape ESPN JSON payloads for all 4 verified routes
+        let ncaabJSON = """
+        {"events":[{"id":"401","name":"Tennessee Volunteers at Purdue Boilermakers","date":"2026-12-11T15:10:00Z",
+          "competitions":[{"competitors":[{"team":{"shortDisplayName":"Tennessee"}},{"team":{"shortDisplayName":"Purdue"}}],
+          "broadcasts":[{"names":["ESPN"]}]}]}]}
+        """.data(using: .utf8)!
+        let ufcJSON = """
+        {"events":[{"id":"402","name":"UFC 335: Oliveira vs. Lopes","date":"2026-12-11T15:10:00Z",
+          "competitions":[{"competitors":[{"athlete":{"displayName":"Charles Oliveira"}},{"athlete":{"displayName":"Diego Lopes"}}],
+          "broadcasts":[{"names":["ESPN+"]}]}]}]}
+        """.data(using: .utf8)!
+        let f1JSON = """
+        {"events":[{"id":"403","name":"Etihad Airways Abu Dhabi Grand Prix","date":"2026-12-11T15:10:00Z",
+          "competitions":[{"broadcasts":[{"names":["Sky Sports F1"]}]}]}]}
+        """.data(using: .utf8)!
+        let nascarJSON = """
+        {"events":[{"id":"404","name":"NASCAR Cup Series at Miami","date":"2026-12-11T15:10:00Z",
+          "competitions":[{"broadcasts":[{"names":["FS1"]}]}]}]}
+        """.data(using: .utf8)!
+
+        let ncaabEv = try TVSportsExtendedScheduleMapper.events(from: ncaabJSON, route: .ncaab).first!
+        let ufcEv = try TVSportsExtendedScheduleMapper.events(from: ufcJSON, route: .ufc).first!
+        let f1Ev = try TVSportsExtendedScheduleMapper.events(from: f1JSON, route: .f1).first!
+        let nascarEv = try TVSportsExtendedScheduleMapper.events(from: nascarJSON, route: .nascarCup).first!
+
+        func extCh(_ id: Int, _ name: String, _ cat: String) -> LiveTVChannel {
+            LiveTVChannel(id: provider.uuidString + ":b5:\(id)", guideID: "b5g\(id)", name: name,
+                          streamURL: URL(string: "https://example.invalid/b5/\(id)")!, logoURL: nil, category: cat, streamID: id)
+        }
+        func extProg(_ id: Int, _ title: String) -> EPGProgram {
+            EPGProgram(channelID: "b5g\(id)", start: start, end: start.addingTimeInterval(10_800), title: title, summary: nil)
+        }
+
+        precondition(TVSportsExtendedAdapter.assess(channel: extCh(1, "US | ESPN HD", "NCAAB"),
+            program: extProg(1, "NCAAB: Tennessee at Purdue"), guideIsStale: false, event: ncaabEv, now: now) == .verified)
+        precondition(TVSportsExtendedAdapter.assess(channel: extCh(2, "US | ESPN HD", "NCAAF"),
+            program: extProg(2, "NCAAF: Tennessee at Purdue"), guideIsStale: false, event: ncaabEv, now: now) == .rejected("otherSport"))
+        precondition(TVSportsExtendedAdapter.assess(channel: extCh(3, "US | ESPN+ PPV", "UFC"),
+            program: extProg(3, "UFC 335: Oliveira vs Lopes"), guideIsStale: false, event: ufcEv, now: now) == .verified)
+        precondition(TVSportsExtendedAdapter.assess(channel: extCh(4, "US | ESPN HD", "UFC"),
+            program: extProg(4, "UFC 335 Prelims: Oliveira vs Lopes"), guideIsStale: false, event: ufcEv, now: now) == .rejected("prelimsNotMainCard"))
+        precondition(TVSportsExtendedAdapter.assess(channel: extCh(5, "UK | Sky Sports F1 UHD", "F1"),
+            program: extProg(5, "Formula 1: Abu Dhabi Grand Prix"), guideIsStale: false, event: f1Ev, now: now) == .verified)
+        precondition(TVSportsExtendedAdapter.assess(channel: extCh(6, "UK | Sky Sports F1 UHD", "F1"),
+            program: extProg(6, "Formula 1: Abu Dhabi Grand Prix Qualifying"), guideIsStale: false, event: f1Ev, now: now) == .rejected("nonRaceSession"))
+        precondition(TVSportsExtendedAdapter.assess(channel: extCh(7, "US | FS1 HD", "NASCAR"),
+            program: extProg(7, "NASCAR Cup Series: Miami"), guideIsStale: false, event: nascarEv, now: now) == .verified)
+        precondition(TVSportsExtendedAdapter.assess(channel: extCh(8, "US | FS1 HD", "NASCAR"),
+            program: extProg(8, "NASCAR Cup Series: Miami Practice"), guideIsStale: false, event: nascarEv, now: now) == .rejected("nonRaceSession"))
+        print("PASS BATCH5 extended schedule E2E (NCAAB, UFC, F1, NASCAR): 4/4 JSON->event->verified, 4/4 adversarial rejected")
+
+        // 2. Path D corroborated single-side typo + ±15 min kickoff tolerance + adversarial negatives
+        let gswDen = KyroSportsGame(
+            id: .init(provider: "b5", league: .nba, rawID: "gsw-den"), league: .nba, startTime: start, status: .live,
+            home: .init(team: .init(id: "h", league: .nba, abbreviation: "GSW", nickname: "Warriors", location: "Golden State")),
+            away: .init(team: .init(id: "a", league: .nba, abbreviation: "DEN", nickname: "Nuggets", location: "Denver")),
+            broadcast: "TNT")
+        let pathDCases: [(String, String, Bool)] = [
+            ("corroborated-1side-typo-10m-shift", "US | TNT HD: Warriors vs Nuggetz 12/11 10:20 AM ET", true),
+            ("unlisted-1side-typo-abstain", "VIP 09: Warriors vs Nuggetz 12/11 10:10 AM ET", false),
+            ("both-sides-typo-abstain", "US | TNT HD: Warriros vs Nuggetz 12/11 10:10 AM ET", false),
+            ("wrong-zone-abstain", "US | TNT HD: Warriors vs Nuggetz 12/11 10:10 AM PT", false),
+            ("beyond-15m-abstain", "US | TNT HD: Warriors vs Nuggetz 12/11 10:45 AM ET", false),
+            ("replay-veto", "US | TNT HD: Warriors vs Nuggetz 12/11 10:10 AM ET (Replay)", false),
+        ]
+        for (idx, (label, title, expectAuto)) in pathDCases.enumerated() {
+            let c = extCh(20 + idx, title, "NBA")
+            let index = KyroSportsChannelIndex.build(channels: [c], providerID: provider)!
+            let disc = KyroSportsStreamMatcher.match(request: .init(game: gswDen, now: now), index: index, guide: nil, guideKeys: nil)
+            let strict = (disc.matches + disc.overflowMatches).filter { KyroSportsStreamMatcher.hasStrictTVEventIdentity($0, game: gswDen, now: now) }
+            let out = TVSportsIntelligenceEngine.evaluate(discovery: disc, strictVerified: strict, game: gswDen, index: index, providerID: provider, now: now)
+            let isAuto = out.verifiedFeeds.contains { $0.channel.id == c.id }
+            precondition(isAuto == expectAuto, "BATCH5 Path D mismatch on \(label): expected \(expectAuto), got \(isAuto)")
+        }
+        print("PASS BATCH5 Path D + ±15m kickoff tolerance: 1/1 corroborated single-side typo verified, 0/5 false autoplay")
+
+        // 3. International soccer club aliases
+        let manDerby = KyroSportsGame(
+            id: .init(provider: "b5", league: .soccer, rawID: "man-derby"), league: .soccer, startTime: start, status: .live,
+            home: .init(team: .init(id: "h", league: .soccer, abbreviation: "MUN", nickname: "Manchester United")),
+            away: .init(team: .init(id: "a", league: .soccer, abbreviation: "MCI", nickname: "Manchester City")),
+            broadcast: "Sky Sports")
+        let manChan = extCh(40, "UK | Sky Sports Premier League: Man Utd vs Man City", "Soccer")
+        let manIdx = KyroSportsChannelIndex.build(channels: [manChan], providerID: provider)!
+        let manDisc = KyroSportsStreamMatcher.match(request: .init(game: manDerby, now: now), index: manIdx, guide: nil, guideKeys: nil)
+        let manOut = TVSportsIntelligenceEngine.evaluate(discovery: manDisc, strictVerified: [], game: manDerby, index: manIdx, providerID: provider, now: now)
+        precondition(manOut.verifiedFeeds.contains { $0.channel.id == manChan.id }, "curated soccer club aliases must resolve Man Utd vs Man City")
+
+        // 4. Cross-slate broadcaster exclusivity (manual ranking & label only, never autoplay)
+        let otherLive = KyroSportsGame(
+            id: .init(provider: "b5", league: .nfl, rawID: "other"), league: .nfl, startTime: start, status: .live,
+            home: .init(team: .init(id: "h", league: .nfl, abbreviation: "PHI", nickname: "Eagles", location: "Philadelphia")),
+            away: .init(team: .init(id: "a", league: .nfl, abbreviation: "DAL", nickname: "Cowboys", location: "Dallas")),
+            broadcast: "FOX")
+        let tntOnly = extCh(50, "US | TNT 4K", "NBA")
+        let tntIdx = KyroSportsChannelIndex.build(channels: [tntOnly], providerID: provider)!
+        let tntDisc = KyroSportsStreamMatcher.match(request: .init(game: gswDen, now: now), index: tntIdx, guide: nil, guideKeys: nil)
+        let tntOut = TVSportsIntelligenceEngine.evaluate(
+            discovery: tntDisc, strictVerified: [], game: gswDen, index: tntIdx,
+            providerID: provider, liveSlate: [gswDen, otherLive], now: now)
+        precondition(tntOut.verifiedFeeds.isEmpty && tntOut.availability == .uncertain,
+                     "exclusive broadcaster without matchup evidence must stay manual-only")
+        precondition(tntOut.evidenceByChannelID[tntOnly.id]?.label == "Only live event on broadcaster · manual only",
+                     "exclusive live broadcaster must receive explicit exclusivity label")
+
+        // 5. Missing provider stream vs matching miss accounting
+        let emptyCatalog = [extCh(60, "Cooking Show HD", "Lifestyle"), extCh(61, "World News 24/7", "News")]
+        let emptyIdx = KyroSportsChannelIndex.build(channels: emptyCatalog, providerID: provider)!
+        var missingProviderStreams = 0, matchingMisses = 0
+        for p in profiles.prefix(4) {
+            let g = event(p)
+            let disc = KyroSportsStreamMatcher.match(request: .init(game: g, now: now), index: emptyIdx, guide: nil, guideKeys: nil)
+            let out = TVSportsIntelligenceEngine.evaluate(discovery: disc, strictVerified: [], game: g, index: emptyIdx, providerID: provider, now: now)
+            if out.availability == .noCandidate { missingProviderStreams += 1 } else { matchingMisses += 1 }
+        }
+        precondition(missingProviderStreams == 4 && matchingMisses == 0)
+        print("PASS BATCH5 soccer aliases, cross-slate exclusivity (manual-only), and missing-stream classification (4/4 missingProviderStream, 0 matchingMiss)")
     }
 
     /// Evaluates Sports Intelligence Engine 2.0 (Batch 1) on:
