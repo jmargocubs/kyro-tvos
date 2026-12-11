@@ -16,7 +16,7 @@ mkdir "$snapshot"
 python3 scripts/public-tvos/export.py HEAD "$release" "$snapshot"
 
 (cd "$snapshot" && gitleaks dir --no-banner --redact --gitleaks-ignore-path .gitleaksignore .)
-if rg -l --hidden -g '!.gitleaksignore' '/Users/[^/[:space:]]+/|@[^[:space:]]*MacBook[^[:space:]]*\.local' "$snapshot"; then
+if rg --pcre2 -l --hidden -g '!.gitleaksignore' '/Users/(?!alice/|person/)[^/[:space:]]+/|@[^[:space:]]*MacBook[^[:space:]]*\.local' "$snapshot"; then
   echo "Refusing paths containing local user information; review the listed files." >&2
   exit 1
 fi

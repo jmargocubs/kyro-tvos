@@ -26,7 +26,8 @@ EXACT = {
 PREFIXES = (SHARED, "iosApp/Resources/", "iosApp/Tests/", "iosApp/TVUITests/", "iosApp/TopShelf/")
 DOCS = {
     "README.md": "README.md", "ROADMAP.md": "ROADMAP.md", "gitignore": ".gitignore",
-    "build.sh": "scripts/build-tvos.sh", "verify.yml": ".github/workflows/verify-tvos.yml",
+    "build.sh": "scripts/build-tvos.sh", "relink-check.sh": "scripts/check-tvos-relink.sh",
+    "verify.yml": ".github/workflows/verify-tvos.yml",
 }
 
 

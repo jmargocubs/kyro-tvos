@@ -28,6 +28,8 @@ python3.12 scripts/ci/package-release-source.py dist
 
 See [Rebuild and relink](scripts/ci/REBUILD-SOURCE.md) for replacement dependencies, and use the linked release archive when you need the exact source conveyed with a specific IPA. Public snapshot validation runs without any private-repository connection or signing credentials.
 
+To test replacement-library linking, run `bash scripts/check-tvos-relink.sh` with `yq` installed. This builds from a temporary copy against a modified local AetherEngine, then checks for the replacement symbol in the linked arm64 app. The native subtitle-library rebuild is a separate recipe in the linked guide.
+
 The maintained tvOS package pins are in the checked-in `Package.resolved`. The current tvOS AetherEngine pin is [`c74ec2f`](https://github.com/Silo-Server/AetherEngine/tree/c74ec2f224f0e6a356b1f9ea4b74f1da5063e83d). Where the inherited shared notices describe a different Silo engine revision, the tvOS package lock and release archive's revisions manifest take precedence for exact-build provenance.
 
 ## Licenses and attribution
