@@ -1,5 +1,28 @@
 # Kyro X — tvOS Release Ledger
 
+## Build 17 — Sports Intelligence Engine 2.0 consolidated release
+
+- Release source: `4711e920902184f70c1df414b9c32893c26e3e69` (`.gitleaksignore` line-number
+  reconciliation commit `17ee9d368a3b88aae8e013e490ab9989bff18749` for Corresponding Source export;
+  zero binary impact). Generic-tvOS Release build, 439 radio/lifecycle checks, and all Sports
+  Intelligence Engine 2.0 host benchmarks (frozen 183+1 corpus, 64-event held-out suite, 40k stress,
+  extended adapters, all 6 pillars) passed. See [Engine 2.0 evidence](docs/tvos-sports-intelligence-v2.md).
+- `Kyro-X-tvOS-v1.0.0-Build17-Unsigned.ipa`: 30,514,769 bytes; unsigned arm64;
+  minimum tvOS 26.0; bundle `com.cubbiestream.kyro.tvos.marquee`; SHA-256
+  `030d410102b63ab543df512193167c5155f5e81bd0020070afa8d33ada54b2df`. Verified via
+  `scripts/verify-marquee-tv.py`.
+- T3 attachment delivered (`mcp:4c1b81d4-fccc-4632-af67-9ea2c897ef0c`).
+  [Release](https://github.com/jmargocubs/Kyro/releases/tag/kyro-tvos-marquee-v1.0.0-build17)
+  and matching Corresponding Source (`Silo-source-17ee9d368a3b88aae8e013e490ab9989bff18749.tar.gz`,
+  SHA-256 `d02db0072369ad52e587f7f3498e5851fcbad00acb079cc7ad83fb8ade98e83f`) are public. The
+  [public source snapshot](https://github.com/jmargocubs/kyro-x-tvos/commit/719ff6105712db9f039ec3d297fd275f00904781)
+  passed gitleaks and 12 export fixtures.
+- Both live Nullsign catalogs (`source.json` and `tvos-source.json`) list Build 17 and retain
+  Builds 16, 15, 14, and 13 for rollback. The live IPA download SHA-256 matched. Catalog
+  [validation](https://github.com/jmargocubs/feather-apps/actions/runs/48897818085) and
+  [Pages deployment](https://github.com/jmargocubs/feather-apps/actions/runs/48897818045) succeeded.
+- Physical acceptance is pending. No simulator or device was used.
+
 ## Build 16 — catch-up plus dedicated tennis feeds
 
 - Release source: `770966cb87c6515ae861ea33ac203d8541dd04bf`. Generic-tvOS
@@ -43,10 +66,10 @@ do not assume they always will.
 
 | State | Build | Version / counter | Source | Evidence / status |
 | --- | --- | --- | --- | --- |
-| Development | 16 | `1.0.0` / `CFBundleVersion=16` | `770966cb87c6515ae861ea33ac203d8541dd04bf` | The tennis identity fix builds on Build 15. |
-| Latest packaged | 16 | `1.0.0` / `CFBundleVersion=16` | same as development | [Verified unsigned arm64 IPA](iosApp/artifacts/Kyro-X-tvOS-v1.0.0-Build16-Unsigned.ipa). |
-| Latest published | 16 | `1.0.0` / `CFBundleVersion=16` | same as packaged | [GitHub prerelease](https://github.com/jmargocubs/Kyro/releases/tag/kyro-tvos-marquee-v1.0.0-build16); live Nullsign download verified. |
-| Latest physically accepted | Unknown | Unknown | No verified physical acceptance for the current tvOS identity | Build 14 failed catch-up and tennis acceptance. Builds 15 and 16 are pending. |
+| Development | 17 | `1.0.0` / `CFBundleVersion=17` | `4711e920902184f70c1df414b9c32893c26e3e69` | Consolidated Sports Intelligence Engine 2.0 + Build 16 catch-up/performance. |
+| Latest packaged | 17 | `1.0.0` / `CFBundleVersion=17` | same as development | [Verified unsigned arm64 IPA](iosApp/artifacts/Kyro-X-tvOS-v1.0.0-Build17-Unsigned.ipa). |
+| Latest published | 17 | `1.0.0` / `CFBundleVersion=17` | same as packaged (`17ee9d36` source export) | [GitHub prerelease](https://github.com/jmargocubs/Kyro/releases/tag/kyro-tvos-marquee-v1.0.0-build17); live Nullsign download & catalogs verified (Build 16 retained). |
+| Latest physically accepted | Unknown | Unknown | No verified physical acceptance for the current tvOS identity | Build 14 failed catch-up and tennis acceptance. Builds 15, 16, and 17 are pending. |
 
 ## Build 14 packaging and publication (performance only)
 
