@@ -166,7 +166,7 @@ final class LiveTVArchiveCenter {
                                                    zone: panelZone(for: channel), now: now())
         if !result.failed, let providerID = providerID(of: channel) { listingStats[providerID] = stats }
         KyroLifecycleJournal.record("livetv", "archive_listings",
-                                    "ok=\(!result.failed) days=\(support.days.map(String.init) ?? "none") \(stats.journalDetail)")
+                                    "ok=\(!result.failed) days=\(support?.days.map(String.init) ?? "none") \(stats.journalDetail)")
         if stats.offsetsAgree == false {
             KyroLifecycleJournal.record("livetv", "archive_zone_mismatch",
                                         "listing=\(stats.listingOffsetSeconds ?? 0) clock=\(stats.clockOffsetSeconds ?? 0)")
