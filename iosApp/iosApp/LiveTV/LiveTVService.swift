@@ -100,6 +100,7 @@ final class LiveTVService {
     @ObservationIgnored private lazy var smartStreamHistory = TVSmartStreamHistory(defaults: defaults)
     @ObservationIgnored private lazy var localMatchConfirmations = TVLocalMatchConfirmationStore(defaults: defaults)
     @ObservationIgnored private lazy var providerPatternStore = TVProviderPatternStore(defaults: defaults)
+    @ObservationIgnored private var proactiveAssociationCache = TVSportsProactiveAssociationCache()
     /// Experimental 8: bumped on every stored play observation, so open stream cards (Alternate
     /// Feeds, Sports streams) re-read their summaries when a real measurement arrives.
     private(set) var smartStreamRevision = 0
@@ -1221,11 +1222,23 @@ final class LiveTVService {
 
     func tvSportsDiscovery(for game: KyroSportsGame, now: Date = .now) async -> KyroSportsStreamMatchResult {
         let providerID = selectedProviderID
-        var result = await sportsStreamMatches(for: game, now: now)
         func empty() -> KyroSportsStreamMatchResult {
             KyroSportsStreamMatcher.emptyResult(for: .init(game: game, now: now), guide: nil, cancelled: true)
         }
-        guard let providerID, providerID == selectedProviderID, !Task.isCancelled, !result.indexWasCancelled else {
+        guard let providerID else { return empty() }
+        let revision = KyroSportsLiveNowRevision(
+            providerID: providerID, catalogRevision: channelCatalogRevision,
+            guideGeneration: guideGenerations.generation(for: providerID))
+        let cacheKey = TVSportsProactiveAssociationCache.Key(
+            eventID: Self.localConfirmationEventID(for: game),
+            revisionKey: "\(revision.providerID.uuidString)|\(revision.catalogRevision)|\(revision.guideGeneration)",
+            signature: KyroSportsPlaybackEligibility.signature(of: game),
+            confirmationRevision: smartStreamRevision)
+        if let cached = proactiveAssociationCache.lookup(cacheKey, now: now) {
+            return cached
+        }
+        var result = await sportsStreamMatches(for: game, now: now)
+        guard providerID == selectedProviderID, !Task.isCancelled, !result.indexWasCancelled else {
             return empty()
         }
         let confirmed = await tvConfirmedSportsMatches(result, game: game, providerID: providerID, now: now)
@@ -1248,6 +1261,7 @@ final class LiveTVService {
             providerID: providerID, patternStore: providerPatternStore, now: now, manualLimit: 8)
         result.tvIntelligence = intelligence
         result.likelyManualLeads = intelligence.rankedManualCandidates.filter { $0.id.hasPrefix("fuzzy|") }
+        proactiveAssociationCache.store(result, for: cacheKey, now: now)
         return result
     }
 
@@ -2236,6 +2250,24 @@ extension LiveTVService: KyroSportsLiveNowSource {
         guard !Task.isCancelled, !result.indexWasCancelled, liveNowAvailability == .ready(revision) else { return nil }
         #if os(tvOS)
         result.tvEvidenceRevision = revision
+        let confirmed = await tvConfirmedSportsMatches(result, game: game, providerID: revision.providerID, now: now)
+        guard !Task.isCancelled, liveNowAvailability == .ready(revision) else { return nil }
+        let limit = TVAlternateFeedLimit.limit(expanded: defaults.bool(forKey: TVAlternateFeedLimit.storageKey))
+        let rankedVerified = tvRankSportsFeeds(confirmed, game: game, providerID: revision.providerID, now: now, limit: limit + 1)
+        result.verifiedTVFeeds = rankedVerified
+        let intelligence = TVSportsIntelligenceEngine.evaluate(
+            discovery: result, strictVerified: rankedVerified, game: game, index: index,
+            providerID: revision.providerID, patternStore: providerPatternStore, now: now, manualLimit: 8)
+        result.tvIntelligence = intelligence
+        result.likelyManualLeads = intelligence.rankedManualCandidates.filter { $0.id.hasPrefix("fuzzy|") }
+        let revKey = "\(revision.providerID.uuidString)|\(revision.catalogRevision)|\(revision.guideGeneration)"
+        proactiveAssociationCache.invalidate(keepingRevisionKey: revKey)
+        let cacheKey = TVSportsProactiveAssociationCache.Key(
+            eventID: Self.localConfirmationEventID(for: game),
+            revisionKey: revKey,
+            signature: KyroSportsPlaybackEligibility.signature(of: game),
+            confirmationRevision: smartStreamRevision)
+        proactiveAssociationCache.store(result, for: cacheKey, now: now)
         #endif
         return result
     }

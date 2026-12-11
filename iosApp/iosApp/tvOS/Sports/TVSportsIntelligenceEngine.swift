@@ -109,7 +109,7 @@ enum TVSportsEntityRegistry {
             ("universo", "Universo", ["universo", "universo4k", "universohd"]),
             ("telemundo", "Telemundo", ["telemundo"]),
             ("tudn", "TUDN", ["tudn", "univision"]),
-            ("sky_sports", "Sky Sports", ["sky sports", "sky sport"]),
+            ("sky_sports", "Sky Sports", ["sky sports", "sky sport", "sky sports f1", "sky f1"]),
             ("tnt_sports_uk", "TNT Sports", ["tnt sports", "bt sport"]),
             ("dazn", "DAZN", ["dazn"]),
             ("bein_sports", "beIN Sports", ["bein sports", "bein sport", "bein"]),
@@ -119,7 +119,9 @@ enum TVSportsEntityRegistry {
             ("tsn", "TSN", ["tsn"]),
             ("sportsnet", "Sportsnet", ["sportsnet", "sn1", "sn360"]),
             ("supersport", "SuperSport", ["supersport"]),
-            ("viaplay", "Viaplay", ["viaplay"])
+            ("viaplay", "Viaplay", ["viaplay"]),
+            ("usa_network", "USA Network", ["usa network", "usa net"]),
+            ("ppv", "PPV", ["ppv", "ufc ppv", "boxing ppv"])
         ]
         return raw.map { id, name, aliases in
             var phrases: [[String]] = []
@@ -523,6 +525,233 @@ enum TVSportsIntelligenceEngine {
             rankedManualCandidates: rankedManual.map(\.match),
             evidenceByChannelID: evidenceMap
         )
+    }
+}
+
+// MARK: - Proactive Bounded Event-Channel Association Cache (Batch 2)
+
+/// Bounded per-revision cache of proactively resolved event-to-channel associations.
+/// Keyed by `(eventID, revisionKey, eventSignature, confirmationRevision)` with a 5-minute TTL
+/// and a hard 48-event cap so catalog, guide, schedule, or confirmation changes invalidate stale
+/// entries immediately without unbounded memory growth.
+struct TVSportsProactiveAssociationCache {
+    struct Key: Hashable {
+        let eventID: String
+        let revisionKey: String
+        let signature: String
+        let confirmationRevision: Int
+    }
+
+    private struct Entry {
+        let result: KyroSportsStreamMatchResult
+        let storedAt: Date
+    }
+
+    static let maxEntries = 48
+    static let ttl: TimeInterval = 5 * 60
+    private var entries: [Key: Entry] = [:]
+    private(set) var hits = 0
+    private(set) var misses = 0
+
+    var count: Int { entries.count }
+
+    mutating func lookup(_ key: Key, now: Date) -> KyroSportsStreamMatchResult? {
+        guard let entry = entries[key] else {
+            misses += 1
+            return nil
+        }
+        guard now.timeIntervalSince(entry.storedAt) < Self.ttl else {
+            entries.removeValue(forKey: key)
+            misses += 1
+            return nil
+        }
+        hits += 1
+        return entry.result
+    }
+
+    mutating func store(_ result: KyroSportsStreamMatchResult, for key: Key, now: Date) {
+        entries = entries.filter { now.timeIntervalSince($0.value.storedAt) < Self.ttl }
+        entries[key] = Entry(result: result, storedAt: now)
+        if entries.count > Self.maxEntries {
+            let newest = entries.sorted { $0.value.storedAt > $1.value.storedAt }.prefix(Self.maxEntries)
+            entries = Dictionary(uniqueKeysWithValues: Array(newest))
+        }
+    }
+
+    mutating func invalidate(keepingRevisionKey revisionKey: String) {
+        entries = entries.filter { $0.key.revisionKey == revisionKey }
+    }
+
+    mutating func removeAll() {
+        entries.removeAll()
+    }
+}
+
+// MARK: - NCAAB, Combat & Motorsports Adapters (Batch 2)
+
+enum TVSportsExtendedDiscipline: String, Sendable, CaseIterable {
+    case ncaab
+    case combat
+    case motorsports
+}
+
+struct TVSportsExtendedEvent: Sendable {
+    let discipline: TVSportsExtendedDiscipline
+    let title: String
+    /// Head-to-head sides (NCAAB teams or Combat fighters). Empty for single-event motorsports races.
+    let participants: [[String]]
+    /// Series/event keywords required for motorsports or numbered combat cards (e.g. "formula 1", "ufc 312").
+    let seriesTokens: [String]
+    /// Distinctive event/circuit phrase for motorsports (e.g. "abu dhabi grand prix", "daytona 500").
+    let eventPhrase: [String]
+    let startTime: Date
+    let broadcast: String?
+    let isMainCard: Bool
+}
+
+enum TVSportsExtendedAdapter {
+    enum Verdict: Equatable {
+        case verified
+        case uncertain
+        case rejected(String)
+    }
+
+    private static let replayTokens: Set<String> = [
+        "replay", "replays", "rebroadcast", "encore", "highlights", "highlight", "recap", "preview",
+        "pregame", "postgame", "countdown", "rewind", "condensed", "repeticion", "diferido",
+        "rediffusion", "wiederholung", "replica", "reprise", "resumen"
+    ]
+
+    static func assess(
+        channel: LiveTVChannel,
+        program: EPGProgram?,
+        guideIsStale: Bool,
+        event: TVSportsExtendedEvent,
+        now: Date
+    ) -> Verdict {
+        let combinedText = [channel.name, channel.category, program?.title, program?.summary]
+            .compactMap { $0 }.joined(separator: " ")
+        let allTokens = KyroSportsStreamMatcher.phraseTokens(combinedText)
+        let tokenSet = Set(allTokens)
+        if !tokenSet.isDisjoint(with: replayTokens) { return .rejected("replay") }
+
+        let matchesBroadcaster = TVSportsEntityRegistry.channelMatchesBroadcaster(channel, broadcast: event.broadcast)
+        let hasFreshGuide = program != nil && !guideIsStale
+            && (program!.end > event.startTime.addingTimeInterval(-15 * 60))
+            && (program!.start < event.startTime.addingTimeInterval(90 * 60))
+            && abs(program!.start.timeIntervalSince(event.startTime)) <= 30 * 60
+        let hasDatedKickoff = TVSmartStreamSelection.namesKickoff(channel.name, at: event.startTime)
+            || TVSmartStreamSelection.tennisKickoff(channel.name, at: event.startTime).agrees
+
+        switch event.discipline {
+        case .ncaab:
+            let conflictTokens: Set<String> = ["nfl", "ncaaf", "cfb", "football", "hockey", "baseball", "soccer", "tennis"]
+            if !tokenSet.isDisjoint(with: conflictTokens) { return .rejected("otherSport") }
+            guard event.participants.count == 2 else { return .rejected("malformedEvent") }
+            let primaryText = program?.title ?? channel.name
+            let primaryTokens = KyroSportsStreamMatcher.phraseTokens(primaryText)
+            let homeHit = KyroSportsStreamMatcher.contains(event.participants[0], in: primaryTokens)
+            let awayHit = KyroSportsStreamMatcher.contains(event.participants[1], in: primaryTokens)
+            let leagueTokens: Set<String> = ["ncaab", "cbb", "basketball", "ncaa", "march"]
+            let hasLeague = !tokenSet.isDisjoint(with: leagueTokens)
+            if homeHit && awayHit {
+                if hasFreshGuide || (hasDatedKickoff && hasLeague) { return .verified }
+                return .uncertain
+            }
+            if let summary = program?.summary, hasFreshGuide, matchesBroadcaster, hasLeague {
+                let sumTokens = KyroSportsStreamMatcher.phraseTokens(summary)
+                if KyroSportsStreamMatcher.contains(event.participants[0], in: sumTokens)
+                    && KyroSportsStreamMatcher.contains(event.participants[1], in: sumTokens) {
+                    return .verified
+                }
+            }
+            return .rejected("missingParticipants")
+
+        case .combat:
+            let nonMainTokens: Set<String> = ["weigh", "embedded", "press", "conference"]
+            if !tokenSet.isDisjoint(with: nonMainTokens) { return .rejected("nonMainEvent") }
+            if event.isMainCard && tokenSet.contains("prelims") { return .rejected("prelimsNotMainCard") }
+            if !event.isMainCard && KyroSportsStreamMatcher.contains(["main", "card"], in: allTokens) {
+                return .rejected("mainCardNotPrelims")
+            }
+            let conflictSports: Set<String> = ["football", "basketball", "hockey", "baseball", "soccer", "tennis", "golf"]
+            if !tokenSet.isDisjoint(with: conflictSports) { return .rejected("otherSport") }
+            guard event.participants.count == 2 else { return .rejected("malformedEvent") }
+            let primaryText = program?.title ?? channel.name
+            let primaryTokens = KyroSportsStreamMatcher.phraseTokens(primaryText)
+            let f1 = KyroSportsStreamMatcher.contains(event.participants[0], in: primaryTokens)
+            let f2 = KyroSportsStreamMatcher.contains(event.participants[1], in: primaryTokens)
+            let hasSeries = event.seriesTokens.isEmpty || KyroSportsStreamMatcher.contains(event.seriesTokens, in: allTokens)
+            if f1 && f2 && hasSeries {
+                if hasFreshGuide || hasDatedKickoff || (matchesBroadcaster && program != nil && !guideIsStale) {
+                    return .verified
+                }
+                return .uncertain
+            }
+            return .rejected("missingFighters")
+
+        case .motorsports:
+            let nonRaceTokens: Set<String> = ["practice", "fp1", "fp2", "fp3", "qualifying", "quali", "shootout", "grid"]
+            if !tokenSet.isDisjoint(with: nonRaceTokens) { return .rejected("nonRaceSession") }
+            let conflictSports: Set<String> = ["football", "basketball", "hockey", "baseball", "soccer", "tennis", "boxing", "ufc"]
+            if !tokenSet.isDisjoint(with: conflictSports) { return .rejected("otherSport") }
+            guard !event.seriesTokens.isEmpty, !event.eventPhrase.isEmpty else { return .rejected("malformedEvent") }
+            let hasSeries = KyroSportsStreamMatcher.contains(event.seriesTokens, in: allTokens)
+            let hasEvent = KyroSportsStreamMatcher.contains(event.eventPhrase, in: allTokens)
+            guard hasSeries && hasEvent else { return .rejected("missingRaceIdentity") }
+            if hasFreshGuide || hasDatedKickoff || (matchesBroadcaster && program != nil && !guideIsStale) {
+                return .verified
+            }
+            return .uncertain
+        }
+    }
+}
+
+// MARK: - Local Trigram + Linear Feature Ranker (Batch 3 Evaluation — Manual Ranking Only)
+
+/// Lightweight, pure-Swift on-device character-trigram similarity ranker for manual candidate
+/// ordering. Zero external dependencies, zero off-device data transmission, and strictly never
+/// promotes a manual candidate to automatic playback.
+enum TVSportsLocalTrigramRanker {
+    static func trigrams(of text: String) -> Set<String> {
+        let clean = KyroSportsStreamMatcher.phraseTokens(text).joined(separator: " ")
+        let chars = Array(" " + clean + " ")
+        guard chars.count >= 3 else { return [] }
+        var set = Set<String>()
+        set.reserveCapacity(chars.count)
+        for i in 0...(chars.count - 3) {
+            set.insert(String(chars[i...(i + 2)]))
+        }
+        return set
+    }
+
+    static func diceSimilarity(_ lhs: Set<String>, _ rhs: Set<String>) -> Double {
+        guard !lhs.isEmpty, !rhs.isEmpty else { return 0 }
+        let overlap = lhs.intersection(rhs).count
+        return (2.0 * Double(overlap)) / Double(lhs.count + rhs.count)
+    }
+
+    /// Re-ranks manual candidates using deterministic evidence features + character-trigram Dice
+    /// similarity against the event's participant names (and tournament if present).
+    static func rankManualCandidates(
+        _ candidates: [KyroSportsStreamMatch],
+        evidence: [String: TVSportsCandidateEvidence],
+        game: KyroSportsGame
+    ) -> [KyroSportsStreamMatch] {
+        let queryText = [game.home.team.fullName, game.away.team.fullName, game.tournament]
+            .compactMap { $0 }.joined(separator: " ")
+        let queryGrams = trigrams(of: queryText)
+        let scored: [(match: KyroSportsStreamMatch, score: Double)] = candidates.map { match in
+            let base = Double(evidence[match.channel.id]?.rankScore ?? match.score)
+            let candText = [match.channel.name, match.program?.title, match.program?.summary]
+                .compactMap { $0 }.joined(separator: " ")
+            let sim = diceSimilarity(queryGrams, trigrams(of: candText))
+            return (match, base + sim * 35.0)
+        }
+        return scored.sorted { lhs, rhs in
+            if abs(lhs.score - rhs.score) > 0.001 { return lhs.score > rhs.score }
+            return lhs.match.channel.id < rhs.match.channel.id
+        }.map(\.match)
     }
 }
 #endif

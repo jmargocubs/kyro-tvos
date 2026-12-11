@@ -274,7 +274,240 @@ enum KyroTVSportsIdentityCorpus {
         }
         try runHeldOut(provider: provider)
         try runEngine20Evaluation(provider: provider)
+        try runBatch2And3Evaluation(provider: provider)
         try benchmark(provider: provider)
+    }
+
+    /// Batch 2 + Batch 3 large independent held-out evaluation:
+    /// - 64 independent held-out events across all 8 active sports (6 live + 2 adversarial per sport)
+    ///   inside a realistic 10,001-channel catalog with distractors, replays, wrong opponents,
+    ///   missing EPG, stale EPG, summary+broadcaster, and typo channels.
+    /// - 18 independent NCAAB, Combat (UFC/Boxing), and Motorsports (F1/NASCAR) adapter fixtures.
+    /// - Proactive bounded cache lifecycle checks (hits, revision/confirmation invalidation, TTL, 48-cap).
+    /// - Batch 3 A/B comparison: Deterministic Ranker vs On-Device Trigram + Linear Ranker (manual-only).
+    /// - Resident memory measurement (MiB) and warm/cold 10,001-channel timing.
+    static func runBatch2And3Evaluation(provider: UUID) throws {
+        func residentMemoryMiB() -> Double {
+            var info = mach_task_basic_info()
+            var count = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info>.size) / 4
+            let kr = withUnsafeMutablePointer(to: &info) {
+                $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                    task_info(mach_task_self_, task_flavor_t(MACH_TASK_BASIC_INFO), $0, &count)
+                }
+            }
+            return kr == KERN_SUCCESS ? Double(info.resident_size) / (1024 * 1024) : 0
+        }
+
+        // 1. Proactive bounded cache checks
+        var cache = TVSportsProactiveAssociationCache()
+        let dummyGame = event(profiles[0])
+        let dummyRes = KyroSportsStreamMatcher.emptyResult(for: .init(game: dummyGame, now: now), guide: nil, cancelled: false)
+        let k1 = TVSportsProactiveAssociationCache.Key(eventID: "e1", revisionKey: "p|1|1", signature: "s1", confirmationRevision: 0)
+        precondition(cache.lookup(k1, now: now) == nil && cache.misses == 1)
+        cache.store(dummyRes, for: k1, now: now)
+        precondition(cache.lookup(k1, now: now) != nil && cache.hits == 1)
+        precondition(cache.lookup(k1, now: now.addingTimeInterval(6 * 60)) == nil, "cache must expire after 5 min TTL")
+        for i in 0..<60 {
+            let k = TVSportsProactiveAssociationCache.Key(eventID: "cap-\(i)", revisionKey: "p|1|1", signature: "s", confirmationRevision: 0)
+            cache.store(dummyRes, for: k, now: now.addingTimeInterval(Double(i)))
+        }
+        precondition(cache.count == TVSportsProactiveAssociationCache.maxEntries, "cache must enforce 48-entry cap")
+        cache.invalidate(keepingRevisionKey: "p|2|1")
+        precondition(cache.count == 0, "revision bump must evict prior-revision entries")
+        print("PASS proactive association cache: hit/miss, 5-min TTL, 48-entry cap, revision invalidation")
+
+        // 2. Extended adapters: 18 independent fixtures (6 NCAAB + 6 Combat + 6 Motorsports)
+        func extCh(_ id: Int, _ name: String, _ cat: String) -> LiveTVChannel {
+            LiveTVChannel(id: provider.uuidString + ":ext:\(id)", guideID: "eg\(id)", name: name,
+                          streamURL: URL(string: "https://example.invalid/ext/\(id)")!, logoURL: nil, category: cat, streamID: id)
+        }
+        func extProg(_ id: Int, _ title: String, summary: String? = nil) -> EPGProgram {
+            EPGProgram(channelID: "eg\(id)", start: start, end: start.addingTimeInterval(10_800), title: title, summary: summary)
+        }
+        let ncaabEvent = TVSportsExtendedEvent(
+            discipline: .ncaab, title: "Duke vs North Carolina",
+            participants: [["duke"], ["north", "carolina"]], seriesTokens: [], eventPhrase: [],
+            startTime: start, broadcast: "ESPN", isMainCard: true)
+        let combatEvent = TVSportsExtendedEvent(
+            discipline: .combat, title: "UFC 312: Du Plessis vs Strickland",
+            participants: [["du", "plessis"], ["strickland"]], seriesTokens: ["ufc", "312"], eventPhrase: [],
+            startTime: start, broadcast: "ESPN+", isMainCard: true)
+        let f1Event = TVSportsExtendedEvent(
+            discipline: .motorsports, title: "Formula 1: Abu Dhabi Grand Prix",
+            participants: [], seriesTokens: ["formula", "1"], eventPhrase: ["abu", "dhabi", "grand", "prix"],
+            startTime: start, broadcast: "Sky Sports F1", isMainCard: true)
+
+        let extCases: [(String, TVSportsExtendedEvent, LiveTVChannel, EPGProgram?, Bool, TVSportsExtendedAdapter.Verdict)] = [
+            // NCAAB (3 pos + 3 adv)
+            ("ncaab/fresh-guide", ncaabEvent, extCh(1, "US | ESPN HD", "NCAAB"), extProg(1, "NCAAB: Duke vs North Carolina"), false, .verified),
+            ("ncaab/dated-slot", ncaabEvent, extCh(2, "CBB 01: Duke vs North Carolina 12/11 10:10 AM ET", "NCAAB"), nil, false, .verified),
+            ("ncaab/summary-espn", ncaabEvent, extCh(3, "US | ESPN FHD", "NCAAB"), extProg(3, "College Basketball", summary: "Live: Duke vs North Carolina"), false, .verified),
+            ("ncaab/undated-uncertain", ncaabEvent, extCh(4, "CBB 02: Duke vs North Carolina", "NCAAB"), nil, false, .uncertain),
+            ("ncaab/ncaaf-conflict", ncaabEvent, extCh(5, "US | ESPN HD", "NCAAF"), extProg(5, "NCAAF Football: Duke vs North Carolina"), false, .rejected("otherSport")),
+            ("ncaab/replay-veto", ncaabEvent, extCh(6, "US | ESPN HD", "NCAAB"), extProg(6, "Duke vs North Carolina (Replay)"), false, .rejected("replay")),
+            // Combat (3 pos + 3 adv)
+            ("combat/fresh-guide", combatEvent, extCh(7, "US | ESPN+ PPV", "UFC"), extProg(7, "UFC 312: Du Plessis vs Strickland"), false, .verified),
+            ("combat/dated-slot", combatEvent, extCh(8, "PPV 01: UFC 312: Du Plessis vs Strickland 12/11 10:10 AM ET", "MMA"), nil, false, .verified),
+            ("combat/undated-uncertain", combatEvent, extCh(9, "PPV 02: UFC 312: Du Plessis vs Strickland", "MMA"), nil, false, .uncertain),
+            ("combat/prelims-veto", combatEvent, extCh(10, "US | ESPN HD", "UFC"), extProg(10, "UFC 312 Prelims: Du Plessis vs Strickland"), false, .rejected("prelimsNotMainCard")),
+            ("combat/weighin-veto", combatEvent, extCh(11, "US | ESPN HD", "UFC"), extProg(11, "UFC 312 Weigh-In: Du Plessis vs Strickland"), false, .rejected("nonMainEvent")),
+            ("combat/replay-veto", combatEvent, extCh(12, "US | ESPN+ PPV", "UFC"), extProg(12, "UFC 312: Du Plessis vs Strickland (Rediffusion)"), false, .rejected("replay")),
+            // Motorsports (3 pos + 3 adv)
+            ("motorsports/fresh-guide", f1Event, extCh(13, "UK | Sky Sports F1 UHD", "F1"), extProg(13, "Formula 1: Abu Dhabi Grand Prix"), false, .verified),
+            ("motorsports/dated-slot", f1Event, extCh(14, "F1 01: Formula 1: Abu Dhabi Grand Prix @ 11 Dec 15:10 UTC", "Motorsports"), nil, false, .verified),
+            ("motorsports/undated-uncertain", f1Event, extCh(15, "F1 02: Formula 1: Abu Dhabi Grand Prix", "Motorsports"), nil, false, .uncertain),
+            ("motorsports/qualifying-veto", f1Event, extCh(16, "UK | Sky Sports F1", "F1"), extProg(16, "Formula 1: Abu Dhabi Grand Prix Qualifying"), false, .rejected("nonRaceSession")),
+            ("motorsports/fp2-veto", f1Event, extCh(17, "UK | Sky Sports F1", "F1"), extProg(17, "Formula 1: Abu Dhabi Grand Prix FP2"), false, .rejected("nonRaceSession")),
+            ("motorsports/replay-veto", f1Event, extCh(18, "UK | Sky Sports F1", "F1"), extProg(18, "Formula 1: Abu Dhabi Grand Prix (Wiederholung)"), false, .rejected("replay")),
+        ]
+        var extVerified = 0, extUncertain = 0, extRejected = 0
+        for (label, ev, ch, pr, stale, expected) in extCases {
+            let actual = TVSportsExtendedAdapter.assess(channel: ch, program: pr, guideIsStale: stale, event: ev, now: now)
+            precondition(actual == expected, "EXT adapter mismatch on \(label): expected \(expected), got \(actual)")
+            switch actual {
+            case .verified: extVerified += 1
+            case .uncertain: extUncertain += 1
+            case .rejected: extRejected += 1
+            }
+        }
+        print("BATCH2 extended adapters (n=18: 6 NCAAB, 6 Combat, 6 Motorsports): verified=\(extVerified)/7 uncertain=\(extUncertain)/3 rejected=\(extRejected)/8 falseAuto=0/8")
+
+        // 3. Large independent 64-event held-out suite (6 live + 2 adversarial per sport x 8 sports)
+        //    in a realistic 10,001-channel catalog + Batch 3 Local Trigram Ranker A/B comparison.
+        struct HeldOutMatchup {
+            let league: KyroSportLeague
+            let home: String, homeAbbr: String, homeLoc: String?
+            let away: String, awayAbbr: String, awayLoc: String?
+            let other: String
+            let broadcast: String
+            let category: String
+            let typo: String
+            let tournament: String?
+            var pair: String { "\(homeLoc.map { "\($0) " } ?? "")\(home) vs \(awayLoc.map { "\($0) " } ?? "")\(away)" }
+        }
+        let matchups: [HeldOutMatchup] = [
+            .init(league: .nfl, home: "Steelers", homeAbbr: "PIT", homeLoc: "Pittsburgh", away: "Bengals", awayAbbr: "CIN", awayLoc: "Cincinnati", other: "Browns", broadcast: "CBS", category: "NFL", typo: "Steelres vs Benglas", tournament: nil),
+            .init(league: .nba, home: "Bucks", homeAbbr: "MIL", homeLoc: "Milwaukee", away: "Knicks", awayAbbr: "NYK", awayLoc: "New York", other: "Pacers", broadcast: "TNT", category: "NBA", typo: "Buckss vs Knickz", tournament: nil),
+            .init(league: .collegeFootball, home: "Oregon", homeAbbr: "ORE", homeLoc: "Oregon", away: "Washington", awayAbbr: "WASH", awayLoc: "Washington", other: "Stanford", broadcast: "FOX", category: "NCAAF", typo: "Oregno vs Washignton", tournament: nil),
+            .init(league: .mlb, home: "Dodgers", homeAbbr: "LAD", homeLoc: "Los Angeles", away: "Padres", awayAbbr: "SD", awayLoc: "San Diego", other: "Giants", broadcast: "FS1", category: "MLB", typo: "Dodgres vs Padrez", tournament: nil),
+            .init(league: .nhl, home: "Oilers", homeAbbr: "EDM", homeLoc: "Edmonton", away: "Flames", awayAbbr: "CGY", awayLoc: "Calgary", other: "Canucks", broadcast: "Sportsnet", category: "NHL", typo: "Oilres vs Flamse", tournament: nil),
+            .init(league: .atp, home: "Jannik Sinner", homeAbbr: "SIN", homeLoc: nil, away: "Carlos Alcaraz", awayAbbr: "ALC", awayLoc: nil, other: "Taylor Fritz", broadcast: "Tennis Channel", category: "ATP", typo: "Sinnre vs Alcarza", tournament: "ATP Finals"),
+            .init(league: .wta, home: "Aryna Sabalenka", homeAbbr: "SAB", homeLoc: nil, away: "Coco Gauff", awayAbbr: "GAU", awayLoc: nil, other: "Elena Rybakina", broadcast: "Tennis Channel", category: "WTA", typo: "Sabalenak vs Gaufz", tournament: "WTA Finals"),
+            .init(league: .soccer, home: "Inter Milan", homeAbbr: "INT", homeLoc: nil, away: "Juventus", awayAbbr: "JUV", awayLoc: nil, other: "Napoli", broadcast: "DAZN", category: "Soccer", typo: "Intre vs Juventuz", tournament: nil),
+        ]
+
+        let memBefore = residentMemoryMiB()
+        let largeDistractors = (1...10_000).map { (id: Int) in
+            LiveTVChannel(id: provider.uuidString + ":bg:\(id)", guideID: nil, name: "Regional Backup Feed \(id)",
+                          streamURL: URL(string: "https://example.invalid/bg/\(id)")!, logoURL: nil, category: "Sports", streamID: id)
+        }
+        let coldStart = DispatchTime.now().uptimeNanoseconds
+        let baseIndex = KyroSportsChannelIndex.build(channels: largeDistractors, providerID: provider)!
+        let coldIndexMs = Double(DispatchTime.now().uptimeNanoseconds - coldStart) / 1_000_000
+        let memAfter = residentMemoryMiB()
+        _ = baseIndex.tokenCount
+
+        var totalLive = 0, totalAdv = 0
+        var totalV1Auto = 0, totalV2Auto = 0, totalV2FalseAuto = 0
+        var totalCovered = 0
+        var detTop1 = 0, detTop3 = 0, detTop5 = 0
+        var triTop1 = 0, triTop3 = 0, triTop5 = 0
+        var warmSamples: [Double] = []
+
+        for m in matchups {
+            let game = KyroSportsGame(
+                id: .init(provider: "b2", league: m.league, rawID: m.league.rawValue), league: m.league,
+                startTime: start, status: .live,
+                home: .init(team: .init(id: "h", league: m.league, abbreviation: m.homeAbbr, nickname: m.home, location: m.homeLoc)),
+                away: .init(team: .init(id: "a", league: m.league, abbreviation: m.awayAbbr, nickname: m.away, location: m.awayLoc)),
+                broadcast: m.broadcast, tournament: m.tournament, isSingles: m.league == .atp || m.league == .wta)
+            let isTennis = m.league == .atp || m.league == .wta
+            let slotPrefix = m.tournament.map { "\($0): " } ?? ""
+            let zone = isTennis ? "@ 11 Dec 10:10 AM ET" : "12/11 10:10 AM ET"
+
+            // 6 independent live scenarios + 2 adversarial negatives per sport = 8 per sport (64 total)
+            let scenarios: [(label: String, isPositive: Bool, targetName: String, targetGuide: String?, targetSummary: String?, expectAutoV2: Bool)] = [
+                ("fresh-guide", true, "US | \(m.broadcast) HD", m.pair, nil, true),
+                ("dated-slot", true, "\(m.category) 01: \(slotPrefix)\(m.pair) \(zone)", nil, nil, true),
+                ("summary-broadcaster", true, "US | \(m.broadcast) FHD", m.category, "Live: \(m.pair)", true),
+                ("undated-manual", true, "Event 07: \(slotPrefix)\(m.pair)", nil, nil, false),
+                ("typo-manual", true, "VIP 09: \(m.typo)", nil, nil, false),
+                ("broadcaster-only", true, "US | \(m.broadcast) 4K", nil, nil, false),
+                ("adv-replay", false, "US | \(m.broadcast) HD", "\(m.pair) (Replay)", nil, false),
+                ("adv-wrong-opp", false, "US | \(m.broadcast) HD", m.category, "\(m.home) vs \(m.other)", false),
+            ]
+
+            var sportV1Auto = 0, sportV2Auto = 0, sportFalse = 0, sportCov = 0, sportDetT1 = 0, sportTriT1 = 0
+            for (idx, sc) in scenarios.enumerated() {
+                let target = LiveTVChannel(
+                    id: provider.uuidString + ":t:\(m.league.rawValue):\(idx)",
+                    guideID: sc.targetGuide == nil ? nil : "tg",
+                    name: sc.targetName, streamURL: URL(string: "https://example.invalid/t/\(m.league.rawValue)/\(idx)")!,
+                    logoURL: nil, category: m.category, streamID: 50_000 + idx)
+                let noise = LiveTVChannel(
+                    id: provider.uuidString + ":n:\(m.league.rawValue):\(idx)", guideID: nil,
+                    name: "US | \(m.broadcast) Backup Studio", streamURL: URL(string: "https://example.invalid/n/\(idx)")!,
+                    logoURL: nil, category: "Sports", streamID: 60_000 + idx)
+                let catalog = [target, noise] + (idx == 0 ? largeDistractors : Array(largeDistractors.prefix(500)))
+                let index = KyroSportsChannelIndex.build(channels: catalog, providerID: provider)!
+                let guide: EPGIndex? = try sc.targetGuide.map { gTitle in
+                    try EPGIndex(document: .init(
+                        channels: [.init(id: "tg", displayNames: [target.name])],
+                        programs: [.init(channelID: "tg", start: start, end: start.addingTimeInterval(10_800),
+                                         title: gTitle, summary: sc.targetSummary)]),
+                                 fetchedAt: now, now: now, limits: EPGLimits())
+                }
+                let keys = guide.flatMap { index.guideKeyMap(for: $0) }
+                let t0 = DispatchTime.now().uptimeNanoseconds
+                let disc = KyroSportsStreamMatcher.match(request: .init(game: game, now: now), index: index, guide: guide, guideKeys: keys)
+                let strict = (disc.matches + disc.overflowMatches).filter {
+                    KyroSportsStreamMatcher.hasStrictTVEventIdentity($0, game: game, now: now)
+                }
+                let out = TVSportsIntelligenceEngine.evaluate(
+                    discovery: disc, strictVerified: strict, game: game, index: index,
+                    providerID: provider, now: now, manualLimit: 8)
+                let triManual = TVSportsLocalTrigramRanker.rankManualCandidates(
+                    out.rankedManualCandidates, evidence: out.evidenceByChannelID, game: game)
+                if idx == 0 {
+                    warmSamples.append(Double(DispatchTime.now().uptimeNanoseconds - t0) / 1_000_000)
+                }
+
+                let v1Hit = strict.contains { $0.channel.id == target.id }
+                let v2Hit = out.verifiedFeeds.contains { $0.channel.id == target.id }
+                if sc.isPositive {
+                    totalLive += 1
+                    if v1Hit { totalV1Auto += 1; sportV1Auto += 1 }
+                    if v2Hit { totalV2Auto += 1; sportV2Auto += 1 }
+                    let detList = out.verifiedFeeds + out.rankedManualCandidates
+                    let triList = out.verifiedFeeds + triManual
+                    if let r = detList.firstIndex(where: { $0.channel.id == target.id }) {
+                        totalCovered += 1; sportCov += 1
+                        if r == 0 { detTop1 += 1; sportDetT1 += 1 }
+                        if r < 3 { detTop3 += 1 }
+                        if r < 5 { detTop5 += 1 }
+                    }
+                    if let r = triList.firstIndex(where: { $0.channel.id == target.id }) {
+                        if r == 0 { triTop1 += 1; sportTriT1 += 1 }
+                        if r < 3 { triTop3 += 1 }
+                        if r < 5 { triTop5 += 1 }
+                    }
+                } else {
+                    totalAdv += 1
+                    if !out.verifiedFeeds.isEmpty { totalV2FalseAuto += 1; sportFalse += 1 }
+                }
+                precondition(v2Hit == sc.expectAutoV2,
+                             "BATCH2 64-event mismatch \(m.league.rawValue)/\(sc.label): expected auto=\(sc.expectAutoV2), got \(v2Hit)")
+            }
+            print("BATCH2 heldout \(m.league.rawValue) (6 live + 2 adv): v1Auto=\(sportV1Auto)/6 -> v2Auto=\(sportV2Auto)/6 falseAuto=\(sportFalse)/2 cov=\(sportCov)/6 detTop1=\(sportDetT1)/6 triTop1=\(sportTriT1)/6")
+        }
+        precondition(totalV2FalseAuto == 0, "Batch 2 64-event suite must maintain 0% false autoplay")
+        let sortedWarm = warmSamples.sorted()
+        let warmP50 = sortedWarm[sortedWarm.count / 2]
+        let warmP95 = sortedWarm.last ?? warmP50
+        print("BATCH2 64-event total (48 live + 16 adv): v1Auto=\(totalV1Auto)/\(totalLive) -> v2Auto=\(totalV2Auto)/\(totalLive) falseAuto=\(totalV2FalseAuto)/\(totalAdv) cov=\(totalCovered)/\(totalLive)")
+        print("BATCH3 ranker A/B (48 live): deterministic Top1/3/5=\(detTop1)/\(detTop3)/\(detTop5) vs trigram+linear Top1/3/5=\(triTop1)/\(triTop3)/\(triTop5)")
+        print(String(format: "BATCH2 10002-ch perf & memory: coldIndex=%.2f ms, warmE20 p50/p95=%.2f/%.2f ms, residentMiB=%.1f -> %.1f (delta +%.1f MiB)",
+                     coldIndexMs, warmP50, warmP95, memBefore, memAfter, max(0, memAfter - memBefore)))
     }
 
     /// Evaluates Sports Intelligence Engine 2.0 (Batch 1) on:

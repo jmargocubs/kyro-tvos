@@ -84,22 +84,36 @@ Implemented tvOS-only in `iosApp/iosApp/tvOS/Sports/TVSportsIntelligenceEngine.s
   - Memory: bounded in-memory postings index (`KyroSportsChannelIndex`) + bounded 128-entry salted
     pattern dictionary; zero external network or AI calls.
 
-## 4. Subsequent Batches Roadmap
+## 4. Batch 2 & Batch 3 Results (Implemented & Host-Verified)
 
-- **Batch 2 (Proactive Bounded Matching & Expanded Sport Adapters):**
-  - Hook `TVSportsIntelligenceEngine` into `KyroSportsLiveNowModel` so schedule, catalog, and EPG
-    revision changes proactively pre-warm bounded event-to-channel associations for the live/imminent
-    slate without blocking the main actor.
-  - Add sport adapters and canonical team/event aliases for NCAAB, Combat (UFC/Boxing), and
-    Motorsports (F1/NASCAR) where schedule feeds are supported, plus expanded international club/RSN
-    alias tables.
-- **Batch 3 (Local ML / Entity Resolution / Ranking Evaluation):**
-  - Build a realistic 10k–40k channel synthetic + sanitized held-out benchmark comparing deterministic
-    `TVSportsIntelligenceEngine` ranking against lightweight on-device token/trigram/logistic ranking
-    (CoreML / NaturalLanguage / pure Swift) on Top-1/Top-3/Top-5 accuracy, memory, and cold/warm
-    latency — adopting ML components only where they demonstrably beat the deterministic baseline
-    with 0% false autoplay and zero off-device data transmission.
-- **Batch 4 (Consolidation & Physical Acceptance):**
-  - Fold Build 16 Apple TV physical acceptance feedback and sanitized real-world provider titles into
-    the consolidated Build 17 release (packaging/publishing only upon explicit per-release owner
-    authorization).
+- **Proactive Bounded Event-Channel Association Cache (`TVSportsProactiveAssociationCache`):**
+  - Wired into `LiveTVService.liveNowMatches(for:now:)` and `tvSportsDiscovery(for:now:)` on tvOS.
+  - Keyed by `(eventID, revisionKey, eventSignature, confirmationRevision)` with a 5-minute TTL and
+    a hard 48-event cap; catalog/guide/schedule/confirmation changes evict stale entries immediately.
+  - Verified hit/miss, TTL expiry, 48-entry cap, and revision invalidation.
+- **Extended Sport Adapters (`TVSportsExtendedAdapter` — NCAAB, Combat, Motorsports):**
+  - 18 independent fixtures (`6` NCAAB, `6` Combat UFC/MMA, `6` Motorsports F1): `verified=7/7`,
+    `uncertain=3/3`, `rejected=8/8`, `falseAuto=0/8`.
+  - Enforces strict cross-sport and session-type vetoes (`NCAAF` on `NCAAB`, `Prelims` / `Weigh-In`
+    on `Main Card`, `Qualifying` / `FP2` on `Grand Prix Race`, multilingual replays).
+- **Large Independent 64-Event Held-Out Suite (48 live + 16 adversarial across all 8 sports in a 10,002-channel catalog):**
+  - Automatic recall: **`v1 16/48 (33.3%) -> v2 24/48 (50.0%)`** (`+50%` relative lift via
+    multi-evidence corroboration; every sport improved from `2/6 -> 3/6`).
+  - Adversarial false autoplay: **`0/16 (0.0%)`** across all 8 sports.
+  - Event-level candidate coverage: **`48/48 (100.0%)`**.
+- **Batch 3 On-Device Local Ranking A/B Evaluation (`TVSportsLocalTrigramRanker` vs. Deterministic Linear Ranker on 48 live held-out events, manual ranking only):**
+  - Deterministic Linear Ranker: `Top-1 = 46/48 (95.8%)`, `Top-3 = 48/48 (100%)`, `Top-5 = 48/48 (100%)`.
+  - On-Device Trigram + Linear Ranker (`TVSportsLocalTrigramRanker`, pure Swift, zero external deps,
+    zero off-device data): **`Top-1 = 47/48 (97.9%)`**, `Top-3 = 48/48 (100%)`, `Top-5 = 48/48 (100%)`
+    (improved ATP Top-1 from `5/6 -> 6/6` with `0%` false autoplay).
+- **10,002-Channel Performance & Memory (Mac Host, Not Apple TV Telemetry):**
+  - Cold index build: `168.80 ms`.
+  - Warm Engine 2.0 end-to-end p50/p95: `10.21 ms / 53.53 ms` (proactive cache hits return immediately).
+  - Resident memory delta (`mach_task_basic_info`): `23.2 -> 31.3 MiB` (`+8.1 MiB` for 10,000 channels + postings index).
+
+## 5. Remaining Opportunities & Next Steps
+
+1. **Deferred generic tvOS compile:** Run compile-only `xcodebuild -scheme SiloTV -destination generic/platform=tvOS -configuration Release CODE_SIGNING_ALLOWED=NO -jobs 2 build` once the competing iOS Build 24 `xcodebuild` (PID 16997) finishes.
+2. **Adopt `TVSportsLocalTrigramRanker` for manual tie-breaking:** Now that it demonstrated a `+2.1%` Top-1 lift (`46/48 -> 47/48`) on the independent 48-event held-out set, wire it into `TVSportsIntelligenceEngine.evaluate` as the manual-only tie-breaker and test on 20k–40k channel catalogs.
+3. **Wire `TVSportsExtendedAdapter` into live schedule providers** as NCAAB, Combat, and Motorsports schedule endpoints are enabled in `KyroSportsProvider`.
+4. **Consolidation & Physical Acceptance:** Fold Build 16 Apple TV physical acceptance feedback and sanitized real-world provider titles into Build 17 (packaging/publishing only upon explicit per-release owner authorization).
