@@ -45,3 +45,16 @@ initials, doubles on the singles path, and conflicting current EPG. The warm
    aids against that corpus. Keep deterministic conflict checks and abstain
    on ambiguous identity; no provider data leaves the device. Ship a fuzzy or
    ML path only if it increases recall without increasing false autoplay.
+
+## Apple TV acceptance — pending
+
+1. Use a live singles match whose provider title names both players, the
+   tournament, and a matching zoned start time, but whose EPG has no programme.
+   Tap the Sports card directly. The same event should appear in Verified Feeds
+   and open without requiring All Other Streams. The expired original match is
+   a fixture, not a valid live autoplay test.
+2. Verify the actual players on screen. A replay or different opponent should
+   not auto-start, even if the feed once played at 1080p. If available, record
+   the sanitized `tv_tennis_slot_identity` reason counts.
+3. Repeat the [catch-up checklist](tvos-build15.md#apple-tv-acceptance--pending)
+   on the same build. No physical acceptance is implied by the host checks.

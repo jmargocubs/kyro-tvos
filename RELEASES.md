@@ -1,5 +1,23 @@
 # Kyro X — tvOS Release Ledger
 
+## Build 16 — catch-up plus dedicated tennis feeds
+
+- Release source: `770966cb87c6515ae861ea33ac203d8541dd04bf`. Generic-tvOS
+  Release compilation, 439 radio/lifecycle checks and 33 Sports/catch-up checks
+  passed. See [Sports identity evidence](docs/tvos-tennis-identity.md).
+- `Kyro-X-tvOS-v1.0.0-Build16-Unsigned.ipa`: 30,291,255 bytes; unsigned arm64;
+  minimum tvOS 26.0; SHA-256
+  `7e7425ce0407f8d03cd3f594771ddcff483d7975e36ea573d55e840d85a0d907`.
+- T3 attachment delivered. [Release](https://github.com/jmargocubs/Kyro/releases/tag/kyro-tvos-marquee-v1.0.0-build16)
+  and matching Corresponding Source are public. The
+  [source snapshot](https://github.com/jmargocubs/kyro-x-tvos/commit/9e87e07d737266c4db02a954bff7c5467c022560)
+  passed export checks and archive fixtures.
+- Both live Nullsign catalogs list Build 16 and retain Builds 15, 14, and 13.
+  The live IPA's SHA-256 matched. Catalog validation passed; a fresh run of the
+  normal [Pages deployment](https://github.com/jmargocubs/feather-apps/actions/runs/48824757587)
+  succeeded after the original run's artifact lookup failed.
+- Physical acceptance is pending. No simulator or device was used.
+
 ## Build 15 — catch-up acceptance build
 
 - Release source: `2e2b3687b4b5683cbbd7d8064753a03c88b8eb8d`. Release
@@ -25,10 +43,10 @@ do not assume they always will.
 
 | State | Build | Version / counter | Source | Evidence / status |
 | --- | --- | --- | --- | --- |
-| Development | Next checkpoint | Pending | Tennis identity fix on top of Build 15 | See [Sports identity evidence](docs/tvos-tennis-identity.md). |
-| Latest packaged | 15 | `1.0.0` / `CFBundleVersion=15` | `2e2b3687b4b5683cbbd7d8064753a03c88b8eb8d` | [Verified unsigned arm64 IPA](iosApp/artifacts/Kyro-X-tvOS-v1.0.0-Build15-Unsigned.ipa). |
-| Latest published | 15 | `1.0.0` / `CFBundleVersion=15` | same as packaged | [GitHub prerelease](https://github.com/jmargocubs/Kyro/releases/tag/kyro-tvos-marquee-v1.0.0-build15); live download verified. Builds 14 and 13 remain listed. |
-| Latest physically accepted | Unknown | Unknown | No verified physical acceptance for the current tvOS identity | Build 14 failed catch-up and tennis acceptance. Build 15 acceptance is pending. |
+| Development | 16 | `1.0.0` / `CFBundleVersion=16` | `770966cb87c6515ae861ea33ac203d8541dd04bf` | The tennis identity fix builds on Build 15. |
+| Latest packaged | 16 | `1.0.0` / `CFBundleVersion=16` | same as development | [Verified unsigned arm64 IPA](iosApp/artifacts/Kyro-X-tvOS-v1.0.0-Build16-Unsigned.ipa). |
+| Latest published | 16 | `1.0.0` / `CFBundleVersion=16` | same as packaged | [GitHub prerelease](https://github.com/jmargocubs/Kyro/releases/tag/kyro-tvos-marquee-v1.0.0-build16); live Nullsign download verified. |
+| Latest physically accepted | Unknown | Unknown | No verified physical acceptance for the current tvOS identity | Build 14 failed catch-up and tennis acceptance. Builds 15 and 16 are pending. |
 
 ## Build 14 packaging and publication (performance only)
 
