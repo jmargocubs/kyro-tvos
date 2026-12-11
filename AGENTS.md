@@ -77,6 +77,8 @@ scripts/release-source.sh kyro-tvos-marquee-v<v>-build<n>                       
 
 Verify the live catalog lists the build and the download checksum matches.
 GitHub Actions in the Kyro X repositories are off; enable them when useful.
+The tvOS source release script also synchronizes the separate public snapshot
+repository. See [the public source workflow](docs/kyro-development/public-tvos-source.md).
 
 ## Coding Style & Naming Conventions
 
