@@ -2,62 +2,70 @@
 
 ## Scope & Guardrails
 
-- **Target:** tvOS only (`SiloTV`). No iOS edits.
+- **Target:** tvOS only (`SiloTV`). Zero iOS behavior changes; all edits in shared files (`LiveTVModels.swift`, `LiveTVService.swift`) are `#if os(tvOS)` gated, and `LiveTVStreamRelay.swift` is already `#if os(tvOS) || KYRO_STANDALONE_TESTS`.
 - **Preserved release:** Build 17 (`1.0.0/17`, commit `4711e920`, SHA-256 `030d410102b63ab543df512193167c5155f5e81bd0020070afa8d33ada54b2df`) remains live on Nullsign with Builds 16/15/14/13 retained for rollback.
 - **Hard constraints honored:**
   - Zero parallel video prefetch.
   - Zero extra provider connections or concurrent stream sessions.
-  - Zero live buffer fabrication or unsafe TLS changes.
+  - Zero live buffer fabrication, speculative keep-alive pooling, or unsafe TLS changes.
+  - Zero AetherEngine or dependency modifications.
   - Zero URLs, hosts, or credentials logged or persisted in startup telemetry.
 
-## Monotonic Click-to-First-Rendered-Frame Stage Map
+## First-Frame Signal Audit & Monotonic Stage Map
 
-Implemented in `iosApp/iosApp/tvOS/LiveTV/TVPlaybackStartupMetrics.swift`, wired through `LiveTVModels.swift`, `LiveTVService.swift`, and `LiveTVStreamRelay.swift`:
+Audited `AetherEngine` public APIs (read-only) to verify what genuinely indicates frame readiness versus proxy metadata:
 
-1. `clickNanos` (`DispatchTime.now().uptimeNanoseconds`) — tap/tune initiation (`beginTune`).
-2. `matchMS` — Sports event-to-channel match & ranking (`wasProactiveCacheHit` flag).
-3. `engineInitMS` — `AetherLiveTVEngine` readiness (`wasEngineWarm` flag).
+- **`sourceVideoHeight > 0` (`decodedDimensionsProxyMS`):** Container/decoder video dimensions metadata only — **NOT proof of a rendered or presented frame**. Recorded as an explicit proxy without finalizing the tune.
+- **`playbackPhase == .playing` (`playingMotionProxyMS`):** Engine motion-state transition — **proxy only**, not a rendered frame.
+- **`AetherEngine.$hasFirstFrameReadyForDisplay` (`displayLayerReadyMS`):** Existing public `@Published` property in `AetherEngine` backed by `AVPlayerLayer.isReadyForDisplay` (native path) and `AVSampleBufferDisplayLayer.isReadyForDisplay` (software path), reset to `false` on every `load()` and `stop()`, and latched `true` once per load. Wired on tvOS only via Combine in `LiveTVPlayerSession.resolveEngine()`. Per `AetherEngine`'s own contract, this is the display layer's ready-for-display edge — it still does **not** prove physical pixel scanout if no view surface is mounted.
+- **`trueHardwarePresentMS`:** Explicitly **`nil` / unknown** (`AetherEngine` does not expose a physical display scanout / `CAMetalDrawable` present timestamp).
+
+Full monotonic stage map (`DispatchTime.now().uptimeNanoseconds`, `TVPlaybackStartupMetrics.swift`):
+1. `clickNanos` — tune initiation (`beginTune`).
+2. `matchMS` — Sports event-to-channel match & ranking (`wasProactiveCacheHit`).
+3. `engineInitMS` — `AetherLiveTVEngine` readiness (`wasEngineWarm`).
 4. `urlResolveMS` — playable URL + loopback relay route registration (`transport`, `wasRelayWarm`).
-5. `relayConnectMS`, `relayRedirectCount`, `relayRedirectMS`, `relayTTFBMS` — monotonic upstream socket connect, HTTP redirect loop, and first-byte timings observed inside `LiveTVStreamRelay` (loopback-relayed streams only; zero URLs/hosts/credentials).
-6. `engineLoadMS` — `AetherLiveTVEngine.load(...)` return (already configured with `LoadOptions(isLive: true, liveJoinProfile: .fastZap)` via `TVLivePlaybackOptions.Buffering.fast`).
-7. `playingMotionProxyMS` — engine `.playing` state transition. Explicitly tagged `.motionProxyOnly` when no decoded frame has arrived yet.
-8. `firstRenderedFrameMS` — recorded **only** when decoded video frame dimensions (`smartStreamMeasurement.height > 0`) are confirmed while playing, tagged `.decodedVideoFrame`.
+5. `relayConnectMS`, `relayRedirectCount`, `relayRedirectMS`, `relayTTFBMS` — monotonic upstream connect, redirect loop, and TTFB timings observed inside `LiveTVStreamRelay`, tagged by route `token` and filtered against `tvActiveRelayToken`.
+6. `engineLoadMS` — `AetherLiveTVEngine.load(...)` return (already configured with `LoadOptions(isLive: true, liveJoinProfile: .fastZap, nativeRemoteHLS: route == .hls)` via `TVLivePlaybackOptions.Buffering.fast`).
+7. `playingMotionProxyMS` → `decodedDimensionsProxyMS` → `displayLayerReadyMS` (with `trueHardwarePresentMS == nil`).
 
-Each tune increments a monotonic `generation` token. Any late callback from a superseded tune is dropped and counted (`staleCallbacksDropped`, `totalSupersededTunes`).
+## Implemented Optimizations & Race Fixes
 
-## Implemented Optimizations (Batched Pass)
-
-1. **Proactive Sports cache reuse on tap (`LiveTVService.playSportsEvent`):**
-   - Previously, tapping a Sports card re-ran detached `sportsStreamMatches`, guide-key lookup, `tvConfirmedSportsMatches`, and `tvRankSportsFeeds` even when `KyroSportsLiveNowModel` had already populated `proactiveAssociationCache`.
-   - Now checks `proactiveAssociationCache` first on tvOS and reuses pre-warmed `verifiedTVFeeds` directly; populates the cache on cold miss.
-2. **Zero-network prewarming (`LiveTVService.prewarmSportsMatching`):**
-   - Pre-initializes the single reused `AetherLiveTVEngine` (`playerSession.prewarmEngineIfNeeded()`, no audio session claim, no network/provider calls).
-   - Pre-binds `LiveTVStreamRelay.shared.prewarmLoopbackListener()` on `127.0.0.1` only (zero upstream/provider connections), eliminating cold listener bind latency on first tap.
-3. **Immediate outgoing upstream cancellation on channel switch (`LiveTVStreamRelay.release`):**
-   - Tracks active `Exchange` instances by route token and immediately cancels the outgoing token's upstream `NWConnection` and client socket when `release(_:)` is called on zap.
-   - Frees single-session IPTV provider slots before the incoming channel connects, avoiding `509` / session-lock stalls during rapid channel switching.
-4. **Stale-callback hardening (`TVStartupStageRecorder`):**
-   - Generation-guarded stage recording drops late callbacks from superseded tunes and tracks bounded (`<= 64`) rolling `p50`/`p95` summaries.
+1. **Proactive Sports cache reuse on tap (`LiveTVService.playSportsEvent`, `#if os(tvOS)`):** Reuses pre-warmed `verifiedTVFeeds` from `proactiveAssociationCache` directly instead of re-running detached matching/filtering/ranking on tap.
+2. **Zero-network prewarming (`LiveTVService.prewarmSportsMatching`, `#if os(tvOS)`):** Pre-initializes the single reused `AetherLiveTVEngine` (`prewarmEngineIfNeeded()`, no audio-session claim, no network) and pre-binds `LiveTVStreamRelay` on `127.0.0.1` (`prewarmLoopbackListener()`).
+3. **Relay cancellation & attribution race hardening (`LiveTVStreamRelay.swift`, `#if os(tvOS) || KYRO_STANDALONE_TESTS`):**
+   - Immediate cancellation of outgoing upstream `NWConnection` + client socket in `release(_:)` and on `maximumRoutes` eviction.
+   - Added `!exchange.isClosed` guards in `.ready`, `relayResponse`, `client.send`, and `pump` so a cancelled exchange can never follow a redirect or emit late metrics.
+   - Token-tagged `onStageMetrics(_ token: String, _ metrics: TVRelayStageMetrics)` checked against `tvActiveRelayToken` in `LiveTVPlayerSession` so late callbacks from a superseded tune can never be attributed to the incoming tune.
+   - Added `detach(_:)` in `watchForHangUp`, `fail`, and `finish` so completed/closed exchanges never accumulate in `activeExchanges`.
+4. **Generation-guarded stale-callback filtering (`TVStartupStageRecorder`):** Drops late callbacks from superseded generations and maintains bounded (`<= 64`) rolling `p50`/`p95` summaries.
 
 ## Measured Host Baseline vs Optimized
 
-Measured via `bash scripts/run-sports-broadcast-ranking-host-checks.sh` (synthetic 10,002-channel catalog, `n=31` samples, macOS host):
+Measured on macOS host (deterministic synthetic fixtures + real loopback sockets; zero live provider load):
 
-| Metric | Baseline (Uncached) | Optimized (Proactive Cache) | Notes |
+| Check / Metric | Baseline | After | Notes |
 | --- | --- | --- | --- |
-| Tap-to-match `p50` (`n=31`, 10,002 ch) | `2.48 ms` | `0.0004 ms` | Eliminates redundant detached match + rank work on cached Sports cards |
-| Tap-to-match `p95` (`n=31`, 10,002 ch) | `2.70 ms` | `0.0005 ms` | Bounded by O(1) cache lookup |
-| Cold index build (10,002 ch) | `86.00 ms` | `86.00 ms` | Already prewarmed before tap via `prewarmSportsMatching()` |
-| Rapid 10-channel-switch cancellation | — | `9/10` superseded, `9/9` stale callbacks dropped | Verifies generation guard & `decodedVideoFrame` vs `motionProxyOnly` separation |
+| 10,002-ch Sports tap-match `p50` (`n=31`) | `2.40 ms` | `0.0004 ms` | Eliminates redundant detached match + rank on cached Sports cards |
+| 10,002-ch Sports tap-match `p95` (`n=31`) | `2.55 ms` | `0.0005 ms` | O(1) cache lookup |
+| Cold index build (10,002 ch) | `80.62 ms` | `80.62 ms` | Prewarmed before tap via `prewarmSportsMatching()` |
+| Rapid 10-channel-switch recorder test | — | `9/10` superseded, `9/9` stale callbacks dropped | Verifies `displayLayerReady` vs `decodedDimensionsProxy` vs `motionProxyOnly` (`trueHardwarePresentMS=nil`) |
+| Loopback relay cancellation & token-tag test | — | `prewarmWarm=true`, `redirectCount=1`, `ttfbMS=1.66`, `activeAfterComplete=0`, `activeAfterRelease=0`, `staleMetricsAfterCancel=0` | Real `127.0.0.1` sockets with `/redir` + `/stall` fixtures |
+| Marquee radio/social host suite | — | `439/439` passed (`0` failed) | Zero regressions |
 
-## Host vs Apple TV / Live Provider Limitations
+## Remaining Bottleneck Audit (Device-Gated Checkpoint)
 
-- **What host benchmarks measure:** Swift matching/ranking CPU time, proactive cache lookup, and recorder/cancellation state-machine correctness.
-- **What host benchmarks cannot measure:** Real-world DNS resolution, TLS handshake, IPTV redirect hops, origin/CDN TTFB, MPEG-TS/HLS keyframe GOP wait (often 1–4s on live IPTV broadcasts), hardware VideoToolbox decode, and Apple TV display-layer presentation latency.
-- **No false latency promises:** While local client overhead is now sub-millisecond on warm paths, end-to-end click-to-first-rendered-frame time on Apple TV remains bounded by provider TTFB and stream GOP/keyframe cadence. Meeting `<=2s` (or `1s` stretch) depends on provider-side delivery and requires timed on-device measurement on Apple TV.
+All safe local/host client overhead is now sub-millisecond on warm paths:
+- **Player initialization:** Already prewarmed before first tap (zero-network).
+- **Format / initial buffering:** Already uses `LoadOptions(isLive: true, liveJoinProfile: .fastZap, nativeRemoteHLS: route == .hls)` and hardware-first decoding (`TVLivePlaybackOptions.Buffering.fast`, `.automatic`). Lowering buffer floors further risks stall/rebuffering regressions and cannot be validated without a device.
+- **Upstream connection reuse:** Not safe to add speculative HTTP keep-alive pooling for IPTV origins without risking `509` / single-session lockouts on 1-connection providers.
+- **No further safe host-only optimizations remain** without on-device Apple TV stage telemetry.
 
-## Next Highest-Impact Opportunities (Device-Gated)
+## Recommended Timed Apple TV Acceptance Plan
 
-1. **True hardware first-present callback in `AetherEngine`:** Expose the exact `AVSampleBufferDisplayLayer` / Metal first-frame presentation timestamp from `AetherLiveTVEngine` so `firstRenderedFrameMS` does not rely on `smartStreamMeasurement.height > 0` polling cadence.
-2. **Timed on-device Apple TV stage capture:** After a future authorized build is installed on Apple TV, collect anonymized `TVStartupStageSnapshot` stage splits (`relayConnectMS`, `relayRedirectMS`, `relayTTFBMS`, `engineLoadMS`, `playingMotionProxyMS`, `firstRenderedFrameMS`) across 10+ cold and warm zaps to pinpoint whether remaining latency is provider TTFB, redirect chains, or demux/keyframe wait.
-3. **Direct vs relay fast-path audit on device:** Compare `relayTTFBMS` against direct `AetherLiveTVEngine` HTTP load on streams that do not require custom headers or redirect handling, while keeping single-connection discipline intact.
+Once owner authorizes packaging/installing a future build on Apple TV:
+1. **Cold first-tap Sports tune (3 events):** Launch app cold, wait for Sports Hub shelf to load, tap a live event, record stopwatch time + `TVStartupStageSnapshot` (`wasProactiveCacheHit`, `wasEngineWarm`, `wasRelayWarm`, `relayConnectMS`, `relayRedirectCount`, `relayRedirectMS`, `relayTTFBMS`, `engineLoadMS`, `playingMotionProxyMS`, `decodedDimensionsProxyMS`, `displayLayerReadyMS`).
+2. **Warm channel zaps (10 switches across direct HTTPS and relayed HTTP streams):** Switch rapidly between channels (including 3 rapid back-to-back zaps within `<1s`), verify zero `509`/session-lock errors, zero stale audio/video from superseded channels, and compute `p50`/`p95` of `displayLayerReadyMS` and stage breakdown (`relayTTFBMS` vs `displayLayerReadyMS - engineLoadMS`).
+3. **Bottleneck decision gate:**
+   - If `relayTTFBMS` dominates → provider/DNS/redirect/CDN bound (not client-fixable without provider changes).
+   - If `displayLayerReadyMS - engineLoadMS` dominates → stream GOP/keyframe cadence or `AetherEngine` fast-zap demux/decode bound (requires targeted `AetherEngine` investigation with owner approval).

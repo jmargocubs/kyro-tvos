@@ -24,8 +24,9 @@ final class LiveTVStreamRelay: @unchecked Sendable {
     /// Told when a request that reached plain HTTP was answered, so the provider's next channel can
     /// start here. Called on the relay queue.
     var onCleartextHop: (@Sendable () -> Void)?
-    /// Privacy-safe per-exchange monotonic stage timings (connect, redirect, TTFB — no URLs/hosts).
-    var onStageMetrics: (@Sendable (TVRelayStageMetrics) -> Void)?
+    /// Privacy-safe per-exchange monotonic stage timings tagged by route token (connect, redirect,
+    /// TTFB — no URLs/hosts) so rapid channel switches cannot misattribute late metrics.
+    var onStageMetrics: (@Sendable (_ token: String, _ metrics: TVRelayStageMetrics) -> Void)?
     /// Redirects followed per request.
     static let maximumRedirects = 5
 
@@ -46,6 +47,11 @@ final class LiveTVStreamRelay: @unchecked Sendable {
         queue.sync { port != nil }
     }
 
+    /// Number of currently tracked in-flight exchanges (for diagnostics and cancellation tests).
+    var activeExchangeCount: Int {
+        queue.sync { activeExchanges.values.reduce(0) { $0 + $1.count } }
+    }
+
     /// Pre-starts the loopback-only (`127.0.0.1`) listener without making any provider or network
     /// connection, removing listener bind latency from the first relayed channel tune.
     func prewarmLoopbackListener() {
@@ -58,7 +64,13 @@ final class LiveTVStreamRelay: @unchecked Sendable {
         let token = UUID().uuidString.lowercased()
         queue.sync {
             routes.append((token, origin))
-            if routes.count > Self.maximumRoutes { routes.removeFirst(routes.count - Self.maximumRoutes) }
+            if routes.count > Self.maximumRoutes {
+                let evicted = routes.prefix(routes.count - Self.maximumRoutes)
+                routes.removeFirst(routes.count - Self.maximumRoutes)
+                for route in evicted {
+                    cancelExchanges(for: route.token)
+                }
+            }
         }
         let fileExtension = origin.pathExtension.isEmpty ? "" : ".\(origin.pathExtension)"
         return URL(string: "http://127.0.0.1:\(port)/v/\(token)/stream\(fileExtension)")!
@@ -71,15 +83,7 @@ final class LiveTVStreamRelay: @unchecked Sendable {
         guard let token = LiveTVRelayHTTP.token(inPath: relayURL.path) else { return }
         queue.sync {
             routes.removeAll { $0.token == token }
-            if let outgoing = activeExchanges.removeValue(forKey: token) {
-                for exchange in outgoing {
-                    exchange.isClosed = true
-                    exchange.upstream?.stateUpdateHandler = nil
-                    exchange.upstream?.cancel()
-                    exchange.upstream = nil
-                    exchange.client.cancel()
-                }
-            }
+            cancelExchanges(for: token)
         }
     }
 
@@ -197,6 +201,24 @@ final class LiveTVStreamRelay: @unchecked Sendable {
         }
     }
 
+    private func cancelExchanges(for token: String) {
+        guard let outgoing = activeExchanges.removeValue(forKey: token) else { return }
+        for exchange in outgoing {
+            exchange.isClosed = true
+            exchange.upstream?.stateUpdateHandler = nil
+            exchange.upstream?.cancel()
+            exchange.upstream = nil
+            exchange.client.cancel()
+        }
+    }
+
+    private func detach(_ exchange: Exchange) {
+        guard let token = exchange.token, var list = activeExchanges[token] else { return }
+        list.removeAll { $0 === exchange }
+        if list.isEmpty { activeExchanges.removeValue(forKey: token) }
+        else { activeExchanges[token] = list }
+    }
+
     private func forward(_ request: LiveTVRelayHTTP.Request, to url: URL, redirects: Int,
                          exchange: Exchange, started: DispatchTime) {
         let client = exchange.client
@@ -204,6 +226,7 @@ final class LiveTVStreamRelay: @unchecked Sendable {
         guard let host = url.host, !host.isEmpty,
               let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
               let port = NWEndpoint.Port(rawValue: UInt16(url.port ?? (scheme == "https" ? 443 : 80))) else {
+            detach(exchange)
             return respond(client, status: 502)
         }
         let hopStarted = DispatchTime.now()
@@ -212,13 +235,23 @@ final class LiveTVStreamRelay: @unchecked Sendable {
         exchange.upstream = upstream
         upstream.stateUpdateHandler = { [weak self] state in
             guard let self else { return }
+            guard !exchange.isClosed else {
+                upstream.stateUpdateHandler = nil
+                upstream.cancel()
+                return
+            }
             switch state {
             case .ready:
                 let connectMS = Double(DispatchTime.now().uptimeNanoseconds - hopStarted.uptimeNanoseconds) / 1_000_000
                 if exchange.firstConnectMS == nil { exchange.firstConnectMS = connectMS }
                 let head = LiveTVRelayHTTP.upstreamRequestHead(request, url: url)
                 upstream.send(content: head, completion: .contentProcessed { error in
-                    if error != nil { return self.fail(client, upstream) }
+                    guard !exchange.isClosed else {
+                        upstream.stateUpdateHandler = nil
+                        upstream.cancel()
+                        return
+                    }
+                    if error != nil { return self.fail(exchange, upstream) }
                     self.readHead(from: upstream, buffer: Data()) { head, leftover in
                         self.relayResponse(head: head, leftover: leftover, request: request, url: url,
                                            redirects: redirects, exchange: exchange, upstream: upstream,
@@ -228,7 +261,7 @@ final class LiveTVStreamRelay: @unchecked Sendable {
             case .failed, .waiting:
                 // `.waiting` is a refused or unreachable origin; the player retries on its own.
                 upstream.stateUpdateHandler = nil
-                self.fail(client, upstream)
+                self.fail(exchange, upstream)
             default:
                 break
             }
@@ -240,50 +273,75 @@ final class LiveTVStreamRelay: @unchecked Sendable {
                                redirects: Int, exchange: Exchange, upstream: NWConnection,
                                started: DispatchTime, hopStarted: DispatchTime) {
         let client = exchange.client
+        guard !exchange.isClosed else {
+            upstream.stateUpdateHandler = nil
+            upstream.cancel()
+            return
+        }
         guard let head, let response = LiveTVRelayHTTP.parseResponseHead(head) else {
-            return fail(client, upstream)
+            return fail(exchange, upstream)
         }
         if let next = LiveTVRelayHTTP.redirectTarget(response, from: url) {
             upstream.stateUpdateHandler = nil
             upstream.cancel()
             exchange.totalRedirectMS += Double(DispatchTime.now().uptimeNanoseconds - hopStarted.uptimeNanoseconds) / 1_000_000
-            guard redirects < Self.maximumRedirects else { return respond(client, status: 508) }
+            guard redirects < Self.maximumRedirects else {
+                detach(exchange)
+                return respond(client, status: 508)
+            }
             var followed = request
             if response.status == 303, request.method != "HEAD" { followed.method = "GET" }
             return forward(followed, to: next, redirects: redirects + 1, exchange: exchange, started: started)
         }
         if response.status < 400, LiveTVTransportPolicy.requiresRelay(url) { onCleartextHop?() }
         let elapsed = Double(DispatchTime.now().uptimeNanoseconds - started.uptimeNanoseconds) / 1_000_000
-        onStageMetrics?(TVRelayStageMetrics(
-            connectMS: exchange.firstConnectMS ?? elapsed,
-            redirectCount: redirects,
-            redirectMS: exchange.totalRedirectMS,
-            ttfbMS: elapsed
-        ))
+        if let token = exchange.token, !exchange.isClosed {
+            onStageMetrics?(token, TVRelayStageMetrics(
+                connectMS: exchange.firstConnectMS ?? elapsed,
+                redirectCount: redirects,
+                redirectMS: exchange.totalRedirectMS,
+                ttfbMS: elapsed
+            ))
+        }
         logger.info("relay_response status=\(response.status, privacy: .public) hops=\(redirects, privacy: .public) ms=\(Int(elapsed), privacy: .public)")
         let clientHead = LiveTVRelayHTTP.clientResponseHead(response)
         client.send(content: clientHead + leftover, completion: .contentProcessed { [weak self] error in
             guard let self else { return }
-            if error != nil { return self.fail(client, upstream) }
-            self.pump(from: upstream, to: client)
+            guard !exchange.isClosed else {
+                upstream.stateUpdateHandler = nil
+                upstream.cancel()
+                return
+            }
+            if error != nil { return self.fail(exchange, upstream) }
+            self.pump(from: upstream, to: client, exchange: exchange)
         })
     }
 
     /// Streams the provider's body to the player with one chunk in flight, so a slow player slows
     /// the provider read instead of filling memory.
-    private func pump(from upstream: NWConnection, to client: NWConnection) {
+    private func pump(from upstream: NWConnection, to client: NWConnection, exchange: Exchange) {
+        guard !exchange.isClosed else {
+            upstream.stateUpdateHandler = nil
+            upstream.cancel()
+            return
+        }
         upstream.receive(minimumIncompleteLength: 1, maximumLength: 256 * 1024) { [weak self] data, _, isComplete, error in
             guard let self else { return }
+            guard !exchange.isClosed else {
+                upstream.stateUpdateHandler = nil
+                upstream.cancel()
+                return
+            }
             if let data, !data.isEmpty {
                 client.send(content: data, completion: .contentProcessed { error in
-                    if error != nil { return self.fail(client, upstream) }
-                    if isComplete { return self.finish(client, upstream) }
-                    self.pump(from: upstream, to: client)
+                    if error != nil { return self.fail(exchange, upstream) }
+                    if isComplete { return self.finish(exchange, upstream) }
+                    self.pump(from: upstream, to: client, exchange: exchange)
                 })
             } else if isComplete || error != nil {
-                self.finish(client, upstream)
+                self.finish(exchange, upstream)
             } else {
-                self.pump(from: upstream, to: client)
+                self.pump(from: upstream, to: client, exchange: exchange)
             }
         }
     }
@@ -295,8 +353,10 @@ final class LiveTVStreamRelay: @unchecked Sendable {
                 exchange.isClosed = true
                 exchange.upstream?.stateUpdateHandler = nil
                 exchange.upstream?.cancel()
+                exchange.upstream = nil
                 exchange.client.cancel()
-            } else {
+                self.detach(exchange)
+            } else if !exchange.isClosed {
                 self.watchForHangUp(exchange)
             }
         }
@@ -323,19 +383,26 @@ final class LiveTVStreamRelay: @unchecked Sendable {
                     isComplete: true, completion: .contentProcessed { _ in client.cancel() })
     }
 
-    private func fail(_ client: NWConnection, _ upstream: NWConnection) {
+    private func fail(_ exchange: Exchange, _ upstream: NWConnection) {
+        exchange.isClosed = true
+        exchange.upstream = nil
+        detach(exchange)
         upstream.stateUpdateHandler = nil
         upstream.cancel()
         logger.error("relay_upstream_failed")
         // No invented status: a dropped connection is not the provider's answer, and the player
         // treats the two differently.
-        client.cancel()
+        exchange.client.cancel()
     }
 
-    private func finish(_ client: NWConnection, _ upstream: NWConnection) {
+    private func finish(_ exchange: Exchange, _ upstream: NWConnection) {
+        exchange.isClosed = true
+        exchange.upstream = nil
+        detach(exchange)
+        upstream.stateUpdateHandler = nil
         upstream.cancel()
-        client.send(content: nil, contentContext: .finalMessage, isComplete: true,
-                    completion: .contentProcessed { _ in client.cancel() })
+        exchange.client.send(content: nil, contentContext: .finalMessage, isComplete: true,
+                             completion: .contentProcessed { _ in exchange.client.cancel() })
     }
 }
 

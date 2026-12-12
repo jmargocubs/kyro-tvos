@@ -168,6 +168,55 @@ final class KyroLiveTVTransportTests: XCTestCase {
         let (_, released) = try await session.data(from: known)
         XCTAssertEqual((released as? HTTPURLResponse)?.statusCode, 404, "a finished playback's route is gone")
     }
+
+    func testRelayReleaseCancelsInFlightUpstreamAndTagsStageMetrics() async throws {
+        let origin = try await LoopbackOrigin.start()
+        defer { origin.stop() }
+        let relay = LiveTVStreamRelay()
+        defer { relay.stop() }
+
+        relay.prewarmLoopbackListener()
+        let deadline = Date().addingTimeInterval(2)
+        while !relay.isLoopbackListenerWarm && Date() < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertTrue(relay.isLoopbackListenerWarm, "prewarm must bind loopback listener before first tune")
+
+        let metricsLock = NSLock()
+        var recorded: [(String, TVRelayStageMetrics)] = []
+        relay.onStageMetrics = { token, metrics in
+            metricsLock.withLock { recorded.append((token, metrics)) }
+        }
+
+        // 1. Completed redirected request tags metrics with exact token and detaches exchange.
+        let goodURL = try await relay.url(for: URL(string: "http://127.0.0.1:\(origin.port)/movie/user/pass/42.mkv")!)
+        let goodToken = try XCTUnwrap(LiveTVRelayHTTP.token(inPath: goodURL.path))
+        let (_, goodResp) = try await URLSession(configuration: .ephemeral).data(from: goodURL)
+        XCTAssertEqual((goodResp as? HTTPURLResponse)?.statusCode, 206)
+        let goodMetrics = metricsLock.withLock { recorded }
+        XCTAssertEqual(goodMetrics.count, 1)
+        XCTAssertEqual(goodMetrics.first?.0, goodToken)
+        XCTAssertEqual(goodMetrics.first?.1.redirectCount, 1)
+        XCTAssertGreaterThanOrEqual(goodMetrics.first?.1.ttfbMS ?? -1, 0)
+        // Brief settle for async detach on relay queue
+        try await Task.sleep(for: .milliseconds(30))
+        XCTAssertEqual(relay.activeExchangeCount, 0, "completed exchange must detach cleanly")
+
+        // 2. Stalled upstream is cancelled immediately on release(_:) with zero stale metrics emitted.
+        let stallURL = try await relay.url(for: URL(string: "http://127.0.0.1:\(origin.port)/stall")!)
+        let stallToken = try XCTUnwrap(LiveTVRelayHTTP.token(inPath: stallURL.path))
+        let inFlight = Task { try? await URLSession(configuration: .ephemeral).data(from: stallURL) }
+        let waitActive = Date().addingTimeInterval(2)
+        while relay.activeExchangeCount == 0 && Date() < waitActive {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertGreaterThanOrEqual(relay.activeExchangeCount, 1, "stalled upstream must be tracked while active")
+        relay.release(stallURL)
+        XCTAssertEqual(relay.activeExchangeCount, 0, "release must immediately detach and cancel outgoing exchange")
+        _ = await inFlight.value
+        let afterCancel = metricsLock.withLock { recorded }
+        XCTAssertFalse(afterCancel.contains { $0.0 == stallToken }, "cancelled exchange must never emit stage metrics")
+    }
 }
 
 /// A tiny HTTP/1.1 origin on the loopback interface: a redirect, a ranged media file, a redirect
@@ -228,6 +277,10 @@ private final class LoopbackOrigin: @unchecked Sendable {
             }
             let head = String(decoding: buffer[..<end.upperBound], as: UTF8.self)
             self.lock.withLock { self._requests.append(head) }
+            if head.hasPrefix("GET /stall ") {
+                // Intentionally hold connection open until client/relay cancels it.
+                return
+            }
             connection.send(content: self.response(for: head), contentContext: .finalMessage, isComplete: true,
                             completion: .contentProcessed { _ in connection.cancel() })
         }

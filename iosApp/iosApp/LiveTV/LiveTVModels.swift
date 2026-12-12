@@ -1,6 +1,9 @@
 import Foundation
 import CryptoKit
 import Observation
+#if os(tvOS)
+import Combine
+#endif
 
 /// A source of live channels. Older builds could also import an IPTV provider's movies and series;
 /// their `liveEnabled` and `vod…` keys are ignored, so a provider saved without Live TV becomes an
@@ -1370,6 +1373,8 @@ final class LiveTVPlayerSession: LiveTVPlaybackOutput {
     @ObservationIgnored private var startupTrace: LiveTVStartupTrace?
     #if os(tvOS)
     @ObservationIgnored let tvStartupMetrics = TVStartupStageRecorder()
+    @ObservationIgnored private var tvDisplayReadyCancellable: AnyCancellable?
+    @ObservationIgnored private var tvActiveRelayToken: String?
     #endif
     @ObservationIgnored private var playingReadyGeneration: Int?
     /// Chooses how a stream's bytes reach the player. Nil plays every address as given.
@@ -1505,15 +1510,18 @@ final class LiveTVPlayerSession: LiveTVPlaybackOutput {
             if let self, let transport = self.transport, let channelID = self.controller.activeChannelID {
                 #if os(tvOS)
                 let relayWarm = LiveTVStreamRelay.shared.isLoopbackListenerWarm
-                LiveTVStreamRelay.shared.onStageMetrics = { [weak self] metrics in
+                self.tvActiveRelayToken = nil
+                LiveTVStreamRelay.shared.onStageMetrics = { [weak self] token, metrics in
                     Task { @MainActor [weak self] in
-                        self?.tvStartupMetrics.recordRelayMetrics(generation: generation, metrics: metrics)
+                        guard let self, self.tvActiveRelayToken == token else { return }
+                        self.tvStartupMetrics.recordRelayMetrics(generation: generation, metrics: metrics)
                     }
                 }
                 #endif
                 address = await transport.address(for: url, route: route, channelID: channelID)
                 guard !Task.isCancelled, self.controller.generation == generation else { return }
                 #if os(tvOS)
+                self.tvActiveRelayToken = LiveTVRelayHTTP.token(inPath: address.path)
                 let transportName = (transport as? LiveTVTransportRouter)?.current.rawValue ?? "direct"
                 self.tvStartupMetrics.recordURLResolved(generation: generation, transport: transportName, relayWarm: relayWarm)
                 #endif
@@ -1551,6 +1559,10 @@ final class LiveTVPlayerSession: LiveTVPlaybackOutput {
     func clear(final: Bool) {
         loadTask?.cancel()
         loadTask = nil
+        #if os(tvOS)
+        tvActiveRelayToken = nil
+        _ = tvStartupMetrics.finishCurrent(superseded: false)
+        #endif
         guard let engine else { return }
         let release = final && (audioSessionClaim.map { AetherAudioSessionOwnership.canReleaseSharedSession(excluding: $0) } ?? false)
         engine.stop(final: final, releaseAudioSession: release)
@@ -1585,6 +1597,14 @@ final class LiveTVPlayerSession: LiveTVPlaybackOutput {
         #if os(tvOS)
         if let aether = created as? AetherLiveTVEngine {
             controller.smartStreamMeasurement = { [weak aether] in aether?.smartStreamMeasurement }
+            tvDisplayReadyCancellable = aether.engine.$hasFirstFrameReadyForDisplay
+                .removeDuplicates()
+                .filter { $0 }
+                .sink { [weak self] _ in
+                    self?.deliver { [weak self] _, generation in
+                        _ = self?.tvStartupMetrics.recordDisplayLayerReady(generation: generation)
+                    }
+                }
         }
         #endif
         created.onPhase = { [weak self] phase in
@@ -1597,7 +1617,7 @@ final class LiveTVPlayerSession: LiveTVPlaybackOutput {
                     #if os(tvOS)
                     self?.tvStartupMetrics.recordPlayingMotionProxy(generation: generation)
                     if let height = (self?.engine as? AetherLiveTVEngine)?.smartStreamMeasurement?.height, height > 0 {
-                        _ = self?.tvStartupMetrics.recordFirstRenderedFrame(generation: generation, videoHeight: height)
+                        self?.tvStartupMetrics.recordDecodedDimensionsProxy(generation: generation, videoHeight: height)
                     }
                     #endif
                     if let channelID = controller.activeChannelID,

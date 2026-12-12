@@ -927,7 +927,8 @@ enum KyroTVSportsIdentityCorpus {
         let baseStats = TVStartupPercentileSummary.compute(uncachedSamples)!
         let optStats = TVStartupPercentileSummary.compute(proactiveHitSamples)!
 
-        // 2. Monotonic stage recorder: playingMotionProxyMS vs firstRenderedFrameMS separation
+        // 2. Monotonic stage recorder: explicit separation of displayLayerReady, decodedDimensionsProxy,
+        //    motionProxyOnly, and nil trueHardwarePresentMS.
         let recorder = TVStartupStageRecorder()
         let baseNanos: UInt64 = 1_000_000_000
         recorder.beginTune(generation: 1, at: baseNanos)
@@ -937,20 +938,36 @@ enum KyroTVSportsIdentityCorpus {
         recorder.recordRelayMetrics(generation: 1, metrics: TVRelayStageMetrics(connectMS: 45, redirectCount: 1, redirectMS: 30, ttfbMS: 120))
         recorder.recordEngineLoadReturned(generation: 1, at: baseNanos + 400_000_000)
         recorder.recordPlayingMotionProxy(generation: 1, at: baseNanos + 520_000_000)
-        // Video height 0 MUST NOT produce a firstRenderedFrame snapshot!
-        precondition(recorder.recordFirstRenderedFrame(generation: 1, videoHeight: 0, at: baseNanos + 530_000_000) == nil,
-                     "zero videoHeight must never be recorded as a rendered frame")
-        let renderedSnap = recorder.recordFirstRenderedFrame(generation: 1, videoHeight: 1080, at: baseNanos + 680_000_000)!
-        precondition(renderedSnap.frameSignalKind == .decodedVideoFrame
-                     && renderedSnap.playingMotionProxyMS == 520.0
-                     && renderedSnap.firstRenderedFrameMS == 680.0
-                     && renderedSnap.relayRedirectCount == 1 && renderedSnap.relayTTFBMS == 120.0)
+        // Zero height must be ignored; non-zero height records decodedDimensionsProxy WITHOUT finalizing.
+        recorder.recordDecodedDimensionsProxy(generation: 1, videoHeight: 0, at: baseNanos + 530_000_000)
+        recorder.recordDecodedDimensionsProxy(generation: 1, videoHeight: 1080, at: baseNanos + 600_000_000)
+        // Only AetherEngine.$hasFirstFrameReadyForDisplay finalizes with .displayLayerReady; trueHardwarePresentMS remains nil.
+        let readySnap = recorder.recordDisplayLayerReady(generation: 1, at: baseNanos + 680_000_000)!
+        precondition(readySnap.frameSignalKind == .displayLayerReady
+                     && readySnap.playingMotionProxyMS == 520.0
+                     && readySnap.decodedDimensionsProxyMS == 600.0
+                     && readySnap.displayLayerReadyMS == 680.0
+                     && readySnap.trueHardwarePresentMS == nil
+                     && readySnap.relayRedirectCount == 1 && readySnap.relayTTFBMS == 120.0)
 
-        // Motion-only proxy without decoded frame dimensions stays .motionProxyOnly
+        // Decoded dimensions WITHOUT display-layer ready stays .decodedDimensionsProxy (never claims rendered frame!)
         recorder.beginTune(generation: 2, at: baseNanos)
         recorder.recordPlayingMotionProxy(generation: 2, at: baseNanos + 400_000_000)
-        let proxyOnly = recorder.finishCurrent(superseded: false)!
-        precondition(proxyOnly.frameSignalKind == .motionProxyOnly && proxyOnly.firstRenderedFrameMS == nil)
+        recorder.recordDecodedDimensionsProxy(generation: 2, videoHeight: 1080, at: baseNanos + 450_000_000)
+        let dimsProxyOnly = recorder.finishCurrent(superseded: false)!
+        precondition(dimsProxyOnly.frameSignalKind == .decodedDimensionsProxy
+                     && dimsProxyOnly.decodedDimensionsProxyMS == 450.0
+                     && dimsProxyOnly.displayLayerReadyMS == nil
+                     && dimsProxyOnly.trueHardwarePresentMS == nil)
+
+        // Motion-only proxy without dimensions or display-layer ready stays .motionProxyOnly
+        recorder.beginTune(generation: 3, at: baseNanos)
+        recorder.recordPlayingMotionProxy(generation: 3, at: baseNanos + 400_000_000)
+        let motionProxyOnly = recorder.finishCurrent(superseded: false)!
+        precondition(motionProxyOnly.frameSignalKind == .motionProxyOnly
+                     && motionProxyOnly.decodedDimensionsProxyMS == nil
+                     && motionProxyOnly.displayLayerReadyMS == nil
+                     && motionProxyOnly.trueHardwarePresentMS == nil)
 
         // 3. Rapid 10-channel-switch cancellation & stale-callback drop stress test
         let zapRecorder = TVStartupStageRecorder()
@@ -962,14 +979,16 @@ enum KyroTVSportsIdentityCorpus {
             }
         }
         zapRecorder.recordPlayingMotionProxy(generation: 10, at: baseNanos + 800_000_000)
-        let finalZap = zapRecorder.recordFirstRenderedFrame(generation: 10, videoHeight: 1080, at: baseNanos + 950_000_000)!
+        zapRecorder.recordDecodedDimensionsProxy(generation: 10, videoHeight: 1080, at: baseNanos + 860_000_000)
+        let finalZap = zapRecorder.recordDisplayLayerReady(generation: 10, at: baseNanos + 950_000_000)!
         precondition(zapRecorder.totalSupersededTunes == 9 && zapRecorder.totalStaleCallbacksDropped == 9
-                     && finalZap.generation == 10 && finalZap.frameSignalKind == .decodedVideoFrame,
+                     && finalZap.generation == 10 && finalZap.frameSignalKind == .displayLayerReady
+                     && finalZap.trueHardwarePresentMS == nil,
                      "rapid channel zapping must supersede 9/10 tunes and drop all 9 stale callbacks")
 
         print(String(format: "STARTUP bench 10002-ch tap-match (n=%d): baseline uncached p50/p95=%.2f/%.2f ms -> proactive-cached p50/p95=%.4f/%.4f ms",
                      baseStats.sampleCount, baseStats.p50MS, baseStats.p95MS, optStats.p50MS, optStats.p95MS))
-        print("PASS STARTUP telemetry & channel-switch: decodedVideoFrame vs motionProxyOnly separated, 9/10 rapid zaps superseded, 9/9 stale callbacks dropped")
+        print("PASS STARTUP telemetry & channel-switch: displayLayerReady vs decodedDimensionsProxy vs motionProxyOnly separated (trueHardwarePresentMS=nil), 9/10 rapid zaps superseded, 9/9 stale callbacks dropped")
     }
 
     /// Evaluates Sports Intelligence Engine 2.0 (Batch 1) on:

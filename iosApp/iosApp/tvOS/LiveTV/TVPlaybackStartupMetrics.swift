@@ -4,9 +4,17 @@ import Foundation
 /// Privacy-safe monotonic startup and channel-switch stage telemetry (tvOS).
 ///
 /// Uses `DispatchTime.now().uptimeNanoseconds` exclusively (monotonic clock, never wall-clock Date).
-/// Explicitly separates the `playing` motion proxy (`playingMotionProxyMS`) from actual decoded
-/// video frame readiness (`firstRenderedFrameMS`, gated on `sourceVideoHeight > 0` while playing),
-/// and never logs or stores URLs, hosts, paths, channel names, or credentials.
+/// Explicitly separates:
+/// - `playingMotionProxyMS`: engine `.playing` motion phase (proxy only, NOT a rendered frame)
+/// - `decodedDimensionsProxyMS`: `sourceVideoHeight > 0` (probed/decoded dimensions metadata only,
+///   NOT proof of a rendered or presented frame)
+/// - `displayLayerReadyMS`: `AetherEngine.$hasFirstFrameReadyForDisplay` (`AVPlayerLayer.isReadyForDisplay`
+///   or `AVSampleBufferDisplayLayer.isReadyForDisplay` edge — the engine's genuine display-layer
+///   readiness signal, though still not proof of physical scanout when no surface is mounted)
+/// - `trueHardwarePresentMS`: always `nil` (AetherEngine exposes no physical scanout / `CAMetalDrawable`
+///   presentation timestamp)
+///
+/// Never logs or stores URLs, hosts, paths, channel names, or credentials.
 struct TVRelayStageMetrics: Equatable, Sendable {
     let connectMS: Double
     let redirectCount: Int
@@ -16,11 +24,15 @@ struct TVRelayStageMetrics: Equatable, Sendable {
 
 struct TVStartupStageSnapshot: Codable, Equatable, Sendable {
     enum FrameSignalKind: String, Codable, Sendable {
-        /// Confirmed non-zero decoded video dimensions while engine is actively playing.
-        case decodedVideoFrame
-        /// Engine reported `.playing` motion phase without confirmed video frame dimensions yet.
+        /// `AetherEngine.$hasFirstFrameReadyForDisplay` became true (`AVPlayerLayer` /
+        /// `AVSampleBufferDisplayLayer.isReadyForDisplay`). Still not proof of physical pixel scanout.
+        case displayLayerReady
+        /// Probed/decoded video dimensions (`sourceVideoHeight > 0`) observed without a
+        /// display-layer ready edge. Proxy only — NOT proof of a rendered or presented frame.
+        case decodedDimensionsProxy
+        /// Engine reported `.playing` motion phase without display-layer readiness or dimensions.
         case motionProxyOnly
-        /// Tune did not reach playing state (cancelled, superseded, or failed).
+        /// Tune did not reach playing or display-layer readiness (cancelled, superseded, or failed).
         case incomplete
     }
 
@@ -39,7 +51,10 @@ struct TVStartupStageSnapshot: Codable, Equatable, Sendable {
     let relayTTFBMS: Double?
     let engineLoadMS: Double?
     let playingMotionProxyMS: Double?
-    let firstRenderedFrameMS: Double?
+    let decodedDimensionsProxyMS: Double?
+    let displayLayerReadyMS: Double?
+    /// Explicitly nil/unknown: AetherEngine does not expose a physical display scanout present timestamp.
+    let trueHardwarePresentMS: Double?
     let frameSignalKind: FrameSignalKind
     let superseded: Bool
     let staleCallbacksDropped: Int
@@ -91,7 +106,8 @@ final class TVStartupStageRecorder {
         var relayTTFBMS: Double?
         var engineLoadMS: Double?
         var playingMotionProxyMS: Double?
-        var firstRenderedFrameMS: Double?
+        var decodedDimensionsProxyMS: Double?
+        var displayLayerReadyMS: Double?
         var staleCallbacksDropped = 0
     }
 
@@ -156,12 +172,25 @@ final class TVStartupStageRecorder {
         }
     }
 
-    /// Recorded only when decoded video frame dimensions (`height > 0`) are confirmed while playing.
-    func recordFirstRenderedFrame(generation: Int, videoHeight: Int,
-                                  at nanos: UInt64 = DispatchTime.now().uptimeNanoseconds) -> TVStartupStageSnapshot? {
-        guard validate(generation: generation), videoHeight > 0, var current = active else { return nil }
-        if current.firstRenderedFrameMS == nil {
-            current.firstRenderedFrameMS = Self.elapsedMS(from: current.clickNanos, to: nanos)
+    /// Recorded when decoded/probed video dimensions (`height > 0`) become known.
+    /// Explicitly a metadata proxy — NOT proof of a rendered/presented frame, and does not
+    /// finalize the tune so `displayLayerReadyMS` can still be recorded.
+    func recordDecodedDimensionsProxy(generation: Int, videoHeight: Int,
+                                      at nanos: UInt64 = DispatchTime.now().uptimeNanoseconds) {
+        guard validate(generation: generation), videoHeight > 0, let start = active?.clickNanos else { return }
+        if active?.decodedDimensionsProxyMS == nil {
+            active?.decodedDimensionsProxyMS = Self.elapsedMS(from: start, to: nanos)
+        }
+    }
+
+    /// Recorded when `AetherEngine.$hasFirstFrameReadyForDisplay` transitions to true
+    /// (`AVPlayerLayer.isReadyForDisplay` / `AVSampleBufferDisplayLayer.isReadyForDisplay`).
+    @discardableResult
+    func recordDisplayLayerReady(generation: Int,
+                                 at nanos: UInt64 = DispatchTime.now().uptimeNanoseconds) -> TVStartupStageSnapshot? {
+        guard validate(generation: generation), var current = active else { return nil }
+        if current.displayLayerReadyMS == nil {
+            current.displayLayerReadyMS = Self.elapsedMS(from: current.clickNanos, to: nanos)
         }
         active = nil
         return finalize(current, superseded: false)
@@ -172,6 +201,14 @@ final class TVStartupStageRecorder {
         active = nil
         if superseded { totalSupersededTunes += 1 }
         return finalize(current, superseded: superseded)
+    }
+
+    func displayLayerReadySummary() -> TVStartupPercentileSummary? {
+        TVStartupPercentileSummary.compute(history.compactMap(\.displayLayerReadyMS))
+    }
+
+    func playingMotionProxySummary() -> TVStartupPercentileSummary? {
+        TVStartupPercentileSummary.compute(history.compactMap(\.playingMotionProxyMS))
     }
 
     private func validate(generation: Int) -> Bool {
@@ -191,7 +228,8 @@ final class TVStartupStageRecorder {
     @discardableResult
     private func finalize(_ tune: ActiveTune, superseded: Bool) -> TVStartupStageSnapshot {
         let kind: TVStartupStageSnapshot.FrameSignalKind
-        if tune.firstRenderedFrameMS != nil { kind = .decodedVideoFrame }
+        if tune.displayLayerReadyMS != nil { kind = .displayLayerReady }
+        else if tune.decodedDimensionsProxyMS != nil { kind = .decodedDimensionsProxy }
         else if tune.playingMotionProxyMS != nil { kind = .motionProxyOnly }
         else { kind = .incomplete }
         let snap = TVStartupStageSnapshot(
@@ -210,7 +248,9 @@ final class TVStartupStageRecorder {
             relayTTFBMS: tune.relayTTFBMS,
             engineLoadMS: tune.engineLoadMS,
             playingMotionProxyMS: tune.playingMotionProxyMS,
-            firstRenderedFrameMS: tune.firstRenderedFrameMS,
+            decodedDimensionsProxyMS: tune.decodedDimensionsProxyMS,
+            displayLayerReadyMS: tune.displayLayerReadyMS,
+            trueHardwarePresentMS: nil,
             frameSignalKind: kind,
             superseded: superseded,
             staleCallbacksDropped: tune.staleCallbacksDropped
