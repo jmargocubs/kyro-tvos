@@ -2,24 +2,22 @@
 
 Last reconciled: 2026-12-12.
 
-- **Latest published release:** Build 17 (`1.0.0/17`, source `4711e920902184f70c1df414b9c32893c26e3e69`,
-  Corresponding Source export `17ee9d368a3b88aae8e013e490ab9989bff18749`), verified unsigned arm64,
-  minimum tvOS 26.0, SHA-256 `030d410102b63ab543df512193167c5155f5e81bd0020070afa8d33ada54b2df`.
-  T3 attachment delivered; both live Nullsign catalogs (`source.json`, `tvos-source.json`) head
-  Build 17 and retain Builds 16, 15, 14, and 13 for rollback. Live IPA download SHA-256, catalog
-  validation, Pages deployment, Corresponding Source archive, and public source snapshot (`719ff610`)
-  are all verified. See [RELEASES.md](RELEASES.md) and [docs/tvos-sports-intelligence-v2.md](docs/tvos-sports-intelligence-v2.md).
-- **Latest local tvOS work (unreleased on `main`):** Playback startup instrumentation and
-  channel-switching optimization pass (proactive Sports cache reuse on tap, zero-network engine
-  and loopback relay prewarming, immediate outgoing upstream socket cancellation on channel switch,
-  and monotonic generation-guarded startup telemetry separating decoded video frame from motion
-  proxy). Verified via host checks/benchmarks and generic tvOS Release compile (`SiloTV`,
-  compile-only); not packaged or published. See [docs/tvos-playback-startup.md](docs/tvos-playback-startup.md).
-- **Physical acceptance:** Build 17 owner spot-check reported `3/3` live sports events
-  automatically selected the correct stream and displayed live video (estimated `<=5s`, not timed).
-  Timed startup stage verification and the remaining Build 15/16/17 Apple TV checklists
+- **Latest published release:** Build 18 (`1.0.0/18`, source `6d2316cab6e15f2be712cdc8e7004ef02c980b9e`),
+  verified unsigned arm64, minimum tvOS 26.0, SHA-256
+  `e8be04129debd31563e390af4c98bdea98052b3f7b2660ba777c95ebd008ffe5`. T3 attachment delivered
+  (`mcp:ad9be25a-63e1-4a0d-8046-edcce04c8e33`); both live Nullsign catalogs (`source.json`,
+  `tvos-source.json`, catalog commit `9d2b86b8`) head Build 18 and retain Builds 17, 16, 15, 14,
+  and 13 for rollback. Live IPA download SHA-256, catalog validation (`49036664767`), Pages
+  deployment (`49036665021`), Corresponding Source archive (`b9820e6f`), and public source
+  snapshot (`40a5deb7`) are all verified. See [RELEASES.md](RELEASES.md) and
+  [docs/tvos-playback-startup.md](docs/tvos-playback-startup.md).
+- **Physical acceptance:** pending for Build 18 (no simulator or device was used). Build 17 owner
+  spot-check reported `3/3` live sports events automatically selected the correct stream and
+  displayed live video (estimated `<=5s`, not timed). Timed startup stage verification and the
+  remaining Build 15–18 Apple TV checklists
   ([catch-up](docs/tvos-build15.md#apple-tv-acceptance--pending),
-  [Sports](docs/tvos-tennis-identity.md#apple-tv-acceptance--pending), Confirm Match / Remove
-  Confirmation, in-player alternate/ranked feed switcher, More Sports shelf) remain pending.
+  [Sports](docs/tvos-tennis-identity.md#apple-tv-acceptance--pending),
+  [playback startup plan](docs/tvos-playback-startup.md#recommended-timed-apple-tv-acceptance-plan))
+  remain pending.
 - The original shared repository and worktrees remain recovery-only.
   Existing local artifacts and bridge data were preserved.

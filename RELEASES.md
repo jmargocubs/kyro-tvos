@@ -1,5 +1,31 @@
 # Kyro X — tvOS Release Ledger
 
+## Build 18 — Playback startup telemetry & channel-switching optimization
+
+- Release source: `6d2316cab6e15f2be712cdc8e7004ef02c980b9e` (includes `3f1214330cdb05ab0a6f46a5f3802666a5991953`).
+  Generic-tvOS Release build, 439 radio/lifecycle checks, all Sports Intelligence Engine 2.0 host
+  benchmarks (10,002-ch tap-match `p50/p95` `2.40/2.55 ms -> 0.0004/0.0005 ms`), 4-tier startup
+  telemetry checks (`displayLayerReady` via `AetherEngine.$hasFirstFrameReadyForDisplay` vs
+  `decodedDimensionsProxy` vs `motionProxyOnly`, `trueHardwarePresentMS = nil`), and deterministic
+  loopback relay cancellation/token-attribution checks passed. See
+  [docs/tvos-playback-startup.md](docs/tvos-playback-startup.md).
+- `Kyro-X-tvOS-v1.0.0-Build18-Unsigned.ipa`: 30,540,680 bytes; unsigned arm64;
+  minimum tvOS 26.0; bundle `com.cubbiestream.kyro.tvos.marquee`; SHA-256
+  `e8be04129debd31563e390af4c98bdea98052b3f7b2660ba777c95ebd008ffe5`. Verified via
+  `scripts/verify-marquee-tv.py`.
+- T3 attachment delivered (`mcp:ad9be25a-63e1-4a0d-8046-edcce04c8e33`).
+  [Release](https://github.com/jmargocubs/Kyro/releases/tag/kyro-tvos-marquee-v1.0.0-build18)
+  and matching Corresponding Source (`Silo-source-6d2316cab6e15f2be712cdc8e7004ef02c980b9e.tar.gz`,
+  SHA-256 `b9820e6f3710c25d3356e362a486494bcdcebdb785816e1610a264f899412833`) are public. The
+  [public source snapshot](https://github.com/jmargocubs/kyro-x-tvos/commit/40a5deb706daae79f4a9293d7d21e08f7427a05a)
+  passed gitleaks and 12 export fixtures.
+- Both live Nullsign catalogs (`source.json` and `tvos-source.json`) head Build 18 and retain
+  Builds 17, 16, 15, 14, and 13 (and earlier) for rollback (catalog commit `9d2b86b80bbb346deb4fa76df7321ff5ef2b2ded`).
+  The live IPA download SHA-256 matched. Catalog
+  [validation](https://github.com/jmargocubs/feather-apps/actions/runs/49036664767) and
+  [Pages deployment](https://github.com/jmargocubs/feather-apps/actions/runs/49036665021) succeeded.
+- Physical acceptance is pending. No simulator or device was used.
+
 ## Build 17 — Sports Intelligence Engine 2.0 consolidated release
 
 - Release source: `4711e920902184f70c1df414b9c32893c26e3e69` (`.gitleaksignore` line-number
@@ -66,10 +92,10 @@ do not assume they always will.
 
 | State | Build | Version / counter | Source | Evidence / status |
 | --- | --- | --- | --- | --- |
-| Development | 17 | `1.0.0` / `CFBundleVersion=17` | `4711e920902184f70c1df414b9c32893c26e3e69` | Consolidated Sports Intelligence Engine 2.0 + Build 16 catch-up/performance. |
-| Latest packaged | 17 | `1.0.0` / `CFBundleVersion=17` | same as development | [Verified unsigned arm64 IPA](iosApp/artifacts/Kyro-X-tvOS-v1.0.0-Build17-Unsigned.ipa). |
-| Latest published | 17 | `1.0.0` / `CFBundleVersion=17` | same as packaged (`17ee9d36` source export) | [GitHub prerelease](https://github.com/jmargocubs/Kyro/releases/tag/kyro-tvos-marquee-v1.0.0-build17); live Nullsign download & catalogs verified (Build 16 retained). |
-| Latest physically accepted | Unknown | Unknown | No verified physical acceptance for the current tvOS identity | Build 14 failed catch-up and tennis acceptance. Builds 15, 16, and 17 are pending. |
+| Development | 18 | `1.0.0` / `CFBundleVersion=18` | `6d2316cab6e15f2be712cdc8e7004ef02c980b9e` | Playback startup telemetry (`displayLayerReady` vs proxy) + channel-switching optimizations on top of Build 17. |
+| Latest packaged | 18 | `1.0.0` / `CFBundleVersion=18` | same as development | [Verified unsigned arm64 IPA](iosApp/artifacts/Kyro-X-tvOS-v1.0.0-Build18-Unsigned.ipa). |
+| Latest published | 18 | `1.0.0` / `CFBundleVersion=18` | same as packaged | [GitHub prerelease](https://github.com/jmargocubs/Kyro/releases/tag/kyro-tvos-marquee-v1.0.0-build18); live Nullsign download & catalogs verified (Build 17 and earlier retained). |
+| Latest physically accepted | Unknown | Unknown | No verified physical acceptance for the current tvOS identity | Build 17 owner spot-check: `3/3` live sports events auto-selected and displayed live video (estimated `<=5s`, not timed). Timed startup and full Build 15–18 checklists remain pending. |
 
 ## Build 14 packaging and publication (performance only)
 
