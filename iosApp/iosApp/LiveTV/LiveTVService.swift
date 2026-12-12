@@ -1423,6 +1423,12 @@ final class LiveTVService {
     /// Warms what an event tap needs: a downloaded (playable) catalog and its match index. Uses
     /// the same due-only refresh policy as opening Live TV, so it adds no extra downloads.
     func prewarmSportsMatching() {
+        #if os(tvOS)
+        // Zero-network prewarm: initializes the single reused engine and loopback-only (127.0.0.1)
+        // relay listener before the first tap. Opens zero provider connections or stream sessions.
+        playerSession.prewarmEngineIfNeeded()
+        LiveTVStreamRelay.shared.prewarmLoopbackListener()
+        #endif
         guard let providerID = selectedProviderID, sportsPrewarm == nil else { return }
         isPrewarmingSports = true
         sportsPrewarm = Task { [weak self] in
@@ -1566,6 +1572,28 @@ final class LiveTVService {
                                              message: "Close Picture in Picture, then try again.")
                 return
             }
+            #if os(tvOS)
+            if let providerID = self.selectedProviderID {
+                let revision = KyroSportsLiveNowRevision(
+                    providerID: providerID, catalogRevision: self.channelCatalogRevision,
+                    guideGeneration: self.guideGenerations.generation(for: providerID))
+                let cacheKey = TVSportsProactiveAssociationCache.Key(
+                    eventID: Self.localConfirmationEventID(for: game),
+                    revisionKey: "\(revision.providerID.uuidString)|\(revision.catalogRevision)|\(revision.guideGeneration)",
+                    signature: KyroSportsPlaybackEligibility.signature(of: game),
+                    confirmationRevision: self.smartStreamRevision)
+                if var cached = self.proactiveAssociationCache.lookup(cacheKey, now: now) {
+                    cached.autoPlayCandidates = Array(cached.verifiedTVFeeds.prefix(KyroSportsStreamMatcher.maximumAutoPlayCandidates))
+                    TVSmartStreamDiagnostics.recordSelection(
+                        considered: (cached.matches + cached.overflowMatches).count,
+                        confirmed: cached.verifiedTVFeeds.count,
+                        ranked: cached.autoPlayCandidates.map(\.channel.name))
+                    coordinator.start(cached, for: game, token: token,
+                                      allowsAutomaticPlayback: KyroSportsPlaybackPolicy.allowsAutomaticPlayback(game, now: now))
+                    return
+                }
+            }
+            #endif
             var result = await self.sportsStreamMatches(for: game, now: now)
             guard !Task.isCancelled, token == coordinator.generation else { return }
             #if os(tvOS)
@@ -1575,8 +1603,18 @@ final class LiveTVService {
                 let all = result.matches + result.overflowMatches
                 let matches = await self.tvConfirmedSportsMatches(result, game: game, providerID: providerID, now: now)
                 guard !Task.isCancelled, token == coordinator.generation else { return }
-                result.autoPlayCandidates = self.tvRankSportsFeeds(matches, game: game, providerID: providerID,
+                let rankedVerified = self.tvRankSportsFeeds(matches, game: game, providerID: providerID,
                     now: now, limit: KyroSportsStreamMatcher.maximumAutoPlayCandidates)
+                result.verifiedTVFeeds = rankedVerified
+                result.autoPlayCandidates = rankedVerified
+                if let rev = result.tvEvidenceRevision {
+                    let cacheKey = TVSportsProactiveAssociationCache.Key(
+                        eventID: Self.localConfirmationEventID(for: game),
+                        revisionKey: "\(rev.providerID.uuidString)|\(rev.catalogRevision)|\(rev.guideGeneration)",
+                        signature: KyroSportsPlaybackEligibility.signature(of: game),
+                        confirmationRevision: self.smartStreamRevision)
+                    self.proactiveAssociationCache.store(result, for: cacheKey, origin: .onDemand, now: now)
+                }
                 TVSmartStreamDiagnostics.recordSelection(considered: all.count, confirmed: matches.count,
                                                          ranked: result.autoPlayCandidates.map(\.channel.name))
             }

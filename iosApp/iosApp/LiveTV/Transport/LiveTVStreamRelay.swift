@@ -24,6 +24,8 @@ final class LiveTVStreamRelay: @unchecked Sendable {
     /// Told when a request that reached plain HTTP was answered, so the provider's next channel can
     /// start here. Called on the relay queue.
     var onCleartextHop: (@Sendable () -> Void)?
+    /// Privacy-safe per-exchange monotonic stage timings (connect, redirect, TTFB — no URLs/hosts).
+    var onStageMetrics: (@Sendable (TVRelayStageMetrics) -> Void)?
     /// Redirects followed per request.
     static let maximumRedirects = 5
 
@@ -32,9 +34,23 @@ final class LiveTVStreamRelay: @unchecked Sendable {
     private var port: UInt16?
     private var readyWaiters: [CheckedContinuation<UInt16, Error>] = []
     private var routes: [(token: String, origin: URL)] = []
+    /// Active exchanges keyed by route token so rapid channel switching cancels outgoing upstream
+    /// provider sockets immediately rather than waiting for player socket hangup.
+    private var activeExchanges: [String: [Exchange]] = [:]
     private let logger = Logger(subsystem: "com.cubbiestream.kyro", category: "livetv_relay")
 
     init() {}
+
+    /// True when the loopback-only (`127.0.0.1`) listener is already bound and ready.
+    var isLoopbackListenerWarm: Bool {
+        queue.sync { port != nil }
+    }
+
+    /// Pre-starts the loopback-only (`127.0.0.1`) listener without making any provider or network
+    /// connection, removing listener bind latency from the first relayed channel tune.
+    func prewarmLoopbackListener() {
+        Task { _ = try? await start() }
+    }
 
     /// The loopback URL the player reads `origin` through. Starts the relay on first use.
     func url(for origin: URL) async throws -> URL {
@@ -48,15 +64,38 @@ final class LiveTVStreamRelay: @unchecked Sendable {
         return URL(string: "http://127.0.0.1:\(port)/v/\(token)/stream\(fileExtension)")!
     }
 
-    /// Forgets a route once its playback has ended.
+    /// Forgets a route once its playback has ended or been superseded by a channel switch, and
+    /// immediately cancels any active upstream provider connection for that token so single-session
+    /// IPTV providers free the slot before the next channel connects.
     func release(_ relayURL: URL) {
         guard let token = LiveTVRelayHTTP.token(inPath: relayURL.path) else { return }
-        queue.sync { routes.removeAll { $0.token == token } }
+        queue.sync {
+            routes.removeAll { $0.token == token }
+            if let outgoing = activeExchanges.removeValue(forKey: token) {
+                for exchange in outgoing {
+                    exchange.isClosed = true
+                    exchange.upstream?.stateUpdateHandler = nil
+                    exchange.upstream?.cancel()
+                    exchange.upstream = nil
+                    exchange.client.cancel()
+                }
+            }
+        }
     }
 
     /// Stops listening and forgets every route. Tests use it; the app keeps the relay for the process.
     func stop() {
         queue.sync {
+            for (_, list) in activeExchanges {
+                for exchange in list {
+                    exchange.isClosed = true
+                    exchange.upstream?.stateUpdateHandler = nil
+                    exchange.upstream?.cancel()
+                    exchange.upstream = nil
+                    exchange.client.cancel()
+                }
+            }
+            activeExchanges = [:]
             listener?.cancel()
             listener = nil
             port = nil
@@ -129,8 +168,11 @@ final class LiveTVStreamRelay: @unchecked Sendable {
     /// the relay queue.
     private final class Exchange {
         let client: NWConnection
+        var token: String?
         var upstream: NWConnection?
         var isClosed = false
+        var firstConnectMS: Double?
+        var totalRedirectMS: Double = 0
         init(client: NWConnection) { self.client = client }
     }
 
@@ -147,6 +189,8 @@ final class LiveTVStreamRelay: @unchecked Sendable {
                   let origin = self.origin(for: token) else {
                 return self.respond(client, status: 404)
             }
+            exchange.token = token
+            self.activeExchanges[token, default: []].append(exchange)
             // A player that hangs up (a seek, a stop) ends the provider request too.
             self.watchForHangUp(exchange)
             self.forward(request, to: origin, redirects: 0, exchange: exchange, started: DispatchTime.now())
@@ -162,6 +206,7 @@ final class LiveTVStreamRelay: @unchecked Sendable {
               let port = NWEndpoint.Port(rawValue: UInt16(url.port ?? (scheme == "https" ? 443 : 80))) else {
             return respond(client, status: 502)
         }
+        let hopStarted = DispatchTime.now()
         let upstream = NWConnection(host: NWEndpoint.Host(host), port: port,
                                     using: scheme == "https" ? .tls : .tcp)
         exchange.upstream = upstream
@@ -169,13 +214,15 @@ final class LiveTVStreamRelay: @unchecked Sendable {
             guard let self else { return }
             switch state {
             case .ready:
+                let connectMS = Double(DispatchTime.now().uptimeNanoseconds - hopStarted.uptimeNanoseconds) / 1_000_000
+                if exchange.firstConnectMS == nil { exchange.firstConnectMS = connectMS }
                 let head = LiveTVRelayHTTP.upstreamRequestHead(request, url: url)
                 upstream.send(content: head, completion: .contentProcessed { error in
                     if error != nil { return self.fail(client, upstream) }
                     self.readHead(from: upstream, buffer: Data()) { head, leftover in
                         self.relayResponse(head: head, leftover: leftover, request: request, url: url,
                                            redirects: redirects, exchange: exchange, upstream: upstream,
-                                           started: started)
+                                           started: started, hopStarted: hopStarted)
                     }
                 })
             case .failed, .waiting:
@@ -191,7 +238,7 @@ final class LiveTVStreamRelay: @unchecked Sendable {
 
     private func relayResponse(head: Data?, leftover: Data, request: LiveTVRelayHTTP.Request, url: URL,
                                redirects: Int, exchange: Exchange, upstream: NWConnection,
-                               started: DispatchTime) {
+                               started: DispatchTime, hopStarted: DispatchTime) {
         let client = exchange.client
         guard let head, let response = LiveTVRelayHTTP.parseResponseHead(head) else {
             return fail(client, upstream)
@@ -199,6 +246,7 @@ final class LiveTVStreamRelay: @unchecked Sendable {
         if let next = LiveTVRelayHTTP.redirectTarget(response, from: url) {
             upstream.stateUpdateHandler = nil
             upstream.cancel()
+            exchange.totalRedirectMS += Double(DispatchTime.now().uptimeNanoseconds - hopStarted.uptimeNanoseconds) / 1_000_000
             guard redirects < Self.maximumRedirects else { return respond(client, status: 508) }
             var followed = request
             if response.status == 303, request.method != "HEAD" { followed.method = "GET" }
@@ -206,6 +254,12 @@ final class LiveTVStreamRelay: @unchecked Sendable {
         }
         if response.status < 400, LiveTVTransportPolicy.requiresRelay(url) { onCleartextHop?() }
         let elapsed = Double(DispatchTime.now().uptimeNanoseconds - started.uptimeNanoseconds) / 1_000_000
+        onStageMetrics?(TVRelayStageMetrics(
+            connectMS: exchange.firstConnectMS ?? elapsed,
+            redirectCount: redirects,
+            redirectMS: exchange.totalRedirectMS,
+            ttfbMS: elapsed
+        ))
         logger.info("relay_response status=\(response.status, privacy: .public) hops=\(redirects, privacy: .public) ms=\(Int(elapsed), privacy: .public)")
         let clientHead = LiveTVRelayHTTP.clientResponseHead(response)
         client.send(content: clientHead + leftover, completion: .contentProcessed { [weak self] error in

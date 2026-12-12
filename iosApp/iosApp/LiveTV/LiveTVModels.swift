@@ -1368,6 +1368,9 @@ final class LiveTVPlayerSession: LiveTVPlaybackOutput {
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var audioSessionClaim: AetherAudioSessionOwnership.Claim?
     @ObservationIgnored private var startupTrace: LiveTVStartupTrace?
+    #if os(tvOS)
+    @ObservationIgnored let tvStartupMetrics = TVStartupStageRecorder()
+    #endif
     @ObservationIgnored private var playingReadyGeneration: Int?
     /// Chooses how a stream's bytes reach the player. Nil plays every address as given.
     @ObservationIgnored var transport: (any LiveTVTransportRouting)? {
@@ -1394,6 +1397,16 @@ final class LiveTVPlayerSession: LiveTVPlaybackOutput {
             controller?.holdsAudio ?? false
         })
     }
+
+    /// Pre-initializes the single reused Live TV playback engine on tvOS without opening any
+    /// provider connection, network request, or audio session, removing cold engine creation from
+    /// the first user channel tap.
+    #if os(tvOS)
+    func prewarmEngineIfNeeded() {
+        guard engine == nil else { return }
+        _ = resolveEngine()
+    }
+    #endif
 
     func play(_ channel: LiveTVChannel, startupTrace: LiveTVStartupTrace? = nil) {
         // The live stream of a channel playing from its archive is a new tune (Return to Live).
@@ -1469,6 +1482,10 @@ final class LiveTVPlayerSession: LiveTVPlaybackOutput {
             return
         }
         startupTrace?.record("player_engine_ready", detail: isEngineWarm ? "engine_warm" : "engine_cold_initialized")
+        #if os(tvOS)
+        tvStartupMetrics.beginTune(generation: generation)
+        tvStartupMetrics.recordEngineReady(generation: generation, warm: isEngineWarm)
+        #endif
         loadTask?.cancel()
         // Stop the outgoing stream first so nothing it publishes while the load task is being
         // scheduled is tagged with the new generation.
@@ -1486,11 +1503,26 @@ final class LiveTVPlayerSession: LiveTVPlaybackOutput {
             guard !Task.isCancelled, self?.controller.generation == generation else { return }
             var address = url
             if let self, let transport = self.transport, let channelID = self.controller.activeChannelID {
+                #if os(tvOS)
+                let relayWarm = LiveTVStreamRelay.shared.isLoopbackListenerWarm
+                LiveTVStreamRelay.shared.onStageMetrics = { [weak self] metrics in
+                    Task { @MainActor [weak self] in
+                        self?.tvStartupMetrics.recordRelayMetrics(generation: generation, metrics: metrics)
+                    }
+                }
+                #endif
                 address = await transport.address(for: url, route: route, channelID: channelID)
                 guard !Task.isCancelled, self.controller.generation == generation else { return }
+                #if os(tvOS)
+                let transportName = (transport as? LiveTVTransportRouter)?.current.rawValue ?? "direct"
+                self.tvStartupMetrics.recordURLResolved(generation: generation, transport: transportName, relayWarm: relayWarm)
+                #endif
             }
             do {
                 try await engine.load(address, route: route)
+                #if os(tvOS)
+                self?.tvStartupMetrics.recordEngineLoadReturned(generation: generation)
+                #endif
                 self?.controller.loadReturned(generation: generation)
             } catch is CancellationError {
                 // A newer load or a stop superseded this one; the successor owns the session.
@@ -1562,6 +1594,12 @@ final class LiveTVPlayerSession: LiveTVPlaybackOutput {
                 if phase == .playing, previous != .playing, controller.state == .playing {
                     self?.startupTrace?.record("playing_motion_ready")
                     self?.startupTrace = nil
+                    #if os(tvOS)
+                    self?.tvStartupMetrics.recordPlayingMotionProxy(generation: generation)
+                    if let height = (self?.engine as? AetherLiveTVEngine)?.smartStreamMeasurement?.height, height > 0 {
+                        _ = self?.tvStartupMetrics.recordFirstRenderedFrame(generation: generation, videoHeight: height)
+                    }
+                    #endif
                     if let channelID = controller.activeChannelID,
                        self?.playingReadyGeneration != generation {
                         self?.playingReadyGeneration = generation

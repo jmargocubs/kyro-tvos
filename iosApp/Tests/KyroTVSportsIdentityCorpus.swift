@@ -278,6 +278,7 @@ enum KyroTVSportsIdentityCorpus {
         try runBatch4ScaleAndCorroborationEvaluation(provider: provider)
         try runBatch5ExtendedAndCorroborationEvaluation(provider: provider)
         try runBatch6AllSixPillarsEvaluation(provider: provider)
+        try runPlaybackStartupBenchmarks(provider: provider)
         try benchmark(provider: provider)
     }
 
@@ -873,6 +874,102 @@ enum KyroTVSportsIdentityCorpus {
         precondition(telemetry.allEntries(now: now).isEmpty, "clearAll must wipe sanitized miss telemetry")
 
         print("PASS BATCH6 all 6 pillars: doubleheader Game 1/2 guard, corroborated rain-delay > ±15m, localized soccer aliases, stale/incomplete slate exclusivity guard, evidenced-only tags, and sanitized clearable miss telemetry")
+    }
+
+    /// Deterministic host benchmarks for Playback Startup & Channel Switching Optimization:
+    /// 1. Baseline (uncached 10,002-ch Sports tap match) vs Optimized (proactive cache reuse), n=31.
+    /// 2. Monotonic stage recorder: distinguishes playingMotionProxyMS from firstRenderedFrameMS.
+    /// 3. Rapid 10-channel-switch cancellation & stale-callback drop verification.
+    static func runPlaybackStartupBenchmarks(provider: UUID) throws {
+        // 1. Baseline vs Proactive Cache Reuse on 10,002-channel catalog (n=31 samples each)
+        let target = LiveTVChannel(
+            id: provider.uuidString + ":startup:1", guideID: nil,
+            name: "US | FOX: San Francisco 49ers vs Seattle Seahawks",
+            streamURL: URL(string: "https://example.invalid/startup/1")!, logoURL: nil, category: "NFL", streamID: 1)
+        let catalog = [target] + (2...10_002).map { (id: Int) in
+            LiveTVChannel(id: provider.uuidString + ":startup:\(id)", guideID: nil,
+                          name: "Regional Feed \(id)",
+                          streamURL: URL(string: "https://example.invalid/startup/\(id)")!,
+                          logoURL: nil, category: "Sports", streamID: id)
+        }
+        let index = KyroSportsChannelIndex.build(channels: catalog, providerID: provider)!
+        let game = KyroSportsGame(
+            id: .init(provider: "startup", league: .nfl, rawID: "sf-sea"), league: .nfl,
+            startTime: start, status: .live,
+            home: .init(team: .init(id: "h", league: .nfl, abbreviation: "SF", nickname: "49ers", location: "San Francisco")),
+            away: .init(team: .init(id: "a", league: .nfl, abbreviation: "SEA", nickname: "Seahawks", location: "Seattle")),
+            broadcast: "FOX")
+
+        var uncachedSamples: [Double] = []
+        var cachedResult: KyroSportsStreamMatchResult?
+        for _ in 0..<31 {
+            let t0 = DispatchTime.now().uptimeNanoseconds
+            let disc = KyroSportsStreamMatcher.match(request: .init(game: game, now: now), index: index, guide: nil, guideKeys: nil)
+            let strict = (disc.matches + disc.overflowMatches).filter { KyroSportsStreamMatcher.hasStrictTVEventIdentity($0, game: game, now: now) }
+            let out = TVSportsIntelligenceEngine.evaluate(discovery: disc, strictVerified: strict, game: game, index: index, providerID: provider, now: now)
+            precondition(!out.verifiedFeeds.isEmpty)
+            var res = disc
+            res.verifiedTVFeeds = out.verifiedFeeds
+            cachedResult = res
+            uncachedSamples.append(Double(DispatchTime.now().uptimeNanoseconds - t0) / 1_000_000)
+        }
+
+        var cache = TVSportsProactiveAssociationCache()
+        let key = TVSportsProactiveAssociationCache.Key(eventID: "sf-sea", revisionKey: "p|1|1", signature: "sig", confirmationRevision: 0)
+        cache.store(cachedResult!, for: key, origin: .proactive, now: now)
+        var proactiveHitSamples: [Double] = []
+        for _ in 0..<31 {
+            let t0 = DispatchTime.now().uptimeNanoseconds
+            let hit = cache.lookup(key, now: now)
+            precondition(hit?.verifiedTVFeeds.isEmpty == false)
+            proactiveHitSamples.append(Double(DispatchTime.now().uptimeNanoseconds - t0) / 1_000_000)
+        }
+        let baseStats = TVStartupPercentileSummary.compute(uncachedSamples)!
+        let optStats = TVStartupPercentileSummary.compute(proactiveHitSamples)!
+
+        // 2. Monotonic stage recorder: playingMotionProxyMS vs firstRenderedFrameMS separation
+        let recorder = TVStartupStageRecorder()
+        let baseNanos: UInt64 = 1_000_000_000
+        recorder.beginTune(generation: 1, at: baseNanos)
+        recorder.recordMatchComplete(generation: 1, proactiveCacheHit: true, at: baseNanos + 50_000)
+        recorder.recordEngineReady(generation: 1, warm: true, at: baseNanos + 100_000)
+        recorder.recordURLResolved(generation: 1, transport: "relayed", relayWarm: true, at: baseNanos + 2_000_000)
+        recorder.recordRelayMetrics(generation: 1, metrics: TVRelayStageMetrics(connectMS: 45, redirectCount: 1, redirectMS: 30, ttfbMS: 120))
+        recorder.recordEngineLoadReturned(generation: 1, at: baseNanos + 400_000_000)
+        recorder.recordPlayingMotionProxy(generation: 1, at: baseNanos + 520_000_000)
+        // Video height 0 MUST NOT produce a firstRenderedFrame snapshot!
+        precondition(recorder.recordFirstRenderedFrame(generation: 1, videoHeight: 0, at: baseNanos + 530_000_000) == nil,
+                     "zero videoHeight must never be recorded as a rendered frame")
+        let renderedSnap = recorder.recordFirstRenderedFrame(generation: 1, videoHeight: 1080, at: baseNanos + 680_000_000)!
+        precondition(renderedSnap.frameSignalKind == .decodedVideoFrame
+                     && renderedSnap.playingMotionProxyMS == 520.0
+                     && renderedSnap.firstRenderedFrameMS == 680.0
+                     && renderedSnap.relayRedirectCount == 1 && renderedSnap.relayTTFBMS == 120.0)
+
+        // Motion-only proxy without decoded frame dimensions stays .motionProxyOnly
+        recorder.beginTune(generation: 2, at: baseNanos)
+        recorder.recordPlayingMotionProxy(generation: 2, at: baseNanos + 400_000_000)
+        let proxyOnly = recorder.finishCurrent(superseded: false)!
+        precondition(proxyOnly.frameSignalKind == .motionProxyOnly && proxyOnly.firstRenderedFrameMS == nil)
+
+        // 3. Rapid 10-channel-switch cancellation & stale-callback drop stress test
+        let zapRecorder = TVStartupStageRecorder()
+        for gen in 1...10 {
+            zapRecorder.beginTune(generation: gen, at: baseNanos + UInt64(gen) * 50_000_000)
+            if gen > 1 {
+                // Simulate stale callback from previous generation arriving late
+                zapRecorder.recordPlayingMotionProxy(generation: gen - 1, at: baseNanos + UInt64(gen) * 50_000_000 + 5_000_000)
+            }
+        }
+        zapRecorder.recordPlayingMotionProxy(generation: 10, at: baseNanos + 800_000_000)
+        let finalZap = zapRecorder.recordFirstRenderedFrame(generation: 10, videoHeight: 1080, at: baseNanos + 950_000_000)!
+        precondition(zapRecorder.totalSupersededTunes == 9 && zapRecorder.totalStaleCallbacksDropped == 9
+                     && finalZap.generation == 10 && finalZap.frameSignalKind == .decodedVideoFrame,
+                     "rapid channel zapping must supersede 9/10 tunes and drop all 9 stale callbacks")
+
+        print(String(format: "STARTUP bench 10002-ch tap-match (n=%d): baseline uncached p50/p95=%.2f/%.2f ms -> proactive-cached p50/p95=%.4f/%.4f ms",
+                     baseStats.sampleCount, baseStats.p50MS, baseStats.p95MS, optStats.p50MS, optStats.p95MS))
+        print("PASS STARTUP telemetry & channel-switch: decodedVideoFrame vs motionProxyOnly separated, 9/10 rapid zaps superseded, 9/9 stale callbacks dropped")
     }
 
     /// Evaluates Sports Intelligence Engine 2.0 (Batch 1) on:
