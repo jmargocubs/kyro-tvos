@@ -169,3 +169,36 @@ cancellable, utility priority. The result feeds the association cache and the
 matchup index. Limitation: the hub only holds games after Live TV or Sports has
 loaded it once this launch; a cold launch straight to Home shows fallbacks until
 then. Loading the hub from Home would add an ESPN request, so it was not done.
+
+## Hybrid programme artwork (Dec 16, owner-approved)
+
+Verified capabilities: `SiloAPI.catalogPage(.search(q,type,limit))` returns library
+`BrowseItem`s with `type`, `year`, `runtime`, server `backdropUrl` and
+`backdropIsEpisodeStill`; `SiloAPI.requestsSearch` is the server-side TMDB search
+(server holds the TMDB credentials) returning `tmdbId`, `year`, `backdropPath`
+(`RequestImageURL` builds image.tmdb.org URLs). Both already ship in the app.
+
+`TVProgramArtworkService` (tvOS): on a *focused* Live Now card, after a 350 ms rest,
+and only for catalog-eligible programmes (not sport/news/live), searches the library
+first, then TMDB, and accepts only `TVProgramIdentityResolver` exact matches
+(ambiguity, year/type/runtime conflicts abstain). Memory cache: 96 entries, 6 h
+positive / 30 min negative, one in-flight task per programme, pending waits cancelled
+when focus moves. Image bytes use the existing Nuke pipeline. Failure/offline/
+unauthenticated => negative entry and the existing local fallback. TMDB images carry an
+"Image: TMDB" credit line; TMDB's required notice already exists in Settings >
+Acknowledgements (not edited, shared with iOS). Only the title and slot length go to
+the owner's own Silo server; nothing goes to IPTV providers or third parties directly.
+Library-first means a TMDB lookup happens only when no library match exists.
+`LiveTVProgram` gained tvOS-only `episode`/`category` so the resolver has its signals.
+
+Not done: persisting `artworkHint` -- `EPGSQLiteSchema` is shared with iOS and a column or
+`user_version` bump would force iOS guide rebuilds; needs approval. XMLTV icons remain
+undisplayed (no rights basis).
+
+Radio sources (web searches this session found no official artwork terms that
+permit this use): Deezer developer guidelines page was not retrievable with an
+artwork clause; TheAudioDB's terms/attribution were not found (free key is
+rate-limited, higher tiers are Patreon-paid); Cover Art Archive states images are
+copyrighted by their owners. None qualifies, so nothing was enabled and
+`KyroRadioAlbumArtPolicy` is unchanged. Actionable: read the Deezer and TheAudioDB
+terms pages directly and decide, or supply station-published artwork / a licensed set.

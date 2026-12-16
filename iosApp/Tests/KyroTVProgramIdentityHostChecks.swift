@@ -34,7 +34,17 @@ struct KyroTVProgramIdentityHostChecks {
         check(matched(TVProgramIdentityResolver.resolve(input("Heat", ep: "S1 E1"), candidates: cat)) == nil, "movie title with episode => type conflict")
         check(matched(TVProgramIdentityResolver.resolve(input("Heat", cat: "Sports", ids: ["themoviedb.org": "3"]), candidates: cat)) == nil, "sports category abstains")
         check(matched(TVProgramIdentityResolver.resolve(input("Sesame Street", ep: "S1 E1"), candidates: [])) == nil, "empty catalog")
-        check(TVProgramArtworkPolicy.displayableCatalogURL(URL(string: "https://image.example/a.jpg")) == nil, "catalog art gated")
+        func rt(_ id: String, _ title: String, _ r: Int) -> TVCatalogCandidate {
+            .init(id: id, kind: .movie, title: title, year: nil, imageURL: nil, runtimeMinutes: r)
+        }
+        var slot = input("Casablanca"); slot.slotMinutes = 120
+        check(matched(TVProgramIdentityResolver.resolve(slot, candidates: [rt("m:9", "Casablanca", 102)])) == "m:9", "runtime corroborates bare movie title")
+        slot.slotMinutes = 30
+        check(matched(TVProgramIdentityResolver.resolve(slot, candidates: [rt("m:9", "Casablanca", 102)])) == nil, "short slot rejects long movie")
+        slot.slotMinutes = 300
+        check(matched(TVProgramIdentityResolver.resolve(slot, candidates: [rt("m:9", "Casablanca", 102)])) == nil, "marathon slot is no corroboration")
+        check(TVProgramArtworkPolicy.displayableCatalogURL(URL(string: "http://image.example/a.jpg"), source: .tmdb) == nil, "tmdb requires https")
+        check(TVProgramArtworkPolicy.displayableCatalogURL(URL(string: "https://image.tmdb.org/a.jpg"), source: .tmdb) != nil, "tmdb https ok")
         check(TVProgramArtworkPolicy.displayableXMLTVIcon(URL(string: "https://image.example/a.jpg")) == nil, "xmltv icon gated")
         print("PROGRAM IDENTITY: \(passes) checks passed, \(failures) failed")
         exit(failures == 0 ? 0 : 1)

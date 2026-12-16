@@ -169,7 +169,8 @@ struct TVSkylineSectionFeed: View {
                                 focusRestorationOwnerSectionId = nil
                                 marqueeSource = nil
                                 marqueeModel.preview(TVMarqueeContent(channel: channel, program: program,
-                                                                          matchup: LiveTVService.shared.matchupArtwork(for: channel)))
+                                                                          matchup: LiveTVService.shared.matchupArtwork(for: channel),
+                                                                          still: TVProgramArtworkService.shared.artwork(for: program.current)))
                             }
                             .fixedSize(horizontal: false, vertical: true)
                             .id(TVHomeLiveRow.rowID)

@@ -224,6 +224,11 @@ struct LiveTVProgram: Hashable, Identifiable, Sendable {
     let startsAt: Date
     let endsAt: Date
     var summary: String? = nil
+    #if os(tvOS)
+    /// Guide fields Home artwork needs to corroborate identity. Unset for other callers.
+    var episode: String? = nil
+    var category: String? = nil
+    #endif
 
     func isCurrent(at date: Date = .now) -> Bool { startsAt <= date && date < endsAt }
 }
@@ -232,6 +237,10 @@ extension LiveTVProgram {
     init(_ program: EPGProgram) {
         self.init(id: program.id, channelID: program.channelID, title: program.title,
                   startsAt: program.start, endsAt: program.end, summary: program.summary)
+        #if os(tvOS)
+        episode = program.episode
+        category = program.category
+        #endif
     }
 }
 

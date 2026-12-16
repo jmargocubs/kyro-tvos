@@ -1,16 +1,27 @@
 #if os(tvOS) || KYRO_STANDALONE_TESTS
 import Foundation
 
-/// Rights gate for programme artwork. Both stay false until the owner confirms the basis:
-/// - TMDB images need the TMDB attribution notice in the app and use under TMDB's API terms; the
-///   app has no such notice today, and Silo's TMDB credentials belong to the owner's server.
-/// - XMLTV `<icon>` URLs carry no per-feed licence and may be a channel logo rather than a still.
+/// Rights gate for programme artwork (owner accepted the hybrid approach, Dec 16):
+/// - Library artwork: the owner's own Silo server artwork, already shown across the app.
+/// - TMDB images: through the owner's Silo server (its TMDB credentials, the same Requests
+///   search the app already uses). TMDB's API terms require the attribution notice, which the
+///   app already carries in Settings > Acknowledgements, and the hero shows a TMDB credit line.
+/// - XMLTV `<icon>` URLs carry no per-feed licence and may be a channel logo: never displayed.
 enum TVProgramArtworkPolicy {
-    static let catalogArtworkPermitted = false
+    static let libraryArtworkPermitted = true
+    static let tmdbArtworkPermitted = true
     static let xmltvIconsPermitted = false
 
-    static func displayableCatalogURL(_ url: URL?) -> URL? {
-        catalogArtworkPermitted ? secure(url) : nil
+    static func displayableCatalogURL(_ url: URL?, source: TVProgramArtworkSource) -> URL? {
+        switch source {
+        case .library: return libraryArtworkPermitted ? secureOrServer(url) : nil
+        case .tmdb: return tmdbArtworkPermitted ? secure(url) : nil
+        }
+    }
+
+    private static func secureOrServer(_ url: URL?) -> URL? {
+        guard let url, let scheme = url.scheme?.lowercased(), ["https", "http"].contains(scheme), url.host != nil else { return nil }
+        return url
     }
 
     static func displayableXMLTVIcon(_ url: URL?) -> URL? {
@@ -23,6 +34,8 @@ enum TVProgramArtworkPolicy {
     }
 }
 
+enum TVProgramArtworkSource: Equatable, Sendable { case library, tmdb }
+
 struct TVProgramIdentityInput: Equatable {
     var title: String
     var subtitle: String?
@@ -30,6 +43,8 @@ struct TVProgramIdentityInput: Equatable {
     var category: String?
     /// Lower-cased XMLTV system -> id (`themoviedb.org`, `imdb.com`, `thetvdb.com`).
     var externalIDs: [String: String] = [:]
+    /// Length of the airing slot, for corroborating a movie's runtime.
+    var slotMinutes: Int?
 }
 
 struct TVCatalogCandidate: Equatable {
@@ -39,6 +54,7 @@ struct TVCatalogCandidate: Equatable {
     let title: String
     let year: Int?
     let imageURL: URL?
+    var runtimeMinutes: Int? = nil
 }
 
 /// Conservative guide-programme to catalog resolver: exact normalized title, compatible type,
@@ -47,6 +63,13 @@ enum TVProgramIdentityResolver {
     enum Verdict: Equatable {
         case match(TVCatalogCandidate, basis: String)
         case abstain(String)
+    }
+
+    /// Cheap pre-check so ineligible programmes never cause a network lookup.
+    static func isCatalogEligible(_ input: TVProgramIdentityInput) -> Bool {
+        let category = fold(input.category ?? "")
+        return !["sport", "news", "live", "weather", "shopping"].contains(where: category.contains)
+            && !normalize(stripYear(input.title).0).isEmpty
     }
 
     static func resolve(_ input: TVProgramIdentityInput, candidates: [TVCatalogCandidate]) -> Verdict {
@@ -73,13 +96,28 @@ enum TVProgramIdentityResolver {
             guard !pool.isEmpty else { return .abstain("year conflict") }
         }
 
+        if input.slotMinutes != nil {
+            // A movie whose known runtime clearly exceeds the slot is a different programme.
+            let fitting = pool.filter { c in
+                guard c.kind == .movie, let r = c.runtimeMinutes, r > 0, let slot = input.slotMinutes else { return true }
+                return slot >= r - 10
+            }
+            guard !fitting.isEmpty else { return .abstain("runtime conflict") }
+            pool = fitting
+        }
         if let tmdb = input.externalIDs["themoviedb.org"],
            let hit = pool.first(where: { $0.id == tmdb || $0.id.hasSuffix(":\(tmdb)") }) {
             return .match(hit, basis: "feed id + exact title")
         }
         if pool.count == 1, let only = pool.first {
             // A bare title with no type or year evidence is the weakest case; require one signal.
-            guard isEpisodic || looksMovie || titleYear != nil else { return .abstain("no corroborating signal") }
+            let runtimeFits: Bool = {
+                guard only.kind == .movie, let r = only.runtimeMinutes, r > 0, let slot = input.slotMinutes else { return false }
+                return slot >= r - 10 && Double(slot) <= Double(r) * 1.75 + 15
+            }()
+            guard isEpisodic || looksMovie || titleYear != nil || runtimeFits else {
+                return .abstain("no corroborating signal")
+            }
             return .match(only, basis: "exact title + type/year")
         }
         return .abstain("ambiguous: \(pool.count) candidates")

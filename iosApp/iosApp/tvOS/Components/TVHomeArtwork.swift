@@ -14,6 +14,7 @@ struct TVHomeArtworkIdentity: Equatable, Identifiable {
     let category: String
     let markURL: URL?
     var matchup: TVMatchupArtwork? = nil
+    var still: TVProgramArtwork? = nil
 
     fileprivate var scene: Scene {
         let text = "\(title) \(detail) \(category)".folding(options: [.diacriticInsensitive, .caseInsensitive],
@@ -24,12 +25,13 @@ struct TVHomeArtworkIdentity: Equatable, Identifiable {
         return kind == .live ? .broadcast : .music
     }
 
-    static func live(channel: LiveTVChannel, program: LiveTVProgramPair, matchup: TVMatchupArtwork? = nil) -> Self {
+    static func live(channel: LiveTVChannel, program: LiveTVProgramPair, matchup: TVMatchupArtwork? = nil,
+                     still: TVProgramArtwork? = nil) -> Self {
         let current = program.current
-        return .init(id: "live:\(channel.id):\(current?.id ?? "channel"):\(matchup?.eventID ?? "-")",
+        return .init(id: "live:\(channel.id):\(current?.id ?? "channel"):\(matchup?.eventID ?? "-"):\(still?.url.lastPathComponent ?? "-")",
                      kind: .live, title: current?.title ?? channel.category,
                      detail: channel.name, category: channel.category,
-                     markURL: secure(channel.logoURL), matchup: matchup)
+                     markURL: secure(channel.logoURL), matchup: matchup, still: still)
     }
 
     static func radio(station: KyroRadioStation, track: KyroRadioTrack?, suppressSharedLogo: Bool = false) -> Self {
@@ -74,8 +76,8 @@ struct TVHomeArtworkIdentity: Equatable, Identifiable {
 
 enum TVHomeArtworkResolver {
     static func live(channel: LiveTVChannel, program: LiveTVProgramPair,
-                     matchup: TVMatchupArtwork? = nil) -> TVHomeArtworkIdentity {
-        .live(channel: channel, program: program, matchup: matchup)
+                     matchup: TVMatchupArtwork? = nil, still: TVProgramArtwork? = nil) -> TVHomeArtworkIdentity {
+        .live(channel: channel, program: program, matchup: matchup, still: still)
     }
 
     static func radio(station: KyroRadioStation, track: KyroRadioTrack?, suppressSharedLogo: Bool = false) -> TVHomeArtworkIdentity {
@@ -95,12 +97,25 @@ struct TVHomeIdentityArtwork: View {
             let shape = RoundedRectangle(cornerRadius: isHero ? 0 : 18, style: .continuous)
             ZStack(alignment: .leading) {
                 LinearGradient(colors: palette, startPoint: .topLeading, endPoint: .bottomTrailing)
+                if let still = identity.still {
+                    AsyncImageView(url: still.url.absoluteString, targetSize: proxy.size,
+                                   contentMode: .fill, placeholderStyle: .clear, placeholderSymbol: nil)
+                        .frame(width: proxy.size.width, height: proxy.size.height).clipped()
+                    LinearGradient(colors: [.black.opacity(0.78), .black.opacity(0.12)],
+                                   startPoint: .leading, endPoint: .trailing)
+                    if still.source == .tmdb {
+                        Text("Image: TMDB")
+                            .font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.55))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                            .padding(8)
+                    }
+                }
                 Circle()
                     .fill(palette[2].opacity(0.32))
                     .frame(width: proxy.size.height * 1.65)
                     .blur(radius: proxy.size.height * 0.22)
                     .offset(x: proxy.size.width * 0.48, y: proxy.size.height * 0.32)
-                cinematicScene(in: proxy.size, accent: palette[2]).opacity(0.38)
+                cinematicScene(in: proxy.size, accent: palette[2]).opacity(identity.still == nil ? 0.38 : 0)
                 diagonalTexture(in: proxy.size).opacity(0.12)
                 HStack(spacing: 0) {
                     if isHero {

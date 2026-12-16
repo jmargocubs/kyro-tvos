@@ -82,6 +82,19 @@ final class KyroTVMarqueeTests: XCTestCase {
         XCTAssertNil(index.lookup(channelID: "insecure", revisionKey: "r1", now: noon))
     }
 
+    @MainActor func testProgramArtworkServiceCacheIsBoundedAndExpires() {
+        let service = TVProgramArtworkService()
+        let art = TVProgramArtwork(url: URL(string: "https://image.tmdb.org/t/p/w1280/a.jpg")!, source: .tmdb)
+        for i in 0..<(TVProgramArtworkService.maxEntries + 20) {
+            service.store(key: "k\(i)", i.isMultiple(of: 2) ? art : nil, now: noon.addingTimeInterval(Double(i)))
+        }
+        XCTAssertLessThanOrEqual(service.entryCount, TVProgramArtworkService.maxEntries)
+        let program = LiveTVProgram(id: "p", channelID: "c", title: "Heat", startsAt: noon, endsAt: noon.addingTimeInterval(7200))
+        service.store(key: TVProgramArtworkService.key(program), art, now: noon)
+        XCTAssertEqual(service.artwork(for: program, now: noon.addingTimeInterval(60)), art)
+        XCTAssertNil(service.artwork(for: program, now: noon.addingTimeInterval(TVProgramArtworkService.positiveTTL + 1)))
+    }
+
     func testHomeArtworkUsesLiveProgrammeAndSecureStationIdentityOnly() {
         let liveChannel = LiveTVChannel(id: "provider:espn", guideID: nil, name: "ESPN FHD",
                                         streamURL: URL(string: "https://example.com/live")!,
