@@ -1032,3 +1032,66 @@ enum TVSportsLocalTrigramRanker {
     }
 }
 #endif
+
+#if os(tvOS)
+// MARK: - Home matchup artwork index
+
+/// Team imagery for one verified live event on one channel. HTTPS marks only.
+struct TVMatchupArtwork: Equatable {
+    let eventID: String
+    let awayName: String
+    let homeName: String
+    let awayLogo: URL?
+    let homeLogo: URL?
+}
+
+/// Bounded, expiring channel -> matchup index. A channel claimed by two different events is
+/// ambiguous and resolves to nothing. Entries die with the association TTL or a revision change.
+struct TVMatchupArtworkIndex {
+    static let maxEntries = 64
+    static let ttl: TimeInterval = TVSportsProactiveAssociationCache.ttl
+
+    private struct Entry {
+        var artwork: TVMatchupArtwork?   // nil marks an ambiguous channel
+        let revisionKey: String
+        let storedAt: Date
+    }
+    private var entries: [String: Entry] = [:]
+    var count: Int { entries.count }
+
+    mutating func record(feeds: [KyroSportsStreamMatch], game: KyroSportsGame, revisionKey: String, now: Date) {
+        entries = entries.filter { now.timeIntervalSince($0.value.storedAt) < Self.ttl && $0.value.revisionKey == revisionKey }
+        guard game.status == .live else { return }
+        let eventID = "\(game.id)"
+        func https(_ url: URL?) -> URL? {
+            guard let url, url.scheme?.lowercased() == "https", url.host != nil else { return nil }
+            return url
+        }
+        let art = TVMatchupArtwork(
+            eventID: eventID,
+            awayName: game.away.team.nickname, homeName: game.home.team.nickname,
+            awayLogo: https(game.away.team.darkLogoURL ?? game.away.team.logoURL),
+            homeLogo: https(game.home.team.darkLogoURL ?? game.home.team.logoURL))
+        guard art.awayLogo != nil || art.homeLogo != nil else { return }
+        for feed in feeds where feed.isAutoPlayEligible && feed.confidence == .high && !feed.isStale {
+            let id = feed.channel.id
+            if let existing = entries[id], existing.revisionKey == revisionKey,
+               existing.artwork?.eventID != eventID {
+                entries[id] = Entry(artwork: nil, revisionKey: revisionKey, storedAt: now)
+            } else {
+                entries[id] = Entry(artwork: art, revisionKey: revisionKey, storedAt: now)
+            }
+        }
+        if entries.count > Self.maxEntries {
+            let keep = entries.sorted { $0.value.storedAt > $1.value.storedAt }.prefix(Self.maxEntries)
+            entries = Dictionary(uniqueKeysWithValues: Array(keep))
+        }
+    }
+
+    func lookup(channelID: String, revisionKey: String, now: Date) -> TVMatchupArtwork? {
+        guard let entry = entries[channelID], entry.revisionKey == revisionKey,
+              now.timeIntervalSince(entry.storedAt) < Self.ttl else { return nil }
+        return entry.artwork
+    }
+}
+#endif

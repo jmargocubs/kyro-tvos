@@ -70,7 +70,7 @@ struct TVHomeLiveRow: View {
         let program = service.programPair(for: channel)
         return VStack(alignment: .leading, spacing: 16) {
             Button { service.choose(channel, from: .shell) } label: {
-                TVHomeIdentityArtwork(identity: TVHomeArtworkResolver.live(channel: channel, program: program))
+                TVHomeIdentityArtwork(identity: TVHomeArtworkResolver.live(channel: channel, program: program, matchup: service.matchupArtwork(for: channel)))
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .frame(width: 350)
             }
@@ -92,7 +92,7 @@ struct TVHomeLiveRow: View {
 
 extension TVMarqueeContent {
     /// The hero text for a live channel. Channels have no artwork of their own.
-    init(channel: LiveTVChannel, program: LiveTVProgramPair) {
+    init(channel: LiveTVChannel, program: LiveTVProgramPair, matchup: TVMatchupArtwork? = nil) {
         var meta = [channel.name]
         if let current = program.current {
             meta.append("Until \(current.endsAt.formatted(date: .omitted, time: .shortened))")
@@ -105,7 +105,7 @@ extension TVMarqueeContent {
                   contentRatingBadge: nil, progressUpdatedAt: nil, prefersLastUsedPlaybackMetadata: false,
                   isEpisode: false, protectsEpisodeImages: false, seriesContextId: nil,
                   seriesContextSeasonNumber: nil)
-        homeArtwork = TVHomeArtworkResolver.live(channel: channel, program: program)
+        homeArtwork = TVHomeArtworkResolver.live(channel: channel, program: program, matchup: matchup)
     }
 }
 #endif

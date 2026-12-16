@@ -99,3 +99,21 @@ before and after batching the duplicate scan (per-card scan versus one row-level
 index; 31 samples, 100 repeats/sample). They do not measure remote image decode,
 disk-cache hits, tvOS compositor time, or a physical focus transition. Those
 remain device-gated; the shared Nuke cache is reused unchanged.
+
+## Verified sports matchup artwork (Home Live Now)
+
+`LiveTVService.matchupIndex` (`TVMatchupArtworkIndex`) is filled only when the
+existing sports association cache stores a result (proactive or on-demand), so
+Home adds no provider refresh, stream probe, or schedule fetch. A channel gets
+team logos only when the event is live, the feed is high-confidence,
+auto-play-eligible and non-stale, and both logo URLs are HTTPS. Entries expire
+with the association TTL (5 min), die on any catalog/guide revision change,
+are capped at 64, and a channel claimed by two events resolves to nothing.
+Absent evidence keeps the existing local fallback. Coverage therefore depends on
+the owner having opened Sports (or the proactive resolver having run); Home
+does not trigger it.
+
+Still blocked (unchanged): EPG→TMDB resolution (no program ID/image field in
+`EPGProgram`; XMLTV icons not retained and no per-feed rights contract) and
+radio album/artist art (disabled by `KyroRadioAlbumArtPolicy`). Not implemented
+this round; no rights basis established.

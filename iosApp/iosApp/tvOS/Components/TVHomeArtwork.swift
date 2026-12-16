@@ -13,6 +13,7 @@ struct TVHomeArtworkIdentity: Equatable, Identifiable {
     let detail: String
     let category: String
     let markURL: URL?
+    var matchup: TVMatchupArtwork? = nil
 
     fileprivate var scene: Scene {
         let text = "\(title) \(detail) \(category)".folding(options: [.diacriticInsensitive, .caseInsensitive],
@@ -23,12 +24,12 @@ struct TVHomeArtworkIdentity: Equatable, Identifiable {
         return kind == .live ? .broadcast : .music
     }
 
-    static func live(channel: LiveTVChannel, program: LiveTVProgramPair) -> Self {
+    static func live(channel: LiveTVChannel, program: LiveTVProgramPair, matchup: TVMatchupArtwork? = nil) -> Self {
         let current = program.current
-        return .init(id: "live:\(channel.id):\(current?.id ?? "channel")",
+        return .init(id: "live:\(channel.id):\(current?.id ?? "channel"):\(matchup?.eventID ?? "-")",
                      kind: .live, title: current?.title ?? channel.category,
                      detail: channel.name, category: channel.category,
-                     markURL: secure(channel.logoURL))
+                     markURL: secure(channel.logoURL), matchup: matchup)
     }
 
     static func radio(station: KyroRadioStation, track: KyroRadioTrack?, suppressSharedLogo: Bool = false) -> Self {
@@ -72,8 +73,9 @@ struct TVHomeArtworkIdentity: Equatable, Identifiable {
 }
 
 enum TVHomeArtworkResolver {
-    static func live(channel: LiveTVChannel, program: LiveTVProgramPair) -> TVHomeArtworkIdentity {
-        .live(channel: channel, program: program)
+    static func live(channel: LiveTVChannel, program: LiveTVProgramPair,
+                     matchup: TVMatchupArtwork? = nil) -> TVHomeArtworkIdentity {
+        .live(channel: channel, program: program, matchup: matchup)
     }
 
     static func radio(station: KyroRadioStation, track: KyroRadioTrack?, suppressSharedLogo: Bool = false) -> TVHomeArtworkIdentity {
@@ -137,7 +139,17 @@ struct TVHomeIdentityArtwork: View {
                 .fill(.black.opacity(0.19))
                 .overlay(RoundedRectangle(cornerRadius: displaySide * 0.16, style: .continuous)
                     .strokeBorder(.white.opacity(0.13)))
-            if let url = identity.markURL {
+            if let matchup = identity.matchup {
+                HStack(spacing: displaySide * 0.06) {
+                    ForEach([matchup.awayLogo, matchup.homeLogo].compactMap { $0 }, id: \.absoluteString) { url in
+                        AsyncImageView(url: url.absoluteString,
+                                       targetSize: CGSize(width: displaySide * 0.4, height: displaySide * 0.4),
+                                       contentMode: .fit, placeholderStyle: .clear, placeholderSymbol: nil)
+                            .frame(width: displaySide * 0.4, height: displaySide * 0.4)
+                    }
+                }
+                .padding(displaySide * 0.08)
+            } else if let url = identity.markURL {
                 AsyncImageView(url: url.absoluteString, targetSize: CGSize(width: displaySide * 0.72, height: displaySide * 0.72),
                                contentMode: .fit, placeholderStyle: .clear, placeholderSymbol: nil)
                     .padding(displaySide * 0.12)

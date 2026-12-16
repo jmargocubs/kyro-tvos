@@ -49,6 +49,39 @@ final class KyroTVMarqueeTests: XCTestCase {
         XCTAssertEqual(TVHomeLiveRow.channels(recents: [a, c], favorites: [b, a], hidden: hidden).map(\.id), ["a", "b"])
     }
 
+    func testMatchupArtworkIndexIsStrictExpiringAndAmbiguityAware() {
+        func team(_ id: String, _ logo: String?) -> KyroSportsTeam {
+            KyroSportsTeam(id: id, league: .nhl, abbreviation: id, nickname: id, location: nil,
+                           logoURL: logo.flatMap(URL.init(string:)))
+        }
+        func game(_ raw: String, status: KyroGameStatus = .live, logo: String? = "https://img.example/a.png") -> KyroSportsGame {
+            KyroSportsGame(id: KyroGameID(provider: "espn", league: .nhl, rawID: raw), league: .nhl,
+                           startTime: noon, status: status,
+                           home: KyroGameTeam(team: team("H\(raw)", logo)), away: KyroGameTeam(team: team("A\(raw)", logo)),
+                           periods: [])
+        }
+        func feed(_ id: String, eligible: Bool = true, stale: Bool = false) -> KyroSportsStreamMatch {
+            KyroSportsStreamMatch(id: id, channel: LiveTVChannel(id: id, guideID: nil, name: id,
+                                  streamURL: URL(string: "https://tv.example/\(id)")!, logoURL: nil, category: "Sports"),
+                                  program: nil, confidence: .high, score: 90, reasons: [], isStale: stale,
+                                  source: .guide, isAutoPlayEligible: eligible)
+        }
+        var index = TVMatchupArtworkIndex()
+        index.record(feeds: [feed("ok"), feed("weak", eligible: false), feed("old", stale: true)],
+                     game: game("1"), revisionKey: "r1", now: noon)
+        XCTAssertNotNil(index.lookup(channelID: "ok", revisionKey: "r1", now: noon))
+        XCTAssertNil(index.lookup(channelID: "weak", revisionKey: "r1", now: noon))
+        XCTAssertNil(index.lookup(channelID: "old", revisionKey: "r1", now: noon))
+        XCTAssertNil(index.lookup(channelID: "ok", revisionKey: "r2", now: noon), "catalog/guide revision change")
+        XCTAssertNil(index.lookup(channelID: "ok", revisionKey: "r1", now: noon.addingTimeInterval(301)), "expiry")
+        index.record(feeds: [feed("ok")], game: game("2"), revisionKey: "r1", now: noon)
+        XCTAssertNil(index.lookup(channelID: "ok", revisionKey: "r1", now: noon), "two events claim one channel")
+        index.record(feeds: [feed("fin")], game: game("3", status: .final), revisionKey: "r1", now: noon)
+        index.record(feeds: [feed("insecure")], game: game("4", logo: "http://img.example/a.png"), revisionKey: "r1", now: noon)
+        XCTAssertNil(index.lookup(channelID: "fin", revisionKey: "r1", now: noon))
+        XCTAssertNil(index.lookup(channelID: "insecure", revisionKey: "r1", now: noon))
+    }
+
     func testHomeArtworkUsesLiveProgrammeAndSecureStationIdentityOnly() {
         let liveChannel = LiveTVChannel(id: "provider:espn", guideID: nil, name: "ESPN FHD",
                                         streamURL: URL(string: "https://example.com/live")!,

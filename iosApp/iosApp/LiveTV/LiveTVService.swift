@@ -102,6 +102,9 @@ final class LiveTVService {
     @ObservationIgnored private lazy var providerPatternStore = TVProviderPatternStore(defaults: defaults)
     @ObservationIgnored private lazy var missTelemetryStore = TVSanitizedMissTelemetryStore(defaults: defaults)
     @ObservationIgnored private var proactiveAssociationCache = TVSportsProactiveAssociationCache()
+    /// Home artwork: channel -> team imagery for events whose strict association is already cached.
+    /// Fed only by existing association stores; never triggers a refresh, probe, or provider call.
+    private(set) var matchupIndex = TVMatchupArtworkIndex()
     /// Experimental 8: bumped on every stored play observation, so open stream cards (Alternate
     /// Feeds, Sports streams) re-read their summaries when a real measurement arrives.
     private(set) var smartStreamRevision = 0
@@ -1233,6 +1236,18 @@ final class LiveTVService {
                                                   excluding: current.map(smartFeed), provider: providerID, limit: limit)
     }
 
+    func recordMatchupArtwork(_ result: KyroSportsStreamMatchResult, game: KyroSportsGame,
+                              revisionKey: String, now: Date) {
+        matchupIndex.record(feeds: result.verifiedTVFeeds, game: game, revisionKey: revisionKey, now: now)
+    }
+
+    /// The verified matchup for a Home channel, or nil when absent, expired, stale, or ambiguous.
+    func matchupArtwork(for channel: LiveTVChannel, now: Date = .now) -> TVMatchupArtwork? {
+        guard let providerID = selectedProviderID else { return nil }
+        let revisionKey = "\(providerID.uuidString)|\(channelCatalogRevision)|\(guideGenerations.generation(for: providerID))"
+        return matchupIndex.lookup(channelID: channel.id, revisionKey: revisionKey, now: now)
+    }
+
     func tvSportsDiscovery(for game: KyroSportsGame, now: Date = .now) async -> KyroSportsStreamMatchResult {
         let providerID = selectedProviderID
         func empty() -> KyroSportsStreamMatchResult {
@@ -1614,6 +1629,7 @@ final class LiveTVService {
                         signature: KyroSportsPlaybackEligibility.signature(of: game),
                         confirmationRevision: self.smartStreamRevision)
                     self.proactiveAssociationCache.store(result, for: cacheKey, origin: .onDemand, now: now)
+                    self.recordMatchupArtwork(result, game: game, revisionKey: cacheKey.revisionKey, now: now)
                 }
                 TVSmartStreamDiagnostics.recordSelection(considered: all.count, confirmed: matches.count,
                                                          ranked: result.autoPlayCandidates.map(\.channel.name))
@@ -2379,6 +2395,7 @@ extension LiveTVService: KyroSportsLiveNowSource {
             signature: KyroSportsPlaybackEligibility.signature(of: game),
             confirmationRevision: smartStreamRevision)
         proactiveAssociationCache.store(result, for: cacheKey, origin: .proactive, now: now)
+        recordMatchupArtwork(result, game: game, revisionKey: revKey, now: now)
         #endif
         return result
     }
