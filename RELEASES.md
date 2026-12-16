@@ -1,5 +1,20 @@
 # Kyro X — tvOS Release Ledger
 
+## Build 19 — Home artwork (private test build, not published)
+
+- Source: `11fe85859289f1aef2f1ceada382091998cc96c4`, local `main`, not pushed.
+- `Kyro-X-tvOS-v1.0.0-Build19-Unsigned.ipa`: 30,684,684 bytes; unsigned arm64; minimum tvOS 26.0;
+  bundle `com.cubbiestream.kyro.tvos.marquee`; SHA-256
+  `6ff14ef5538cf62205bd2625b0d41015f0600387af21a17935ce3ae31abc43de`. Verified via
+  `scripts/verify-marquee-tv.py`.
+- Local source snapshot (`git archive`, not the full Corresponding Source):
+  `iosApp/artifacts/Kyro-X-tvOS-v1.0.0-Build19-source-11fe8585.tar.gz`, SHA-256
+  `c6b33c80d01ffbae18af52098bbf10bf1525edb17d544041bfc34580803d4427`.
+- T3 attachment delivered (`mcp:72be9f7f-0208-45e1-8c25-f86fb3a17e77`).
+- Publication: none. Build 18 remains the latest published release. A public release needs
+  owner authorization, a push and `scripts/release-source.sh`.
+- Physical acceptance is pending. No simulator or device was used.
+
 ## Build 18 — Playback startup telemetry & channel-switching optimization
 
 - Release source: `6d2316cab6e15f2be712cdc8e7004ef02c980b9e` (includes `3f1214330cdb05ab0a6f46a5f3802666a5991953`).
