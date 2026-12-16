@@ -63,6 +63,10 @@ import Nuke
 /// fields the payload already carries, omit what's missing, and never
 /// block on a per-item detail fetch.
 struct TVMarqueeContent: Equatable {
+#if os(tvOS)
+    /// Local identity art for Home's Live Now and Radio focus previews.
+    var homeArtwork: TVHomeArtworkIdentity? = nil
+#endif
     /// Presentation identity. Includes the source row so the same item
     /// focused from a different row still reads as a swap.
     let id: String

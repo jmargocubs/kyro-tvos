@@ -8,7 +8,7 @@ struct TVHomeRadioRow: View {
     static let rowID = "kyro.home.radio"
     static let limit = 14
 
-    let onFocus: (KyroRadioStation) -> Void
+    let onFocus: (KyroRadioStation, KyroRadioTrack?) -> Void
 
     @State private var player = KyroRadioPlayer.shared
     @State private var music = KyroIPTVMusicLibrary.shared
@@ -31,7 +31,7 @@ struct TVHomeRadioRow: View {
                         LazyHStack(alignment: .top, spacing: TVRadioLayout.rowSpacing) {
                             ForEach(stations) { station in
                                 TVRadioStationCard(station: station, context: context, focus: $focused,
-                                                   focusID: station.id)
+                                                   focusID: station.id, homeArtwork: true)
                             }
                         }
                         .padding(.vertical, SiloTheme.Skyline.rowBandCardVerticalPadding)
@@ -42,7 +42,12 @@ struct TVHomeRadioRow: View {
                 .focusSection()
                 .onChange(of: focused) { _, id in
                     guard let station = stations.first(where: { $0.id == id }) else { return }
-                    onFocus(station)
+                    onFocus(station, player.station?.id == station.id ? player.track : nil)
+                }
+                .onChange(of: player.track) { _, track in
+                    guard let id = focused, let station = stations.first(where: { $0.id == id }),
+                          player.station?.id == station.id else { return }
+                    onFocus(station, track)
                 }
             }
         }
@@ -68,6 +73,7 @@ extension TVMarqueeContent {
                   contentRatingBadge: nil, progressUpdatedAt: nil, prefersLastUsedPlaybackMetadata: false,
                   isEpisode: false, protectsEpisodeImages: false, seriesContextId: nil,
                   seriesContextSeasonNumber: nil)
+        homeArtwork = TVHomeArtworkResolver.radio(station: station, track: isPlaying ? track : nil)
     }
 }
 #endif

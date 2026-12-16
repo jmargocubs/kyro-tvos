@@ -49,6 +49,48 @@ final class KyroTVMarqueeTests: XCTestCase {
         XCTAssertEqual(TVHomeLiveRow.channels(recents: [a, c], favorites: [b, a], hidden: hidden).map(\.id), ["a", "b"])
     }
 
+    func testHomeArtworkUsesLiveProgrammeAndSecureStationIdentityOnly() {
+        let liveChannel = LiveTVChannel(id: "provider:espn", guideID: nil, name: "ESPN FHD",
+                                        streamURL: URL(string: "https://example.com/live")!,
+                                        logoURL: URL(string: "https://example.com/espn.png"),
+                                        category: "Sports")
+        let current = LiveTVProgram(id: "program-1", channelID: "espn", title: "Live Tennis",
+                                    startsAt: noon, endsAt: noon.addingTimeInterval(3600))
+        let live = TVHomeArtworkResolver.live(channel: liveChannel, program: .init(current: current, next: nil))
+        XCTAssertEqual(live.detail, "ESPN FHD")
+        XCTAssertEqual(live.category, "Sports")
+        XCTAssertEqual(live.title, "Live Tennis")
+        XCTAssertEqual(live.markURL?.scheme, "https")
+        XCTAssertTrue(live.id.contains("program-1"))
+
+        let unsafeChannel = LiveTVChannel(id: "provider:unsafe", guideID: nil, name: "Local",
+                                          streamURL: URL(string: "https://example.com/live")!,
+                                          logoURL: URL(string: "http://example.com/logo.png"),
+                                          category: "News")
+        let noProgram = TVHomeArtworkResolver.live(channel: unsafeChannel, program: .init(current: nil, next: nil))
+        XCTAssertNil(noProgram.markURL)
+        XCTAssertEqual(noProgram.detail, "Local")
+    }
+
+    func testHomeRadioArtworkFollowsVerifiedTrackTextWithoutUsingAlbumCovers() {
+        var station = KyroRadioStation(id: "station-1", name: "The Pulse", streamURL: nil,
+                                       favicon: URL(string: "https://example.com/station.png"),
+                                       tags: ["pop", "hits"])
+        let firstTrack = KyroRadioTrack(title: "Song One", artist: "Artist One")
+        let secondTrack = KyroRadioTrack(title: "Song Two", artist: "Artist Two")
+        let first = TVHomeArtworkResolver.radio(station: station, track: firstTrack)
+        let second = TVHomeArtworkResolver.radio(station: station, track: secondTrack)
+        XCTAssertEqual(first.detail, "The Pulse")
+        XCTAssertEqual(first.markURL?.scheme, "https")
+        XCTAssertTrue(first.title.contains("Song One"))
+        XCTAssertNotEqual(first.id, second.id, "track changes invalidate the station artwork identity")
+        var unlicensedTrack = firstTrack
+        unlicensedTrack.artworkURL = URL(string: "https://example.com/album-cover.jpg")
+        XCTAssertNil(KyroRadioAlbumArtPolicy.displayable(unlicensedTrack.artworkURL))
+        station.favicon = URL(string: "http://example.com/unsafe.png")
+        XCTAssertNil(TVHomeArtworkResolver.radio(station: station, track: nil).markURL)
+    }
+
     // MARK: My Stuff
 
     func testMyStuffHidesUnavailableDestinations() {

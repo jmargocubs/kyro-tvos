@@ -172,13 +172,13 @@ struct TVSkylineSectionFeed: View {
                             }
                             .fixedSize(horizontal: false, vertical: true)
                             .id(TVHomeLiveRow.rowID)
-                            TVHomeRadioRow { station in
+                            TVHomeRadioRow { station, track in
                                 focusRestorationOwnerSectionId = nil
                                 marqueeSource = nil
                                 let player = KyroRadioPlayer.shared
                                 let isPlaying = player.station?.id == station.id && player.hasSession
                                 marqueeModel.preview(TVMarqueeContent(station: station, isPlaying: isPlaying,
-                                                                      track: isPlaying ? player.track : nil))
+                                                                      track: isPlaying ? track : nil))
                             }
                             .fixedSize(horizontal: false, vertical: true)
                             .id(TVHomeRadioRow.rowID)
@@ -391,7 +391,8 @@ struct TVSkylineBackdrop: View {
             tints: model.tints,
             artworkURL: model.backdropURL,
             artworkThumbhash: model.backdropThumbhash,
-            isVisible: model.backdropURL != nil,
+            homeArtwork: model.content?.homeArtwork,
+            isVisible: model.backdropURL != nil || model.content?.homeArtwork != nil,
             crossfadeDuration: SiloTheme.Skyline.marqueeCrossfadeDuration
         )
     }

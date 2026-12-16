@@ -1,6 +1,6 @@
 # Kyro X — tvOS Status
 
-Last reconciled: 2026-12-12.
+Last reconciled: 2026-12-16.
 
 - **Latest published release:** Build 18 (`1.0.0/18`, source `6d2316cab6e15f2be712cdc8e7004ef02c980b9e`),
   verified unsigned arm64, minimum tvOS 26.0, SHA-256
@@ -19,5 +19,12 @@ Last reconciled: 2026-12-12.
   [Sports](docs/tvos-tennis-identity.md#apple-tv-acceptance--pending),
   [playback startup plan](docs/tvos-playback-startup.md#recommended-timed-apple-tv-acceptance-plan))
   remain pending.
+- **Home artwork development:** implemented tvOS-only identity-based Live Now and Radio cards and
+  focus-marquee backdrops. Live art uses current guide text plus channel identity; Radio uses station
+  identity and currently playing track text where available. The fallback is deterministic local
+  artwork; no guessed sports matchup or unlicensed album cover is shown. Generic tvOS Release compile
+  and relevant host checks passed; XCTest target compilation remains blocked by existing missing
+  `KyroXMPlaylist` / `TVLivePreviousChannelMemo` symbols. No package or publication was produced;
+  visual Apple TV acceptance remains required.
 - The original shared repository and worktrees remain recovery-only.
   Existing local artifacts and bridge data were preserved.

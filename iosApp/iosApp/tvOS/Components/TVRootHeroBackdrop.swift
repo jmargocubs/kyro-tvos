@@ -113,6 +113,7 @@ struct TVRootHeroBackdrop: View {
     let tints: HeroBackdropPalette.Tints
     let artworkURL: String?
     let artworkThumbhash: String?
+    var homeArtwork: TVHomeArtworkIdentity? = nil
     var isVisible: Bool = true
     /// Artwork/tint crossfade duration. Focus-marquee hosts pass the §4.2
     /// 240 ms swap; other surfaces keep the slower ambient default.
@@ -135,7 +136,11 @@ struct TVRootHeroBackdrop: View {
 
             tintBackground
 
-            if isVisible {
+            if isVisible, let homeArtwork {
+                TVHomeIdentityArtwork(identity: homeArtwork, isHero: true)
+                    .transition(.opacity)
+                topChromeScrim
+            } else if isVisible {
                 backdropImage
                 topChromeScrim
             }

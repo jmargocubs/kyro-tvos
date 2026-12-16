@@ -123,6 +123,7 @@ struct TVRadioStationCard: View {
     let context: KyroRadioStationContext?
     var focus: FocusState<String?>.Binding
     let focusID: String
+    var homeArtwork = false
 
     @State private var player = KyroRadioPlayer.shared
 
@@ -140,10 +141,19 @@ struct TVRadioStationCard: View {
                     KyroRadioStationNavigator.shared.play(station, in: context)
                 }
             } label: {
-                TVRadioArtwork(station: station)
-                    .overlay(alignment: .topLeading) {
-                        if isCurrent, player.isActive { TVKyroPlayingBadge().padding(12) }
+                Group {
+                    if homeArtwork {
+                        TVHomeIdentityArtwork(identity: TVHomeArtworkResolver.radio(
+                            station: station, track: isCurrent ? player.track : nil
+                        ))
+                        .frame(width: TVRadioLayout.cardWidth, height: TVRadioLayout.cardWidth)
+                    } else {
+                        TVRadioArtwork(station: station)
                     }
+                }
+                .overlay(alignment: .topLeading) {
+                    if isCurrent, player.isActive { TVKyroPlayingBadge().padding(12) }
+                }
             }
             .buttonStyle(TVKyroCardFocusStyle(cornerRadius: 18))
             .focused(focus, equals: focusID)

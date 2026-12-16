@@ -30,8 +30,19 @@ struct TVHomeLiveRow: View {
                              hidden: visibility.snapshot(for: scope))
     }
 
+    private struct FocusSelection: Equatable {
+        let channel: LiveTVChannel
+        let program: LiveTVProgramPair
+    }
+
+    private func focusedSelection(in channels: [LiveTVChannel]) -> FocusSelection? {
+        guard let id = focused, let channel = channels.first(where: { $0.id == id }) else { return nil }
+        return FocusSelection(channel: channel, program: service.programPair(for: channel))
+    }
+
     var body: some View {
         let channels = channels
+        let selection = focusedSelection(in: channels)
         if !channels.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Live Now")
@@ -48,9 +59,9 @@ struct TVHomeLiveRow: View {
                 .scrollClipDisabled()
             }
             .focusSection()
-            .onChange(of: focused) { _, id in
-                guard let channel = channels.first(where: { $0.id == id }) else { return }
-                onFocus(channel, service.programPair(for: channel))
+            .onChange(of: selection) { _, selection in
+                guard let selection else { return }
+                onFocus(selection.channel, selection.program)
             }
         }
     }
@@ -59,8 +70,9 @@ struct TVHomeLiveRow: View {
         let program = service.programPair(for: channel)
         return VStack(alignment: .leading, spacing: 16) {
             Button { service.choose(channel, from: .shell) } label: {
-                TVLiveTVChannelFace(channel: channel, progress: program.current?.progress(),
-                                    logoSize: CGSize(width: 160, height: 84))
+                TVHomeIdentityArtwork(identity: TVHomeArtworkResolver.live(channel: channel, program: program))
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .frame(width: 350)
             }
             .buttonStyle(TVKyroCardFocusStyle(cornerRadius: SiloTheme.cornerRadius))
             .focused($focused, equals: channel.id)
@@ -93,6 +105,7 @@ extension TVMarqueeContent {
                   contentRatingBadge: nil, progressUpdatedAt: nil, prefersLastUsedPlaybackMetadata: false,
                   isEpisode: false, protectsEpisodeImages: false, seriesContextId: nil,
                   seriesContextSeasonNumber: nil)
+        homeArtwork = TVHomeArtworkResolver.live(channel: channel, program: program)
     }
 }
 #endif
