@@ -544,6 +544,9 @@ actor EPGService {
         if let write = pendingWrites.removeValue(forKey: providerID) { await write.task.value }
         await orphanSweepTask?.value
         if let cache { await Self.removeCache(cache, providerID: providerID) }
+        #if os(tvOS)
+        TVEPGArtworkHintStore.shared.remove(providerID: providerID)
+        #endif
     }
 
     // MARK: - Refresh flights
@@ -563,8 +566,8 @@ actor EPGService {
         flights[providerID]?.task = Task {
             let result: Result<EPGIndex, Error>
             do {
-                result = .success(try await Self.build(source: source, channels: channels, loader: loader,
-                                                       limits: limits, fetchedAt: fetchedAt, sqlite: sqlitePlan))
+                result = .success(try await Self.build(source: source, providerID: providerID, channels: channels,
+                                                       loader: loader, limits: limits, fetchedAt: fetchedAt, sqlite: sqlitePlan))
             } catch {
                 result = .failure(error)
             }
@@ -955,7 +958,7 @@ actor EPGService {
                                cache: cache, readPolicy: sqliteReadPolicy)
     }
 
-    private nonisolated static func build(source: EPGFeedSource, channels: EPGChannelFilter?,
+    private nonisolated static func build(source: EPGFeedSource, providerID: UUID, channels: EPGChannelFilter?,
                                           loader: any EPGFeedLoading, limits: EPGLimits,
                                           fetchedAt: Date, sqlite: SQLiteBuildPlan?) async throws -> EPGIndex {
         let url = try source.feedURL()
@@ -978,6 +981,13 @@ actor EPGService {
                                   end: fetchedAt.addingTimeInterval(limits.futureHorizon))
         let document = try XMLTVParser.parse(xml, filter: channels, window: window, limits: limits)
         try Task.checkCancellation()
+        #if os(tvOS)
+        TVEPGArtworkHintStore.shared.replace(document.programs.compactMap { program in
+            guard let hint = program.artworkHint, !hint.externalIDs.isEmpty,
+                  let key = EPGChannelKey.guideID(program.channelID) else { return nil }
+            return .init(channelKey: key, start: program.start, title: program.title, externalIDs: hint.externalIDs)
+        }, providerID: providerID, fetchedAt: fetchedAt)
+        #endif
         return try EPGIndex(document: document, fetchedAt: fetchedAt, now: fetchedAt, limits: limits)
     }
 

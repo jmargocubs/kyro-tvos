@@ -1,3 +1,4 @@
+#if KYRO_TV_PERFORMANCE_HOST_BENCH
 // Build 14 host micro-benchmark (Mac host, -O). Not a device benchmark: it compares the per-call
 // formatter construction Build 13 shipped against the cached formatters Build 14 uses, on the
 // same inputs, so the ratio is meaningful and the absolute numbers are Mac-only.
@@ -115,3 +116,4 @@ enum KyroTVPerformanceHostBench {
         print("equivalence checks passed (sink \(sink > 0))")
     }
 }
+#endif

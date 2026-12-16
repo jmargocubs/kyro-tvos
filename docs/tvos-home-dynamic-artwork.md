@@ -106,7 +106,8 @@ remain device-gated; the shared Nuke cache is reused unchanged.
 existing sports association cache stores a result (proactive or on-demand), so
 Home adds no provider refresh, stream probe, or schedule fetch. A channel gets
 team logos only when the event is live, the feed is high-confidence,
-auto-play-eligible and non-stale, and both logo URLs are HTTPS. Entries expire
+auto-play-eligible and non-stale, and at least one team logo URL is HTTPS (only
+HTTPS logos are kept). Entries expire
 with the association TTL (5 min), die on any catalog/guide revision change,
 are capped at 64, and a channel claimed by two events resolves to nothing.
 Absent evidence keeps the existing local fallback. Coverage therefore depends on
@@ -202,3 +203,43 @@ rate-limited, higher tiers are Patreon-paid); Cover Art Archive states images ar
 copyrighted by their owners. None qualifies, so nothing was enabled and
 `KyroRadioAlbumArtPolicy` is unchanged. Actionable: read the Deezer and TheAudioDB
 terms pages directly and decide, or supply station-published artwork / a licensed set.
+
+## Build 19 follow-up: hint persistence, hardening, radio terms (Dec 16)
+
+This section supersedes the earlier "not persisted" notes. Those reasoned about the
+SQLite guide store, which is compiled off in production (the shipping guide is the
+in-memory index plus `.epgcache`).
+
+- **Persistence:** `TVEPGArtworkHintStore` is a tvOS-only sidecar
+  (`Caches/LiveTVGuideArtworkHints/<provider>.json`, versioned, atomic writes). No guide
+  cache format or SQLite schema changed. Missing, corrupt or newer-version files read as
+  no hints. It stores catalog IDs only, keyed by guide channel + start and checked against
+  the title; icon URLs are not stored because IPTV icon URLs can contain credentials.
+- **Resolver hardening:** only `S1 E10` / `E4` style text counts as episodic (feeds put
+  `movie/603` or provider codes in `episode-num`); a feed TMDB ID selects only a unique
+  TMDB candidate of the named type.
+- **Cache scope:** programme-artwork cache keys include server and profile.
+- **Tests:** `scripts/run-program-identity-host-checks.sh` covers the resolver and the
+  sidecar against real files (43 checks). `SiloTVTests` compiles again (two host-only
+  `@main` files needed compile guards); it has not been executed, which needs a simulator
+  or device.
+- **Focus-path cost** (Mac host, -O, not device timings): resolve over 28 candidates
+  p50 69 us; warm sidecar read p50 0.2 us; cold load of a 20k-entry sidecar p50 59 ms,
+  off the main thread.
+- **Live coverage is unmeasured.** It needs the owner's signed-in Silo session and guide.
+
+### Radio image sources, terms read Dec 16
+
+- [TheAudioDB terms](https://www.theaudiodb.com/docs_terms_of_use.php): "You cannot publish
+  apps to an appstore unless you are a paid subscriber"; free use is for development.
+  Third-party content needs the owner's permission. Not used.
+- [Deezer developer terms](https://cdn-content.dzcdn.net/pdf/CGU-developers.pdf): apps need
+  Deezer's approval before being used online (I.1); artist photos, images and recording
+  visuals are Deezer's or licensed to it and reproduction without express authorization
+  is forbidden (V). Not used.
+- [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia):
+  viable in principle per file, with that file's licence, author credit where required,
+  and personality rights to consider. Its API
+  [User-Agent policy](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy)
+  requires contact information, which is an owner choice. Not implemented.
+- Station-supplied logos (Radio Browser, IPTV `tvg-logo`) remain the only radio imagery.

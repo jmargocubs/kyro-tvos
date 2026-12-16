@@ -83,15 +83,19 @@ final class KyroTVMarqueeTests: XCTestCase {
     }
 
     @MainActor func testProgramArtworkServiceCacheIsBoundedAndExpires() {
-        let service = TVProgramArtworkService()
+        var owner = "server|adult"
+        let service = TVProgramArtworkService(scope: { owner })
         let art = TVProgramArtwork(url: URL(string: "https://image.tmdb.org/t/p/w1280/a.jpg")!, source: .tmdb)
         for i in 0..<(TVProgramArtworkService.maxEntries + 20) {
             service.store(key: "k\(i)", i.isMultiple(of: 2) ? art : nil, now: noon.addingTimeInterval(Double(i)))
         }
         XCTAssertLessThanOrEqual(service.entryCount, TVProgramArtworkService.maxEntries)
         let program = LiveTVProgram(id: "p", channelID: "c", title: "Heat", startsAt: noon, endsAt: noon.addingTimeInterval(7200))
-        service.store(key: TVProgramArtworkService.key(program), art, now: noon)
+        service.store(key: service.key(program), art, now: noon)
         XCTAssertEqual(service.artwork(for: program, now: noon.addingTimeInterval(60)), art)
+        owner = "server|child"
+        XCTAssertNil(service.artwork(for: program, now: noon.addingTimeInterval(60)), "another profile")
+        owner = "server|adult"
         XCTAssertNil(service.artwork(for: program, now: noon.addingTimeInterval(TVProgramArtworkService.positiveTTL + 1)))
     }
 

@@ -82,7 +82,7 @@ enum TVProgramIdentityResolver {
         let title = normalize(rawTitle)
         guard !title.isEmpty else { return .abstain("empty title") }
 
-        let isEpisodic = input.episode?.isEmpty == false
+        let isEpisodic = isEpisodeLabel(input.episode)
         let looksMovie = category.contains("movie") || category.contains("film")
         var pool = candidates.filter { normalize($0.title) == title }
         guard !pool.isEmpty else { return .abstain("no exact title") }
@@ -105,9 +105,13 @@ enum TVProgramIdentityResolver {
             guard !fitting.isEmpty else { return .abstain("runtime conflict") }
             pool = fitting
         }
-        if let tmdb = input.externalIDs["themoviedb.org"],
-           let hit = pool.first(where: { $0.id == tmdb || $0.id.hasSuffix(":\(tmdb)") }) {
-            return .match(hit, basis: "feed id + exact title")
+        if let feedID = input.externalIDs["themoviedb.org"].flatMap(tmdbReference) {
+            // Only TMDB candidates carry TMDB IDs. Movie and series IDs share numbers, so a bare
+            // number that fits both is still ambiguous.
+            let tmdbPool = pool.filter { $0.id.hasPrefix("tmdb:") }
+            let hits = tmdbPool.filter { $0.id == "tmdb:\(feedID.id)" && (feedID.kind == nil || $0.kind == feedID.kind) }
+            if hits.count == 1, let hit = hits.first { return .match(hit, basis: "feed id + exact title") }
+            if !tmdbPool.isEmpty { return .abstain("feed id does not single out a candidate") }
         }
         if pool.count == 1, let only = pool.first {
             // A bare title with no type or year evidence is the weakest case; require one signal.
@@ -121,6 +125,26 @@ enum TVProgramIdentityResolver {
             return .match(only, basis: "exact title + type/year")
         }
         return .abstain("ambiguous: \(pool.count) candidates")
+    }
+
+    /// True only for season/episode text such as `S1 E10` or `E4`. Feeds also put catalog IDs and
+    /// provider programme codes in `<episode-num>`, which say nothing about movie versus series.
+    static func isEpisodeLabel(_ text: String?) -> Bool {
+        guard let text else { return false }
+        return text.trimmingCharacters(in: .whitespaces)
+            .range(of: #"^(?i)(s\d{1,4}\s*)?e\d{1,5}$"#, options: .regularExpression) != nil
+    }
+
+    /// `movie/603`, `series/1399`, `tv/1399` or a bare `603`.
+    static func tmdbReference(_ value: String) -> (id: String, kind: TVCatalogCandidate.Kind?)? {
+        let parts = value.lowercased().split(separator: "/").map(String.init)
+        guard let id = parts.last, !id.isEmpty, id.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
+        switch (parts.count, parts.first) {
+        case (1, _): return (id, nil)
+        case (2, "movie"): return (id, .movie)
+        case (2, "series"), (2, "tv"): return (id, .series)
+        default: return nil
+        }
     }
 
     static func normalize(_ text: String) -> String {

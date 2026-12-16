@@ -75,7 +75,7 @@ struct TVHomeLiveRow: View {
             .onChange(of: selection) { _, selection in
                 guard let selection else { programArt.cancelPending(except: nil); return }
                 programArt.cancelPending(except: selection.program.current)
-                programArt.request(for: selection.program.current)
+                programArt.request(for: selection.program.current, channelID: selection.channel.id)
                 onFocus(selection.channel, selection.program)
             }
             .onChange(of: programArt.revision) { _, _ in

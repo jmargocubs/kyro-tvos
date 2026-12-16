@@ -26,11 +26,21 @@ final class TVProgramArtworkService {
 
     private struct Entry { let artwork: TVProgramArtwork?; let storedAt: Date; let ttl: TimeInterval }
     @ObservationIgnored private var entries: [String: Entry] = [:]
-    @ObservationIgnored private var inFlight: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored private var inFlight: [String: (id: UUID, task: Task<Void, Never>)] = [:]
+    /// Library matches depend on who is signed in (server and profile access rules), so every
+    /// cache key carries that owner and another profile never reads this one's results.
+    @ObservationIgnored private let scope: () -> String
+
+    init(scope: @escaping () -> String = {
+        "\(AuthService.shared.serverUrl)|\(AuthService.shared.profileId ?? "")"
+    }) {
+        self.scope = scope
+    }
 
     /// Synchronous cache read. Nil means unknown, expired, or a remembered miss.
     func artwork(for program: LiveTVProgram?, now: Date = .now) -> TVProgramArtwork? {
-        guard let program, let entry = entries[Self.key(program)],
+        _ = revision
+        guard let program, let entry = entries[key(program)],
               now.timeIntervalSince(entry.storedAt) < entry.ttl else { return nil }
         return entry.artwork
     }
@@ -38,30 +48,41 @@ final class TVProgramArtworkService {
     /// Starts (at most one) lookup for a focused programme after a short rest. Calling again for a
     /// different programme cancels the earlier wait; a lookup already on the wire is allowed to
     /// finish into the cache because a later focus return would want it.
-    func request(for program: LiveTVProgram?, now: Date = .now) {
+    func request(for program: LiveTVProgram?, channelID: String, now: Date = .now) {
         guard let program else { return }
-        let key = Self.key(program)
+        let key = key(program)
+        let owner = scope()
         if let entry = entries[key], now.timeIntervalSince(entry.storedAt) < entry.ttl { return }
         guard inFlight[key] == nil else { return }
-        let input = Self.input(for: program)
+        var input = Self.input(for: program)
         guard TVProgramIdentityResolver.isCatalogEligible(input) else {
             store(key: key, nil, now: now); return
         }
-        inFlight[key] = Task { [weak self] in
-            try? await Task.sleep(for: Self.debounce)
-            guard !Task.isCancelled else { self?.inFlight[key] = nil; return }
-            let found = await Self.lookup(input)
-            guard let self else { return }
-            self.inFlight[key] = nil
+        let id = UUID()
+        let providerID = UUID(uuidString: String(channelID.prefix(36)))
+        inFlight[key] = (id, Task { [weak self] in
+            defer {
+                // A cancelled task may finish after its replacement started.
+                if self?.inFlight[key]?.id == id { self?.inFlight[key] = nil }
+            }
+            do { try await Task.sleep(for: Self.debounce) } catch { return }
+            if let providerID, let guideKey = EPGChannelKey.guideID(program.channelID) {
+                input.externalIDs = await Task.detached(priority: .utility) {
+                    TVEPGArtworkHintStore.shared.externalIDs(providerID: providerID, channelKey: guideKey,
+                                                             start: program.startsAt, title: program.title)
+                }.value
+            }
             guard !Task.isCancelled else { return }
+            let found = await Self.lookup(input)
+            guard let self, !Task.isCancelled, self.scope() == owner else { return }
             self.store(key: key, found, now: Date())
-        }
+        })
     }
 
     /// Drops waits for programmes that are no longer focused.
     func cancelPending(except program: LiveTVProgram?) {
-        let keep = program.map(Self.key)
-        for (key, task) in inFlight where key != keep { task.cancel(); inFlight[key] = nil }
+        let keep = program.map { key($0) }
+        for (key, flight) in inFlight where key != keep { flight.task.cancel(); inFlight[key] = nil }
     }
 
     func store(key: String, _ artwork: TVProgramArtwork?, now: Date) {
@@ -76,7 +97,7 @@ final class TVProgramArtworkService {
 
     var entryCount: Int { entries.count }
 
-    static func key(_ program: LiveTVProgram) -> String { "\(program.channelID)|\(program.title)|\(Int(program.startsAt.timeIntervalSince1970))" }
+    func key(_ program: LiveTVProgram) -> String { "\(scope())|\(program.channelID)|\(program.title)|\(Int(program.startsAt.timeIntervalSince1970))" }
 
     static func input(for program: LiveTVProgram) -> TVProgramIdentityInput {
         TVProgramIdentityInput(title: program.title, subtitle: nil, episode: program.episode,
