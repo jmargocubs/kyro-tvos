@@ -13,6 +13,11 @@ struct EPGProgram: Codable, Hashable, Sendable {
     var category: String?
     /// Display form, for example "S1 E10".
     var episode: String?
+    #if os(tvOS)
+    /// XMLTV `<icon src>` and external IDs, as supplied. Provenance only: parsed in memory, not
+    /// persisted by the SQLite guide index, and never displayed without TVProgramArtworkPolicy.
+    var artworkHint: EPGProgramArtworkHint?
+    #endif
 
     /// Stable identity: a channel airs one programme per start instant.
     var id: String { Self.id(channelID: channelID, start: start) }
@@ -25,6 +30,15 @@ struct EPGProgram: Codable, Hashable, Sendable {
 
     func isAiring(at date: Date) -> Bool { start <= date && date < end }
 }
+
+#if os(tvOS)
+struct EPGProgramArtworkHint: Codable, Hashable, Sendable {
+    var iconURL: URL?
+    /// `episode-num` entries whose system names a catalog (`themoviedb.org`, `imdb.com`, `thetvdb.com`).
+    var externalIDs: [String: String] = [:]
+    var isEmpty: Bool { iconURL == nil && externalIDs.isEmpty }
+}
+#endif
 
 /// A `<channel>` entry from an XMLTV document, kept for display-name matching.
 struct EPGChannel: Codable, Hashable, Sendable {

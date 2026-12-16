@@ -54,6 +54,8 @@ private final class XMLTVParserDelegate: NSObject, XMLParserDelegate {
         var displayNames: [String] = []
         var childTag: String?
         var childSystem: String?
+        var iconSrc: String?
+        var externalIDs: [String: String] = [:]
         var text = ""
     }
 
@@ -106,6 +108,7 @@ private final class XMLTVParserDelegate: NSObject, XMLParserDelegate {
         } else if var current = context, current.kind != .skipped, depth == current.depth + 1 {
             current.childTag = name
             current.childSystem = attributes["system"]
+            if name == "icon", current.iconSrc == nil { current.iconSrc = attributes["src"] }
             current.text = ""
             context = current
         }
@@ -156,6 +159,11 @@ private final class XMLTVParserDelegate: NSObject, XMLParserDelegate {
         if tag == "display-name" {
             current.displayNames.append(value)
             return
+        }
+        if tag == "episode-num", let system = current.childSystem?.lowercased(),
+           ["themoviedb.org", "imdb.com", "thetvdb.com"].contains(system),
+           current.externalIDs[system] == nil {
+            current.externalIDs[system] = value
         }
         guard current.children[tag] == nil else { return }
         if tag == "episode-num" {
@@ -214,9 +222,16 @@ private final class XMLTVParserDelegate: NSObject, XMLParserDelegate {
               let start = XMLTVTimestamp.parse(current.attributes["start"], fallbackTimeZone: limits.fallbackTimeZone),
               let end = XMLTVTimestamp.parse(current.attributes["stop"], fallbackTimeZone: limits.fallbackTimeZone),
               start < end else { return nil }
-        return EPGProgram(channelID: channelID, start: start, end: end, title: title,
-                          subtitle: current.children["sub-title"], summary: current.children["desc"],
-                          category: current.children["category"], episode: current.children["episode-num"])
+        var program = EPGProgram(channelID: channelID, start: start, end: end, title: title,
+                                 subtitle: current.children["sub-title"], summary: current.children["desc"],
+                                 category: current.children["category"], episode: current.children["episode-num"])
+        #if os(tvOS)
+        let hint = EPGProgramArtworkHint(
+            iconURL: current.iconSrc.flatMap { URL(string: $0.trimmingCharacters(in: .whitespacesAndNewlines)) },
+            externalIDs: current.externalIDs)
+        if !hint.isEmpty { program.artworkHint = hint }
+        #endif
+        return program
     }
 
     private func clipped(_ text: String) -> String? {

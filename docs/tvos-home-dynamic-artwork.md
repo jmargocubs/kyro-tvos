@@ -117,3 +117,55 @@ Still blocked (unchanged): EPG→TMDB resolution (no program ID/image field in
 `EPGProgram`; XMLTV icons not retained and no per-feed rights contract) and
 radio album/artist art (disabled by `KyroRadioAlbumArtPolicy`). Not implemented
 this round; no rights basis established.
+
+## EPG programme resolver and XMLTV provenance (Dec 16)
+
+- `XMLTVParser` now keeps a programme's `<icon src>` and catalog-style
+  `<episode-num system="themoviedb.org|imdb.com|thetvdb.com">` IDs as
+  `EPGProgram.artworkHint` (tvOS-only field). It is in memory only: the SQLite
+  guide index has fixed columns and does not persist it, so Home programmes read
+  from that index have no hint until a schema change is approved. Verified with a
+  scratch macOS build of the parser (icon + TMDB ID captured; plain programme nil).
+- `TVProgramIdentityResolver` (pure, no I/O) matches a guide programme to a
+  catalog candidate only on exact normalized title (diacritics/case/punctuation and
+  a leading "the"/"a" are the sole leniency), compatible type (episode text =>
+  series, Movie/Film category => movie), compatible "(YYYY)" year, and no
+  ambiguity. A feed-supplied TMDB ID plus exact title wins. Sports/news/live
+  categories abstain. A bare title with no type/year signal abstains.
+  `scripts/run-program-identity-host-checks.sh`: 15/15 pass.
+- It is **not wired to Home and no catalog search is issued.** `TVProgramArtworkPolicy`
+  keeps catalog and XMLTV imagery undisplayable (both flags false). Needed to
+  turn on: (1) owner confirmation that Silo's existing TMDB integration may serve
+  Apple TV landscape stills, and the TMDB attribution notice
+  ("This product uses the TMDB API but is not endorsed or certified by TMDB")
+  added to the app; (2) a decision on which existing Silo catalog search call
+  supplies candidates (`SiloAPI+Requests` TMDB search / catalog query), cached per
+  programme ID with the guide window as expiry; (3) for XMLTV icons, a per-feed
+  rights basis and a check that the icon is a still rather than a channel logo.
+  Until then live coverage of programme artwork is 0%; the fallback is unchanged.
+
+## Radio artwork sources (audit; terms not re-fetched this session)
+
+Implemented/permitted today: station favicons from Radio Browser and IPTV
+`tvg-logo` (already shown, deduplicated per row). Not enabled (rights): iTunes
+Search art (promotional only), xmplaylist/Spotify covers (brand rules), iHeart
+internal API, Cover Art Archive (images remain owners' copyright).
+Options that need an owner decision, from general knowledge of these services
+and **not verified against current terms**: Apple MusicKit catalog artwork (uses
+the existing Apple developer account, no new spend, requires Apple's attribution
+and developer token handling); Deezer public API artwork (registered-app terms
+and attribution); station-published artwork in the stream itself (ICY
+`StreamUrl`, HLS ID3 APIC), which is the station's own grant but is rare and
+untested here; or a curated, owner-licensed image set per major station/genre.
+`KyroRadioAlbumArtPolicy.isEnabled` stays false; nothing was changed.
+
+## Home sports cache population
+
+`TVHomeLiveRow` now primes matchup artwork on appear and on catalog revision
+change: for up to 6 games already **in memory** in `TVSportsStores.hub.liveGames`
+(Home never calls `loadIfNeeded`, so no provider request) it runs the existing
+local `liveNowMatches` against the cached channel index, one at a time,
+cancellable, utility priority. The result feeds the association cache and the
+matchup index. Limitation: the hub only holds games after Live TV or Sports has
+loaded it once this launch; a cold launch straight to Home shows fallbacks until
+then. Loading the hub from Home would add an ESPN request, so it was not done.

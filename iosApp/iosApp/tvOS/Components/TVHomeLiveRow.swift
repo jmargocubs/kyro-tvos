@@ -30,6 +30,17 @@ struct TVHomeLiveRow: View {
                              hidden: visibility.snapshot(for: scope))
     }
 
+    /// Local matching only: games the Sports hub already holds in memory (Home never loads it, so
+    /// no provider request) against the cached channel index. Bounded, cancellable, one at a time.
+    private func primeMatchupArtwork() async {
+        let games = TVSportsStores.hub.liveGames
+            .filter { KyroSportsPlaybackEligibility.isInProgress($0) }.prefix(6)
+        for game in games {
+            guard !Task.isCancelled else { return }
+            _ = await service.liveNowMatches(for: game, now: .now)
+        }
+    }
+
     private struct FocusSelection: Equatable {
         let channel: LiveTVChannel
         let program: LiveTVProgramPair
@@ -59,6 +70,7 @@ struct TVHomeLiveRow: View {
                 .scrollClipDisabled()
             }
             .focusSection()
+            .task(id: service.channelCatalogRevision) { await primeMatchupArtwork() }
             .onChange(of: selection) { _, selection in
                 guard let selection else { return }
                 onFocus(selection.channel, selection.program)
