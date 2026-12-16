@@ -8,7 +8,7 @@ struct TVHomeRadioRow: View {
     static let rowID = "kyro.home.radio"
     static let limit = 14
 
-    let onFocus: (KyroRadioStation, KyroRadioTrack?) -> Void
+    let onFocus: (KyroRadioStation, KyroRadioTrack?, Bool) -> Void
 
     @State private var player = KyroRadioPlayer.shared
     @State private var music = KyroIPTVMusicLibrary.shared
@@ -22,6 +22,7 @@ struct TVHomeRadioRow: View {
                                                      recents: music.combinedRecentStations, limit: Self.limit)
             if !stations.isEmpty {
                 let context = KyroRadioStationContext(title: "Radio", stations: stations)
+                let sharedLogoStationIDs = TVHomeRadioArtworkPolicy.sharedLogoStationIDs(in: stations)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Radio")
                         .font(.siloHeadline)
@@ -30,8 +31,10 @@ struct TVHomeRadioRow: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(alignment: .top, spacing: TVRadioLayout.rowSpacing) {
                             ForEach(stations) { station in
+                                let suppressSharedLogo = sharedLogoStationIDs.contains(station.id)
                                 TVRadioStationCard(station: station, context: context, focus: $focused,
-                                                   focusID: station.id, homeArtwork: true)
+                                                   focusID: station.id, homeArtwork: true,
+                                                   suppressSharedLogo: suppressSharedLogo)
                             }
                         }
                         .padding(.vertical, SiloTheme.Skyline.rowBandCardVerticalPadding)
@@ -42,12 +45,13 @@ struct TVHomeRadioRow: View {
                 .focusSection()
                 .onChange(of: focused) { _, id in
                     guard let station = stations.first(where: { $0.id == id }) else { return }
-                    onFocus(station, player.station?.id == station.id ? player.track : nil)
+                    onFocus(station, player.station?.id == station.id ? player.track : nil,
+                            sharedLogoStationIDs.contains(station.id))
                 }
                 .onChange(of: player.track) { _, track in
                     guard let id = focused, let station = stations.first(where: { $0.id == id }),
                           player.station?.id == station.id else { return }
-                    onFocus(station, track)
+                    onFocus(station, track, sharedLogoStationIDs.contains(station.id))
                 }
             }
         }
@@ -56,7 +60,7 @@ struct TVHomeRadioRow: View {
 
 extension TVMarqueeContent {
     /// The hero text for a radio station. Only what the station or the player actually reports.
-    init(station: KyroRadioStation, isPlaying: Bool, track: KyroRadioTrack?) {
+    init(station: KyroRadioStation, isPlaying: Bool, track: KyroRadioTrack?, suppressSharedLogo: Bool = false) {
         var meta = [KyroRadioStationPresentation.source(station)]
         let info = KyroRadioTVText.details(station)
         if !info.isEmpty { meta.append(info) }
@@ -73,7 +77,8 @@ extension TVMarqueeContent {
                   contentRatingBadge: nil, progressUpdatedAt: nil, prefersLastUsedPlaybackMetadata: false,
                   isEpisode: false, protectsEpisodeImages: false, seriesContextId: nil,
                   seriesContextSeasonNumber: nil)
-        homeArtwork = TVHomeArtworkResolver.radio(station: station, track: isPlaying ? track : nil)
+        homeArtwork = TVHomeArtworkResolver.radio(station: station, track: isPlaying ? track : nil,
+                                                  suppressSharedLogo: suppressSharedLogo)
     }
 }
 #endif

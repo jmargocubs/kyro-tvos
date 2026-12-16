@@ -124,6 +124,7 @@ struct TVRadioStationCard: View {
     var focus: FocusState<String?>.Binding
     let focusID: String
     var homeArtwork = false
+    var suppressSharedLogo = false
 
     @State private var player = KyroRadioPlayer.shared
 
@@ -144,7 +145,8 @@ struct TVRadioStationCard: View {
                 Group {
                     if homeArtwork {
                         TVHomeIdentityArtwork(identity: TVHomeArtworkResolver.radio(
-                            station: station, track: isCurrent ? player.track : nil
+                            station: station, track: isCurrent ? player.track : nil,
+                            suppressSharedLogo: suppressSharedLogo
                         ))
                         .frame(width: TVRadioLayout.cardWidth, height: TVRadioLayout.cardWidth)
                     } else {

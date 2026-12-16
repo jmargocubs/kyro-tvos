@@ -91,6 +91,21 @@ final class KyroTVMarqueeTests: XCTestCase {
         XCTAssertNil(TVHomeArtworkResolver.radio(station: station, track: nil).markURL)
     }
 
+    func testHomeRadioArtworkSuppressesReusedProviderMarksOnly() {
+        let a = KyroRadioStation(id: "a", name: "The Pulse", streamURL: nil,
+                                 favicon: URL(string: "https://cdn.example.com/provider/logo.png?token=a"))
+        let b = KyroRadioStation(id: "b", name: "Hits 1", streamURL: nil,
+                                 favicon: URL(string: "https://cdn.example.com/provider/logo.png?token=b"))
+        let c = KyroRadioStation(id: "c", name: "Pearl Jam", streamURL: nil,
+                                 favicon: URL(string: "https://cdn.example.com/pearl/logo.png"))
+        let stations = [a, b, c]
+        let shared = TVHomeRadioArtworkPolicy.sharedLogoStationIDs(in: stations)
+        XCTAssertEqual(shared, ["a", "b"])
+        XCTAssertNil(TVHomeArtworkResolver.radio(station: a, track: nil, suppressSharedLogo: shared.contains(a.id)).markURL)
+        XCTAssertEqual(TVHomeArtworkResolver.radio(station: c, track: nil, suppressSharedLogo: shared.contains(c.id))
+            .markURL?.path, "/pearl/logo.png")
+    }
+
     // MARK: My Stuff
 
     func testMyStuffHidesUnavailableDestinations() {

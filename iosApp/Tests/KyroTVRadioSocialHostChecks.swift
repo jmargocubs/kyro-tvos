@@ -16,6 +16,7 @@ struct KyroTVRadioSocialHostChecks {
         build14PreviousChannelMemo()
         transport()
         artwork()
+        artworkPolicyBench()
         sourceForm()
         text()
         activityGrid()
@@ -348,6 +349,52 @@ struct KyroTVRadioSocialHostChecks {
         check(KyroRadioArtworkAddress.secure(URL(string: "https://img.example.test/a.png")!) != nil, "HTTPS artwork is kept")
         check(KyroRadioArtworkAddress.secure(URL(string: "https://user:pw@img.example.test/a.png")!) == nil, "credentials are refused")
         check(KyroRadioArtworkAddress.secure(URL(string: "file:///etc/hosts")!) == nil, "non-web schemes are refused")
+
+        let sharedA = KyroRadioStation(id: "a", name: "Pulse", streamURL: nil,
+                                       favicon: URL(string: "https://cdn.example.test/provider/logo.png?sig=one"))
+        let sharedB = KyroRadioStation(id: "b", name: "Hits", streamURL: nil,
+                                       favicon: URL(string: "https://cdn.example.test/provider/logo.png?sig=two"))
+        let unique = KyroRadioStation(id: "c", name: "Pearl", streamURL: nil,
+                                     favicon: URL(string: "https://cdn.example.test/pearl/logo.png"))
+        check(TVHomeRadioArtworkPolicy.shouldSuppressSharedLogo(for: sharedA, among: [sharedA, sharedB]),
+              "shared provider logo is suppressed for station-specific Home art")
+        check(TVHomeRadioArtworkPolicy.shouldSuppressSharedLogo(for: sharedB, among: [sharedA, sharedB]),
+              "shared logo remains suppressed when focusing the other station")
+        check(!TVHomeRadioArtworkPolicy.shouldSuppressSharedLogo(for: unique, among: [sharedA, sharedB, unique]),
+              "unique station logo remains available")
+    }
+
+    static func artworkPolicyBench() {
+        let stations = (0..<14).map { index in
+            KyroRadioStation(id: "station-\(index)", name: "Station \(index)", streamURL: nil,
+                             favicon: URL(string: "https://cdn.example.test/logos/\(index % 4).png?revision=\(index)"))
+        }
+        func perCardResolution() -> Set<String> {
+            Set(stations.compactMap { station in
+                TVHomeRadioArtworkPolicy.shouldSuppressSharedLogo(for: station, among: stations)
+                    ? station.id : nil
+            })
+        }
+        func rowResolution() -> Set<String> {
+            TVHomeRadioArtworkPolicy.sharedLogoStationIDs(in: stations)
+        }
+        check(perCardResolution() == rowResolution(), "batched and per-card duplicate-logo results agree")
+
+        func samples(_ operation: () -> Void) -> [Double] {
+            (0..<31).map { _ in
+                let start = DispatchTime.now().uptimeNanoseconds
+                for _ in 0..<100 { operation() }
+                return Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000 / 100
+            }.sorted()
+        }
+        let baseline = samples { _ = perCardResolution() }
+        let batched = samples { _ = rowResolution() }
+        func percentile(_ values: [Double], _ quantile: Double) -> Double {
+            values[min(values.count - 1, Int(Double(values.count - 1) * quantile))]
+        }
+        print(String(format: "HOME ART logo resolution (14 stations; n=31): repeated p50/p95=%.3f/%.3f ms -> batched=%.3f/%.3f ms; no network/cache",
+                     percentile(baseline, 0.50), percentile(baseline, 0.95),
+                     percentile(batched, 0.50), percentile(batched, 0.95)))
     }
 
     static func sourceForm() {

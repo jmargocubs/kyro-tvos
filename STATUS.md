@@ -19,12 +19,15 @@ Last reconciled: 2026-12-16.
   [Sports](docs/tvos-tennis-identity.md#apple-tv-acceptance--pending),
   [playback startup plan](docs/tvos-playback-startup.md#recommended-timed-apple-tv-acceptance-plan))
   remain pending.
-- **Home artwork development:** implemented tvOS-only identity-based Live Now and Radio cards and
-  focus-marquee backdrops. Live art uses current guide text plus channel identity; Radio uses station
-  identity and currently playing track text where available. The fallback is deterministic local
-  artwork; no guessed sports matchup or unlicensed album cover is shown. Generic tvOS Release compile
-  and relevant host checks passed; XCTest target compilation remains blocked by existing missing
-  `KyroXMPlaylist` / `TVLivePreviousChannelMemo` symbols. No package or publication was produced;
-  visual Apple TV acceptance remains required.
+- **Home artwork development:** tvOS-only cards and focus backdrops now combine current guide/track
+  text and station/channel identity with locally drawn category-level scenes. Reused provider-level
+  Radio marks are suppressed within Home; unique source-provided logos still use the shared image
+  pipeline. Audit found no EPG artwork/ID contract or verified Home channel↔sports event mapping;
+  TMDB APIs cover identified movie/series results only, and Radio track-art rights remain disabled.
+  Host resolution bench (14 stations, n=31) improved repeated p50/p95 `0.388/0.438 ms` to batched
+  `0.027/0.027 ms`; this excludes image decode/cache/compositor/device time. Radio/social host checks
+  passed (`443/443`) and generic tvOS Release compile passed. XCTest target still has existing missing
+  `KyroXMPlaylist` / `TVLivePreviousChannelMemo` symbols; equivalent policy checks run in the host
+  harness. No package/publication; visual Apple TV acceptance remains required.
 - The original shared repository and worktrees remain recovery-only.
   Existing local artifacts and bridge data were preserved.

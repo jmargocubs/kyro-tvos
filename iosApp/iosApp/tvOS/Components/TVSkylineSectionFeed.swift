@@ -172,13 +172,14 @@ struct TVSkylineSectionFeed: View {
                             }
                             .fixedSize(horizontal: false, vertical: true)
                             .id(TVHomeLiveRow.rowID)
-                            TVHomeRadioRow { station, track in
+                            TVHomeRadioRow { station, track, suppressSharedLogo in
                                 focusRestorationOwnerSectionId = nil
                                 marqueeSource = nil
                                 let player = KyroRadioPlayer.shared
                                 let isPlaying = player.station?.id == station.id && player.hasSession
                                 marqueeModel.preview(TVMarqueeContent(station: station, isPlaying: isPlaying,
-                                                                      track: isPlaying ? track : nil))
+                                                                      track: isPlaying ? track : nil,
+                                                                      suppressSharedLogo: suppressSharedLogo))
                             }
                             .fixedSize(horizontal: false, vertical: true)
                             .id(TVHomeRadioRow.rowID)

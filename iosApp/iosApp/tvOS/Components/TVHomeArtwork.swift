@@ -5,6 +5,7 @@ import SwiftUI
 /// enlarging a small logo into imaginary programme or album art.
 struct TVHomeArtworkIdentity: Equatable, Identifiable {
     enum Kind: String { case live, radio }
+    fileprivate enum Scene { case sports, holiday, broadcast, music }
 
     let id: String
     let kind: Kind
@@ -12,6 +13,15 @@ struct TVHomeArtworkIdentity: Equatable, Identifiable {
     let detail: String
     let category: String
     let markURL: URL?
+
+    fileprivate var scene: Scene {
+        let text = "\(title) \(detail) \(category)".folding(options: [.diacriticInsensitive, .caseInsensitive],
+                                                                 locale: .current)
+        if text.contains("christmas") || text.contains("holiday") { return .holiday }
+        if kind == .live, ["sport", "tennis", "football", "hockey", "basketball", "baseball"]
+            .contains(where: { text.contains($0) }) { return .sports }
+        return kind == .live ? .broadcast : .music
+    }
 
     static func live(channel: LiveTVChannel, program: LiveTVProgramPair) -> Self {
         let current = program.current
@@ -21,7 +31,7 @@ struct TVHomeArtworkIdentity: Equatable, Identifiable {
                      markURL: secure(channel.logoURL))
     }
 
-    static func radio(station: KyroRadioStation, track: KyroRadioTrack?) -> Self {
+    static func radio(station: KyroRadioStation, track: KyroRadioTrack?, suppressSharedLogo: Bool = false) -> Self {
         let tags = station.tags.prefix(3).map(\.capitalized).joined(separator: " · ")
         let trackText = track.map { [$0.title, $0.artist].compactMap { $0 }.joined(separator: " · ") }
         let trackIdentity = track.map { [$0.title, $0.artist ?? ""].joined(separator: "|") } ?? "station"
@@ -29,7 +39,7 @@ struct TVHomeArtworkIdentity: Equatable, Identifiable {
                      kind: .radio, title: trackText ?? (tags.isEmpty ? station.name : tags),
                      detail: station.name,
                      category: station.iptv?.category ?? station.customGroup ?? "Radio",
-                     markURL: station.favicon.flatMap(KyroRadioArtworkAddress.secure))
+                     markURL: suppressSharedLogo ? nil : station.favicon.flatMap(KyroRadioArtworkAddress.secure))
     }
 
     private static func secure(_ url: URL?) -> URL? {
@@ -66,9 +76,9 @@ enum TVHomeArtworkResolver {
         .live(channel: channel, program: program)
     }
 
-    static func radio(station: KyroRadioStation, track: KyroRadioTrack?) -> TVHomeArtworkIdentity {
+    static func radio(station: KyroRadioStation, track: KyroRadioTrack?, suppressSharedLogo: Bool = false) -> TVHomeArtworkIdentity {
         // Existing album-cover sources are disabled by the Radio rights policy.
-        .radio(station: station, track: track)
+        .radio(station: station, track: track, suppressSharedLogo: suppressSharedLogo)
     }
 }
 
@@ -79,14 +89,16 @@ struct TVHomeIdentityArtwork: View {
 
     var body: some View {
         GeometryReader { proxy in
+            let palette = identity.palette
             let shape = RoundedRectangle(cornerRadius: isHero ? 0 : 18, style: .continuous)
             ZStack(alignment: .leading) {
-                LinearGradient(colors: identity.palette, startPoint: .topLeading, endPoint: .bottomTrailing)
+                LinearGradient(colors: palette, startPoint: .topLeading, endPoint: .bottomTrailing)
                 Circle()
-                    .fill(identity.palette[2].opacity(0.32))
+                    .fill(palette[2].opacity(0.32))
                     .frame(width: proxy.size.height * 1.65)
                     .blur(radius: proxy.size.height * 0.22)
                     .offset(x: proxy.size.width * 0.48, y: proxy.size.height * 0.32)
+                cinematicScene(in: proxy.size, accent: palette[2]).opacity(0.38)
                 diagonalTexture(in: proxy.size).opacity(0.12)
                 HStack(spacing: 0) {
                     if isHero {
@@ -145,6 +157,82 @@ struct TVHomeIdentityArtwork: View {
                 path.addLine(to: CGPoint(x: x + canvas.height * 0.62, y: 0))
             }
             context.stroke(path, with: .color(.white), lineWidth: max(1, canvas.height * 0.006))
+        }
+        .allowsHitTesting(false)
+    }
+
+    /// Locally drawn, category-level scenery gives the fallback a cinematic sense of depth without
+    /// claiming that a generic stadium or music scene depicts a particular event or recording.
+    private func cinematicScene(in size: CGSize, accent: Color) -> some View {
+        return Canvas { context, canvas in
+            let width = canvas.width
+            let height = canvas.height
+            let ground = height * 0.72
+            for origin in [width * 0.24, width * 0.78] {
+                var beam = Path()
+                beam.move(to: CGPoint(x: origin - width * 0.025, y: 0))
+                beam.addLine(to: CGPoint(x: origin + width * 0.025, y: 0))
+                beam.addLine(to: CGPoint(x: origin + width * 0.28, y: ground))
+                beam.addLine(to: CGPoint(x: origin - width * 0.28, y: ground))
+                beam.closeSubpath()
+                context.fill(beam, with: .linearGradient(
+                    Gradient(colors: [.white.opacity(0.16), .clear]),
+                    startPoint: CGPoint(x: origin, y: 0), endPoint: CGPoint(x: origin, y: ground)))
+            }
+
+            switch identity.scene {
+            case .sports:
+                for row in 0..<5 {
+                    let y = height * (0.46 + Double(row) * 0.065)
+                    var seats = Path()
+                    seats.move(to: CGPoint(x: width * 0.05, y: y))
+                    seats.addQuadCurve(to: CGPoint(x: width * 0.95, y: y),
+                                       control: CGPoint(x: width * 0.5, y: y - height * 0.18))
+                    context.stroke(seats, with: .color(.white.opacity(0.16 - Double(row) * 0.018)), lineWidth: 2)
+                }
+                var field = Path()
+                field.move(to: CGPoint(x: width * 0.08, y: height * 0.92))
+                field.addQuadCurve(to: CGPoint(x: width * 0.92, y: height * 0.92),
+                                   control: CGPoint(x: width * 0.5, y: height * 0.66))
+                context.stroke(field, with: .color(.white.opacity(0.28)), lineWidth: 3)
+                for fraction in [0.28, 0.42, 0.58, 0.72] {
+                    var line = Path()
+                    line.move(to: CGPoint(x: width * fraction, y: height * 0.8))
+                    line.addLine(to: CGPoint(x: width * (0.5 + (fraction - 0.5) * 0.55), y: height * 0.96))
+                    context.stroke(line, with: .color(.white.opacity(0.18)), lineWidth: 2)
+                }
+            case .holiday:
+                for ornament in 0..<7 {
+                    let x = width * (0.16 + Double(ornament) * 0.115)
+                    let y = height * (0.34 + Double((ornament * 3) % 5) * 0.085)
+                    var thread = Path()
+                    thread.move(to: CGPoint(x: x, y: y - height * 0.11))
+                    thread.addLine(to: CGPoint(x: x, y: y))
+                    context.stroke(thread, with: .color(.white.opacity(0.34)), lineWidth: 1.5)
+                    let ball = CGRect(x: x - height * 0.035, y: y, width: height * 0.07, height: height * 0.07)
+                    context.fill(Path(ellipseIn: ball), with: .color(accent.opacity(0.68)))
+                    context.stroke(Path(ellipseIn: ball), with: .color(.white.opacity(0.54)), lineWidth: 1)
+                }
+            case .music:
+                for bar in 0..<34 {
+                    let x = width * (0.08 + Double(bar) * 0.025)
+                    let wave = abs(sin(Double(bar) * 0.63 + Double(identity.id.utf8.first ?? 0)))
+                    let barHeight = height * (0.08 + wave * 0.25)
+                    let rect = CGRect(x: x, y: height * 0.78 - barHeight / 2,
+                                      width: max(2, width * 0.008), height: barHeight)
+                    context.fill(Path(roundedRect: rect, cornerRadius: width * 0.004),
+                                 with: .color(accent.opacity(0.34)))
+                }
+            case .broadcast:
+                for panel in 0..<4 {
+                    let rect = CGRect(x: width * (0.18 + Double(panel) * 0.17), y: height * 0.43,
+                                      width: width * 0.14, height: height * 0.22)
+                    context.fill(Path(roundedRect: rect, cornerRadius: height * 0.025),
+                                 with: .color(accent.opacity(0.12)))
+                    context.stroke(Path(roundedRect: rect, cornerRadius: height * 0.025),
+                                   with: .color(.white.opacity(0.20)), lineWidth: 1.5)
+                }
+            }
         }
         .allowsHitTesting(false)
     }

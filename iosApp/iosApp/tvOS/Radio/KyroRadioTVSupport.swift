@@ -83,6 +83,31 @@ enum KyroRadioArtworkAddress {
     }
 }
 
+/// Suppress recycled provider-level artwork in Home when multiple distinct stations share the
+/// same image address. Station identity text and the local station-specific scene remain visible.
+enum TVHomeRadioArtworkPolicy {
+    static func sharedLogoStationIDs(in stations: [KyroRadioStation]) -> Set<String> {
+        var stationIDsByLogo: [String: [String]] = [:]
+        for station in stations {
+            guard let logo = station.favicon.flatMap(KyroRadioArtworkAddress.secure),
+                  let key = imageKey(logo) else { continue }
+            stationIDsByLogo[key, default: []].append(station.id)
+        }
+        return Set(stationIDsByLogo.values.filter { $0.count > 1 }.flatMap { $0 })
+    }
+
+    static func shouldSuppressSharedLogo(for station: KyroRadioStation, among stations: [KyroRadioStation]) -> Bool {
+        sharedLogoStationIDs(in: stations).contains(station.id)
+    }
+
+    private static func imageKey(_ url: URL) -> String? {
+        guard let host = url.host?.lowercased(), !host.isEmpty else { return nil }
+        // Query values commonly carry expiring signatures or resize options; the stable host/path
+        // identifies the underlying station mark without persisting or logging either value.
+        return "\(host):\(url.port ?? 443)\(url.path)"
+    }
+}
+
 /// The Radio tab's text and grouping rules, kept out of the views so they can be host-tested.
 enum KyroRadioTVText {
     /// "Playing", "Connecting…", "Reconnecting (2 of 3)…", "Paused", or the failure.

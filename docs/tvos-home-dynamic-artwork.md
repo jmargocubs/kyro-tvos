@@ -51,3 +51,51 @@ Apple TV, network artwork service, or provider credentials are used.
 Visual crop, transition, and real-provider logo quality still require the
 owner's Apple TV acceptance. XMLTV program images, verified sports matchup art,
 and licensed radio album covers are not available to this Home resolver.
+
+## Follow-up source audit
+
+- **EPG/XMLTV:** `EPGProgram` in `iosApp/iosApp/LiveTV/EPG/EPGModels.swift`
+  contains text and schedule times, no artwork URL or catalog identifier. The
+  streaming parser in `XMLTVParser.swift` records recognized child text and
+  currently does not retain a programme `<icon src>` attribute. Even if a
+  particular feed supplies such a URL, this repo has no per-feed rights or
+  image-kind contract distinguishing a licensed landscape still from an
+  unrelated icon. It is not promoted to a playback surface without that
+  provenance.
+- **Silo/TMDB:** `SiloAPI+Requests.swift` and `APIv2Client+Requests.swift`
+  expose TMDB search, discover and detail for movies/series. `RequestImageURL`
+  builds image.tmdb.org URLs from those result paths. Silo catalog detail APIs
+  request artwork for identified library content. Neither API associates a
+  linear EPG programme with a TMDB/catalog ID. A title-only search on focus
+  could return a same-name title or wrong episode, so Home does not issue it or
+  attach its imagery.
+- **Sports:** `KyroSportsTeam` carries provider-supplied team logos, dark logos
+  and (for some sports) flags. The Home Live Now channel has no event ID. Sports
+  channels are associated with events only by the sports discovery/confirmation
+  flow. Its local confirmation store is salted and event-scoped, while Home
+  has no loaded sports event schedule to resolve against; it cannot enumerate
+  or safely infer a current matchup. The new fallback therefore uses only a
+  broad category-level stadium illustration, never team crests for a guessed
+  event.
+- **Radio:** available station-specific image fields are Radio Browser
+  `favicon`, custom source `tvg-logo`, or the IPTV playlist's channel logo.
+  iHeart's public directory enrichment adds genre/location/call-sign fields,
+  not a station artwork URL. The radio track module documents that iHeart live
+  `imagePath` is internal/no grant, XMPlaylist art is Spotify-hosted, and
+  iTunes Search art is restricted to store promotion; `KyroRadioAlbumArtPolicy`
+  remains off. Home keeps a supplied station logo only when it is unique among
+  that visible row. Reused provider-level marks are suppressed, revealing the
+  station-specific local scene and text instead.
+
+The new local scenes are deliberately genre-level art (stadium seating/field
+lines, broadcast panels, music light/equalizer shapes, or seasonal ornaments).
+They are deterministic Canvas drawing, not downloaded or AI-generated claims
+about a particular event, programme, performer, or recording. Remote marks
+continue through `AsyncImageView` and its existing Nuke pipeline; no separate
+fetch/cache subsystem or extra data request was introduced.
+
+The host checks measure logo-source resolution over a fixed 14-station fixture
+before and after batching the duplicate scan (per-card scan versus one row-level
+index; 31 samples, 100 repeats/sample). They do not measure remote image decode,
+disk-cache hits, tvOS compositor time, or a physical focus transition. Those
+remain device-gated; the shared Nuke cache is reused unchanged.
