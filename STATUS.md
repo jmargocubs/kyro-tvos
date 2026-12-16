@@ -19,11 +19,13 @@ Last reconciled: 2026-12-16.
   [Sports](docs/tvos-tennis-identity.md#apple-tv-acceptance--pending),
   [playback startup plan](docs/tvos-playback-startup.md#recommended-timed-apple-tv-acceptance-plan))
   remain pending.
-- **Build 19 (private, unpublished):** source `11fe8585`, IPA SHA-256 `6ff14ef5`, delivered by T3
-  attachment for physical testing. Adds Home Live Now matchup logos and library/TMDB programme
-  stills with a tvOS-only guide-ID sidecar; Radio imagery is unchanged (source terms do not permit
-  more). Details and limits: [docs/tvos-home-dynamic-artwork.md](docs/tvos-home-dynamic-artwork.md).
-  Commits after `6d2316ca` are local only.
+- **Latest published release:** Build 19 (`1.0.0/19`, source `11fe8585`, Corresponding Source export
+  `a62c5a13`), unsigned arm64, tvOS 26.0, SHA-256
+  `6ff14ef5538cf62205bd2625b0d41015f0600387af21a17935ce3ae31abc43de`. Both live Nullsign catalogs
+  (commit `40295f29`) head Build 19 and retain Build 18 and earlier for rollback; live download
+  hash, Validate, Pages, source archive and public snapshot (`87feb83a`) verified. Adds Home Live
+  Now matchup logos and library/TMDB programme stills; Radio imagery unchanged. See
+  [RELEASES.md](RELEASES.md) and [docs/tvos-home-dynamic-artwork.md](docs/tvos-home-dynamic-artwork.md).
 - **Open:** artwork hit rate and appearance need the owner's Apple TV. `SiloTVTests` compiles but
   has not been executed. The iOS scheme in this repo does not compile (pre-existing
   `TVLibraryTabType` error in `TVLibraryPillRow.swift`, unchanged since Build 18).

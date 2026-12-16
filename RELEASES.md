@@ -1,6 +1,6 @@
 # Kyro X — tvOS Release Ledger
 
-## Build 19 — Home artwork (private test build, not published)
+## Build 19 — Home artwork (published)
 
 - Source: `11fe85859289f1aef2f1ceada382091998cc96c4`, local `main`, not pushed.
 - `Kyro-X-tvOS-v1.0.0-Build19-Unsigned.ipa`: 30,684,684 bytes; unsigned arm64; minimum tvOS 26.0;
@@ -11,8 +11,18 @@
   `iosApp/artifacts/Kyro-X-tvOS-v1.0.0-Build19-source-11fe8585.tar.gz`, SHA-256
   `c6b33c80d01ffbae18af52098bbf10bf1525edb17d544041bfc34580803d4427`.
 - T3 attachment delivered (`mcp:72be9f7f-0208-45e1-8c25-f86fb3a17e77`).
-- Publication: none. Build 18 remains the latest published release. A public release needs
-  owner authorization, a push and `scripts/release-source.sh`.
+- Published 2026-12-16 on explicit owner authorization. Release source `11fe8585`; Corresponding
+  Source export `a62c5a13e7820fbcaa48acd1c0e7fbfae4397155` (differs only by ledger and
+  `.gitleaksignore` line reconciliation; zero binary impact).
+  [Release](https://github.com/jmargocubs/Kyro/releases/tag/kyro-tvos-marquee-v1.0.0-build19) and
+  `Silo-source-a62c5a13e7820fbcaa48acd1c0e7fbfae4397155.tar.gz` (SHA-256
+  `3608681ace1a69bf9b81ad19674c58a3e6d5729ec0a41038e146139d562bf416`) are public;
+  [public snapshot](https://github.com/jmargocubs/kyro-x-tvos/commit/87feb83a75dd2ef25d17642747d44a9b4f413cc0)
+  passed gitleaks and 12 export fixtures.
+- Both live Nullsign catalogs (`source.json`, `tvos-source.json`; catalog commit `40295f29`) head
+  Build 19 and retain Builds 18 through 13 and earlier. Live IPA download SHA-256 matched.
+  [Validate](https://github.com/jmargocubs/feather-apps/actions/runs/49909508775) and
+  [Pages deploy](https://github.com/jmargocubs/feather-apps/actions/runs/49909508514) succeeded.
 - Physical acceptance is pending. No simulator or device was used.
 
 ## Build 18 — Playback startup telemetry & channel-switching optimization
