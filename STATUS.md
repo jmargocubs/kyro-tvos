@@ -1,33 +1,32 @@
 # Kyro X — tvOS Status
 
-Last reconciled: 2026-12-16.
+Last reconciled: 2026-12-17. Branch: `main`. Last code checkpoint: `909805b1`
+(tvOS sync contract foundation; status update follows).
 
-- **Latest published release:** Build 18 (`1.0.0/18`, source `6d2316cab6e15f2be712cdc8e7004ef02c980b9e`),
-  verified unsigned arm64, minimum tvOS 26.0, SHA-256
-  `e8be04129debd31563e390af4c98bdea98052b3f7b2660ba777c95ebd008ffe5`. T3 attachment delivered
-  (`mcp:ad9be25a-63e1-4a0d-8046-edcce04c8e33`); both live Nullsign catalogs (`source.json`,
-  `tvos-source.json`, catalog commit `9d2b86b8`) head Build 18 and retain Builds 17, 16, 15, 14,
-  and 13 for rollback. Live IPA download SHA-256, catalog validation (`49036664767`), Pages
-  deployment (`49036665021`), Corresponding Source archive (`b9820e6f`), and public source
-  snapshot (`40a5deb7`) are all verified. See [RELEASES.md](RELEASES.md) and
-  [docs/tvos-playback-startup.md](docs/tvos-playback-startup.md).
-- **Physical acceptance:** pending for Build 18 (no simulator or device was used). Build 17 owner
-  spot-check reported `3/3` live sports events automatically selected the correct stream and
-  displayed live video (estimated `<=5s`, not timed). Timed startup stage verification and the
-  remaining Build 15–18 Apple TV checklists
-  ([catch-up](docs/tvos-build15.md#apple-tv-acceptance--pending),
-  [Sports](docs/tvos-tennis-identity.md#apple-tv-acceptance--pending),
-  [playback startup plan](docs/tvos-playback-startup.md#recommended-timed-apple-tv-acceptance-plan))
-  remain pending.
-- **Latest published release:** Build 19 (`1.0.0/19`, source `11fe8585`, Corresponding Source export
-  `a62c5a13`), unsigned arm64, tvOS 26.0, SHA-256
-  `6ff14ef5538cf62205bd2625b0d41015f0600387af21a17935ce3ae31abc43de`. Both live Nullsign catalogs
-  (commit `40295f29`) head Build 19 and retain Build 18 and earlier for rollback; live download
-  hash, Validate, Pages, source archive and public snapshot (`87feb83a`) verified. Adds Home Live
-  Now matchup logos and library/TMDB programme stills; Radio imagery unchanged. See
-  [RELEASES.md](RELEASES.md) and [docs/tvos-home-dynamic-artwork.md](docs/tvos-home-dynamic-artwork.md).
-- **Open:** artwork hit rate and appearance need the owner's Apple TV. `SiloTVTests` compiles but
-  has not been executed. The iOS scheme in this repo does not compile (pre-existing
-  `TVLibraryTabType` error in `TVLibraryPillRow.swift`, unchanged since Build 18).
-- The original shared repository and worktrees remain recovery-only.
-  Existing local artifacts and bridge data were preserved.
+- **Latest published release:** Build 19 (`1.0.0/19`, source `11fe8585`),
+  unsigned arm64, tvOS 26.0, IPA SHA-256
+  `6ff14ef5538cf62205bd2625b0d41015f0600387af21a17935ce3ae31abc43de`.
+  It remains untouched. Nullsign publication and Build 18 rollback retention
+  were verified in the release record; this task made no package or release.
+- **Active owner-approved work:** cross-platform iCloud restore and tvOS
+  first-launch onboarding. Audit and the tvOS transport-neutral v2 contract
+  mirror are in [the sync audit](docs/tvos-icloud-sync-audit.md). There is no
+  CloudKit container/entitlement or transport in source, tvOS Keychain does
+  not sync through iCloud, and Nullsign re-signing compatibility is unverified.
+  No automatic restore or onboarding UI is wired; current local sign-in and
+  phone-assisted approval remain unchanged.
+- **Common schema:** iOS/tvOS have coordinated a provisional v2 shape; v1's
+  currently shared allowlist is limited to Radio grid preference and canonical
+  Radio Browser favorites. Other requested domains require reviewed keys,
+  identities, migration, consent, and conflict/deletion tests. No remote data
+  is read or written.
+- **Verification:** 32 tvOS restore/contract host assertions pass;
+  `shellcheck` and `git diff --check` pass. Generic tvOS Release compile with
+  signing disabled succeeded after XcodeGen regeneration. No simulator/device,
+  archive, IPA, publish, or iOS source edit occurred.
+- **Next:** align common schema docs and shared fixtures, verify provisioned
+  CloudKit capability and Nullsign entitlement preservation for intended app
+  IDs, then implement consented account-matched restore and real count-based
+  onboarding. Preserve local/offline startup and keep history separately
+  consented.
+- Existing untracked `.dev-bridge/` and `iosApp/artifacts/` are preserved.
