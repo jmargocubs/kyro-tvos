@@ -279,6 +279,65 @@ enum TVCloudRestoreGate: Equatable, Sendable {
     case allowed
 }
 
+/// Presentation state for the future local-network restore flow. This is deliberately
+/// transport-neutral: a view may render only stages actually emitted by a pairing/import
+/// coordinator, and must not advance these values on a timer.
+enum TVDirectSyncStage: Equatable, Sendable {
+    case preparingSession
+    case waitingForPhone
+    case authenticatingPeer
+    case awaitingLocalApproval
+    case receiving
+    case validating
+    case review
+    case committing
+    case complete
+    case failed
+    case cancelled
+
+    var title: String {
+        switch self {
+        case .preparingSession: "Preparing secure session"
+        case .waitingForPhone: "Waiting for your iPhone"
+        case .authenticatingPeer: "Verifying nearby device"
+        case .awaitingLocalApproval: "Confirm the match on this TV"
+        case .receiving: "Receiving selected settings"
+        case .validating: "Checking received data"
+        case .review: "Ready for your review"
+        case .committing: "Saving selected settings"
+        case .complete: "Restore complete"
+        case .failed: "Restore could not finish"
+        case .cancelled: "Restore cancelled"
+        }
+    }
+}
+
+/// Count-backed transfer progress. `totalRecords == nil` means the peer has not
+/// supplied a validated count yet; the UI must show an indeterminate indicator.
+struct TVDirectSyncProgress: Equatable, Sendable {
+    let stage: TVDirectSyncStage
+    let completedRecords: Int
+    let totalRecords: Int?
+
+    var isValid: Bool {
+        guard completedRecords >= 0 else { return false }
+        guard let totalRecords else { return true }
+        return totalRecords >= 0 && completedRecords <= totalRecords
+    }
+
+    /// Percentage is exposed only during actual transfer and only with valid counts.
+    var fraction: Double? {
+        guard stage == .receiving, isValid,
+              let totalRecords, totalRecords > 0 else { return nil }
+        return Double(completedRecords) / Double(totalRecords)
+    }
+
+    var countLabel: String? {
+        guard isValid, let totalRecords else { return nil }
+        return "\(completedRecords) of \(totalRecords) records"
+    }
+}
+
 private extension TVCloudSyncContract.Scope {
     var isValid: Bool {
         switch self {

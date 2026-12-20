@@ -53,9 +53,10 @@
 		<string>_silocast._tcp</string>
 		<string>_silo._tcp</string>
 		<string>_kyrolive._tcp</string>
+		<string>_kyrosync._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Kyro uses your local network to find Silo servers, and to set up and control Silo on your Apple TV.</string>
+	<string>Kyro uses your local network to find Silo servers, set up and control Silo on your Apple TV, and transfer settings when you explicitly pair with a nearby iPhone.</string>
 	<key>SiloBuildChannel</key>
 	<string>$(SILO_BUILD_CHANNEL)</string>
 	<key>KyroEdition</key>

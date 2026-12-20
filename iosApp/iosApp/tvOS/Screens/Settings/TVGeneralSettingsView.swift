@@ -6,6 +6,7 @@ import SwiftUI
 /// directional movement, preserving the stable focus graph described in
 /// `docs/tvos-focus.md`.
 struct TVGeneralSettingsPane: View {
+    @State private var showDirectPairing = false
     @State private var preferences = UICustomizationPreferences.shared
     @State private var titleArt = TitleArtPreferences.shared
     @State private var themeMusic = ThemeMusicPreferences.shared
@@ -32,6 +33,11 @@ struct TVGeneralSettingsPane: View {
             .focused(detailFocus, equals: .generalAppleTVUser)
 
             TVSettingsFooter(pairingDescription)
+
+            TVSettingsPickerRow(title: "Direct Sync", value: "Check iPhone pairing") {
+                showDirectPairing = true
+            }
+            .fullScreenCover(isPresented: $showDirectPairing) { TVDirectPairingView() }
 
             TVSettingsSectionHeader("Profile at launch")
 
