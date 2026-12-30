@@ -27,6 +27,12 @@ final class SearchCapabilityScopeTests: XCTestCase {
         stub.reply(path: Self.peoplePath, 200, #"{"items":[]}"#)
     }
 
+    override func tearDown() async throws {
+        SiloWireHTTP.sessionOverride = nil
+        MediaServerSession.resetClientAfterTesting()
+        try await super.tearDown()
+    }
+
     private func capabilities(episodes: Bool?) -> String {
         let flag = episodes.map { #","video_with_episodes_scope":\#($0)"# } ?? ""
         return #"{"revision":"r","state":"available","allowed":true,"people_media_scope":true\#(flag)}"#
@@ -35,16 +41,22 @@ final class SearchCapabilityScopeTests: XCTestCase {
     private func viewModel(tokens saved: Bool = false) async throws -> SearchViewModel {
         let name = "SearchCapabilityScopeTests.\(UUID().uuidString)"
         let suite = try XCTUnwrap(UserDefaults(suiteName: name))
-        addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
+        let session = stub.makeSession()
+        SiloWireHTTP.sessionOverride = session
+        addTeardownBlock {
+            SiloWireHTTP.sessionOverride = nil
+            Task { @MainActor in MediaServerSession.resetClientAfterTesting() }
+            UserDefaults().removePersistentDomain(forName: name)
+        }
         let tokens = TokenStore(keychain: SharedKeychain(service: name, accessGroup: nil),
             defaults: SharedDefaults(suite: suite, standard: suite))
         await tokens.switchActiveServer(serverId: "search-scope-test")
         await tokens.setServerUrl("https://search.example")
         await tokens.setProfileId("profile-one")
         if saved { await tokens.saveTokens(accessToken: "access", refreshToken: "refresh") }
-        let http = HTTPClient(session: stub.makeSession(), tokenStore: tokens)
-        let model = SearchViewModel(api: SiloAPI(http: http, tokenStore: tokens),
-                                    includesPeople: true, includesEpisodes: true)
+        let catalog = SiloCatalogTransport(tokens: tokens)
+        MediaServerSession.useClientForTesting(SiloMediaServerAdapter(catalog: catalog))
+        let model = SearchViewModel(includesPeople: true, includesEpisodes: true)
         model.audiobooksEnabled = false
         model.query = "Grilled"
         return model

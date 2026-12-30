@@ -185,8 +185,14 @@ final class ArtworkURLTests: XCTestCase {
         let tokens = TokenStore(keychain: SharedKeychain(service: name, accessGroup: nil),
             defaults: SharedDefaults(suite: suite, standard: suite))
         await tokens.setServerUrl("https://a.example")
-        let api = SiloAPI(http: HTTPClient(session: stub.makeSession(), tokenStore: tokens), tokenStore: tokens)
-        let probe = ImageSizeCapability(api: api, platformPrefersLargeImages: false)
+        _ = await tokens.saveTokens(accessToken: "access", refreshToken: "refresh")
+        let session = stub.makeSession()
+        SiloWireHTTP.sessionOverride = session
+        addTeardownBlock { SiloWireHTTP.sessionOverride = nil }
+        let catalog = SiloCatalogTransport(tokens: tokens)
+        let probe = ImageSizeCapability(platformPrefersLargeImages: false) {
+            try await catalog.imageSizeCapability()
+        }
         stub.reply(200, #"{"state":"available","revision":"r1","param":"image_size","sizes":["large"],"widths":{},"original_max_width_px":1920,"storage_backend":"local","delivery":"server"}"#)
         await probe.refresh()
         XCTAssertEqual(stub.requests.last?.path, "/api/v2/images/capabilities")

@@ -510,7 +510,7 @@ enum StartupContentPrefetcher {
             let read = try await task.value
             // Sections belong to the profile they were fetched for. Never
             // cache or show them once the session acts as someone else.
-            let isCurrentOwner = await MediaServerGate.silo.isCurrentOwner(read.auth)
+            let isCurrentOwner = await MediaServerGate.isCurrentOwner(read.auth)
             try validateProfileScopedGeneration(generation)
             guard isCurrentOwner else { throw HTTPError.requestIdentityChanged }
             flight.finish(task, value: nil)

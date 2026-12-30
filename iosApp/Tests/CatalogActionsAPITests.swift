@@ -2,9 +2,8 @@ import Foundation
 import XCTest
 @testable import Kyro
 
-/// Calendar weeks and trailer refreshes through clean-room
-/// ``SiloCatalogTransport``. Catalog facets remain on the transitional
-/// ``SiloAPI`` facade.
+/// Calendar weeks, trailer refreshes, and catalog facets through clean-room
+/// ``SiloCatalogTransport``.
 final class CatalogActionsAPITests: XCTestCase {
     private var stub = APIv2TestStub()
 
@@ -16,19 +15,6 @@ final class CatalogActionsAPITests: XCTestCase {
     override func tearDown() {
         SiloWireHTTP.sessionOverride = nil
         super.tearDown()
-    }
-
-    private func legacyAPI() async throws -> SiloAPI {
-        let name = "CatalogActionsAPITests.legacy.\(UUID().uuidString)"
-        let suite = try XCTUnwrap(UserDefaults(suiteName: name))
-        addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
-        let tokens = TokenStore(keychain: SharedKeychain(service: name, accessGroup: nil),
-            defaults: SharedDefaults(suite: suite, standard: suite))
-        await tokens.switchActiveServer(serverId: "catalog-actions-test")
-        await tokens.setServerUrl("https://catalog.example")
-        await tokens.setProfileId("profile-one")
-        let http = HTTPClient(session: stub.makeSession(), tokenStore: tokens)
-        return SiloAPI(http: http, tokenStore: tokens)
     }
 
     private func catalogClient() async throws -> (catalog: SiloCatalogTransport, tokens: TokenStore) {
@@ -99,12 +85,12 @@ final class CatalogActionsAPITests: XCTestCase {
     // MARK: - Catalog filters
 
     func testFiltersAskForTechnicalFacetsByDefault() async throws {
-        let api = try await legacyAPI()
+        let catalog = try await catalogClient().catalog
         let body = String(decoding: try APIv2FixtureTestSupport.data(named: "get_catalog_filters_ok", bundleClass: Self.self),
                           as: UTF8.self)
         stub.reply(200, body)
 
-        let facets = CatalogFacets(try await api.catalogFilters(libraryId: 3))
+        let facets = CatalogFacets(try await catalog.catalogFilters(libraryId: 3))
 
         let request = try XCTUnwrap(stub.requests.first)
         XCTAssertEqual(request.path, "/api/v2/catalog/filters")
@@ -118,10 +104,10 @@ final class CatalogActionsAPITests: XCTestCase {
     }
 
     func testFiltersWithoutTechnicalFacetsSkipThemOnTheWire() async throws {
-        let api = try await legacyAPI()
+        let catalog = try await catalogClient().catalog
         stub.reply(200, #"{"genres":["Drama"],"studios":[],"networks":[],"countries":[],"content_ratings":[],"original_languages":[],"authors":[],"narrators":[],"series":[]}"#)
 
-        let facets = CatalogFacets(try await api.catalogFilters(libraryId: nil, includeTechnical: false))
+        let facets = CatalogFacets(try await catalog.catalogFilters(libraryId: nil, includeTechnical: false))
 
         XCTAssertEqual(try XCTUnwrap(stub.requests.first).query, ["skip_technical": "true"])
         XCTAssertEqual(facets.genres, ["Drama"])

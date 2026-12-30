@@ -178,21 +178,31 @@ actor SiloCatalogTransport {
 
     func dismissContinueWatching(itemID: String, progressUpdatedAt: String) async throws {
         let escaped = pathSegment(itemID)
-        let body = SiloWireHomeDismissal(progressUpdatedAt: progressUpdatedAt, seriesId: nil)
-        try await SiloWireHTTP.putJSON(
-            "/api/v2/home/dismissals/continue_watching/\(escaped)",
+        let body = try SiloWireHTTP.encodeSnakeCaseBody(
+            SiloWireHomeDismissal(progressUpdatedAt: progressUpdatedAt, seriesId: nil)
+        )
+        let wire = try await session(requiresProfile: true)
+        _ = try await SiloWireHTTP.collectionExchange(
+            method: "PUT",
+            path: "/api/v2/home/dismissals/continue_watching/\(escaped)",
             body: body,
-            session: try await session(requiresProfile: true)
+            expectedStatus: 204,
+            session: wire
         )
     }
 
     func dismissNextUp(itemID: String, seriesID: String) async throws {
         let escaped = pathSegment(itemID)
-        let body = SiloWireHomeDismissal(progressUpdatedAt: nil, seriesId: seriesID)
-        try await SiloWireHTTP.putJSON(
-            "/api/v2/home/dismissals/next_up/\(escaped)",
+        let body = try SiloWireHTTP.encodeSnakeCaseBody(
+            SiloWireHomeDismissal(progressUpdatedAt: nil, seriesId: seriesID)
+        )
+        let wire = try await session(requiresProfile: true)
+        _ = try await SiloWireHTTP.collectionExchange(
+            method: "PUT",
+            path: "/api/v2/home/dismissals/next_up/\(escaped)",
             body: body,
-            session: try await session(requiresProfile: true)
+            expectedStatus: 204,
+            session: wire
         )
     }
 

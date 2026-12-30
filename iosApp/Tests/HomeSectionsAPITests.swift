@@ -30,8 +30,7 @@ final class HomeSectionsAPITests: XCTestCase {
         guard let auth = await tokens.captureOrdinaryRequestAuth() else {
             throw HTTPError.requestIdentityChanged
         }
-        let artwork = await api.artworkQuery(.home)
-        let read = try await api.apiV2Client.homeSections(artwork: artwork, auth: auth)
+        let read = try await api.apiV2Client.homeSections(artwork: [:], auth: auth)
         return APIv2HomeSectionsRead(auth: read.auth, response: read.response)
     }
 
@@ -50,12 +49,12 @@ final class HomeSectionsAPITests: XCTestCase {
         XCTAssertEqual(read.sections.map(\.id), ["cw"])
         XCTAssertEqual(read.sections.first?.items.map(\.contentId), ["movie:heat"])
         XCTAssertEqual(read.auth.profileId, "profile-one")
-        let ownsRead = await api.isCurrentOwner(read.auth)
+        let ownsRead = await tokens.currentOrdinaryRequestAuth(matchingIdentityOf: read.auth) != nil
         XCTAssertTrue(ownsRead)
 
         // Rows fetched for one profile never apply to the next.
         await tokens.setProfileId("profile-two")
-        let stillOwnsRead = await api.isCurrentOwner(read.auth)
+        let stillOwnsRead = await tokens.currentOrdinaryRequestAuth(matchingIdentityOf: read.auth) != nil
         XCTAssertFalse(stillOwnsRead)
     }
 
@@ -89,10 +88,12 @@ final class HomeSectionsAPITests: XCTestCase {
 
     func testContinueWatchingDismissalSendsOnlyTheProgressAnchor() async throws {
         let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let catalog = try await catalogTransport(stub: stub)
         stub.reply(204, "")
 
-        try await api.dismissContinueWatchingItem(contentId: "movie:heat", progressUpdatedAt: "2026-09-20T18:04:05.123Z")
+        try await catalog.dismissContinueWatching(
+            itemID: "movie:heat", progressUpdatedAt: "2026-09-20T18:04:05.123Z"
+        )
 
         let request = try XCTUnwrap(stub.requests.first)
         XCTAssertEqual(request.method, "PUT")
@@ -103,10 +104,10 @@ final class HomeSectionsAPITests: XCTestCase {
 
     func testNextUpDismissalSendsOnlyTheSeries() async throws {
         let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let catalog = try await catalogTransport(stub: stub)
         stub.reply(204, "")
 
-        try await api.dismissNextUpItem(contentId: "episode:s1e2", seriesId: "series:severance")
+        try await catalog.dismissNextUp(itemID: "episode:s1e2", seriesID: "series:severance")
 
         let request = try XCTUnwrap(stub.requests.first)
         XCTAssertEqual(request.method, "PUT")
@@ -116,7 +117,7 @@ final class HomeSectionsAPITests: XCTestCase {
 
     func testDismissalThrowsUnlessTheServerAnswersNoContent() async throws {
         let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let catalog = try await catalogTransport(stub: stub)
         stub.sequence([
             .json(200, "{}"),
             .json(422, #"{"type":"https://siloserver.org/docs/api/v2/problems/validation_failed","title":"Validation failed","status":422,"detail":"Bad anchor."}"#),
@@ -124,10 +125,28 @@ final class HomeSectionsAPITests: XCTestCase {
 
         for _ in 0..<2 {
             do {
-                try await api.dismissNextUpItem(contentId: "episode:s1e2", seriesId: "series:severance")
+                try await catalog.dismissNextUp(itemID: "episode:s1e2", seriesID: "series:severance")
                 XCTFail("Only 204 confirms a dismissal")
             } catch {}
         }
         XCTAssertEqual(stub.requests.count, 2)
+    }
+
+    private func catalogTransport(stub: APIv2TestStub) async throws -> SiloCatalogTransport {
+        let name = "HomeSectionsAPITests.catalog.\(UUID().uuidString)"
+        let suite = try XCTUnwrap(UserDefaults(suiteName: name))
+        let session = stub.makeSession()
+        SiloWireHTTP.sessionOverride = session
+        addTeardownBlock {
+            SiloWireHTTP.sessionOverride = nil
+            UserDefaults().removePersistentDomain(forName: name)
+        }
+        let tokens = TokenStore(keychain: SharedKeychain(service: name, accessGroup: nil),
+            defaults: SharedDefaults(suite: suite, standard: suite))
+        await tokens.switchActiveServer(serverId: "home-test")
+        await tokens.setServerUrl("https://home.example")
+        _ = await tokens.saveTokens(accessToken: "access", refreshToken: "refresh")
+        await tokens.setProfileId("profile-one")
+        return SiloCatalogTransport(tokens: tokens)
     }
 }

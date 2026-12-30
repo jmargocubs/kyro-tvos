@@ -339,7 +339,7 @@ class PlayerViewModel {
         serverTrickplayTask = Task { [weak self] in
             let trickplay: ServerTrickplay
             do {
-                trickplay = try await MediaServerGate.silo.watchTrickplay(contentId: contentId, fileId: fileId)
+                trickplay = try await MediaServerGate.watchTrickplay(contentId: contentId, fileId: fileId)
             } catch {
                 // A cancelled request was cleared, and the key may already
                 // name its replacement.
@@ -366,7 +366,7 @@ class PlayerViewModel {
         guard !Task.isCancelled, serverTrickplayKey == key else { return nil }
         let fileId = trickplay.fileId
         let sheets = ServerTrickplaySheets(trickplay) {
-            try? await MediaServerGate.silo.watchTrickplay(contentId: contentId, fileId: fileId)
+            try? await MediaServerGate.watchTrickplay(contentId: contentId, fileId: fileId)
         }
         scrubPreviewProvider.serverPreviews = sheets
         return sheets
@@ -3856,7 +3856,7 @@ class PlayerViewModel {
         shuffleRefreshTask = Task { @MainActor [weak self] in
             let result: Result<APIv2Shuffle, Error>
             do {
-                result = .success(try await MediaServerGate.silo.shuffle(id: shuffleId))
+                result = .success(try await MediaServerGate.shuffle(id: shuffleId))
             } catch {
                 result = .failure(error)
             }
@@ -3887,7 +3887,7 @@ class PlayerViewModel {
         shuffleTask = Task { @MainActor [weak self] in
             let result: Result<APIv2Shuffle, Error>
             do {
-                result = .success(try await MediaServerGate.silo.advanceShuffle(id: shuffleId, fromContentId: playedContentId))
+                result = .success(try await MediaServerGate.advanceShuffle(id: shuffleId, fromContentId: playedContentId))
             } catch {
                 result = .failure(error)
             }
@@ -3943,7 +3943,7 @@ class PlayerViewModel {
         shuffleTask = Task { @MainActor [weak self] in
             let result: Result<APIv2Shuffle, Error>
             do {
-                result = .success(try await MediaServerGate.silo.skipShuffleItem(id: shuffleId, nextContentId: nextContentId))
+                result = .success(try await MediaServerGate.skipShuffleItem(id: shuffleId, nextContentId: nextContentId))
             } catch {
                 result = .failure(error)
             }
@@ -3979,7 +3979,7 @@ class PlayerViewModel {
         cancelNextUpCountdown()
         leaveShuffle()
         stoppedShuffling = true
-        Task { try? await MediaServerGate.silo.deleteShuffle(id: shuffleId) }
+        Task { try? await MediaServerGate.deleteShuffle(id: shuffleId) }
     }
 
     private func leaveShuffle() {

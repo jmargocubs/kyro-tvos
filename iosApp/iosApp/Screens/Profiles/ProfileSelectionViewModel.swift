@@ -53,7 +53,7 @@ class ProfileSelectionViewModel {
     private(set) var accountName: String?
 
     func loadAccount() async {
-        accountName = try? await MediaServerGate.silo.currentUser().username
+        accountName = try? await MediaServerGate.currentUser().username
     }
 
     var primaryProfile: UserProfile? {

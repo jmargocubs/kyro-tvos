@@ -30,17 +30,17 @@ final class LibraryDetailScopeTests: XCTestCase {
             guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
             let library = libraryId.map(String.init)
             _ = try await api.apiV2Client.catalogItem(
-                id: "movie", libraryId: library, artwork: await api.artworkQuery(.detail), auth: auth
+                id: "movie", libraryId: library, artwork: [:], auth: auth
             )
             _ = try await api.apiV2Client.catalogSeasons(
-                seriesId: "series", libraryId: library, artwork: await api.artworkQuery(.seasons), auth: auth
+                seriesId: "series", libraryId: library, artwork: [:], auth: auth
             )
             _ = try await api.apiV2Client.catalogEpisodes(
                 seriesId: "series", seasonNumber: 0, libraryId: library,
-                artwork: await api.artworkQuery(.episodes), auth: auth
+                artwork: [:], auth: auth
             )
             _ = try await api.apiV2Client.watchDetail(
-                id: "movie", libraryId: library, artwork: await api.artworkQuery(.watch), auth: auth
+                id: "movie", libraryId: library, artwork: [:], auth: auth
             )
         }
         XCTAssertEqual(stub.requests.count, 12)
@@ -62,7 +62,7 @@ final class LibraryDetailScopeTests: XCTestCase {
             stub.reply(200, body)
             guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
             let wire = try await api.apiV2Client.catalogItem(
-                id: "movie", libraryId: "7", artwork: await api.artworkQuery(.detail), auth: auth
+                id: "movie", libraryId: "7", artwork: [:], auth: auth
             )
             let detail = try ItemDetail(catalog: wire)
             XCTAssertEqual((detail.versions ?? []).map(\.fileId), versions.count == 1 ? [71] : [71, 81])
@@ -70,7 +70,7 @@ final class LibraryDetailScopeTests: XCTestCase {
                 .replacingOccurrences(of: #""duration":"#, with: #""duration_seconds":"#)
             stub.reply(200, watchBody)
             let watch = try await api.apiV2Client.watchDetail(
-                id: "movie", libraryId: "7", artwork: await api.artworkQuery(.watch), auth: auth
+                id: "movie", libraryId: "7", artwork: [:], auth: auth
             )
             XCTAssertEqual(watch.versions.map(\.fileId), (detail.versions ?? []).map(\.fileId))
         }
@@ -79,7 +79,7 @@ final class LibraryDetailScopeTests: XCTestCase {
         do {
             guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
             _ = try await api.apiV2Client.catalogItem(
-                id: "movie", libraryId: "8", artwork: await api.artworkQuery(.detail), auth: auth
+                id: "movie", libraryId: "8", artwork: [:], auth: auth
             )
             XCTFail("A rejected library must remain rejected")
         } catch { }

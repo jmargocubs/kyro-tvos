@@ -272,7 +272,7 @@ final class TVLibraryGridViewModel {
             }
 
             // Discard if another reload superseded us while we awaited.
-            guard await MediaServerGate.silo.isCurrentOwner(page.auth) else { throw HTTPError.requestIdentityChanged }
+            guard await MediaServerGate.isCurrentOwner(page.auth) else { throw HTTPError.requestIdentityChanged }
             guard myGeneration == generation, !Task.isCancelled else { return }
 
             if startsOver || page.startsOver {

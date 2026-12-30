@@ -37,8 +37,7 @@ final class LibraryBrowseV2Tests: XCTestCase {
         stub.reply(path: "/api/v2/library/7/sections", 200, sectionsJSON)
 
         guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
-        let artwork = await api.artworkQuery(.shelves)
-        let read = try await api.apiV2Client.librarySections(id: 7, artwork: artwork, auth: auth)
+        let read = try await api.apiV2Client.librarySections(id: 7, artwork: [:], auth: auth)
 
         let request = try XCTUnwrap(stub.requests.last)
         XCTAssertEqual(request.method, "GET")
@@ -47,12 +46,12 @@ final class LibraryBrowseV2Tests: XCTestCase {
         XCTAssertEqual(read.libraryId, 7)
         XCTAssertEqual(read.sections.map(\.id), ["recent"])
         XCTAssertEqual(read.sections.first?.items.map(\.contentId), ["series:severance"])
-        let ownsRead = await api.isCurrentOwner(read.auth)
+        let ownsRead = await tokens.currentOrdinaryRequestAuth(matchingIdentityOf: read.auth) != nil
         XCTAssertTrue(ownsRead)
 
         // Sections fetched for one profile never apply to the next.
         await tokens.setProfileId("profile-two")
-        let stillOwnsRead = await api.isCurrentOwner(read.auth)
+        let stillOwnsRead = await tokens.currentOrdinaryRequestAuth(matchingIdentityOf: read.auth) != nil
         XCTAssertFalse(stillOwnsRead)
     }
 
@@ -64,7 +63,7 @@ final class LibraryBrowseV2Tests: XCTestCase {
 
         do {
             guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
-            _ = try await api.apiV2Client.librarySections(id: 7, artwork: await api.artworkQuery(.shelves), auth: auth)
+            _ = try await api.apiV2Client.librarySections(id: 7, artwork: [:], auth: auth)
             XCTFail("A problem response must not become an empty library")
         } catch let APIv2Error.problem(problem) {
             XCTAssertEqual(problem.status, 404)
@@ -79,7 +78,7 @@ final class LibraryBrowseV2Tests: XCTestCase {
 
         do {
             guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
-            _ = try await api.apiV2Client.librarySections(id: 7, artwork: await api.artworkQuery(.shelves), auth: auth)
+            _ = try await api.apiV2Client.librarySections(id: 7, artwork: [:], auth: auth)
             XCTFail("Ambiguous section ids must not reach the landing page")
         } catch APIv2Error.incompleteCatalogRead {}
     }

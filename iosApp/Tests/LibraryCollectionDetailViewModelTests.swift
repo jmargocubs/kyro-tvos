@@ -45,8 +45,8 @@ final class LibraryCollectionDetailViewModelTests: XCTestCase {
             if request.query["cursor"] != nil { return Self.page("show-two", type: "series") }
             return Self.page("show-one", type: "series", cursor: "series-next")
         }
-        let (api, tokens) = try await client(handler)
-        let model = LibraryCollectionDetailViewModel(api: api, tokens: tokens)
+        let (_, tokens) = try await client(handler)
+        let model = LibraryCollectionDetailViewModel(tokens: tokens)
         let old = Task { await load(model, scope: .movie) }
         defer { old.cancel() }
         try await handler.waitForRequest { $0.query["type"] == "movie" }
@@ -72,8 +72,8 @@ final class LibraryCollectionDetailViewModelTests: XCTestCase {
             if type == "movie" { await oldGate.wait() } else { await newGate.wait() }
             return Self.page(type, type: type)
         }
-        let (api, tokens) = try await client(handler)
-        let model = LibraryCollectionDetailViewModel(api: api, tokens: tokens)
+        let (_, tokens) = try await client(handler)
+        let model = LibraryCollectionDetailViewModel(tokens: tokens)
         let old = Task { await load(model, scope: .movie) }
         defer { old.cancel() }
         try await handler.waitForRequest { $0.query["type"] == "movie" }
@@ -98,8 +98,8 @@ final class LibraryCollectionDetailViewModelTests: XCTestCase {
             await gate.wait()
             return Self.page("late", type: "movie")
         }
-        let (api, tokens) = try await client(handler)
-        let model = LibraryCollectionDetailViewModel(api: api, tokens: tokens)
+        let (_, tokens) = try await client(handler)
+        let model = LibraryCollectionDetailViewModel(tokens: tokens)
         await load(model, scope: .movie)
         XCTAssertEqual(model.items.map(\.contentId), ["cached"])
         await tokens.setProfileId("profile-two")
@@ -123,8 +123,8 @@ final class LibraryCollectionDetailViewModelTests: XCTestCase {
             return Self.page("cancelled", type: "series")
         }
         handler.route(StubURLProtocol.any) { _ in Self.page("retry", type: "series") }
-        let (api, tokens) = try await client(handler)
-        let model = LibraryCollectionDetailViewModel(api: api, tokens: tokens)
+        let (_, tokens) = try await client(handler)
+        let model = LibraryCollectionDetailViewModel(tokens: tokens)
         let pending = Task { await load(model, scope: .series) }
         try await handler.waitForRequest { _ in true }
         pending.cancel()
@@ -143,8 +143,8 @@ final class LibraryCollectionDetailViewModelTests: XCTestCase {
         }
         handler.expect(StubURLProtocol.any) { _ in Self.page("second", type: "movie") }
         handler.route(StubURLProtocol.any) { _ in throw URLError(.networkConnectionLost) }
-        let (api, tokens) = try await client(handler)
-        let model = LibraryCollectionDetailViewModel(api: api, tokens: tokens)
+        let (_, tokens) = try await client(handler)
+        let model = LibraryCollectionDetailViewModel(tokens: tokens)
         await load(model, scope: .movie)
         await load(model, scope: .movie, reset: false)
         XCTAssertEqual(model.items.map(\.contentId), ["first", "second"])

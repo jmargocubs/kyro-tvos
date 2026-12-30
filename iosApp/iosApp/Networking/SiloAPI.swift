@@ -20,14 +20,6 @@ actor SiloAPI {
     /// transport and token store. `nonisolated` so callers outside the
     /// actor can use `SiloAPI.shared.apiV2Client` without a hop.
     nonisolated let apiV2Client: APIv2Client
-    /// Test seam: runs inside ``requireCurrentOwner(_:)`` after a read
-    /// finishes and before its owner is rechecked, so a test can switch the
-    /// profile after the round trip. Production leaves it `nil`.
-    private let ownerRecheckBarrier: (@Sendable () async -> Void)?
-    /// Test seam for artwork sizing; production reads
-    /// `ImageSizeCapability.shared`, which itself probes through `SiloAPI.shared`.
-    private let imageSizeCapability: ImageSizeCapability?
-
     init(
         http: HTTPClient = .shared,
         tokenStore: TokenStore = .shared,
@@ -37,8 +29,10 @@ actor SiloAPI {
         self.http = http
         self.tokenStore = tokenStore
         self.apiV2Client = APIv2Client(http: http, tokenStore: tokenStore)
-        self.ownerRecheckBarrier = ownerRecheckBarrier
-        self.imageSizeCapability = imageSizeCapability
+        // Transitional init seams kept so existing tests compile; migrated
+        // reads no longer use these facades.
+        _ = ownerRecheckBarrier
+        _ = imageSizeCapability
     }
 
     // MARK: - Session state accessors
@@ -56,203 +50,10 @@ actor SiloAPI {
         await tokenStore.getProfileId()
     }
 
-    // MARK: - Image size selection
+    // Catalog letters/filters/people/search features, ratings, shuffle,
+    // trickplay, currentUser, home/image capabilities, artworkQuery,
+    // isCurrentOwner, and Home dismissals: MediaServerGate / SiloCatalogTransport
 
-    /// Query entries asking the server for each artwork slot at the width
-    /// `surface` draws it, which the server bakes into the image URLs it
-    /// returns.
-    ///
-    /// One place decides this for every image-bearing endpoint; call sites
-    /// pass it as the `APIv2Client` method's `artwork`. Empty while the
-    /// server offers no sizing. A server without per-slot widths gets
-    /// `image_size=large` from tvOS and nothing from iOS and macOS, except
-    /// for `slotWidthsOnly` reads, which keep sending nothing there: reads
-    /// that never sent a size, including the recommendation reads, which such
-    /// a server rejects with `422` when given any size.
-    func artworkQuery(_ surface: ArtworkSurface, slotWidthsOnly: Bool = false) async -> [String: String] {
-        await (imageSizeCapability ?? .shared).requestQueryForImageRequest(surface, slotWidthsOnly: slotWidthsOnly)
-    }
-
-    /// `GET /api/v2/images/capabilities`. Throws `HTTPError.http(404, _)`
-    /// on servers that predate image-size selection; the caller treats
-    /// that as "feature off".
-    func imageSizeCapability() async throws -> ImageSizeCapabilityResponse {
-        try await http.get("/api/v2/images/capabilities")
-    }
-
-    // MARK: - Typed endpoint methods
-
-    // --- Auth ---
-
-    /// `GET /api/v2/account/me`. The v2 read also binds the verified account
-    /// ID to a session installed without one (`APIv2Client.currentUser`).
-    func currentUser() async throws -> UserInfo {
-        let account = try await apiV2Client.currentUser()
-        return UserInfo(
-            id: account.id,
-            username: account.username,
-            isAdmin: account.role == .admin
-        )
-    }
-
-    // --- Home / sections ---
-
-    /// True while `auth` still names the active server, account and profile.
-    func isCurrentOwner(_ auth: CapturedOrdinaryRequestAuth) async -> Bool {
-        await tokenStore.currentOrdinaryRequestAuth(matchingIdentityOf: auth) != nil
-    }
-
-    /// Hide an in-progress card until it is played again. The server keys
-    /// the dismissal on the card's exact `progress_updated_at`.
-    func dismissContinueWatchingItem(contentId: String, progressUpdatedAt: String) async throws {
-        try await apiV2Client.dismissHomeItem(
-            id: contentId, progressUpdatedAt: progressUpdatedAt, seriesId: nil,
-            auth: await tokenStore.captureOrdinaryRequestAuth()
-        )
-    }
-
-    /// Next Up episodes carry no progress row, so the server keys their
-    /// dismissal on the parent series instead of `progress_updated_at`.
-    func dismissNextUpItem(contentId: String, seriesId: String) async throws {
-        try await apiV2Client.dismissHomeItem(
-            id: contentId, progressUpdatedAt: nil, seriesId: seriesId,
-            auth: await tokenStore.captureOrdinaryRequestAuth()
-        )
-    }
-
-    // Discover / calendar: MediaServerGate / SiloCatalogTransport
-
-    // --- Catalog ---
-
-    /// The owner a write is sent for. Without one nothing is sent, which the
-    /// error says, so the write reads as a definite failure.
-    private func mutationAuth() async throws -> CapturedOrdinaryRequestAuth {
-        guard let auth = await tokenStore.captureOrdinaryRequestAuth() else {
-            throw APIv2OwnerChangedBeforeDispatch()
-        }
-        return auth
-    }
-
-    private func detailReadAuth() async throws -> CapturedOrdinaryRequestAuth {
-        guard let auth = await tokenStore.captureOrdinaryRequestAuth() else {
-            throw HTTPError.requestIdentityChanged
-        }
-        return auth
-    }
-
-    /// Refuses a read's result once its owner is no longer the acting one.
-    /// The client's owner fence covers the round trip; this covers decoding,
-    /// projection and the hop back to this actor.
-    private func requireCurrentOwner(_ auth: CapturedOrdinaryRequestAuth) async throws {
-        await ownerRecheckBarrier?()
-        guard await isCurrentOwner(auth) else { throw HTTPError.requestIdentityChanged }
-    }
-
-    /// Facet vocabulary for one library (or all of them). Without
-    /// `includeTechnical` the server skips the file-derived resolution /
-    /// audio / subtitle facets. Facets follow the profile's library access,
-    /// so the read is refused if the owner changed while it was in flight.
-    func catalogFilters(libraryId: Int?, includeTechnical: Bool = true) async throws -> APIv2CatalogFilters {
-        let auth = try await detailReadAuth()
-        let filters = try await apiV2Client.catalogFilters(
-            libraryId: libraryId.map(String.init), includeTechnical: includeTechnical, auth: auth
-        )
-        try await requireCurrentOwner(auth)
-        return filters
-    }
-
-    /// The seek-bar previews of `fileId`, one of `contentId`'s versions.
-    func watchTrickplay(contentId: String, fileId: Int) async throws -> ServerTrickplay {
-        let auth = try await detailReadAuth()
-        let manifest = try ServerTrickplay(v2: try await apiV2Client.watchTrickplay(id: contentId, fileId: fileId, auth: auth))
-        try await requireCurrentOwner(auth)
-        return manifest
-    }
-
-    /// The search features this server offers; see ``CatalogSearchFeatures``.
-    /// A server without the capabilities read (v1-only, or answering 404)
-    /// offers none. Any other failure throws: a server that timed out or
-    /// refused the credentials has not said what it supports.
-    func catalogSearchFeatures() async throws -> CatalogSearchFeatures {
-        let auth = try await detailReadAuth()
-        do {
-            return CatalogSearchFeatures(try await apiV2Client.catalogSearchCapabilities(auth: auth))
-        } catch let error as APIv2Error {
-            switch error {
-            case .serverUpdateRequired, .httpStatus(404): return CatalogSearchFeatures()
-            case .problem(let problem) where problem.status == 404: return CatalogSearchFeatures()
-            default: throw error
-            }
-        }
-    }
-
-    /// People matching `query` for the acting profile, exact names first.
-    func searchPeople(query: String, mediaScope: String?, limit: Int) async throws -> [Person] {
-        let auth = try await detailReadAuth()
-        let people = try await apiV2Client.searchPeople(query: query, limit: limit, mediaScope: mediaScope, auth: auth)
-        guard await isCurrentOwner(auth) else { throw HTTPError.requestIdentityChanged }
-        return try people.map { try Person(catalog: $0) }
-    }
-
-    // Box sets / person refresh / trailers / theme music:
-    // MediaServerGate / SiloCatalogTransport
-
-    // --- Libraries ---
-
-    // --- Collections: reads + mutations via MediaServerGate / SiloCatalogTransport ---
-
-    // --- Shuffle ---
-
-    func shuffleCapability() async throws -> APIv2ShuffleCapability {
-        try await apiV2Client.shuffleCapability(auth: try await detailReadAuth())
-    }
-
-    /// `non_retryable`: dispatched once. A lost answer leaves an unused
-    /// shuffle that the server deletes with other abandoned ones.
-    ///
-    /// Shuffle answers are owner-scoped like other reads; see
-    /// ``requireCurrentOwner(_:)``. One that arrives after a server or
-    /// profile switch is refused, so it never opens a player or replaces a
-    /// pick for the new owner.
-    func createShuffle(scope: ShuffleScopeRequest) async throws -> APIv2Shuffle {
-        let auth = try await mutationAuth()
-        let shuffle = try await apiV2Client.createShuffle(
-            scope: scope, artwork: await artworkQuery(.shuffle), auth: auth
-        )
-        try await requireCurrentOwner(auth)
-        return shuffle
-    }
-
-    func shuffle(id: String) async throws -> APIv2Shuffle {
-        let auth = try await detailReadAuth()
-        let shuffle = try await apiV2Client.shuffle(id: id, artwork: await artworkQuery(.shuffle), auth: auth)
-        try await requireCurrentOwner(auth)
-        return shuffle
-    }
-
-    func advanceShuffle(id: String, fromContentId: String) async throws -> APIv2Shuffle {
-        let auth = try await mutationAuth()
-        let shuffle = try await apiV2Client.advanceShuffle(
-            id: id, fromContentId: fromContentId,
-            artwork: await artworkQuery(.shuffle), auth: auth
-        )
-        try await requireCurrentOwner(auth)
-        return shuffle
-    }
-
-    func skipShuffleItem(id: String, nextContentId: String) async throws -> APIv2Shuffle {
-        let auth = try await mutationAuth()
-        let shuffle = try await apiV2Client.skipShuffleItem(
-            id: id, nextContentId: nextContentId,
-            artwork: await artworkQuery(.shuffle), auth: auth
-        )
-        try await requireCurrentOwner(auth)
-        return shuffle
-    }
-
-    func deleteShuffle(id: String) async throws {
-        try await apiV2Client.deleteShuffle(id: id, auth: try await mutationAuth())
-    }
 }
 
 // MARK: - Supporting Types

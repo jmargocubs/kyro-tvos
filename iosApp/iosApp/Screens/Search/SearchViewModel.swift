@@ -96,7 +96,6 @@ class SearchViewModel {
 
     private var searchTask: Task<Void, Never>?
     private var peopleTask: Task<Void, Never>?
-    private let api: SiloAPI
     /// Only the Search screen shows people; pickers that reuse this model
     /// never ask for them.
     private let includesPeople: Bool
@@ -124,8 +123,7 @@ class SearchViewModel {
     /// cannot append to (or hand its continuation to) the new ones.
     private var generation = 0
 
-    init(api: SiloAPI = .shared, includesPeople: Bool = false, includesEpisodes: Bool = false) {
-        self.api = api
+    init(includesPeople: Bool = false, includesEpisodes: Bool = false) {
         self.includesPeople = includesPeople
         self.includesEpisodes = includesEpisodes
     }
@@ -285,7 +283,9 @@ class SearchViewModel {
     /// share one request.
     private func loadSearchFeatures() async throws -> CatalogSearchFeatures {
         if let searchFeatures { return searchFeatures }
-        let task = searchFeaturesTask ?? Task { [api] in try await api.catalogSearchFeatures() }
+        let task = searchFeaturesTask ?? Task {
+            try await MediaServerGate.catalogSearchFeatures()
+        }
         searchFeaturesTask = task
         do {
             let features = try await task.value
@@ -324,7 +324,9 @@ class SearchViewModel {
     private func matchingPeople(for query: String, mediaScope: String?) async -> [Person] {
         do {
             guard try await loadSearchFeatures().peopleMediaScope else { return [] }
-            return try await api.searchPeople(query: query, mediaScope: mediaScope, limit: peopleLimit)
+            return try await MediaServerGate.searchPeople(
+                query: query, mediaScope: mediaScope, limit: peopleLimit
+            )
         } catch {
             if !Task.isCancelled {
                 Self.logger.error("people search failed: \(error.localizedDescription, privacy: .public)")

@@ -47,11 +47,15 @@ final class ArtworkSizingRequestTests: XCTestCase {
         return (api, catalog, tokens)
     }
 
-    private func readHomeSections(_ api: SiloAPI, tokens: TokenStore) async throws {
+    private func readHomeSections(
+        _ api: SiloAPI,
+        tokens: TokenStore,
+        capability: ImageSizeCapability
+    ) async throws {
         guard let auth = await tokens.captureOrdinaryRequestAuth() else {
             throw HTTPError.requestIdentityChanged
         }
-        let artwork = await api.artworkQuery(.home)
+        let artwork = await capability.requestQueryForImageRequest(.home)
         _ = try await api.apiV2Client.homeSections(artwork: artwork, auth: auth)
     }
 
@@ -70,12 +74,12 @@ final class ArtworkSizingRequestTests: XCTestCase {
         stub.reply(path: "/api/v2/recommendations/discover", 200, #"{"items":[]}"#)
         stub.reply(path: "/api/v2/catalog/items/movie:heat-1995", 200, detail)
 
-        try await readHomeSections(api, tokens: tokens)
+        try await readHomeSections(api, tokens: tokens, capability: capability)
         _ = try await catalog.recommendationsDiscover()
         guard let detailAuth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
         _ = try await api.apiV2Client.catalogItem(
             id: "movie:heat-1995",
-            artwork: await api.artworkQuery(.detail),
+            artwork: await capability.requestQueryForImageRequest(.detail),
             auth: detailAuth
         )
 
@@ -103,7 +107,7 @@ final class ArtworkSizingRequestTests: XCTestCase {
         guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
         _ = try await api.apiV2Client.catalogEpisodes(
             seriesId: "series:one", seasonNumber: 1,
-            artwork: await api.artworkQuery(.episodes), auth: auth
+            artwork: await capability.requestQueryForImageRequest(.episodes), auth: auth
         )
 
         XCTAssertEqual(try sent(stub, path: episodesPath), capability.requestQuery(for: .episodes))
@@ -114,7 +118,8 @@ final class ArtworkSizingRequestTests: XCTestCase {
     /// as they always have; the other reads keep tvOS's `image_size=large`.
     func testServerWithoutSlotWidthsGetsTodaysRequests() async throws {
         let stub = APIv2TestStub()
-        let (api, catalog, tokens) = try await client(stub: stub, capability: try await capability(slotWidths: false))
+        let capability = try await capability(slotWidths: false)
+        let (api, catalog, tokens) = try await client(stub: stub, capability: capability)
         let detail = try XCTUnwrap(String(data: APIv2FixtureTestSupport.data(named: "get_catalog_item_ok", bundleClass: Self.self), encoding: .utf8))
         let episodesPath = "/api/v2/catalog/series/series:one/seasons/1/episodes"
         stub.reply(path: "/api/v2/home/sections", 200, sectionsJSON)
@@ -122,17 +127,17 @@ final class ArtworkSizingRequestTests: XCTestCase {
         stub.reply(path: "/api/v2/catalog/items/movie:heat-1995", 200, detail)
         stub.reply(path: episodesPath, 200, #"{"items":[]}"#)
 
-        try await readHomeSections(api, tokens: tokens)
+        try await readHomeSections(api, tokens: tokens, capability: capability)
         _ = try await catalog.recommendationsDiscover()
         guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
         _ = try await api.apiV2Client.catalogItem(
             id: "movie:heat-1995",
-            artwork: await api.artworkQuery(.detail),
+            artwork: await capability.requestQueryForImageRequest(.detail),
             auth: auth
         )
         _ = try await api.apiV2Client.catalogEpisodes(
             seriesId: "series:one", seasonNumber: 1,
-            artwork: await api.artworkQuery(.episodes), auth: auth
+            artwork: await capability.requestQueryForImageRequest(.episodes), auth: auth
         )
 
         XCTAssertEqual(try sent(stub, path: "/api/v2/home/sections"), ["image_size": "large"])
@@ -157,7 +162,7 @@ final class ArtworkSizingRequestTests: XCTestCase {
 
         guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
         var query = APIv2CatalogQuery()
-        query.artwork = await api.artworkQuery(.cards)
+        query.artwork = await capability.requestQueryForImageRequest(.cards)
         let first = CatalogListPage(try await api.apiV2Client.catalogPage(query: query, auth: auth))
         _ = CatalogListPage(try await api.apiV2Client.nextCatalogPage(XCTUnwrap(first.continuation)))
 

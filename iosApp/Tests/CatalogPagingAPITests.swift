@@ -25,7 +25,7 @@ final class CatalogPagingAPITests: XCTestCase {
 
     private func catalogPage(_ api: SiloAPI, _ query: APIv2CatalogQuery, tokens: TokenStore) async throws -> CatalogListPage {
         var query = query
-        if query.artwork.isEmpty { query.artwork = await api.artworkQuery(.cards) }
+        if query.artwork.isEmpty { query.artwork = [:] }
         guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
         return CatalogListPage(try await api.apiV2Client.catalogPage(
             query: query, operation: query.preferredOperation, auth: auth

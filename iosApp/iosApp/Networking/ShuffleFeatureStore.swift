@@ -28,12 +28,6 @@ final class ShuffleFeatureStore {
     /// profile switch discards its result.
     private var generation = 0
 
-    private let api: SiloAPI
-
-    init(api: SiloAPI = .shared) {
-        self.api = api
-    }
-
     func supports(_ kind: ShuffleScopeKind) -> Bool {
         Self.isPlatformSupported && capability?.supports(kind) == true
     }
@@ -41,7 +35,7 @@ final class ShuffleFeatureStore {
     func refresh() async {
         guard Self.isPlatformSupported else { return }
         let gen = generation
-        let probed = try? await api.shuffleCapability()
+        let probed = try? await MediaServerGate.shuffleCapability()
         guard gen == generation else { return }
         // A transient failure keeps an entry point that is already visible.
         if let probed { capability = probed }

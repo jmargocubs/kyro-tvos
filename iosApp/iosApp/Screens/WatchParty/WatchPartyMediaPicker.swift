@@ -654,7 +654,7 @@ struct WatchPartyMediaPicker: View {
         query.limit = 24
         query.sort = CatalogSortKey.addedAt.field
         query.order = "desc"
-        query.artwork = await MediaServerGate.silo.artworkQuery(.shelves, slotWidthsOnly: true)
+        query.artwork = await MediaServerGate.artworkQuery(.shelves, slotWidthsOnly: true)
         return query
     }
 
@@ -704,7 +704,7 @@ struct WatchPartyMediaPicker: View {
             catalogQuery.type = "video"
             catalogQuery.limit = 40
             catalogQuery.source = "watchlist"
-            catalogQuery.artwork = await MediaServerGate.silo.artworkQuery(.shelves, slotWidthsOnly: true)
+            catalogQuery.artwork = await MediaServerGate.artworkQuery(.shelves, slotWidthsOnly: true)
             let result = try await MediaServerGate.silo.apiV2Client.catalogPage(query: catalogQuery, auth: auth)
             guard !Task.isCancelled, roomId == session.room?.roomId else { return }
             watchlistItems = result.value.items
@@ -1037,7 +1037,7 @@ private struct WatchPartyEpisodePicker: View {
         do {
             let auth = try await session.catalogAuth()
             let values = try await MediaServerGate.silo.apiV2Client.catalogSeasons(
-                seriesId: series.contentId, artwork: await MediaServerGate.silo.artworkQuery(.seasons, slotWidthsOnly: true), auth: auth)
+                seriesId: series.contentId, artwork: await MediaServerGate.artworkQuery(.seasons, slotWidthsOnly: true), auth: auth)
             guard !Task.isCancelled, roomId == session.room?.roomId else { return }
             seasons = try values.map { try Season(catalog: $0) }.sortedForDisplay()
             // A retry keeps the season being viewed; the first load opens on
@@ -1065,7 +1065,7 @@ private struct WatchPartyEpisodePicker: View {
         do {
             let auth = try await session.catalogAuth()
             let values = try await MediaServerGate.silo.apiV2Client.catalogEpisodes(seriesId: series.contentId,
-                seasonNumber: seasonNumber, artwork: await MediaServerGate.silo.artworkQuery(.episodes, slotWidthsOnly: true), auth: auth)
+                seasonNumber: seasonNumber, artwork: await MediaServerGate.artworkQuery(.episodes, slotWidthsOnly: true), auth: auth)
             guard !Task.isCancelled, roomId == session.room?.roomId, self.seasonNumber == seasonNumber else { return }
             // In episode order, as on the series page, so the resume episode is
             // the earliest unwatched one.

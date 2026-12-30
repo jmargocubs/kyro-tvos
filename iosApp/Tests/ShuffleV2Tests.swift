@@ -91,22 +91,35 @@ final class ShuffleV2Tests: XCTestCase {
 
     func testAShuffleStartedForAReplacedProfileIsRefusedWithoutAnAlert() async throws {
         stub.reply(201, shuffle(current: movie, next: episode))
+        stub.hold()
         let name = "ShuffleV2Tests.\(UUID().uuidString)"
         let suite = try XCTUnwrap(UserDefaults(suiteName: name))
-        addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
+        let session = stub.makeSession()
+        SiloWireHTTP.sessionOverride = session
+        addTeardownBlock {
+            SiloWireHTTP.sessionOverride = nil
+            UserDefaults().removePersistentDomain(forName: name)
+        }
         let tokens = TokenStore(keychain: SharedKeychain(service: name, accessGroup: nil),
             defaults: SharedDefaults(suite: suite, standard: suite))
         await tokens.switchActiveServer(serverId: "test-server")
         await tokens.setServerUrl("https://shuffle.example")
+        _ = await tokens.saveTokens(accessToken: "access", refreshToken: "refresh")
         await tokens.setProfileId("profile-one")
-        // The profile changes after the answer arrives, before it is used.
-        let api = SiloAPI(
-            http: HTTPClient(session: stub.makeSession(), tokenStore: tokens), tokenStore: tokens,
-            ownerRecheckBarrier: { await tokens.setProfileId("profile-two") }
-        )
+        let capability = ImageSizeCapability(platformPrefersLargeImages: false) {
+            throw URLError(.unsupportedURL)
+        }
+        let catalog = SiloCatalogTransport(tokens: tokens, imageSizeCapability: capability)
+
+        let pending = Task {
+            try await catalog.createShuffle(scope: ShuffleScopeRequest(kind: .library, id: "1"))
+        }
+        await stub.waitUntilHeld()
+        await tokens.setProfileId("profile-two")
+        stub.release()
 
         do {
-            _ = try await api.createShuffle(scope: ShuffleScopeRequest(kind: .library, id: "1"))
+            _ = try await pending.value
             XCTFail("One profile's shuffle must not open for the next")
         } catch {
             XCTAssertTrue(ShuffleLauncher.isOwnerChange(error), "unexpected \(error)")

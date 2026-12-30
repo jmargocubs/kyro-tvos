@@ -1118,7 +1118,7 @@ final class WatchPartySession {
             do {
                 // The room draws its backdrop across the whole window, like a detail hero.
                 let detail = try await self.api.catalogItem(id: contentId, libraryId: room.selectedLibraryId,
-                                                            artwork: await MediaServerGate.silo.artworkQuery(.detail, slotWidthsOnly: true), auth: auth)
+                                                            artwork: await MediaServerGate.artworkQuery(.detail, slotWidthsOnly: true), auth: auth)
                 var item = WatchPartySelectedItem(detail)
                 if detail.type == "episode", let seriesId = detail.seriesId, !seriesId.isEmpty,
                    let poster = await self.showPoster(seriesId: seriesId, seasonNumber: detail.seasonNumber,
@@ -1151,14 +1151,14 @@ final class WatchPartySession {
                             auth: CapturedOrdinaryRequestAuth) async -> (url: String, thumbhash: String?)? {
         if let seasonNumber,
            let seasons = try? await api.catalogSeasons(seriesId: seriesId, libraryId: libraryId,
-                                                        artwork: await MediaServerGate.silo.artworkQuery(.seasons, slotWidthsOnly: true), auth: auth),
+                                                        artwork: await MediaServerGate.artworkQuery(.seasons, slotWidthsOnly: true), auth: auth),
            let season = seasons.first(where: { $0.seasonNumber == seasonNumber }),
            let url = season.posterUrl, !url.isEmpty {
             return (url, season.posterThumbhash)
         }
         guard !Task.isCancelled,
               let series = try? await api.catalogItem(id: seriesId, libraryId: libraryId,
-                                                      artwork: await MediaServerGate.silo.artworkQuery(.cards, slotWidthsOnly: true), auth: auth),
+                                                      artwork: await MediaServerGate.artworkQuery(.cards, slotWidthsOnly: true), auth: auth),
               let url = series.posterUrl, !url.isEmpty else { return nil }
         return (url, series.posterThumbhash)
     }

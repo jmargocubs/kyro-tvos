@@ -26,19 +26,13 @@ final class ShuffleLauncher {
     private(set) var isStarting = false
     var failureMessage: String?
 
-    private let api: SiloAPI
-
-    init(api: SiloAPI = .shared) {
-        self.api = api
-    }
-
     func start(_ scope: ShuffleScopeRequest, router: AppRouter) {
         guard !isStarting else { return }
         isStarting = true
         Task { @MainActor in
             defer { isStarting = false }
             do {
-                let shuffle = try await api.createShuffle(scope: scope)
+                let shuffle = try await MediaServerGate.createShuffle(scope: scope)
                 router.presentShuffle(shuffle)
             } catch {
                 // The server or profile changed while the shuffle started:

@@ -27,15 +27,13 @@ final class LibraryCollectionDetailViewModel {
         let response: CatalogResponse
     }
 
-    private let api: SiloAPI
     private let tokens: TokenStore
     private var selection: Selection?
     private var owner: CapturedOrdinaryRequestAuth?
     private var continuation: APIv2CatalogContinuation?
     private var generation = 0
 
-    init(api: SiloAPI = .shared, tokens: TokenStore = .shared) {
-        self.api = api
+    init(tokens: TokenStore = .shared) {
         self.tokens = tokens
     }
 
@@ -90,7 +88,7 @@ final class LibraryCollectionDetailViewModel {
                 if mediaScope != nil { query.libraryId = String(libraryId) }
                 page = try await MediaServerGate.catalogPage(query)
             }
-            let stillOwnsRequest = await api.isCurrentOwner(requestOwner)
+            let stillOwnsRequest = await tokens.currentOrdinaryRequestAuth(matchingIdentityOf: requestOwner) != nil
             guard requestGeneration == generation, !Task.isCancelled else { return }
             guard stillOwnsRequest else { throw HTTPError.requestIdentityChanged }
 
