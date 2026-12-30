@@ -9,12 +9,23 @@ enum PersonalMediaSection: String, CaseIterable, Identifiable {
     var id: Self { self }
 
     func includes(_ item: BrowseItem) -> Bool {
+        includes(type: item.type)
+    }
+
+    func includes(_ item: KyroMediaItem) -> Bool {
+        switch self {
+        case .movies: return item.kind == .movie
+        case .tvShows: return item.kind == .series || item.kind == .episode
+        }
+    }
+
+    func includes(type: String) -> Bool {
         switch self {
         case .movies:
-            return SiloMediaType.isMovieLibrary(item.type)
+            return SiloMediaType.isMovieLibrary(type)
         case .tvShows:
-            return SiloMediaType.isSeries(item.type)
-                || item.type.trimmingCharacters(in: .whitespacesAndNewlines)
+            return SiloMediaType.isSeries(type)
+                || type.trimmingCharacters(in: .whitespacesAndNewlines)
                     .localizedCaseInsensitiveCompare("episode") == .orderedSame
         }
     }
@@ -43,8 +54,8 @@ struct IOSPersonalMediaSectionPicker: View {
 /// retains the wider Home-like rails that make better use of its additional
 /// width.
 struct IOSPersonalMediaPosterLayout: View {
-    let items: [BrowseItem]
-    let onUserStateChanged: (BrowseItem, MediaItemUserState) -> Void
+    let items: [KyroMediaItem]
+    let onUserStateChanged: (KyroMediaItem, MediaItemUserState) -> Void
 
     @Environment(AppRouter.self) private var router
     @State private var uiCustomization = UICustomizationPreferences.shared
@@ -61,22 +72,23 @@ struct IOSPersonalMediaPosterLayout: View {
     }
 
     private var phoneGrid: some View {
-        LazyVGrid(columns: phoneColumns, spacing: 12) {
+        let coverAspect: MediaCardAspect =
+            (!items.isEmpty && items.allSatisfy(\.isAudiobook)) ? .square : .poster
+        return LazyVGrid(columns: phoneColumns, spacing: 12) {
             ForEach(items) { item in
                 MediaCard(
                     title: item.title,
-                    posterUrl: item.posterUrl ?? "",
+                    posterUrl: item.posterURLString,
                     thumbhash: item.posterThumbhash,
-                    episodeWatchState: item.isEpisodeItem ? EpisodeWatchState(browseItem: item) : nil,
-                    imageIsEpisodeStill: item.posterIsEpisodeStill,
-                    mediaType: item.type,
+                    mediaType: item.mediaTypeKey,
                     year: item.year,
                     userState: item.userState,
-                    overlayData: OverlayData.from(item),
+                    overlayData: item.cardOverlayData,
                     action: {
-                        router.navigate(to: .itemDetail(contentId: item.contentId))
+                        router.navigate(to: .itemDetail(contentId: item.id.rawValue))
                     },
-                    contentId: item.contentId,
+                    contentId: item.id.rawValue,
+                    aspect: coverAspect,
                     cardWidthOverride: phoneCardWidthOverride,
                     onUserStateChanged: { state in
                         onUserStateChanged(item, state)
@@ -94,30 +106,31 @@ struct IOSPersonalMediaPosterLayout: View {
     }
 
     private var tabletCarouselRows: some View {
-        LazyVStack(alignment: .leading, spacing: 24) {
+        let coverAspect: MediaCardAspect =
+            (!items.isEmpty && items.allSatisfy(\.isAudiobook)) ? .square : .poster
+        return LazyVStack(alignment: .leading, spacing: 24) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, rowItems in
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: HomeFeedMetrics.cardSpacing) {
                         ForEach(rowItems) { item in
                             MediaCard(
                                 title: item.title,
-                                posterUrl: item.posterUrl ?? "",
+                                posterUrl: item.posterURLString,
                                 thumbhash: item.posterThumbhash,
-                                episodeWatchState: item.isEpisodeItem ? EpisodeWatchState(browseItem: item) : nil,
-                                imageIsEpisodeStill: item.posterIsEpisodeStill,
-                                mediaType: item.type,
+                                mediaType: item.mediaTypeKey,
                                 year: item.year,
                                 userState: item.userState,
-                                overlayData: OverlayData.from(item),
+                                overlayData: item.cardOverlayData,
                                 action: {
-                                    router.navigate(to: .itemDetail(contentId: item.contentId))
+                                    router.navigate(to: .itemDetail(contentId: item.id.rawValue))
                                 },
-                                contentId: item.contentId,
+                                contentId: item.id.rawValue,
+                                aspect: coverAspect,
                                 onUserStateChanged: { state in
                                     onUserStateChanged(item, state)
                                 }
                             )
-                            .id(item.contentId)
+                            .id(item.id)
                         }
                     }
                     .scrollTargetLayout()
@@ -161,7 +174,7 @@ struct IOSPersonalMediaPosterLayout: View {
         ) / uiCustomization.cardPresentation.posterSize.scale
     }
 
-    private var rows: [[BrowseItem]] {
+    private var rows: [[KyroMediaItem]] {
         stride(from: 0, to: items.count, by: 6).map { start in
             let end = min(start + 6, items.count)
             return Array(items[start..<end])
@@ -177,7 +190,7 @@ struct FavoritesView: View {
     var focusRequest: Int
     var isTopMenuFocused: Bool
 
-    @State private var items: [BrowseItem] = []
+    @State private var items: [KyroMediaItem] = []
     @State private var isLoading = false
     @State private var error: ErrorState?
     @State private var uiCustomization = UICustomizationPreferences.shared
@@ -231,7 +244,7 @@ struct FavoritesView: View {
                     IOSPersonalMediaPosterLayout(items: visibleItems) { item, state in
                         guard !state.isFavorite else { return }
                         withAnimation {
-                            items.removeAll { $0.contentId == item.contentId }
+                            items.removeAll { $0.id == item.id }
                         }
                     }
                 }
@@ -241,7 +254,7 @@ struct FavoritesView: View {
         .reportsPageChromeScroll()
     }
 
-    private var filteredIOSItems: [BrowseItem] {
+    private var filteredIOSItems: [KyroMediaItem] {
         items.filter(selectedSection.includes)
     }
 
@@ -299,7 +312,7 @@ struct FavoritesView: View {
             await loadFavorites()
         }
         #if os(tvOS)
-        .onChange(of: items.map(\.contentId)) { _, _ in applyFocusRequest(focusRequest) }
+        .onChange(of: items.map(\.id.rawValue)) { _, _ in applyFocusRequest(focusRequest) }
         #endif
     }
 
@@ -308,28 +321,29 @@ struct FavoritesView: View {
         #if os(tvOS)
         tvGridContent
         #else
+        let coverAspect: MediaCardAspect =
+            (!items.isEmpty && items.allSatisfy(\.isAudiobook)) ? .square : .poster
         ScrollView {
             LazyVGrid(columns: columns, spacing: 16) {
                 ForEach(items) { item in
                     MediaCard(
                         title: item.title,
-                        posterUrl: item.posterUrl ?? "",
+                        posterUrl: item.posterURLString,
                         thumbhash: item.posterThumbhash,
-                        episodeWatchState: item.isEpisodeItem ? EpisodeWatchState(browseItem: item) : nil,
-                        imageIsEpisodeStill: item.posterIsEpisodeStill,
-                        mediaType: item.type,
+                        mediaType: item.mediaTypeKey,
                         year: item.year,
                         userState: item.userState,
-                        overlayData: OverlayData.from(item),
+                        overlayData: item.cardOverlayData,
                         action: {
-                            router.navigate(to: .itemDetail(browseItem: item))
+                            router.navigate(to: .itemDetail(contentId: item.id.rawValue))
                         },
                         playAction: playAction(for: item),
-                        contentId: item.contentId,
+                        contentId: item.id.rawValue,
+                        aspect: coverAspect,
                         onUserStateChanged: { state in
                             guard !state.isFavorite else { return }
                             withAnimation {
-                                items.removeAll { $0.contentId == item.contentId }
+                                items.removeAll { $0.id == item.id }
                             }
                         }
                     )
@@ -343,7 +357,7 @@ struct FavoritesView: View {
     }
 
     #if os(tvOS)
-    private var filteredItems: [BrowseItem] {
+    private var filteredItems: [KyroMediaItem] {
         items.filter(selectedSection.includes)
     }
 
@@ -421,27 +435,26 @@ struct FavoritesView: View {
         .frame(maxWidth: .infinity, minHeight: 430)
     }
 
-    private func favoriteCard(for item: BrowseItem) -> some View {
+    private func favoriteCard(for item: KyroMediaItem) -> some View {
         MediaCard(
             title: item.title,
-            posterUrl: item.posterUrl ?? "",
+            posterUrl: item.posterURLString,
             thumbhash: item.posterThumbhash,
-            episodeWatchState: item.isEpisodeItem ? EpisodeWatchState(browseItem: item) : nil,
-            imageIsEpisodeStill: item.posterIsEpisodeStill,
-            mediaType: item.type,
+            mediaType: item.mediaTypeKey,
             year: item.year,
             userState: item.userState,
-            overlayData: OverlayData.from(item),
+            overlayData: item.cardOverlayData,
             action: {
-                router.navigate(to: .itemDetail(browseItem: item))
+                router.navigate(to: .itemDetail(contentId: item.id.rawValue))
             },
             playAction: playAction(for: item),
-            contentId: item.contentId,
+            contentId: item.id.rawValue,
+            aspect: item.isAudiobook ? .square : .poster,
             cardWidthOverride: tvCardWidthOverride,
             onUserStateChanged: { state in
                 guard !state.isFavorite else { return }
                 withAnimation(.easeInOut(duration: KyroLayout.normalDuration)) {
-                    items.removeAll { $0.contentId == item.contentId }
+                    items.removeAll { $0.id == item.id }
                 }
             }
         )
@@ -465,14 +478,14 @@ struct FavoritesView: View {
     }
     #endif
 
-    private func playAction(for item: BrowseItem) -> (() -> Void)? {
+    private func playAction(for item: KyroMediaItem) -> (() -> Void)? {
         #if os(tvOS)
-        guard SiloMediaType.isDirectlyPlayable(item.type) else { return nil }
+        guard item.isDirectlyPlayable else { return nil }
         return {
             router.presentPlayer(
-                contentId: item.contentId,
-                posterURL: item.posterUrl,
-                backdropURL: item.backdropUrl
+                contentId: item.id.rawValue,
+                posterURL: item.posterURL?.absoluteString,
+                backdropURL: item.backdropURLString
             )
         }
         #else
@@ -482,7 +495,7 @@ struct FavoritesView: View {
 
     private func loadFavorites() async {
         if items.isEmpty,
-           let cached: [BrowseItem] = ResponseCache.shared.get(CacheKey.favorites) {
+           let cached: [KyroMediaItem] = ResponseCache.shared.get(CacheKey.favorites) {
             items = cached
         }
         if items.isEmpty {
@@ -491,9 +504,8 @@ struct FavoritesView: View {
         error = nil
         do {
             let loaded = try await MediaServerGate.favoriteItems()
-            let cards = loaded.map(SiloDomainMapping.legacyBrowseCard(from:))
-            ResponseCache.shared.set(cards, for: CacheKey.favorites)
-            items = cards
+            ResponseCache.shared.set(loaded, for: CacheKey.favorites)
+            items = loaded
         } catch let err {
             if items.isEmpty {
                 self.error = ErrorState(err)

@@ -52,9 +52,48 @@ struct TVMyStuffView: View {
     @State private var lastFocused: String?
     @FocusState private var focus: String?
 
+    /// Display row for a My Stuff shelf card (Kyro personal lists + Browse history).
+    struct ShelfItem: Identifiable, Equatable {
+        let contentId: String
+        let title: String
+        let posterUrl: String
+        let posterThumbhash: String?
+        let mediaType: String
+        let year: Int?
+        let userState: MediaItemUserState?
+        let episodeWatchState: EpisodeWatchState?
+        let imageIsEpisodeStill: Bool?
+
+        var id: String { contentId }
+
+        init(_ item: KyroMediaItem) {
+            contentId = item.id.rawValue
+            title = item.title
+            posterUrl = item.posterURLString
+            posterThumbhash = item.posterThumbhash
+            mediaType = item.mediaTypeKey
+            year = item.year
+            userState = item.userState
+            episodeWatchState = nil
+            imageIsEpisodeStill = nil
+        }
+
+        init(_ item: BrowseItem) {
+            contentId = item.contentId
+            title = item.title
+            posterUrl = item.posterUrl ?? ""
+            posterThumbhash = item.posterThumbhash
+            mediaType = item.type
+            year = item.year
+            userState = item.userState
+            episodeWatchState = item.isEpisodeItem ? EpisodeWatchState(browseItem: item) : nil
+            imageIsEpisodeStill = item.posterIsEpisodeStill
+        }
+    }
+
     struct Shelf: Identifiable, Equatable {
         let destination: TVMyStuffDestination
-        let items: [BrowseItem]
+        let items: [ShelfItem]
         var id: String { destination.title }
         var title: String { destination == .history ? "Recently Watched" : destination.title }
 
@@ -152,11 +191,11 @@ struct TVMyStuffView: View {
                     ForEach(shelf.items) { item in
                         TVMediaCard(
                             title: item.title,
-                            posterUrl: item.posterUrl ?? "",
+                            posterUrl: item.posterUrl,
                             posterThumbhash: item.posterThumbhash,
-                            episodeWatchState: item.isEpisodeItem ? EpisodeWatchState(browseItem: item) : nil,
-                            imageIsEpisodeStill: item.posterIsEpisodeStill,
-                            mediaType: item.type,
+                            episodeWatchState: item.episodeWatchState,
+                            imageIsEpisodeStill: item.imageIsEpisodeStill,
+                            mediaType: item.mediaType,
                             year: item.year,
                             userState: item.userState,
                             action: { open(.item(item.contentId)) },
@@ -178,7 +217,7 @@ struct TVMyStuffView: View {
     // MARK: Focus
 
     private func sectionID(_ section: TVMyStuffDestination) -> String { "section." + section.title }
-    private func itemID(_ shelf: Shelf, _ item: BrowseItem) -> String { shelf.id + "." + item.contentId }
+    private func itemID(_ shelf: Shelf, _ item: ShelfItem) -> String { shelf.id + "." + item.contentId }
 
     private func restoreFocus() {
         guard !isTopMenuFocused, let lastFocused else { return }
@@ -189,22 +228,26 @@ struct TVMyStuffView: View {
 
     // MARK: Data
 
-    private static func shelf(_ destination: TVMyStuffDestination, _ items: [BrowseItem]?) -> Shelf? {
+    private static func shelf(_ destination: TVMyStuffDestination, _ items: [ShelfItem]?) -> Shelf? {
         guard let items, !items.isEmpty else { return nil }
         return Shelf(destination: destination, items: Array(items.prefix(shelfLimit)))
     }
 
+    private static func shelf(_ destination: TVMyStuffDestination, kyro items: [KyroMediaItem]?) -> Shelf? {
+        shelf(destination, items?.map(ShelfItem.init))
+    }
+
     private static func shelf(_ destination: TVMyStuffDestination, _ response: CatalogResponse?) -> Shelf? {
-        shelf(destination, response?.items)
+        shelf(destination, response?.items.map(ShelfItem.init))
     }
 
     /// The lists other pages already cached, so the shelves appear with the page.
     private static func cachedShelves() -> [Shelf] {
-        let watchlist: [BrowseItem]? = ResponseCache.shared.get(CacheKey.watchlist)
-        let favorites: [BrowseItem]? = ResponseCache.shared.get(CacheKey.favorites)
+        let watchlist: [KyroMediaItem]? = ResponseCache.shared.get(CacheKey.watchlist)
+        let favorites: [KyroMediaItem]? = ResponseCache.shared.get(CacheKey.favorites)
         let history: CatalogResponse? = ResponseCache.shared.get(CacheKey.history)
-        return [shelf(.watchlist, watchlist),
-                shelf(.favorites, favorites),
+        return [shelf(.watchlist, kyro: watchlist),
+                shelf(.favorites, kyro: favorites),
                 shelf(.history, history)].compactMap { $0 }
     }
 
@@ -216,10 +259,10 @@ struct TVMyStuffView: View {
         let (saved, loved, watched) = await (watchlist, favorites, history)
         guard !Task.isCancelled else { return }
         if let saved {
-            ResponseCache.shared.set(saved.map(SiloDomainMapping.legacyBrowseCard(from:)), for: CacheKey.watchlist)
+            ResponseCache.shared.set(saved, for: CacheKey.watchlist)
         }
         if let loved {
-            ResponseCache.shared.set(loved.map(SiloDomainMapping.legacyBrowseCard(from:)), for: CacheKey.favorites)
+            ResponseCache.shared.set(loved, for: CacheKey.favorites)
         }
         if let watched { ResponseCache.shared.set(watched, for: CacheKey.history) }
         loadFailed = saved == nil && loved == nil && watched == nil

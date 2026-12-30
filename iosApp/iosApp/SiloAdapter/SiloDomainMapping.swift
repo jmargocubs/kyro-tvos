@@ -49,60 +49,6 @@ enum SiloDomainMapping {
         )
     }
 
-    /// Temporary display bridge for screens still rendering `BrowseItem` cards.
-    /// Fetch path is clean-room; delete when those screens use ``KyroMediaItem``.
-    static func legacyBrowseCard(from item: KyroMediaItem) -> BrowseItem {
-        let overlay: OverlaySummary? = item.overlay.map {
-            OverlaySummary(
-                resolution: $0.resolution,
-                hdr: $0.hdr,
-                audio: $0.audio,
-                audioChannels: $0.audioChannels,
-                videoCodec: $0.videoCodec,
-                container: $0.container,
-                aspectRatio: $0.aspectRatio,
-                releaseType: $0.releaseType,
-                edition: $0.edition,
-                multiAudio: $0.multiAudio,
-                multiSub: $0.multiSub
-            )
-        }
-        return BrowseItem(
-            contentId: item.id.rawValue,
-            type: item.mediaTypeKey,
-            title: item.title,
-            year: item.year,
-            genres: item.genres.isEmpty ? nil : item.genres,
-            contentRating: item.contentRating,
-            advisoryAge: nil,
-            advisorySource: nil,
-            status: nil,
-            ratingImdb: item.ratingImdb,
-            ratingTmdb: item.ratingTmdb,
-            ratingRtCritic: item.ratingRtCritic,
-            ratingRtAudience: item.ratingRtAudience,
-            runtime: item.runtimeMinutes,
-            originalLanguage: nil,
-            studios: nil,
-            networks: nil,
-            showStatus: nil,
-            overview: item.overview,
-            posterUrl: item.posterURL?.absoluteString,
-            posterThumbhash: item.posterThumbhash,
-            backdropUrl: item.backdropURL?.absoluteString,
-            backdropThumbhash: nil,
-            addedAt: nil,
-            releaseDate: nil,
-            lastAirDate: nil,
-            userState: MediaItemUserState(
-                played: item.played,
-                isFavorite: item.isFavorite,
-                inWatchlist: item.inWatchlist
-            ),
-            overlaySummary: overlay
-        )
-    }
-
     /// Maps a clean-room library wire row into the transitional `Library` UI model.
     static func legacyLibrary(from library: SiloWireUserLibrary) throws -> Library {
         guard let number = Int(library.id), number > 0, String(number) == library.id else {
