@@ -110,7 +110,6 @@ final class TVProgramArtworkService {
     private static func lookup(_ input: TVProgramIdentityInput) async -> TVProgramArtwork? {
         let title = input.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard title.count >= 3 else { return nil }
-        let api = MediaServerGate.silo
         if let page = try? await MediaServerGate.catalogPage(.search(title, type: nil, limit: 8)), !Task.isCancelled {
             let candidates = page.response.items.compactMap { item -> (TVCatalogCandidate, URL)? in
                 guard item.type == "movie" || item.type == "series",
@@ -126,7 +125,7 @@ final class TVProgramArtworkService {
             }
         }
         guard !Task.isCancelled,
-              let tmdb = try? await api.requestsSearch(query: title, mediaType: .all, page: 1) else { return nil }
+              let tmdb = try? await MediaServerGate.requestsSearch(query: title, mediaType: .all, page: 1) else { return nil }
         let candidates = tmdb.results.compactMap { r -> TVCatalogCandidate? in
             guard r.mediaType == .movie || r.mediaType == .series,
                   let raw = RequestImageURL.build(r.backdropPath, size: .backdrop), let url = URL(string: raw) else { return nil }

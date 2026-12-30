@@ -317,7 +317,7 @@ struct TVLetterboxdEntryView: View {
         guard let id = entry.tmdbID else { match = .noID; return }
         match = .checking
         let scope = store.scope
-        let detail = try? await MediaServerGate.silo.requestsDetail(mediaType: .movie, tmdbId: id)
+        let detail = try? await MediaServerGate.requestsDetail(mediaType: .movie, tmdbId: id)
         guard !Task.isCancelled, scope == store.scope else { return }
         let movie = detail?.tmdbId == id && detail?.mediaType == .movie ? detail : nil
         if movie?.availability == .available, let content = movie?.libraryContentId {

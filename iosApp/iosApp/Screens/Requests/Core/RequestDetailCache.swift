@@ -32,7 +32,7 @@ final class RequestDetailCache {
     private var ownRecords: [Key: MediaRequest] = [:]
     private var seeds: [Key: RequestMediaResult] = [:]
     /// Titles waiting to be warmed, shared by every list that asked.
-    private var prefetchQueue: [(key: Key, api: SiloAPI)] = []
+    private var prefetchQueue: [Key] = []
     private var prefetchTask: Task<Void, Never>?
     /// Bumped by `clear()`: a drain from the previous session stops at its
     /// next step instead of consuming the next session's queue.
@@ -126,20 +126,20 @@ final class RequestDetailCache {
     /// lands on the finished page. Lists that load together share one
     /// queue, so a later list adds its titles instead of dropping an
     /// earlier list's.
-    func prefetch(_ records: [MediaRequest], api: SiloAPI = .shared) {
+    func prefetch(_ records: [MediaRequest]) {
         let keys = records
             .map { Key(mediaType: $0.mediaType, tmdbId: $0.tmdbId) }
             .filter { details[$0] == nil && ($0.mediaType == .movie || $0.mediaType == .series) }
         var seen = Set<Key>()
         let unique = keys.filter { seen.insert($0).inserted }
-        let queued = Set(prefetchQueue.map(\.key))
+        let queued = Set(prefetchQueue)
         let batch = unique.prefix(Self.prefetchCount).filter { !queued.contains($0) }
         guard !batch.isEmpty else { return }
 
         Self.warmArtwork(records.prefix(Self.prefetchCount).flatMap {
             [($0.backdropPath, .backdrop), ($0.posterPath, .poster)]
         })
-        prefetchQueue.append(contentsOf: batch.map { (key: $0, api: api) })
+        prefetchQueue.append(contentsOf: batch)
         guard prefetchTask == nil else { return }
         prefetchTask = Task { [weak self] in
             await self?.drainPrefetchQueue()
@@ -149,9 +149,9 @@ final class RequestDetailCache {
     private func drainPrefetchQueue() async {
         let session = generation
         while !Task.isCancelled, session == generation, !prefetchQueue.isEmpty {
-            let (key, api) = prefetchQueue.removeFirst()
+            let key = prefetchQueue.removeFirst()
             guard details[key] == nil,
-                  let detail = try? await api.requestsDetail(mediaType: key.mediaType, tmdbId: key.tmdbId),
+                  let detail = try? await MediaServerGate.requestsDetail(mediaType: key.mediaType, tmdbId: key.tmdbId),
                   !Task.isCancelled, session == generation else { continue }
             store(detail)
             Self.warmArtwork([(detail.backdropPath, .backdrop)])

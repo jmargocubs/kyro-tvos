@@ -69,14 +69,10 @@ protocol PlayerSettingsTransport: AnyObject, Sendable {
 
 /// The production transport: the canonical endpoints on ``SiloAPI``.
 final class SiloPlayerSettingsTransport: PlayerSettingsTransport {
-    private let api: SiloAPI
-
-    init(api: SiloAPI = .shared) {
-        self.api = api
-    }
+    init() {}
 
     func effectiveValues(keys: [SettingKey]) async throws -> EffectiveSettingValuesResponse {
-        try await api.getEffectiveValues(keys: keys)
+        try await MediaServerGate.getEffectiveValues(keys: keys)
     }
 
     func putValue(
@@ -85,11 +81,11 @@ final class SiloPlayerSettingsTransport: PlayerSettingsTransport {
         value: SettingJSONValue,
         profileId: String?
     ) async throws {
-        try await api.putValue(key: key, scope: scope.identity, value: value, profileId: profileId)
+        try await MediaServerGate.putValue(key: key, scope: scope.identity, value: value, profileId: profileId)
     }
 
     func deleteValue(key: SettingKey, scope: PlayerSettingWriteScope, profileId: String?) async throws {
-        try await api.deleteValue(key: key, scope: scope.identity, profileId: profileId)
+        try await MediaServerGate.deleteValue(key: key, scope: scope.identity, profileId: profileId)
     }
 }
 

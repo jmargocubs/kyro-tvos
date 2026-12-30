@@ -1,5 +1,10 @@
 import Foundation
 
+/// Cold APIv2Client settings helpers retained for ``SettingValuesAPITests`` /
+/// ``SettingValueWritesTests`` wire-contract coverage. Production UI uses
+/// ``SiloCatalogTransport`` via ``MediaServerGate`` (Round 12). Do not add
+/// new SiloAPI wrappers here.
+///
 /// The v2 settings reads and value writes. Reads go through `settingsRead` and
 /// writes through `settingsWrite`; both gate on the probe verdict, capture the
 /// owner, refuse a request whose captured identity no longer matches

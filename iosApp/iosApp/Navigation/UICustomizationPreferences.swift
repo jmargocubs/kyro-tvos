@@ -384,23 +384,18 @@ extension UICustomizationTransport {
 }
 
 final class SiloUICustomizationTransport: UICustomizationTransport {
-    private let api: SiloAPI
-
-    init(api: SiloAPI = .shared) {
-        self.api = api
-    }
 
     func contractCapabilities(
         requestIdentity: HTTPRequestIdentity
     ) async -> SettingsCapabilitiesResult {
-        await api.getContractCapabilities(requestIdentity: requestIdentity)
+        await MediaServerGate.getContractCapabilities(requestIdentity: requestIdentity)
     }
 
     func effectiveValues(
         keys: [SettingKey],
         requestIdentity: HTTPRequestIdentity
     ) async throws -> EffectiveSettingValuesResponse {
-        try await api.getEffectiveValues(
+        try await MediaServerGate.getEffectiveValues(
             keys: keys,
             requestIdentity: requestIdentity
         )
@@ -411,7 +406,7 @@ final class SiloUICustomizationTransport: UICustomizationTransport {
         present: Bool,
         requestIdentity: HTTPRequestIdentity
     ) async throws {
-        try await api.putNavigationShortcutItem(item, present: present, requestIdentity: requestIdentity)
+        try await MediaServerGate.putNavigationShortcutItem(item, present: present, requestIdentity: requestIdentity)
     }
 
     func putValue(
@@ -420,7 +415,7 @@ final class SiloUICustomizationTransport: UICustomizationTransport {
         value: SettingJSONValue,
         requestIdentity: HTTPRequestIdentity
     ) async throws {
-        try await api.putValue(key: key, scope: scope, value: value, requestIdentity: requestIdentity)
+        try await MediaServerGate.putValue(key: key, scope: scope, value: value, requestIdentity: requestIdentity)
     }
 
     func deleteValue(
@@ -428,7 +423,7 @@ final class SiloUICustomizationTransport: UICustomizationTransport {
         scope: SettingScopeIdentity,
         requestIdentity: HTTPRequestIdentity
     ) async throws {
-        try await api.deleteValue(key: key, scope: scope, requestIdentity: requestIdentity)
+        try await MediaServerGate.deleteValue(key: key, scope: scope, requestIdentity: requestIdentity)
     }
 }
 

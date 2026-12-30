@@ -28,18 +28,14 @@ protocol ProfileSettingsTransport: AnyObject, Sendable {
 
 /// The production transport: the canonical endpoints on ``SiloAPI``.
 final class SiloProfileSettingsTransport: ProfileSettingsTransport {
-    private let api: SiloAPI
-
-    init(api: SiloAPI = .shared) {
-        self.api = api
-    }
+    init() {}
 
     func effectiveValues(keys: [SettingKey]) async throws -> EffectiveSettingValuesResponse {
-        try await api.getEffectiveValues(keys: keys)
+        try await MediaServerGate.getEffectiveValues(keys: keys)
     }
 
     func putValue(key: SettingKey, value: SettingJSONValue, profileId: String?) async throws {
-        try await api.putValue(key: key, scope: .profile, value: value, profileId: profileId)
+        try await MediaServerGate.putValue(key: key, scope: .profile, value: value, profileId: profileId)
     }
 }
 

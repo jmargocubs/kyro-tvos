@@ -62,23 +62,18 @@ protocol TitleArtTransport: AnyObject, Sendable {
 }
 
 final class SiloTitleArtTransport: TitleArtTransport {
-    private let api: SiloAPI
-
-    init(api: SiloAPI = .shared) {
-        self.api = api
-    }
 
     func contractCapabilities(
         requestIdentity: HTTPRequestIdentity
     ) async -> SettingsCapabilitiesResult {
-        await api.getContractCapabilities(requestIdentity: requestIdentity)
+        await MediaServerGate.getContractCapabilities(requestIdentity: requestIdentity)
     }
 
     func effectiveValues(
         keys: [SettingKey],
         requestIdentity: HTTPRequestIdentity
     ) async throws -> EffectiveSettingValuesResponse {
-        try await api.getEffectiveValues(keys: keys, requestIdentity: requestIdentity)
+        try await MediaServerGate.getEffectiveValues(keys: keys, requestIdentity: requestIdentity)
     }
 
     func putValue(
@@ -87,7 +82,7 @@ final class SiloTitleArtTransport: TitleArtTransport {
         value: SettingJSONValue,
         requestIdentity: HTTPRequestIdentity
     ) async throws {
-        try await api.putValue(
+        try await MediaServerGate.putValue(
             key: key,
             scope: scope,
             value: value,
@@ -101,7 +96,7 @@ final class SiloTitleArtTransport: TitleArtTransport {
         scope: SettingScopeIdentity,
         requestIdentity: HTTPRequestIdentity
     ) async throws {
-        try await api.deleteValue(
+        try await MediaServerGate.deleteValue(
             key: key,
             scope: scope,
             profileId: requestIdentity.profileId,

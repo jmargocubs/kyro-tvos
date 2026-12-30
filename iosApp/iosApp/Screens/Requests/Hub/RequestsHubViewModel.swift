@@ -51,11 +51,7 @@ final class RequestsHubViewModel {
     private(set) var hasSearched = false
 
     private var searchTask: Task<Void, Never>?
-    private let api: SiloAPI
-
-    init(api: SiloAPI = .shared) {
-        self.api = api
-    }
+    init() {}
 
     /// True while the hub should show discover content (no active query).
     var isShowingDiscover: Bool {
@@ -67,15 +63,15 @@ final class RequestsHubViewModel {
     func load() async -> Bool {
         isLoading = carousels.isEmpty && myRequests.isEmpty
         error = nil
-        async let discover = api.requestsDiscover()
-        async let mine = api.myRequests()
+        async let discover = MediaServerGate.requestsDiscover()
+        async let mine = MediaServerGate.myRequests()
         var succeeded = false
         do {
-            let (sections, requests) = try await (discover, mine)
-            carousels = RequestCarouselMerge.carousels(from: sections)
+            let (layout, requests) = try await (discover, mine)
+            carousels = RequestCarouselMerge.carousels(from: layout.sections)
             myRequests = MyRequestsBucket.bucket(requests).flatMap(\.requests)
             RequestDetailCache.shared.storeOwnRecords(requests)
-            RequestDetailCache.shared.prefetch(myRequests, api: api)
+            RequestDetailCache.shared.prefetch(myRequests)
             succeeded = true
         } catch {
             // Keep any prior content on a transient failure; only surface
@@ -111,7 +107,7 @@ final class RequestsHubViewModel {
         // search re-raises `isSearching` after its own 300ms debounce, so a
         // cancelled task's `false` can never stomp a successor's `true`.
         do {
-            let page = try await api.requestsSearch(query: trimmed)
+            let page = try await MediaServerGate.requestsSearch(query: trimmed)
             guard !Task.isCancelled else {
                 isSearching = false
                 return

@@ -1,5 +1,9 @@
 import Foundation
 
+/// Cold APIv2Client requests helpers retained for ``RequestsV2Tests``
+/// wire-contract coverage. Production UI uses ``SiloCatalogTransport`` via
+/// ``MediaServerGate`` (Round 12). Do not add new SiloAPI wrappers here.
+///
 /// Media requests (`/api/v2/requests`). Every operation is profile scoped:
 /// it needs a selected profile, sends `X-Profile-Id` (and the profile proof
 /// when one is held), and runs under the owner captured at the start.

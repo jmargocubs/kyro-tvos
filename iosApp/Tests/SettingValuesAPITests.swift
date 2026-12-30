@@ -2448,12 +2448,16 @@ final class SettingValuesAPITests: XCTestCase {
 
     static let stubProfileId = "profile-under-test"
 
-    /// A SiloAPI whose HTTPClient talks to this test's `stub`, with a
-    /// TokenStore isolated to this test.
-    private func makeStubbedAPI(profileId: String? = SettingValuesAPITests.stubProfileId) async -> SiloAPI {
+    /// Clean-room settings surface (MediaServerGate) wired to this test's stub.
+    private func makeStubbedAPI(profileId: String? = SettingValuesAPITests.stubProfileId) async -> CleanRoomSettingsTestAPI {
         let suiteName = "settings-values-tests-\(UUID().uuidString)"
         let suite = UserDefaults(suiteName: suiteName)!
+        let session = stub.makeSession()
+        SiloWireHTTP.sessionOverride = session
+        MediaServerSession.resetClientAfterTesting()
         addTeardownBlock {
+            SiloWireHTTP.sessionOverride = nil
+            Task { @MainActor in MediaServerSession.resetClientAfterTesting() }
             UserDefaults().removePersistentDomain(forName: suiteName)
         }
         let tokenStore = TokenStore(
@@ -2462,10 +2466,11 @@ final class SettingValuesAPITests: XCTestCase {
         )
         await tokenStore.switchActiveServer(serverId: "server-a")
         await tokenStore.setServerUrl("http://settings-test.invalid")
+        _ = await tokenStore.saveTokens(accessToken: "access", refreshToken: "refresh")
         await tokenStore.setProfileId(profileId)
-
-        let http = HTTPClient(session: stub.makeSession(), tokenStore: tokenStore)
-        return SiloAPI(http: http, tokenStore: tokenStore)
+        let catalog = SiloCatalogTransport(tokens: tokenStore)
+        MediaServerSession.useClientForTesting(SiloMediaServerAdapter(catalog: catalog))
+        return CleanRoomSettingsTestAPI()
     }
 
     private func makeRefreshHarness(testName: String) async throws -> (

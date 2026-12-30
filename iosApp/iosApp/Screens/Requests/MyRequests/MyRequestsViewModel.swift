@@ -18,11 +18,7 @@ final class MyRequestsViewModel {
     /// In-flight bus-triggered reload; cancelled and replaced on the next
     /// event so a slow earlier response can't overwrite a newer one.
     private var reloadTask: Task<Void, Never>?
-    private let api: SiloAPI
-
-    init(api: SiloAPI = .shared) {
-        self.api = api
-    }
+    init() {}
 
     var isEmpty: Bool {
         hasLoaded && buckets.isEmpty
@@ -32,10 +28,10 @@ final class MyRequestsViewModel {
         isLoading = buckets.isEmpty
         error = nil
         do {
-            let requests = try await api.myRequests()
+            let requests = try await MediaServerGate.myRequests()
             buckets = MyRequestsBucket.bucket(requests)
             RequestDetailCache.shared.storeOwnRecords(requests)
-            RequestDetailCache.shared.prefetch(buckets.flatMap(\.requests), api: api)
+            RequestDetailCache.shared.prefetch(buckets.flatMap(\.requests))
             hasLoaded = true
             releaseHeldCancels()
         } catch {
@@ -67,7 +63,7 @@ final class MyRequestsViewModel {
         cancellingId = request.id
         actionErrorMessage = nil
         do {
-            let updated = try await api.cancelRequest(id: request.id)
+            let updated = try await MediaServerGate.cancelRequest(id: request.id)
             RequestsEventBus.shared.publish(updated)
             if refresh == nil { await load() }
         } catch where RequestMutationFailure.isUncertain(error) {

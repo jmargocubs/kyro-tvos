@@ -28,23 +28,18 @@ protocol ProfileScopedSettingTransport: AnyObject, Sendable {
 }
 
 final class SiloProfileScopedSettingTransport: ProfileScopedSettingTransport {
-    private let api: SiloAPI
-
-    init(api: SiloAPI = .shared) {
-        self.api = api
-    }
 
     func contractCapabilities(
         requestIdentity: HTTPRequestIdentity
     ) async -> SettingsCapabilitiesResult {
-        await api.getContractCapabilities(requestIdentity: requestIdentity)
+        await MediaServerGate.getContractCapabilities(requestIdentity: requestIdentity)
     }
 
     func effectiveValues(
         keys: [SettingKey],
         requestIdentity: HTTPRequestIdentity
     ) async throws -> EffectiveSettingValuesResponse {
-        try await api.getEffectiveValues(
+        try await MediaServerGate.getEffectiveValues(
             keys: keys,
             requestIdentity: requestIdentity
         )
@@ -55,7 +50,7 @@ final class SiloProfileScopedSettingTransport: ProfileScopedSettingTransport {
         value: SettingJSONValue,
         requestIdentity: HTTPRequestIdentity
     ) async throws {
-        try await api.putValue(
+        try await MediaServerGate.putValue(
             key: key,
             scope: .profile,
             value: value,

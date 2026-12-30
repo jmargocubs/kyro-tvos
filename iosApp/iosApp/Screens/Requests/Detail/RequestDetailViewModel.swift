@@ -63,7 +63,6 @@ final class RequestDetailViewModel {
     /// shows whether the request exists.
     private(set) var isSubmissionUnconfirmed = false
 
-    private let api: SiloAPI
     private let cache: RequestDetailCache
     private let features: RequestsFeatureStore
     /// In-flight bus-triggered reload; cancelled and replaced on the next
@@ -77,13 +76,11 @@ final class RequestDetailViewModel {
     init(
         mediaType: RequestMediaType,
         tmdbId: Int,
-        api: SiloAPI = .shared,
         cache: RequestDetailCache? = nil,
         features: RequestsFeatureStore? = nil
     ) {
         self.mediaType = mediaType
         self.tmdbId = tmdbId
-        self.api = api
         let cache = cache ?? .shared
         self.cache = cache
         self.features = features ?? .shared
@@ -214,10 +211,10 @@ final class RequestDetailViewModel {
         do {
             let state: RequestState
             if follow {
-                state = try await api.followRequestMedia(mediaType: detail.mediaType, tmdbId: detail.tmdbId)
+                state = try await MediaServerGate.followRequestMedia(mediaType: detail.mediaType, tmdbId: detail.tmdbId)
             } else {
                 // 204: nothing comes back but the change itself.
-                try await api.unfollowRequestMedia(mediaType: detail.mediaType, tmdbId: detail.tmdbId)
+                try await MediaServerGate.unfollowRequestMedia(mediaType: detail.mediaType, tmdbId: detail.tmdbId)
                 // From the page as it is now: a read may have refreshed it
                 // while the call ran.
                 var unfollowed = self.detail?.request ?? detail.request
@@ -316,7 +313,7 @@ final class RequestDetailViewModel {
     private func readDetail() async throws -> RequestMediaDetail {
         while true {
             let revision = titleStateRevision
-            let fresh = try await api.requestsDetail(mediaType: mediaType, tmdbId: tmdbId)
+            let fresh = try await MediaServerGate.requestsDetail(mediaType: mediaType, tmdbId: tmdbId)
             if revision == titleStateRevision { return fresh }
             try Task.checkCancellation()
         }
@@ -326,7 +323,7 @@ final class RequestDetailViewModel {
     /// `RequestDetailCache.currentRecord`). A failed read keeps what the
     /// page has.
     private func loadOwnRecord() async -> MediaRequest? {
-        guard let mine = try? await api.myRequests() else { return record }
+        guard let mine = try? await MediaServerGate.myRequests() else { return record }
         cache.storeOwnRecords(mine)
         // The list now shows what the held cancel did.
         if isCancelUnconfirmed {
@@ -341,7 +338,7 @@ final class RequestDetailViewModel {
         isCancelling = true
         actionErrorMessage = nil
         do {
-            let updated = try await api.cancelRequest(id: record.id)
+            let updated = try await MediaServerGate.cancelRequest(id: record.id)
             RequestsEventBus.shared.publish(updated)
             await load()
         } catch where RequestMutationFailure.isUncertain(error) {
@@ -361,7 +358,7 @@ final class RequestDetailViewModel {
         isSubmitting = true
         actionErrorMessage = nil
         do {
-            let record = try await api.createRequest(CreateRequestInput(
+            let record = try await MediaServerGate.createRequest(CreateRequestInput(
                 mediaType: detail.mediaType,
                 tmdbId: detail.tmdbId,
                 tvdbId: detail.tvdbId,

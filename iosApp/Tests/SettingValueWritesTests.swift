@@ -11,22 +11,32 @@ final class SettingValueWritesTests: XCTestCase {
 
     private var stub: APIv2TestStub!
     private var tokenStore: TokenStore!
-    private var api: SiloAPI!
+    private var api: CleanRoomSettingsTestAPI!
 
     override func setUp() async throws {
         try await super.setUp()
         let name = "SettingValueWritesTests.\(UUID().uuidString)"
         let suite = try XCTUnwrap(UserDefaults(suiteName: name))
-        addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
+        stub = APIv2TestStub()
+        let session = stub.makeSession()
+        SiloWireHTTP.sessionOverride = session
+        MediaServerSession.resetClientAfterTesting()
+        addTeardownBlock {
+            SiloWireHTTP.sessionOverride = nil
+            Task { @MainActor in MediaServerSession.resetClientAfterTesting() }
+            UserDefaults().removePersistentDomain(forName: name)
+        }
         tokenStore = TokenStore(
             keychain: SharedKeychain(service: name, accessGroup: nil),
             defaults: SharedDefaults(suite: suite, standard: suite)
         )
         await tokenStore.switchActiveServer(serverId: "server-a")
         await tokenStore.setServerUrl("https://settings.example")
+        _ = await tokenStore.saveTokens(accessToken: "access", refreshToken: "refresh")
         await tokenStore.setProfileId(Self.profile)
-        stub = APIv2TestStub()
-        api = SiloAPI(http: HTTPClient(session: stub.makeSession(), tokenStore: tokenStore), tokenStore: tokenStore)
+        let catalog = SiloCatalogTransport(tokens: tokenStore)
+        MediaServerSession.useClientForTesting(SiloMediaServerAdapter(catalog: catalog))
+        api = CleanRoomSettingsTestAPI()
     }
 
     private func receipt(

@@ -55,11 +55,7 @@ final class OverlayPrefsStore: ObservableObject {
     /// Invalidates an older refresh when the active server changes or a newer
     /// refresh starts, preventing late responses from repopulating stale prefs.
     private var refreshGeneration: UInt = 0
-    private let api: SiloAPI
-
-    init(api: SiloAPI = .shared) {
-        self.api = api
-    }
+    init() {}
 
     /// Idempotent first-load. Safe to call from `.task {}` on every
     /// view that wants overlays — subsequent invocations are no-ops
@@ -114,10 +110,9 @@ final class OverlayPrefsStore: ObservableObject {
         }
 
         // The two reads are independent, so they run together.
-        let api = self.api
-        async let configRead = Self.result { try await api.overlayConfig() }
+        async let configRead = Self.result { try await MediaServerGate.overlayConfig() }
         async let valuesRead = Self.result {
-            try await api.getEffectiveValues(keys: [.uiCardOverlays, .uiCardOverlaysEnabled])
+            try await MediaServerGate.getEffectiveValues(keys: [.uiCardOverlays, .uiCardOverlaysEnabled])
         }
         let (configResult, valuesResult) = await (configRead, valuesRead)
 

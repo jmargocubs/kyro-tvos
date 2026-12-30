@@ -7,23 +7,20 @@ protocol AdvisoryAgePreferenceTransport: AnyObject, Sendable {
 }
 
 final class SiloAdvisoryAgePreferenceTransport: AdvisoryAgePreferenceTransport {
-    private let api: SiloAPI
-
-    init(api: SiloAPI = .shared) { self.api = api }
 
     func contractCapabilities(requestIdentity: HTTPRequestIdentity) async -> SettingsCapabilitiesResult {
-        await api.getContractCapabilities(requestIdentity: requestIdentity)
+        await MediaServerGate.getContractCapabilities(requestIdentity: requestIdentity)
     }
 
     func effectiveValue(requestIdentity: HTTPRequestIdentity) async throws -> EffectiveSettingValuesResponse {
-        try await api.getEffectiveValues(
+        try await MediaServerGate.getEffectiveValues(
             keys: [.catalogShowAdvisoryAge],
             requestIdentity: requestIdentity
         )
     }
 
     func putValue(_ enabled: Bool, requestIdentity: HTTPRequestIdentity) async throws {
-        try await api.putValue(
+        try await MediaServerGate.putValue(
             key: .catalogShowAdvisoryAge,
             scope: .profile,
             value: .bool(enabled),
