@@ -115,11 +115,17 @@ enum SiloDomainMapping {
     }
 
     static func season(from season: Season, seriesID: KyroItemID) -> KyroSeasonSummary {
-        KyroSeasonSummary(
+        let name: String = {
+            if season.isSpecials == true || season.seasonNumber == 0 {
+                return season.title ?? "Specials"
+            }
+            return season.title ?? "Season \(season.seasonNumber)"
+        }()
+        return KyroSeasonSummary(
             id: KyroItemID(rawValue: season.contentId),
             seriesID: seriesID,
             seasonNumber: season.seasonNumber,
-            name: season.downloadDisplayName,
+            name: name,
             episodeCount: season.episodeCount,
             posterURL: season.posterUrl.flatMap(URL.init(string:))
         )
