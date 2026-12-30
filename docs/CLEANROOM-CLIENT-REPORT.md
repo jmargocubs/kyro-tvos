@@ -17,6 +17,66 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 9 — household profiles + person onto Kyro gate (+ Kyro X App Icon)
+
+### Inventory (measured at HEAD `15f26eb3`)
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **965** |
+| Total lines | **303,801** |
+| **silo_derived** | **862 files / 271,565 lines (89.4%)** |
+| **jon_original** | **103 files / 32,236 lines (10.6%)** |
+| Round 9 HEAD | `15f26eb3` (tvOS `maxProfiles` omit after `40ecb37b` / `bd567978`) |
+| Branding commit | `61caa200` (TVAppIcon / splash / wordmark; does **not** reduce derived %) |
+| `Networking/` still Silo-derived | **102 files / 28,147 lines** |
+| Files with `MediaServerGate.silo` | **40** (−1 vs Round 8) |
+| Literal `MediaServerGate.silo.` call sites | **~99** (−7 vs Round 8 ~106) |
+| Files with literal `SiloAPI.shared` | **3** |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~89% of tvOS app Swift lines. Round 9 does **not** claim “not a fork” or
+license clearance. Profile/person HTTP uses clean-room transport; login /
+`TokenStore` / `HTTPClient` remain Silo-derived. Branding (Kyro X App Icon /
+splash) is **not** counted as clean-room ownership progress.
+
+### Clean-room slice landed
+
+Mirrored iOS Round 9: household profile list/verify/create/update + catalog
+person via `MediaServerGate` + `SiloCatalogTransport` / `SiloWireHTTP`.
+**Deleted** SiloAPI profile + person wrappers. tvOS `HouseholdProfileList` has
+no `maxProfiles` (iOS-only); transport omits that field. Platform diffs for
+`homeSectionsDocument` / `librarySectionsDocument` retained.
+
+### Branding (parallel, not ownership progress)
+
+| Change | Detail |
+| --- | --- |
+| TV App Icon | Regenerated `TVAppIcon.brandassets` Layer0 + Top Shelf from `KyroXAppIcon` |
+| Splash a11y | `Loading Kyro X` |
+| Wordmark asset | `KyroTVWordmark` pixels → Kyro X wordmark |
+| Built product | `CFBundleDisplayName` **Kyro X**; `CFBundleName` remains `KyroTV` |
+
+### Build evidence (Round 9)
+
+| Check | Result |
+| --- | --- |
+| `xcodegen generate` | OK — `Kyro.xcodeproj` |
+| Unsigned tvOS | **PASS** — `scheme KyroTV` generic tvOS `CODE_SIGNING_ALLOWED=NO` → `** BUILD SUCCEEDED **` (log `/tmp/kyro-tvos-r9-profiles-build2.log`; first attempt failed on `maxProfiles`, fixed in `15f26eb3`) |
+| DerivedData cleanup | Host policy blocks `rm -rf` this session — reclaim manually |
+| Simulator / IPA / push / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Retire transitional `ItemDetail` / `CatalogListPage` / `legacyBrowseCard` /
+   `SectionsResponse` when UI is Kyro-native; shrink cold `APIv2Catalog*` /
+   `APIv2Client+Collections`.
+2. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`); `refreshPerson`.
+3. Playback + Live TV.
+4. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 8 — collection mutations onto Kyro gate (+ Kyro X wordmark)
 
 ### Inventory (measured at HEAD `64676526`)

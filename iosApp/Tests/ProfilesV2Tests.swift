@@ -165,18 +165,7 @@ final class ProfilesV2Tests: XCTestCase {
         XCTAssertFalse(unsupported.requestsAllowedSupported)
     }
 
-    func testProfileListCarriesTheAccountsProfileLimit() async throws {
-        let catalog = try await catalog()
-        stub.reply(200, #"{"items":[\#(try profileJSON())],"max_profiles":1}"#)
-        let capped = try await catalog.householdProfileList()
-        XCTAssertEqual(capped.maxProfiles, 1)
-
-        // A remote-playback handoff, a limit the server could not read and
-        // an older server omit the member.
-        stub.reply(200, #"{"items":[\#(try profileJSON())]}"#)
-        let unknown = try await catalog.householdProfileList()
-        XCTAssertNil(unknown.maxProfiles)
-    }
+    // iOS-only: HouseholdProfileList.maxProfiles is not on the tvOS model.
 
     func testProfileRequestsAllowedDecodesAndIsAbsentOnAnOlderServer() throws {
         let decoder = HTTPClient.makeJSONDecoder()
