@@ -4,6 +4,7 @@
 **Worktree:** `/Users/paolazanetti/.t3/worktrees/kyro-tvos-grok-standalone`  
 **Agent:** Grok (Jon experiment)  
 **Date:** 2026-12-30  
+**HEAD (Round 2 close):** `25c6db1c`
 
 ## Honesty frame (required)
 
@@ -16,111 +17,105 @@ that end state; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
-## Baseline → after (this experiment)
+## Round 2 metrics (measured)
 
-| Metric | Baseline (pre-slice) | After `ec84e251` |
+| Metric | Round 1 end (`1201bc4c`) | Round 2 end (`25c6db1c`) |
 | --- | ---: | ---: |
-| Swift files mentioning `Silo` | 757 | 763 |
-| `Silo` mentions in `*.swift` lines | 2955 | 2973 |
-| All files mentioning `Silo` (excl. `.git`/xcodeproj) | 832 | ~832+ (docs/adapter) |
-| All `Silo` line hits (excl. `.git`/xcodeproj) | 3674 | (re-measure after docs) |
-| Files still calling `SiloAPI.shared` | 62 | 62 |
-| Files referencing `MediaServerGate` / session / adapter | 1 (thin protocol) | **7** |
-| `SiloWordmarkView` / `SiloMark` app-chrome hits | residual | **2** (referential/docs) |
+| Files calling `SiloAPI.shared` (literal) | 62 | **3** |
+| Files referencing `MediaServerGate` | ~7 | **63** |
+| Files using transitional `MediaServerGate.silo` | 0 | **58** |
+| Swift files under `iosApp/iosApp` mentioning `Silo` | ~763 | **269** |
+| `Silo` line hits in those Swift files | ~2973 | **1134** |
+| `Color.silo*` / `SiloTheme` chrome leftovers | many | **0** |
+| Files using `Color.kyro*` / `KyroLayout` / `KyroPageBackdrop` | 0 | **239** |
+| XcodeGen project / schemes | `Silo.xcodeproj` / mixed | **`Kyro.xcodeproj` / Kyro, KyroTV, KyroMac** |
+| `PRODUCT_MODULE_NAME` | Silo / SiloTV (product Kyro*) | **Kyro / KyroTV** |
 
-Swift `Silo` counts **rose slightly** because the new SiloAdapter quarantine
-and MediaServer docs intentionally name Silo (license/adapter-internal). That
-is classified below; leftover-to-fix identity chrome was driven down.
+### Call-site migration (honest)
+
+- **Literal `SiloAPI.shared` file count:** 62 → **3** (~**95%** of files no longer mention it). Remaining: `SiloAPI.swift` (definition/docs), `SiloAI.swift` (default init arg), `MediaServerClient.swift` (comment).
+- **How UI reaches Silo today:** ~**58** files call `MediaServerGate.silo`, a transitional `nonisolated` accessor that still returns `SiloAPI.shared`. That is **gate routing**, not a full DTO/`KyroMediaItem` rewrite.
+- Protocol ops on `MediaServerClient` / `MediaServerGate` cover auth/session, libraries, browse/search, detail, playback prepare/progress, downloads, requests, and Live TV where mapped in `SiloMediaServerAdapter`. Silo-only features stay behind `MediaServerCapabilities.silo`.
+- **Not claimed:** APIv2 types, wire DTOs, and most UI still compile against Silo models. Clean-room rewrite of `Networking/APIv2/**` remains the bulk of derived surface.
 
 ### Classification of remaining `Silo` mentions
 
 | Class | Meaning | Action |
 | --- | --- | --- |
-| license/attribution | LICENSE, TRADEMARK, OpenSource notices | **Keep** |
-| server-name-in-UI | User connects to a Silo server; discovery fallback name | **Keep** when truthful |
-| adapter-internal | `SiloAPI`, `APIv2*`, Bonjour `_silo._*`, `SiloControl*` | Quarantine / rewrite later |
-| leftover-to-fix | App chrome, clientName, PRODUCT_NAME as Silo | **Reduced this pass** |
+| license/attribution | LICENSE, TRADEMARK, OSS notices | **Keep** |
+| server-name-in-UI | User connects to a Silo server; discovery / search copy | **Keep** when truthful |
+| adapter-internal | `SiloAPI`, `APIv2*`, Bonjour `_silo._*`, `SiloControl*`, `SiloAdapter/` | Quarantine / rewrite later |
+| notifications / search state | `.siloSessionExpired`, `coordinator.siloState` | Rename optional; not chrome |
+| referential wordmark | `SiloWordmarkView` for truthful Silo branding | **Keep** |
+| leftover-to-fix | App chrome tokens, module names | **Done this round** |
 
 ---
 
-## What is now Kyro-owned (this pass)
+## What is now Kyro-owned (Rounds 1–2)
 
 ### Identity / branding
 
-- `AppBrand.name = "Kyro"`, `productName = "Kyro X"` (prior commits + this)
-- `AppWordmarkView` uses Kyro artwork; `SiloWordmarkView` documented referential-only
-- `AppleDeviceIdentity.clientName` → `Kyro` / `Kyro Apple TV` / …
-- `@main` type `KyroApp` (`typealias SiloApp = KyroApp`)
-- Info.plist dual keys: `KyroKeychainAccessGroup`, `KyroBuildChannel`, `KyroSourceURL` (+ legacy `Silo*` readers)
-- `PRODUCT_NAME`: `Kyro` / `KyroTV` with `PRODUCT_MODULE_NAME`: `Silo` / `KyroTV` (imports unchanged)
-- Bundle IDs / app group / keychain group **unchanged** (`com.cubbiestream.kyro*`) — intentional for install continuity
+- `AppBrand.name = "Kyro"`, `productName = "Kyro X"`
+- `AppWordmarkView` Kyro artwork; `SiloWordmarkView` referential-only
+- `@main` type `KyroApp` (unused `SiloApp` typealias removed)
+- `KyroURLScheme` with legacy `silo://` accepted on read when `inheritsLegacyData`
+- Info.plist dual keys: `KyroKeychainAccessGroup` / `KyroBuildChannel` / `KyroSourceURL`
+- Bundle IDs / app group / keychain group **unchanged** (`com.cubbiestream.kyro*`)
+
+### Module / target rename
+
+- XcodeGen `name: Kyro`; targets `Kyro`, `KyroTV`, `KyroMac`, extensions, tests
+- Schemes `Kyro` / `KyroTV` / `KyroMac` / `KyroNoDebugger` / …
+- `PRODUCT_MODULE_NAME`: **Kyro** / **KyroTV**; `@testable import Kyro`; tvOS tests `-module-alias Kyro=KyroTV`
+- Signing xcconfigs renamed `Kyro*.xcconfig` (entitlement *filenames* still `Silo*.entitlements` where unchanged)
+
+### Theme / tokens
+
+- `Color.silo*` → `Color.kyro*`; `Font.silo*` → `Font.kyro*`; `SiloTheme` → `KyroLayout`; `SiloPageBackdrop` → `KyroPageBackdrop`
+- Chrome buttons: `ChromePrimaryButtonStyle` / `ChromeSecondaryButtonStyle` (avoids clash with Rooms `KyroPrimaryButtonStyle` on iOS)
+- DesignSystem glass file: `KyroMaterialGlass.swift`
 
 ### Clean-room client core
 
 | Path | Role |
 | --- | --- |
-| `iosApp/iosApp/MediaServer/MediaServerKind.swift` | silo / jellyfin / plex / emby |
-| `MediaServerCapabilities.swift` | capability flags |
-| `KyroMediaModels.swift` | Kyro domain models + errors |
-| `MediaServerClient.swift` | protocol + `MediaServerSession` + unsupported stubs |
-| `MediaServerGate.swift` | UI facade |
+| `MediaServer/*` | Kind, capabilities, Kyro models, protocol, session, gate |
 | `SiloAdapter/*` | Quarantined Silo mapping + adapter (AGPL origin noted) |
 
-### Multi-server seam
+---
 
-- `ServerEntry.serverKind` (default `.silo`, Codable)
-- Setup pickers (iOS `ServerSetupView`, tvOS `TVServerSetupView`) — unsupported kinds fail gracefully
-- `MediaServerSession.activate` on registry switch; `MediaServerGate.syncFromRegistry` on launch / Settings
+## Remains Silo-derived — rewrite order
 
-### Call-site migration
+1. **`Networking/APIv2/**` + `SiloAPI*.swift`** — behavior-based clean-room inside adapter (weeks).
+2. Retire **`MediaServerGate.silo`** by finishing gate methods + mapping UI off Silo DTOs onto `KyroMediaItem`.
+3. Auth / `TokenStore` / `HTTPClient` Silo quirks → adapter.
+4. Playback + Live TV Silo contracts → `preparePlayback` / progress APIs.
+5. `SiloControl*` / Bonjour `_silo._*` → adapter or optional plugin.
+6. Notification names / search `siloState` cosmetic renames (optional).
 
-- **Migrated to MediaServerGate / session:** ContentView appear, Settings `loadSettings`, registry switch activation, setup kind selection (~**4–7** of **62** `SiloAPI.shared` files ≈ **6–11%** of direct API call-site files).
-- Home / Browse / Player / Live TV / Downloads / Pairing still talk to `SiloAPI` / `APIv2*` directly — **required next rewrite slices**.
+Effort: APIv2+SiloAPI alone is the bulk of the derived surface (hundreds of files).
 
 ---
 
-## What remains Silo-derived (honest inventory)
-
-### High priority rewrite order
-
-1. **`Networking/APIv2/**` + `SiloAPI*.swift`** — wire client; rewrite from OpenAPI/behavior into adapter-only mapping (large; weeks).
-2. **`Networking/HTTPClient.swift` / `TokenStore.swift` / auth screens** — keep generic transport; move Silo header/token quirks into adapter.
-3. **`Control/SiloControl*` / Bonjour `_silo._*`** — Silo LAN protocols; keep as Silo adapter or optional plugin.
-4. **Playback orchestration** (`Screens/Player/*`, Aether bridges) — Silo playback URLs/sessions; map through `preparePlayback`.
-5. **Models.swift / wire DTOs** — replace UI dependence on `BrowseItem`/`ItemDetail` with `KyroMediaItem` gradually.
-6. **Theme token names** (`SiloPrimary`, `.siloOnSurface`) — cosmetic rename pass.
-7. **XcodeGen target names** `Silo`/`KyroTV` → `Kyro`/`KyroTV` + fix `@testable import` / schemes / CI (build-heavy).
-
-### Feature preservation
-
-All Jon/Kyro feature trees under `Kyro/`, Live TV, Sports, Radio, pairing, downloads, Watch Party remain in tree and are not deleted. Silo-only capabilities are gated via `MediaServerCapabilities` for future non-Silo servers; Silo path still exposes full `.silo` capabilities.
-
----
-
-## Build evidence
+## Build evidence (Round 2)
 
 | Check | Result |
 | --- | --- |
-| `cd iosApp && xcodegen generate` | **OK** — wrote `Silo.xcodeproj` |
-| Unsigned compile | **PASS** — `xcodebuild -scheme KyroTV -destination 'generic/platform=tvOS' -jobs 2 CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES build` → `** BUILD SUCCEEDED **`; product `KyroTV.app` (module still `KyroTV`) |
-| Simulator | **Not run** (resource policy) |
-| Push / PR / deploy | **Not done** (hard constraint) |
+| `cd iosApp && xcodegen generate` | **OK** — `Kyro.xcodeproj` |
+| Unsigned tvOS after theme + module rename | **PASS** — `xcodebuild -project Kyro.xcodeproj -scheme KyroTV -destination 'generic/platform=tvOS' -jobs 2 CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES build` → `** BUILD SUCCEEDED **` (log `/tmp/kyro-tvos-r2-build2.log`; product `KyroTV.app`, module `KyroTV`) |
+| Fallout fixed | `ChromePrimaryButtonStyle` in `CreateProfileView` |
+| Simulator / IPA / push | **Not run / not done** |
 
 ---
 
-## Decisions for Jon
-
-1. Springboard label: keep **Kyro** vs **Kyro X**?
-2. When to burn the build-heavy **module/target rename** (`Silo` → `Kyro` imports)?
-3. Priority order for clean-room rewrite of APIv2 vs playback vs LAN control?
-4. Should Jellyfin/Plex stubs appear in production UI or behind a debug flag?
-5. Accept that public distribution remains AGPL-bound while Silo-derived code remains?
-
-## Commits (this experiment)
+## Round 2 commits (this worktree)
 
 ```
-ec84e251 feat: clean-room MediaServer core, SiloAdapter, multi-server seam
-b41f6fd5 docs: record standalone experiment commit SHAs in the report
-9ab2b13d feat: start standalone identity seam and Kyro chrome
-1f759af6 docs: frame Kyro X as a standalone Silo client
+25c6db1c fix: drop unused SiloApp alias comment; clarify KyroURLScheme legacy read
+a90a1580 fix: use ChromePrimaryButtonStyle after theme rename on tvOS
+9c3eed9d fix: resolve theme rename fallout (URL scheme enum, button style clash)
+0d3826e0 feat: rename XcodeGen targets/modules Silo/SiloTV to Kyro/KyroTV
+ccb91194 fix: compute season display name in SiloDomainMapping without downloadDisplayName
+c5fd583d feat: rename Kyro chrome design tokens and types off Silo names
+c54d4596 feat: expand MediaServerGate and migrate UI off SiloAPI.shared
 ```
