@@ -439,8 +439,7 @@ actor SiloCatalogTransport {
                 serverId: auth.account.serverId,
                 serverURL: auth.account.serverURL,
                 profileId: profile,
-                clientFamily: AppleDeviceIdentity.current.clientFamily,
-                localAccountId: auth.account.localAccountId
+                clientFamily: AppleDeviceIdentity.current.clientFamily
             )
             continuation = APIv2CatalogContinuation(
                 query: query,
