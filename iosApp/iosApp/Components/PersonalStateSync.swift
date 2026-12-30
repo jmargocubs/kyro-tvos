@@ -113,7 +113,7 @@ enum PersonalStateSync {
         contentId: String,
         to included: Bool,
         owner suppliedOwner: CapturedOrdinaryRequestAuth? = nil,
-        api: APIv2Client = SiloAPI.shared.apiV2Client,
+        api: APIv2Client = MediaServerGate.silo.apiV2Client,
         tokens: TokenStore = .shared,
         holds suppliedHolds: PersonalStateHolds? = nil
     ) async throws {

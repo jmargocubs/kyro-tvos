@@ -429,10 +429,10 @@ private class LibraryRecommendedViewModel {
             let incomplete: Bool
             if let mediaScope {
                 let scoped = try await mediaScope.refillSections(rows) { (row: ResolvedSection, cursor: APIv2CatalogContinuation?) in
-                    guard await SiloAPI.shared.isCurrentOwner(read.auth) else { throw HTTPError.requestIdentityChanged }
+                    guard await MediaServerGate.silo.isCurrentOwner(read.auth) else { throw HTTPError.requestIdentityChanged }
                     let page: CatalogListPage
                     if let cursor {
-                        page = try await SiloAPI.shared.nextCatalogPage(cursor)
+                        page = try await MediaServerGate.silo.nextCatalogPage(cursor)
                     } else {
                         var query = APIv2CatalogQuery()
                         query.source = "section"
@@ -440,9 +440,9 @@ private class LibraryRecommendedViewModel {
                         query.libraryId = String(libraryId)
                         query.sectionId = row.id
                         query.limit = 100
-                        page = try await SiloAPI.shared.catalogPage(query)
+                        page = try await MediaServerGate.silo.catalogPage(query)
                     }
-                    guard await SiloAPI.shared.isCurrentOwner(read.auth) else { throw HTTPError.requestIdentityChanged }
+                    guard await MediaServerGate.silo.isCurrentOwner(read.auth) else { throw HTTPError.requestIdentityChanged }
                     return LibraryScopedPage(items: page.response.items.map { SectionItem(browseItem: $0) },
                                              next: page.continuation, startsOver: page.startsOver)
                 }
@@ -452,7 +452,7 @@ private class LibraryRecommendedViewModel {
                 loaded = rows
                 incomplete = false
             }
-            guard await SiloAPI.shared.isCurrentOwner(read.auth) else { throw HTTPError.requestIdentityChanged }
+            guard await MediaServerGate.silo.isCurrentOwner(read.auth) else { throw HTTPError.requestIdentityChanged }
             guard run == generation, !Task.isCancelled else { return }
             sections = loaded.filter { !$0.items.isEmpty }
             scopeIncomplete = incomplete

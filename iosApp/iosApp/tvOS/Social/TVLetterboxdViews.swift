@@ -317,7 +317,7 @@ struct TVLetterboxdEntryView: View {
         guard let id = entry.tmdbID else { match = .noID; return }
         match = .checking
         let scope = store.scope
-        let detail = try? await SiloAPI.shared.requestsDetail(mediaType: .movie, tmdbId: id)
+        let detail = try? await MediaServerGate.silo.requestsDetail(mediaType: .movie, tmdbId: id)
         guard !Task.isCancelled, scope == store.scope else { return }
         let movie = detail?.tmdbId == id && detail?.mediaType == .movie ? detail : nil
         if movie?.availability == .available, let content = movie?.libraryContentId {
@@ -328,13 +328,13 @@ struct TVLetterboxdEntryView: View {
         }
         // Requests may be off on this server. Search only finds candidates; a candidate opens only
         // when its own TMDB ID matches. At most three detail reads.
-        let page = try? await SiloAPI.shared.catalogPage(.search(entry.title, type: "movie", limit: 8))
+        let page = try? await MediaServerGate.silo.catalogPage(.search(entry.title, type: "movie", limit: 8))
         let candidates = (page?.response.items ?? []).filter {
             $0.type == "movie" && $0.title.compare(entry.title, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
         }
         for candidate in candidates.prefix(3) {
             guard !Task.isCancelled, scope == store.scope else { return }
-            let item = try? await SiloAPI.shared.itemDetail(contentId: candidate.contentId)
+            let item = try? await MediaServerGate.silo.itemDetail(contentId: candidate.contentId)
             if item?.tmdbId.flatMap(Int.init) == id { match = .library(candidate.contentId); return }
         }
         guard !Task.isCancelled else { return }

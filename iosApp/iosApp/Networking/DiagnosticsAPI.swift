@@ -95,7 +95,7 @@ struct DiagnosticsAPI: Sendable {
 
     private let client: APIv2Client
 
-    init(client: APIv2Client = SiloAPI.shared.apiV2Client) {
+    init(client: APIv2Client = MediaServerGate.silo.apiV2Client) {
         self.client = client
     }
 

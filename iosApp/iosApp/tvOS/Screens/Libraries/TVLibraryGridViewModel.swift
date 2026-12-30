@@ -259,9 +259,9 @@ final class TVLibraryGridViewModel {
         do {
             let page: CatalogListPage
             if let nextPage {
-                page = try await SiloAPI.shared.nextCatalogPage(nextPage)
+                page = try await MediaServerGate.silo.nextCatalogPage(nextPage)
             } else {
-                page = try await SiloAPI.shared.catalogPage(CatalogQueryBuilder.build(
+                page = try await MediaServerGate.silo.catalogPage(CatalogQueryBuilder.build(
                     filter,
                     libraryId: libraryId,
                     mediaType: mediaType,
@@ -272,7 +272,7 @@ final class TVLibraryGridViewModel {
             }
 
             // Discard if another reload superseded us while we awaited.
-            guard await SiloAPI.shared.isCurrentOwner(page.auth) else { throw HTTPError.requestIdentityChanged }
+            guard await MediaServerGate.silo.isCurrentOwner(page.auth) else { throw HTTPError.requestIdentityChanged }
             guard myGeneration == generation, !Task.isCancelled else { return }
 
             if startsOver || page.startsOver {
@@ -284,7 +284,7 @@ final class TVLibraryGridViewModel {
                     // type is, even if the other type has titles.
                     probe.type = mediaScope?.rawValue
                     let reason = await BrowseEmptyReason.classify(filter: filter) {
-                        try await !SiloAPI.shared.catalogPage(probe).response.items.isEmpty
+                        try await !MediaServerGate.silo.catalogPage(probe).response.items.isEmpty
                     }
                     guard myGeneration == generation else { return }
                     emptyReason = reason

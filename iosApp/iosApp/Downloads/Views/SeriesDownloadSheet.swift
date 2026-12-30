@@ -633,7 +633,7 @@ struct SeriesDownloadSheet: View {
 
     private func loadSeasonsIfNeeded() async {
         guard seasons.isEmpty, loadedSeasons.isEmpty else { return }
-        if let response = try? await SiloAPI.shared.seasons(seriesId: seriesId) {
+        if let response = try? await MediaServerGate.silo.seasons(seriesId: seriesId) {
             loadedSeasons = response.seasons
         }
     }

@@ -104,7 +104,7 @@ final class PersonDetailViewModel {
         async let availability: Void = refreshAvailableFilters(generation: currentGeneration)
         do {
             if person == nil {
-                person = try await SiloAPI.shared.person(id: personId)
+                person = try await MediaServerGate.silo.person(id: personId)
             }
             scheduleMetadataRefreshIfNeeded(for: person)
         } catch {
@@ -203,7 +203,7 @@ final class PersonDetailViewModel {
         // the same way.
         if shouldQueueRefresh {
             do {
-                try await SiloAPI.shared.refreshPerson(id: personId)
+                try await MediaServerGate.silo.refreshPerson(id: personId)
             } catch is CancellationError {
                 return
             } catch let error as APIv2Error {
@@ -230,7 +230,7 @@ final class PersonDetailViewModel {
             guard !Task.isCancelled else { return }
 
             do {
-                let updatedPerson = try await SiloAPI.shared.person(id: personId)
+                let updatedPerson = try await MediaServerGate.silo.person(id: personId)
                 guard personId == self.personId else { return }
                 if updatedPerson == person {
                     unchangedPolls += 1
@@ -263,9 +263,9 @@ final class PersonDetailViewModel {
             let startsOver = nextPage == nil
             let page: CatalogListPage
             if let nextPage {
-                page = try await SiloAPI.shared.nextCatalogPage(nextPage)
+                page = try await MediaServerGate.silo.nextCatalogPage(nextPage)
             } else {
-                page = try await SiloAPI.shared.catalogPage(.personCredits(
+                page = try await MediaServerGate.silo.catalogPage(.personCredits(
                     personId: personId, type: selectedFilter.catalogType, limit: pageSize
                 ))
             }
@@ -301,7 +301,7 @@ final class PersonDetailViewModel {
     /// remains visible rather than hiding content based on a network error.
     private func catalogHasItems(type: String) async -> Bool? {
         do {
-            let response = try await SiloAPI.shared.catalogPage(
+            let response = try await MediaServerGate.silo.catalogPage(
                 .personCredits(personId: personId, type: type, limit: 1)
             ).response
             return !response.items.isEmpty || (response.total ?? 0) > 0

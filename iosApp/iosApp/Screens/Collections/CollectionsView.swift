@@ -495,7 +495,7 @@ private class LibraryCollectionsViewModel {
         error = nil
 
         do {
-            let response = try await SiloAPI.shared.libraryCollections(libraryId: libraryId)
+            let response = try await MediaServerGate.silo.libraryCollections(libraryId: libraryId)
             let resolved = response.resolvedSections
             ResponseCache.shared.set(resolved, for: key)
             sections = resolved

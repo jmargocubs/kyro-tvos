@@ -89,6 +89,15 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
     }
 }
 
+struct KyroSeasonSummary: Identifiable, Hashable, Sendable, Codable {
+    var id: KyroItemID
+    var seriesID: KyroItemID?
+    var seasonNumber: Int
+    var name: String
+    var episodeCount: Int?
+    var posterURL: URL?
+}
+
 struct KyroEpisode: Identifiable, Hashable, Sendable, Codable {
     var id: KyroItemID
     var seriesID: KyroItemID?
@@ -102,6 +111,18 @@ struct KyroEpisode: Identifiable, Hashable, Sendable, Codable {
     var positionSeconds: Double?
     var durationSeconds: Double?
     var played: Bool
+}
+
+/// Lightweight playback-prep payload (stream URL + resume position).
+/// Full Silo `WatchDetail` / APIv2 session wiring remains behind
+/// ``MediaServerGate/silo`` until the player path is rewritten.
+struct KyroWatchDetail: Hashable, Sendable, Codable {
+    var itemID: KyroItemID
+    var title: String
+    var streamURL: URL?
+    var startPositionSeconds: Double
+    var runtimeSeconds: Double?
+    var mediaSourceID: String?
 }
 
 struct KyroHomeRow: Identifiable, Hashable, Sendable, Codable {

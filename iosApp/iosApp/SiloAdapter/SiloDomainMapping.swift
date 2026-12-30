@@ -113,4 +113,44 @@ enum SiloDomainMapping {
             accessTokenPresent: accessTokenPresent
         )
     }
+
+    static func season(from season: Season, seriesID: KyroItemID) -> KyroSeasonSummary {
+        KyroSeasonSummary(
+            id: KyroItemID(rawValue: season.contentId),
+            seriesID: seriesID,
+            seasonNumber: season.seasonNumber,
+            name: season.downloadDisplayName,
+            episodeCount: season.episodeCount,
+            posterURL: season.posterUrl.flatMap(URL.init(string:))
+        )
+    }
+
+    static func episode(from episode: EpisodeListItem, seriesID: KyroItemID) -> KyroEpisode {
+        KyroEpisode(
+            id: KyroItemID(rawValue: episode.contentId),
+            seriesID: seriesID,
+            seriesTitle: nil,
+            seasonNumber: episode.seasonNumber,
+            episodeNumber: episode.episodeNumber,
+            title: episode.title ?? "Episode \(episode.episodeNumber)",
+            overview: episode.overview,
+            runtimeMinutes: episode.runtime,
+            posterURL: episode.stillUrl.flatMap(URL.init(string:)),
+            positionSeconds: episode.userData?.positionSeconds,
+            durationSeconds: episode.userData?.durationSeconds,
+            played: episode.userData?.played ?? false
+        )
+    }
+
+    static func watchDetail(from detail: WatchDetail) -> KyroWatchDetail {
+        let preferredFile = detail.versions.first
+        return KyroWatchDetail(
+            itemID: KyroItemID(rawValue: detail.contentId),
+            title: detail.title,
+            streamURL: nil, // Stream URL comes from the Silo playback-session path
+            startPositionSeconds: detail.userData?.positionSeconds ?? 0,
+            runtimeSeconds: detail.userData?.durationSeconds ?? preferredFile?.duration,
+            mediaSourceID: preferredFile.map { String($0.fileId) }
+        )
+    }
 }

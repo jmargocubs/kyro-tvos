@@ -72,7 +72,7 @@ struct RestoredSessionValidator: Sendable {
     }
 
     static var live: RestoredSessionValidator {
-        live(client: SiloAPI.shared.apiV2Client, tokenStore: .shared)
+        live(client: MediaServerGate.silo.apiV2Client, tokenStore: .shared)
     }
 
     /// `GET /api/v2/system/setup` by the remembered URL, then

@@ -110,7 +110,7 @@ final class TVProgramArtworkService {
     private static func lookup(_ input: TVProgramIdentityInput) async -> TVProgramArtwork? {
         let title = input.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard title.count >= 3 else { return nil }
-        let api = SiloAPI.shared
+        let api = MediaServerGate.silo
         if let page = try? await api.catalogPage(.search(title, type: nil, limit: 8)), !Task.isCancelled {
             let candidates = page.response.items.compactMap { item -> (TVCatalogCandidate, URL)? in
                 guard item.type == "movie" || item.type == "series",

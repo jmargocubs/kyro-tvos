@@ -51,7 +51,7 @@ final class AuthService: @unchecked Sendable {
         launchPreferences: ProfileLaunchPreferences = .shared,
         restoredSessionValidator: RestoredSessionValidator = .live,
         contractProbe: APIv2Probe = APIv2Probe(),
-        apiV2Client: APIv2Client = SiloAPI.shared.apiV2Client,
+        apiV2Client: APIv2Client = MediaServerGate.silo.apiV2Client,
         httpClient: HTTPClient = .shared,
         tokenStore: TokenStore = .shared,
         defaults: SharedDefaults = .shared,
@@ -375,7 +375,7 @@ final class AuthService: @unchecked Sendable {
     // MARK: - Profiles
 
     func getProfiles() async throws -> [UserProfile] {
-        try await SiloAPI.shared.listProfiles()
+        try await MediaServerGate.silo.listProfiles()
     }
 
     func selectProfile(
@@ -391,7 +391,7 @@ final class AuthService: @unchecked Sendable {
             throw ProfileTransitionError.temporaryIdentityActive
         }
 
-        let profileToken = try await SiloAPI.shared.verifyProfileSelection(
+        let profileToken = try await MediaServerGate.silo.verifyProfileSelection(
             profileId: profileId,
             pin: pin
         )
@@ -801,7 +801,7 @@ final class AuthService: @unchecked Sendable {
         allowedLibraryIds: [Int] = [],
         requestsAllowed: Bool? = nil
     ) async throws -> UserProfile {
-        try await SiloAPI.shared.createProfile(
+        try await MediaServerGate.silo.createProfile(
             name: name,
             avatarEmoji: avatarEmoji,
             pin: pin,

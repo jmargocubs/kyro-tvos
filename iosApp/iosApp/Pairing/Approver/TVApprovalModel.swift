@@ -71,7 +71,7 @@ struct LiveTVApprovalAPI: TVApprovalAPI {
     }
 
     func accountSwitch(serverURL: String) async -> TVApprovalAccountSwitch {
-        TVApprovalAccountSwitch(await SiloAPI.shared.apiV2Client.signInOptions(serverURL: serverURL))
+        TVApprovalAccountSwitch(await MediaServerGate.silo.apiV2Client.signInOptions(serverURL: serverURL))
     }
 }
 

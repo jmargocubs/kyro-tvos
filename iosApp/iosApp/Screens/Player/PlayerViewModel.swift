@@ -339,7 +339,7 @@ class PlayerViewModel {
         serverTrickplayTask = Task { [weak self] in
             let trickplay: ServerTrickplay
             do {
-                trickplay = try await SiloAPI.shared.watchTrickplay(contentId: contentId, fileId: fileId)
+                trickplay = try await MediaServerGate.silo.watchTrickplay(contentId: contentId, fileId: fileId)
             } catch {
                 // A cancelled request was cleared, and the key may already
                 // name its replacement.
@@ -366,7 +366,7 @@ class PlayerViewModel {
         guard !Task.isCancelled, serverTrickplayKey == key else { return nil }
         let fileId = trickplay.fileId
         let sheets = ServerTrickplaySheets(trickplay) {
-            try? await SiloAPI.shared.watchTrickplay(contentId: contentId, fileId: fileId)
+            try? await MediaServerGate.silo.watchTrickplay(contentId: contentId, fileId: fileId)
         }
         scrubPreviewProvider.serverPreviews = sheets
         return sheets
@@ -946,7 +946,7 @@ class PlayerViewModel {
     /// Reads the file-specific markers for a reconcile. Tests replace it.
     @ObservationIgnored
     var markerDetailLoader: @MainActor (_ contentId: String, _ libraryId: Int?) async throws -> WatchDetail = {
-        try await SiloAPI.shared.watchDetail(contentId: $0, libraryId: $1)
+        try await MediaServerGate.silo.watchDetail(contentId: $0, libraryId: $1)
     }
 
     /// Whether the realtime websocket can currently receive live AI-subtitle
@@ -3261,8 +3261,8 @@ class PlayerViewModel {
             }
 
             do {
-                let read = try await SiloAPI.shared.homeSections()
-                let isCurrentOwner = await SiloAPI.shared.isCurrentOwner(read.auth)
+                let read = try await MediaServerGate.silo.homeSections()
+                let isCurrentOwner = await MediaServerGate.silo.isCurrentOwner(read.auth)
                 guard !Task.isCancelled, !self.isDisposed else { return }
                 guard isCurrentOwner else { throw HTTPError.requestIdentityChanged }
                 let response = read.response
@@ -3387,7 +3387,7 @@ class PlayerViewModel {
         return await withTaskGroup(of: (SeasonKey, [EpisodeListItem])?.self) { group in
             for key in keys {
                 group.addTask {
-                    guard let response = try? await SiloAPI.shared.episodes(
+                    guard let response = try? await MediaServerGate.silo.episodes(
                         seriesId: key.seriesId,
                         seasonNumber: key.seasonNumber
                     ) else { return nil }
@@ -3423,7 +3423,7 @@ class PlayerViewModel {
         }
 
         do {
-            let detail = try await SiloAPI.shared.itemDetail(contentId: item.contentId)
+            let detail = try await MediaServerGate.silo.itemDetail(contentId: item.contentId)
             if let backdropUrl = nonEmpty(detail.backdropUrl) {
                 return (backdropUrl, detail.backdropThumbhash)
             }
@@ -3857,7 +3857,7 @@ class PlayerViewModel {
         shuffleRefreshTask = Task { @MainActor [weak self] in
             let result: Result<APIv2Shuffle, Error>
             do {
-                result = .success(try await SiloAPI.shared.shuffle(id: shuffleId))
+                result = .success(try await MediaServerGate.silo.shuffle(id: shuffleId))
             } catch {
                 result = .failure(error)
             }
@@ -3888,7 +3888,7 @@ class PlayerViewModel {
         shuffleTask = Task { @MainActor [weak self] in
             let result: Result<APIv2Shuffle, Error>
             do {
-                result = .success(try await SiloAPI.shared.advanceShuffle(id: shuffleId, fromContentId: playedContentId))
+                result = .success(try await MediaServerGate.silo.advanceShuffle(id: shuffleId, fromContentId: playedContentId))
             } catch {
                 result = .failure(error)
             }
@@ -3944,7 +3944,7 @@ class PlayerViewModel {
         shuffleTask = Task { @MainActor [weak self] in
             let result: Result<APIv2Shuffle, Error>
             do {
-                result = .success(try await SiloAPI.shared.skipShuffleItem(id: shuffleId, nextContentId: nextContentId))
+                result = .success(try await MediaServerGate.silo.skipShuffleItem(id: shuffleId, nextContentId: nextContentId))
             } catch {
                 result = .failure(error)
             }
@@ -3980,7 +3980,7 @@ class PlayerViewModel {
         cancelNextUpCountdown()
         leaveShuffle()
         stoppedShuffling = true
-        Task { try? await SiloAPI.shared.deleteShuffle(id: shuffleId) }
+        Task { try? await MediaServerGate.silo.deleteShuffle(id: shuffleId) }
     }
 
     private func leaveShuffle() {
@@ -4253,7 +4253,7 @@ class PlayerViewModel {
                     sessionID: prepared.session.sessionId,
                     expectedAuth: owner,
                     baseHeaders: streamRequest.headers,
-                    http: SiloAPI.shared.http
+                    http: MediaServerGate.silo.http
                 )
                 requestHeaderResolver = resolver
                 requestAuthorization = HTTPRequestAuthorization(resolver: resolver)
@@ -4262,7 +4262,7 @@ class PlayerViewModel {
                     sessionID: prepared.session.sessionId,
                     expectedAuth: owner,
                     baseHeaders: streamRequest.headers,
-                    http: SiloAPI.shared.http
+                    http: MediaServerGate.silo.http
                 )
             } else {
                 requestAuthorization = nil
@@ -4905,7 +4905,7 @@ class PlayerViewModel {
         Task { [weak self, libraryId] in
             let detail: ItemDetail
             do {
-                detail = try await SiloAPI.shared.itemDetail(contentId: contentId, libraryId: libraryId)
+                detail = try await MediaServerGate.silo.itemDetail(contentId: contentId, libraryId: libraryId)
             } catch {
                 Self.logger.warning(
                     "NowPlaying artwork itemDetail fetch failed for \(contentId, privacy: .public): \(String(describing: error), privacy: .public)"
@@ -9182,8 +9182,8 @@ class PlayerViewModel {
         } else {
             // Preserve legacy transport resolution without an account snapshot;
             // refreshable V3 loads require a captured owner in loadAether.
-            serverUrl = await SiloAPI.shared.currentServerUrl()
-            token = await SiloAPI.shared.currentAccessToken()
+            serverUrl = await MediaServerGate.silo.currentServerUrl()
+            token = await MediaServerGate.silo.currentAccessToken()
         }
         return StreamRequest.resolve(
             rawURL: session.streamUrl,

@@ -168,7 +168,7 @@ enum TrackSelectionPersistence {
 
     @discardableResult
     static func saveAudio(prefKey: String, request: AudioPrefRequest,
-                          client: APIv2Client = SiloAPI.shared.apiV2Client,
+                          client: APIv2Client = MediaServerGate.silo.apiV2Client,
                           tokenStore: TokenStore = .shared) -> Task<Void, Never> {
         dispatch("audio pref save", kind: .audio, prefKey: prefKey, intent: .audio(request),
                  tokenStore: tokenStore) { auth in
@@ -178,7 +178,7 @@ enum TrackSelectionPersistence {
 
     @discardableResult
     static func saveSubtitle(prefKey: String, request: SubtitlePrefRequest,
-                             client: APIv2Client = SiloAPI.shared.apiV2Client,
+                             client: APIv2Client = MediaServerGate.silo.apiV2Client,
                              tokenStore: TokenStore = .shared) -> Task<Void, Never> {
         dispatch("subtitle pref save", kind: .subtitle, prefKey: prefKey, intent: .subtitle(request),
                  tokenStore: tokenStore) { auth in
@@ -191,7 +191,7 @@ enum TrackSelectionPersistence {
     /// 204 whether or not an override existed.
     @discardableResult
     static func clearAudio(prefKey: String,
-                           client: APIv2Client = SiloAPI.shared.apiV2Client,
+                           client: APIv2Client = MediaServerGate.silo.apiV2Client,
                            tokenStore: TokenStore = .shared) -> Task<Void, Never> {
         dispatch("audio pref clear", kind: .audio, prefKey: prefKey, intent: .cleared,
                  tokenStore: tokenStore) { auth in
@@ -201,7 +201,7 @@ enum TrackSelectionPersistence {
 
     @discardableResult
     static func clearSubtitle(prefKey: String,
-                              client: APIv2Client = SiloAPI.shared.apiV2Client,
+                              client: APIv2Client = MediaServerGate.silo.apiV2Client,
                               tokenStore: TokenStore = .shared) -> Task<Void, Never> {
         dispatch("subtitle pref clear", kind: .subtitle, prefKey: prefKey, intent: .cleared,
                  tokenStore: tokenStore) { auth in

@@ -97,7 +97,7 @@ class OnboardingTourViewModel {
     private let activeProfileId: @MainActor () -> String?
 
     init(
-        api: any OnboardingTourAPI = SiloAPI.shared,
+        api: any OnboardingTourAPI = MediaServerGate.silo,
         runtimeSettingsRefresher: (any OnboardingRuntimeSettingsRefreshing)? = nil,
         activeProfileId: @escaping @MainActor () -> String? = { AuthService.shared.profileId }
     ) {

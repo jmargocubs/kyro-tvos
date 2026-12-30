@@ -228,7 +228,7 @@ actor ApplePushRegistrar {
     private var isRegistering = false
     private var queued: [CheckedContinuation<Void, Never>] = []
 
-    init(api: APIv2Client = SiloAPI.shared.apiV2Client, tokenStore: TokenStore = .shared,
+    init(api: APIv2Client = MediaServerGate.silo.apiV2Client, tokenStore: TokenStore = .shared,
          journal: ApplePushInstallationJournal = ApplePushInstallationJournal(),
          displayTargets: ApplePushDisplayTargetStore = ApplePushDisplayTargetStore(
              keychain: SharedKeychain(audience: TokenStore.profileCredentialAudience)),

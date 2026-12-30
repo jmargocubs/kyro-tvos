@@ -154,7 +154,7 @@ struct LiveBandwidthProbeServer: BandwidthProbeServer {
             // Read afresh: the URL is on the origin the request arrived on,
             // which a local route can change, and the admin can change the
             // schedule.
-            capabilities = try await SiloAPI.shared.apiV2Client.playbackCapabilities(auth: auth)
+            capabilities = try await MediaServerGate.silo.apiV2Client.playbackCapabilities(auth: auth)
         } catch APIv2Error.serverUpdateRequired {
             return nil
         }
@@ -178,7 +178,7 @@ struct LiveBandwidthProbeServer: BandwidthProbeServer {
 
     func storedReadings() async throws -> BandwidthStoredReadings {
         guard let auth = await profileAuth() else { throw NoProfile() }
-        let connection = try await SiloAPI.shared.apiV2Client.playbackConnection(auth: auth)
+        let connection = try await MediaServerGate.silo.apiV2Client.playbackConnection(auth: auth)
         return BandwidthStoredReadings(
             probe: connection.probe.map {
                 BandwidthReading(kbps: $0.kbps, lowerBound: $0.lowerBound, measuredAt: $0.measuredAt,
@@ -201,7 +201,7 @@ struct LiveBandwidthProbeServer: BandwidthProbeServer {
         request.httpMethod = "GET"
         AppleDeviceIdentity.current.applyHeaders(to: &request)
         // The account's own credentials, refreshed when they have expired.
-        request.allHTTPHeaderFields = try await SiloAPI.shared.http.mediaRequestHeaders(
+        request.allHTTPHeaderFields = try await MediaServerGate.silo.http.mediaRequestHeaders(
             expectedAuth: target.auth,
             baseHeaders: request.allHTTPHeaderFields ?? [:]
         )
@@ -210,7 +210,7 @@ struct LiveBandwidthProbeServer: BandwidthProbeServer {
 
     func report(_ measurement: BandwidthMeasurement, to target: BandwidthProbeTarget) async -> BandwidthReportResult {
         do {
-            try await SiloAPI.shared.apiV2Client.reportPlaybackBandwidthProbe(
+            try await MediaServerGate.silo.apiV2Client.reportPlaybackBandwidthProbe(
                 APIv2PlaybackBandwidthProbeResult(
                     kbps: measurement.kbps,
                     bytes: measurement.bytes,

@@ -484,7 +484,7 @@ final class SettingsViewModel {
             ? await TokenStore.shared.captureOrdinaryRequestAuth()
             : nil
         let connection: APIv2PlaybackConnection? = if let auth {
-            try? await SiloAPI.shared.apiV2Client.playbackConnection(auth: auth)
+            try? await MediaServerGate.silo.apiV2Client.playbackConnection(auth: auth)
         } else {
             nil
         }
@@ -509,7 +509,7 @@ final class SettingsViewModel {
             guard let auth = await TokenStore.shared.captureOrdinaryRequestAuth() else {
                 throw HTTPError.requestIdentityChanged
             }
-            try await SiloAPI.shared.apiV2Client.resetPlaybackLearnedLimit(auth: auth)
+            try await MediaServerGate.silo.apiV2Client.resetPlaybackLearnedLimit(auth: auth)
             learnedConnectionLimit = nil
             // The server's Auto budget counted the limit. Not awaited, so the
             // caller can move focus off the Reset row before it can vanish.

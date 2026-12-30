@@ -1196,7 +1196,7 @@ struct ContentView: View {
         identity: DeepLinkIdentity
     ) async {
         do {
-            let detail = try await SiloAPI.shared.itemDetail(contentId: contentId)
+            let detail = try await MediaServerGate.silo.itemDetail(contentId: contentId)
             guard canCompletePlayDeepLink(revision: revision, identity: identity) else {
                 return
             }
@@ -1402,7 +1402,7 @@ struct ContentView: View {
         didAttemptDebugAutoPlay = true
 
         do {
-            let home = try await SiloAPI.shared.homeSections()
+            let home = try await MediaServerGate.silo.homeSections()
             guard let contentId = home.sections.lazy
                 .compactMap({ $0.items.first?.contentId })
                 .first else {
@@ -1497,7 +1497,7 @@ struct ContentView: View {
         }
     }
     private func resolveDebugSearchContentId(query: String) async throws -> String {
-        let response = try await SiloAPI.shared.catalogPage(.search(query, type: nil, limit: 20)).response
+        let response = try await MediaServerGate.silo.catalogPage(.search(query, type: nil, limit: 20)).response
 
         let normalizedQuery = query.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
         let preferredItem = response.items.first { item in
@@ -1512,12 +1512,12 @@ struct ContentView: View {
         }
 
         if preferredItem.type == "series" {
-            let seasons = try await SiloAPI.shared.seasons(seriesId: preferredItem.contentId)
+            let seasons = try await MediaServerGate.silo.seasons(seriesId: preferredItem.contentId)
             guard let firstSeason = seasons.seasons.sorted(by: { $0.seasonNumber < $1.seasonNumber }).first else {
                 throw DebugAutoPlayError.noPlayableEpisode(seriesTitle: preferredItem.title)
             }
 
-            let episodes = try await SiloAPI.shared.episodes(
+            let episodes = try await MediaServerGate.silo.episodes(
                 seriesId: preferredItem.contentId,
                 seasonNumber: firstSeason.seasonNumber
             )

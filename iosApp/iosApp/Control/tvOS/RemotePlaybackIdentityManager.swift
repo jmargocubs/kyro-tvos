@@ -333,7 +333,7 @@ final class RemotePlaybackIdentityManager {
         if let scope, notifyServer {
             // Best effort: the temporary session expires server-side when the
             // revoke is refused, fails, or is skipped for a v1-only server.
-            try? await SiloAPI.shared.apiV2Client.logout(
+            try? await MediaServerGate.silo.apiV2Client.logout(
                 expectedAccount: RefreshAccountIdentity(
                     serverId: scope.serverId,
                     serverURL: scope.serverURL,

@@ -76,7 +76,7 @@ struct PhoneSimilarRail: View {
         items = []
 
         do {
-            let cards = try await SiloAPI.shared.recommendationsSimilar(
+            let cards = try await MediaServerGate.silo.recommendationsSimilar(
                 contentId: contentId,
                 limit: 12
             )

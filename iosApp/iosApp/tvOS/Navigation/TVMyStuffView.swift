@@ -203,9 +203,9 @@ struct TVMyStuffView: View {
 
     private func load() async {
         isLoading = shelves.isEmpty
-        async let watchlist = try? SiloAPI.shared.watchlist()
-        async let favorites = try? SiloAPI.shared.favorites()
-        async let history = try? SiloAPI.shared.catalogPage(.history(limit: 60)).response
+        async let watchlist = try? MediaServerGate.silo.watchlist()
+        async let favorites = try? MediaServerGate.silo.favorites()
+        async let history = try? MediaServerGate.silo.catalogPage(.history(limit: 60)).response
         let (saved, loved, watched) = await (watchlist, favorites, history)
         guard !Task.isCancelled else { return }
         if let saved { ResponseCache.shared.set(saved, for: CacheKey.watchlist) }

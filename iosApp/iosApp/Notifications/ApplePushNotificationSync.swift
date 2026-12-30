@@ -36,7 +36,7 @@ final class ApplePushNotificationSyncCoordinator {
     private let checkpoints: UserDefaults
     private var inFlight = false
 
-    init(api: APIv2Client = SiloAPI.shared.apiV2Client, tokenStore: TokenStore = .shared,
+    init(api: APIv2Client = MediaServerGate.silo.apiV2Client, tokenStore: TokenStore = .shared,
          checkpoints: UserDefaults = .standard) {
         self.api = api
         self.tokenStore = tokenStore

@@ -204,7 +204,7 @@ struct RecommendationsView: View {
             let details = await withTaskGroup(of: (String, ItemDetail?).self) { group in
                 for contentId in batch {
                     group.addTask {
-                        let detail = try? await SiloAPI.shared.itemDetail(
+                        let detail = try? await MediaServerGate.silo.itemDetail(
                             contentId: contentId
                         )
                         return (contentId, detail)

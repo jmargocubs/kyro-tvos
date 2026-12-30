@@ -760,7 +760,7 @@ final class AudioPlayerViewModel {
                     position: AudioPlaybackTimeline.localTime(for: currentTime, in: track),
                     isPaused: !isPlaying
                 )
-                _ = try await SiloAPI.shared.apiV2Client.updatePlaybackProgress(
+                _ = try await MediaServerGate.silo.apiV2Client.updatePlaybackProgress(
                     sessionID: session.sessionId,
                     sample: sample,
                     installationID: authority.installationID,
@@ -791,7 +791,7 @@ final class AudioPlayerViewModel {
             duration: duration,
             forceOverwrite: true
         ) else { return }
-        let outcome = await SiloAPI.shared.apiV2Client.syncProgress([item])
+        let outcome = await MediaServerGate.silo.apiV2Client.syncProgress([item])
         if let failure = outcome.failureSummary {
             logger.warning(
                 "\(label, privacy: .public) failed for \(contentId, privacy: .public) at \(position, privacy: .public): \(failure, privacy: .public)"
@@ -847,8 +847,8 @@ final class AudioPlayerViewModel {
         session: PlaybackSessionResponse,
         additionalHeaders: [String: String]
     ) async -> StreamRequest? {
-        let serverURL = await SiloAPI.shared.currentServerUrl()
-        let accessToken = await SiloAPI.shared.currentAccessToken()
+        let serverURL = await MediaServerGate.silo.currentServerUrl()
+        let accessToken = await MediaServerGate.silo.currentAccessToken()
         return StreamRequest.resolve(
             rawURL: session.streamUrl,
             serverURL: serverURL,
@@ -863,7 +863,7 @@ final class AudioPlayerViewModel {
         if raw.hasPrefix("http://") || raw.hasPrefix("https://") {
             return URL(string: raw)
         }
-        let serverUrl = await SiloAPI.shared.currentServerUrl()
+        let serverUrl = await MediaServerGate.silo.currentServerUrl()
         guard !serverUrl.isEmpty else { return nil }
         let base = serverUrl.hasSuffix("/") ? String(serverUrl.dropLast()) : serverUrl
         let path = raw.hasPrefix("/") ? raw : "/\(raw)"

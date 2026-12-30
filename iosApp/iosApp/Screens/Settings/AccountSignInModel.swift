@@ -307,7 +307,7 @@ final class AccountSignInModel {
 extension AccountSignInModel {
     static func live() -> AccountSignInModel {
         AccountSignInModel(
-            api: SiloAPI.shared.apiV2Client,
+            api: MediaServerGate.silo.apiV2Client,
             tokenStore: .shared,
             link: { provider, password in
                 try await ExternalSignInService.live.link(provider: provider, password: password)

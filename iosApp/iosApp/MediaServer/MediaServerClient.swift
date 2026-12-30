@@ -9,10 +9,9 @@ import Foundation
 ///
 /// ## Migration note
 ///
-/// Many call sites still reference ``SiloAPI.shared`` directly. Prefer
-/// ``MediaServerSession/shared`` / ``any MediaServerClient`` at new and
-/// touched call sites. Broad method coverage remains on ``SiloAPI`` until
-/// those surfaces move behind this protocol.
+/// Prefer ``MediaServerGate`` / ``MediaServerSession`` at UI call sites.
+/// ``MediaServerGate/silo`` is the transitional Silo wire facade while screens
+/// still need APIv2 DTOs. Broad clean-room rewrite of wire types is later.
 ///
 /// ## What does *not* belong here
 ///
@@ -23,21 +22,38 @@ protocol MediaServerClient: Actor {
     var serverKind: MediaServerKind { get }
     var capabilities: MediaServerCapabilities { get }
 
+    // MARK: Session / auth
+
     func currentServerURL() async -> String
     func currentAccessToken() async -> String?
     func currentProfileID() async -> String?
     func currentAuthSession() async throws -> KyroAuthSession
 
+    // MARK: Library / browse / search
+
     func homeRows() async throws -> [KyroHomeRow]
     func libraries() async throws -> [KyroLibrary]
     func item(id: KyroItemID) async throws -> KyroMediaItem
-    func search(query: String) async throws -> [KyroMediaItem]
+    func search(query: String, limit: Int) async throws -> [KyroMediaItem]
+    func similarItems(id: KyroItemID, limit: Int) async throws -> [KyroMediaItem]
+    func favoriteItems() async throws -> [KyroMediaItem]
+    func watchlistItems() async throws -> [KyroMediaItem]
+    func seasons(seriesID: KyroItemID) async throws -> [KyroSeasonSummary]
+    func episodes(seriesID: KyroItemID, seasonNumber: Int) async throws -> [KyroEpisode]
+
+    // MARK: Playback
+
     func preparePlayback(_ request: KyroPlaybackRequest) async throws -> KyroPlaybackSession
+    func watchDetail(id: KyroItemID) async throws -> KyroWatchDetail
+
+    // MARK: Progress / personal state
+
+    func dismissContinueWatching(itemID: KyroItemID, progressUpdatedAt: String) async throws
+    func dismissNextUp(itemID: KyroItemID, seriesID: KyroItemID) async throws
 }
 
 /// Process-wide active backend. UI that is not yet injected should go through
-/// this rather than growing new direct `SiloAPI.shared` call sites without a
-/// migration note.
+/// this rather than growing new direct `SiloAPI.shared` call sites.
 @MainActor
 enum MediaServerSession {
     /// The live adapter for the active saved server.
@@ -66,7 +82,8 @@ enum MediaServerSession {
         }
     }
 
-    /// Default production backend: Silo Server.
+    /// Default production Silo wire facade (adapter-internal / transitional).
+    /// Prefer ``MediaServerGate/silo`` from UI.
     static var silo: SiloAPI { .shared }
 }
 
@@ -100,11 +117,43 @@ actor UnsupportedMediaServerClient: MediaServerClient {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
-    func search(query: String) async throws -> [KyroMediaItem] {
+    func search(query: String, limit: Int) async throws -> [KyroMediaItem] {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func similarItems(id: KyroItemID, limit: Int) async throws -> [KyroMediaItem] {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func favoriteItems() async throws -> [KyroMediaItem] {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func watchlistItems() async throws -> [KyroMediaItem] {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func seasons(seriesID: KyroItemID) async throws -> [KyroSeasonSummary] {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func episodes(seriesID: KyroItemID, seasonNumber: Int) async throws -> [KyroEpisode] {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
     func preparePlayback(_ request: KyroPlaybackRequest) async throws -> KyroPlaybackSession {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func watchDetail(id: KyroItemID) async throws -> KyroWatchDetail {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func dismissContinueWatching(itemID: KyroItemID, progressUpdatedAt: String) async throws {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func dismissNextUp(itemID: KyroItemID, seriesID: KyroItemID) async throws {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 }

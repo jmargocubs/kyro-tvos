@@ -22,7 +22,7 @@ final class OnboardingTourGateModel {
     private let activeProfileId: @MainActor () -> String?
 
     init(
-        api: any OnboardingTourAPI = SiloAPI.shared,
+        api: any OnboardingTourAPI = MediaServerGate.silo,
         activeServerId: @escaping @MainActor () -> String? = { ServerRegistry.shared.activeServerId },
         activeProfileId: @escaping @MainActor () -> String? = { AuthService.shared.profileId }
     ) {

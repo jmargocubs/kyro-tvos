@@ -55,13 +55,13 @@ class HomeViewModel {
 
     init(
         dismissContinueWatching: @escaping DismissContinueWatching = { contentId, progressUpdatedAt in
-            try await SiloAPI.shared.dismissContinueWatchingItem(
+            try await MediaServerGate.dismissContinueWatching(
                 contentId: contentId,
                 progressUpdatedAt: progressUpdatedAt
             )
         },
         dismissNextUp: @escaping DismissNextUp = { contentId, seriesId in
-            try await SiloAPI.shared.dismissNextUpItem(
+            try await MediaServerGate.dismissNextUp(
                 contentId: contentId,
                 seriesId: seriesId
             )

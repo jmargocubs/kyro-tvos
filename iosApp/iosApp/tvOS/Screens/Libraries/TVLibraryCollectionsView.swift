@@ -178,7 +178,7 @@ struct TVLibraryCollectionsView: View {
     private func loadCollections() async {
         isLoadingCollections = true
         do {
-            let response = try await SiloAPI.shared.libraryCollections(libraryId: library.id)
+            let response = try await MediaServerGate.silo.libraryCollections(libraryId: library.id)
             collectionSections = response.resolvedSections
         } catch {
             collectionSections = []

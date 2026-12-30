@@ -10,7 +10,7 @@ import Foundation
 ///
 /// Translates Silo `/api/v2` responses into Kyro domain models. Call sites that
 /// still need Silo-specific surfaces (Live TV, Watch Party, AI, …) may use
-/// ``siloAPI`` directly while those capabilities remain Silo-only.
+/// ``MediaServerGate/silo`` while those capabilities remain Silo-only.
 actor SiloMediaServerAdapter: MediaServerClient {
     static let shared = SiloMediaServerAdapter()
 
@@ -60,22 +60,65 @@ actor SiloMediaServerAdapter: MediaServerClient {
         return SiloDomainMapping.item(from: detail)
     }
 
-    func search(query: String) async throws -> [KyroMediaItem] {
-        let page = try await siloAPI.catalogPage(.search(query, type: nil, limit: 40))
+    func search(query: String, limit: Int) async throws -> [KyroMediaItem] {
+        let page = try await siloAPI.catalogPage(.search(query, type: nil, limit: limit))
         return page.response.items.map(SiloDomainMapping.item(from:))
     }
 
+    func similarItems(id: KyroItemID, limit: Int) async throws -> [KyroMediaItem] {
+        let items = try await siloAPI.recommendationsSimilar(contentId: id.rawValue, limit: limit)
+        return items.map(SiloDomainMapping.item(from:))
+    }
+
+    func favoriteItems() async throws -> [KyroMediaItem] {
+        let response = try await siloAPI.favorites()
+        return response.items.map(SiloDomainMapping.item(from:))
+    }
+
+    func watchlistItems() async throws -> [KyroMediaItem] {
+        let response = try await siloAPI.watchlist()
+        return response.items.map(SiloDomainMapping.item(from:))
+    }
+
+    func seasons(seriesID: KyroItemID) async throws -> [KyroSeasonSummary] {
+        let response = try await siloAPI.seasons(seriesId: seriesID.rawValue)
+        return response.seasons.map { SiloDomainMapping.season(from: $0, seriesID: seriesID) }
+    }
+
+    func episodes(seriesID: KyroItemID, seasonNumber: Int) async throws -> [KyroEpisode] {
+        let response = try await siloAPI.episodes(seriesId: seriesID.rawValue, seasonNumber: seasonNumber)
+        return response.episodes.map { SiloDomainMapping.episode(from: $0, seriesID: seriesID) }
+    }
+
     func preparePlayback(_ request: KyroPlaybackRequest) async throws -> KyroPlaybackSession {
-        // Playback URL assembly remains on the Silo-specific player path for
-        // now; this returns a session shell so UI can depend on the protocol.
-        // Full clean-room playback orchestration is a later rewrite slice.
-        KyroPlaybackSession(
+        let detail = try await siloAPI.watchDetail(contentId: request.itemID.rawValue)
+        let mapped = SiloDomainMapping.watchDetail(from: detail)
+        return KyroPlaybackSession(
             itemID: request.itemID,
-            playURL: nil,
+            playURL: mapped.streamURL,
             accessToken: await currentAccessToken(),
-            startPositionSeconds: request.startPositionSeconds ?? 0,
+            startPositionSeconds: request.startPositionSeconds ?? mapped.startPositionSeconds,
             transcoding: false,
-            backendSessionID: nil
+            backendSessionID: mapped.mediaSourceID
+        )
+    }
+
+    func watchDetail(id: KyroItemID) async throws -> KyroWatchDetail {
+        let detail = try await siloAPI.watchDetail(contentId: id.rawValue)
+        return SiloDomainMapping.watchDetail(from: detail)
+    }
+
+    func dismissContinueWatching(itemID: KyroItemID, progressUpdatedAt: String) async throws {
+        try await siloAPI.dismissContinueWatchingItem(
+            contentId: itemID.rawValue,
+            progressUpdatedAt: progressUpdatedAt
+        )
+    }
+
+    func dismissNextUp(itemID: KyroItemID, seriesID: KyroItemID) async throws {
+        try await siloAPI.dismissNextUpItem(
+            contentId: itemID.rawValue,
+            seriesId: seriesID.rawValue
         )
     }
 }

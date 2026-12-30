@@ -683,7 +683,7 @@ struct CreateProfileView: View {
         }
         defer { isRetryingLibraries = false }
         do {
-            libraries = try await SiloAPI.shared.libraries().libraries
+            libraries = try await MediaServerGate.silo.libraries().libraries
             libraryLoad = .loaded
         } catch {
             libraryLoad = .failed(ErrorState(error).message)
@@ -693,7 +693,7 @@ struct CreateProfileView: View {
     /// A failed read leaves the switch hidden and the support unknown, so
     /// submit reads it again before creating the profile.
     private func loadRequestsSupport() async {
-        if let list = try? await SiloAPI.shared.householdProfileList() {
+        if let list = try? await MediaServerGate.silo.householdProfileList() {
             requestsAllowedSupported = list.requestsAllowedSupported
         }
     }
