@@ -338,6 +338,102 @@ enum MediaServerGate {
         )
     }
 
+    // MARK: Catalog letters / filters / people / search / ratings
+
+    @MainActor
+    static func catalogLetters(_ query: APIv2CatalogQuery) async throws -> APIv2CatalogLetters? {
+        try await client.catalogLetters(query)
+    }
+
+    @MainActor
+    static func catalogFilters(
+        libraryId: Int?,
+        includeTechnical: Bool = true
+    ) async throws -> APIv2CatalogFilters {
+        try await client.catalogFilters(libraryId: libraryId, includeTechnical: includeTechnical)
+    }
+
+    @MainActor
+    static func searchPeople(
+        query: String,
+        mediaScope: String?,
+        limit: Int
+    ) async throws -> [Person] {
+        try await client.searchPeople(query: query, mediaScope: mediaScope, limit: limit)
+    }
+
+    @MainActor
+    static func catalogSearchFeatures() async throws -> CatalogSearchFeatures {
+        try await client.catalogSearchFeatures()
+    }
+
+    @MainActor
+    static func shownRatingSources() async throws -> Set<String> {
+        try await client.shownRatingSources()
+    }
+
+    @MainActor
+    static func homeSectionItemLimitMax() async throws -> (serverID: String, max: Int?) {
+        try await client.homeSectionItemLimitMax()
+    }
+
+    @MainActor
+    static func imageSizeCapability() async throws -> ImageSizeCapabilityResponse {
+        try await client.imageSizeCapability()
+    }
+
+    @MainActor
+    static func currentUser() async throws -> UserInfo {
+        try await client.currentUser()
+    }
+
+    /// Artwork size query entries for image-bearing reads.
+    static func artworkQuery(
+        _ surface: ArtworkSurface,
+        slotWidthsOnly: Bool = false
+    ) async -> [String: String] {
+        await ImageSizeCapability.shared.requestQueryForImageRequest(
+            surface, slotWidthsOnly: slotWidthsOnly
+        )
+    }
+
+    /// True while `auth` still names the active server, account and profile.
+    static func isCurrentOwner(_ auth: CapturedOrdinaryRequestAuth) async -> Bool {
+        await TokenStore.shared.currentOrdinaryRequestAuth(matchingIdentityOf: auth) != nil
+    }
+
+    // MARK: Shuffle
+
+    @MainActor
+    static func shuffleCapability() async throws -> APIv2ShuffleCapability {
+        try await client.shuffleCapability()
+    }
+
+    @MainActor
+    static func createShuffle(scope: ShuffleScopeRequest) async throws -> APIv2Shuffle {
+        try await client.createShuffle(scope: scope)
+    }
+
+    @MainActor
+    static func shuffle(id: String) async throws -> APIv2Shuffle {
+        try await client.shuffle(id: id)
+    }
+
+    @MainActor
+    static func advanceShuffle(id: String, fromContentId: String) async throws -> APIv2Shuffle {
+        try await client.advanceShuffle(id: id, fromContentId: fromContentId)
+    }
+
+    @MainActor
+    static func skipShuffleItem(id: String, nextContentId: String) async throws -> APIv2Shuffle {
+        try await client.skipShuffleItem(id: id, nextContentId: nextContentId)
+    }
+
+    @MainActor
+    static func deleteShuffle(id: String) async throws {
+        try await client.deleteShuffle(id: id)
+    }
+
     // MARK: Playback
 
     @MainActor
@@ -354,6 +450,11 @@ enum MediaServerGate {
     @MainActor
     static func watchDetail(contentId: String, libraryId: Int? = nil) async throws -> WatchDetail {
         try await client.watchDetailDocument(contentId: contentId, libraryId: libraryId)
+    }
+
+    @MainActor
+    static func watchTrickplay(contentId: String, fileId: Int) async throws -> ServerTrickplay {
+        try await client.watchTrickplay(contentId: contentId, fileId: fileId)
     }
 
     // MARK: Progress / personal

@@ -277,6 +277,62 @@ actor SiloMediaServerAdapter: MediaServerClient {
         )
     }
 
+    func catalogLetters(_ query: APIv2CatalogQuery) async throws -> APIv2CatalogLetters? {
+        try await catalog.catalogLetters(query)
+    }
+
+    func catalogFilters(libraryId: Int?, includeTechnical: Bool) async throws -> APIv2CatalogFilters {
+        try await catalog.catalogFilters(libraryId: libraryId, includeTechnical: includeTechnical)
+    }
+
+    func searchPeople(query: String, mediaScope: String?, limit: Int) async throws -> [Person] {
+        try await catalog.searchPeople(query: query, mediaScope: mediaScope, limit: limit)
+    }
+
+    func catalogSearchFeatures() async throws -> CatalogSearchFeatures {
+        try await catalog.catalogSearchFeatures()
+    }
+
+    func shownRatingSources() async throws -> Set<String> {
+        try await catalog.shownRatingSources()
+    }
+
+    func homeSectionItemLimitMax() async throws -> (serverID: String, max: Int?) {
+        try await catalog.homeSectionItemLimitMax()
+    }
+
+    func imageSizeCapability() async throws -> ImageSizeCapabilityResponse {
+        try await catalog.imageSizeCapability()
+    }
+
+    func currentUser() async throws -> UserInfo {
+        try await catalog.currentUser()
+    }
+
+    func shuffleCapability() async throws -> APIv2ShuffleCapability {
+        try await catalog.shuffleCapability()
+    }
+
+    func createShuffle(scope: ShuffleScopeRequest) async throws -> APIv2Shuffle {
+        try await catalog.createShuffle(scope: scope)
+    }
+
+    func shuffle(id: String) async throws -> APIv2Shuffle {
+        try await catalog.shuffle(id: id)
+    }
+
+    func advanceShuffle(id: String, fromContentId: String) async throws -> APIv2Shuffle {
+        try await catalog.advanceShuffle(id: id, fromContentId: fromContentId)
+    }
+
+    func skipShuffleItem(id: String, nextContentId: String) async throws -> APIv2Shuffle {
+        try await catalog.skipShuffleItem(id: id, nextContentId: nextContentId)
+    }
+
+    func deleteShuffle(id: String) async throws {
+        try await catalog.deleteShuffle(id: id)
+    }
+
     func preparePlayback(_ request: KyroPlaybackRequest) async throws -> KyroPlaybackSession {
         let detail = try await catalog.watchDetail(id: request.itemID.rawValue)
         let mapped = SiloDomainMapping.watchDetail(from: detail)
@@ -297,6 +353,10 @@ actor SiloMediaServerAdapter: MediaServerClient {
 
     func watchDetailDocument(contentId: String, libraryId: Int?) async throws -> WatchDetail {
         try await catalog.watchDetailDocument(contentId: contentId, libraryId: libraryId)
+    }
+
+    func watchTrickplay(contentId: String, fileId: Int) async throws -> ServerTrickplay {
+        try await catalog.watchTrickplay(contentId: contentId, fileId: fileId)
     }
 
     func dismissContinueWatching(itemID: KyroItemID, progressUpdatedAt: String) async throws {

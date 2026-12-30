@@ -108,12 +108,33 @@ protocol MediaServerClient: Actor {
         timezone: String
     ) async throws -> CalendarResponse
 
+    // MARK: Catalog letters / filters / people / search / ratings
+
+    func catalogLetters(_ query: APIv2CatalogQuery) async throws -> APIv2CatalogLetters?
+    func catalogFilters(libraryId: Int?, includeTechnical: Bool) async throws -> APIv2CatalogFilters
+    func searchPeople(query: String, mediaScope: String?, limit: Int) async throws -> [Person]
+    func catalogSearchFeatures() async throws -> CatalogSearchFeatures
+    func shownRatingSources() async throws -> Set<String>
+    func homeSectionItemLimitMax() async throws -> (serverID: String, max: Int?)
+    func imageSizeCapability() async throws -> ImageSizeCapabilityResponse
+    func currentUser() async throws -> UserInfo
+
+    // MARK: Shuffle
+
+    func shuffleCapability() async throws -> APIv2ShuffleCapability
+    func createShuffle(scope: ShuffleScopeRequest) async throws -> APIv2Shuffle
+    func shuffle(id: String) async throws -> APIv2Shuffle
+    func advanceShuffle(id: String, fromContentId: String) async throws -> APIv2Shuffle
+    func skipShuffleItem(id: String, nextContentId: String) async throws -> APIv2Shuffle
+    func deleteShuffle(id: String) async throws
+
     // MARK: Playback
 
     func preparePlayback(_ request: KyroPlaybackRequest) async throws -> KyroPlaybackSession
     func watchDetail(id: KyroItemID) async throws -> KyroWatchDetail
     /// Transitional watch document for screens still on `WatchDetail`.
     func watchDetailDocument(contentId: String, libraryId: Int?) async throws -> WatchDetail
+    func watchTrickplay(contentId: String, fileId: Int) async throws -> ServerTrickplay
 
     // MARK: Progress / personal state
 
@@ -378,6 +399,62 @@ actor UnsupportedMediaServerClient: MediaServerClient {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
+    func catalogLetters(_ query: APIv2CatalogQuery) async throws -> APIv2CatalogLetters? {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func catalogFilters(libraryId: Int?, includeTechnical: Bool) async throws -> APIv2CatalogFilters {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func searchPeople(query: String, mediaScope: String?, limit: Int) async throws -> [Person] {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func catalogSearchFeatures() async throws -> CatalogSearchFeatures {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func shownRatingSources() async throws -> Set<String> {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func homeSectionItemLimitMax() async throws -> (serverID: String, max: Int?) {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func imageSizeCapability() async throws -> ImageSizeCapabilityResponse {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func currentUser() async throws -> UserInfo {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func shuffleCapability() async throws -> APIv2ShuffleCapability {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func createShuffle(scope: ShuffleScopeRequest) async throws -> APIv2Shuffle {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func shuffle(id: String) async throws -> APIv2Shuffle {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func advanceShuffle(id: String, fromContentId: String) async throws -> APIv2Shuffle {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func skipShuffleItem(id: String, nextContentId: String) async throws -> APIv2Shuffle {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func deleteShuffle(id: String) async throws {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
     func preparePlayback(_ request: KyroPlaybackRequest) async throws -> KyroPlaybackSession {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
@@ -387,6 +464,10 @@ actor UnsupportedMediaServerClient: MediaServerClient {
     }
 
     func watchDetailDocument(contentId: String, libraryId: Int?) async throws -> WatchDetail {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func watchTrickplay(contentId: String, fileId: Int) async throws -> ServerTrickplay {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
