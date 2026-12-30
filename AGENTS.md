@@ -19,18 +19,28 @@ blockers instead of stopping. Escalate only what genuinely needs the owner.
 - **Names:** the app is `Kyro X`. Share functionality with iOS, not UI design.
 ## Project Structure & Module Organization
 
-This repository contains only the Silo Apple clients. SwiftUI app code lives under `iosApp/iosApp/`, tests live in `iosApp/Tests/`, Top Shelf code lives in `iosApp/TopShelf/`, resources live in `iosApp/Resources/`, and generated Xcode structure is controlled by `iosApp/project.yml`. Apple TV playback notes live in `docs/tvos-player/`; release automation lives in `fastlane/`.
+This repository is **Kyro X** — a standalone Apple client product that connects
+to a Silo server (and is shaped for other compatible backends later). SwiftUI
+app code lives under `iosApp/iosApp/` (product features under
+`iosApp/iosApp/Kyro/`), tests in `iosApp/Tests/`, Top Shelf in `iosApp/TopShelf/`,
+resources in `iosApp/Resources/`, and generated Xcode structure in
+`iosApp/project.yml`. Apple TV playback notes live in `docs/tvos-player/`;
+release automation lives in `fastlane/`. Standalone identity plan:
+`docs/STANDALONE-APP-PLAN.md`.
 
-## Silo Workspace Context
+XcodeGen project/target names may still say `Silo` / `SiloTV` during migration;
+user-facing display name, bundle IDs, and URL scheme are Kyro. Do not rename
+targets without a dedicated build-verified pass.
 
-This repository is part of a broader multi-repo Silo workspace; sibling
-repositories are usually checked out alongside. `silo-apple` owns the Apple
-clients, `silo-server` owns the Go backend/web/API contracts/auth/catalog
-services, `silo-android` owns Android. When a task touches auth, API models,
-playback/session state, library browsing, metadata display, or server-driven
-behavior, check whether the server and other clients need coordinated changes
-(compare Android for shared client behavior). Do not force server concerns
-into this repo.
+## Server workspace context
+
+Kyro X talks to **Silo Server** over HTTP/API. Upstream Apple client history
+lives in `Silo-Server/silo-apple`; the Go backend/web/API contracts live in
+`silo-server`. When a task touches auth, API models, playback/session state,
+library browsing, metadata display, or server-driven behavior, check whether
+the server contract (and other clients) need coordinated changes. Do not force
+server concerns into this repo, and do not treat Silo trademarks as Kyro
+identity (see `TRADEMARK.md`).
 
 ## Build, Test, and Development Commands
 
@@ -68,7 +78,7 @@ scripts, catalog verification): see `docs/packaging-reference.md`
 
 ## Coding Style & Naming Conventions
 
-Use Swift 5 and SwiftUI naming conventions. Types use `PascalCase`; functions and properties use `camelCase`. Keep platform-specific code under the existing `iOS`, `tvOS`, or `macOS` folders and update `project.yml` instead of hand-editing generated `.xcodeproj` files. Preserve existing Apple bundle IDs and keychain groups during this migration for TestFlight continuity.
+Use Swift 5 and SwiftUI naming conventions. Types use `PascalCase`; functions and properties use `camelCase`. Keep platform-specific code under the existing `iOS`, `tvOS`, or `macOS` folders and update `project.yml` instead of hand-editing generated `.xcodeproj` files. Preserve existing Kyro Apple bundle IDs (`com.cubbiestream.kyro*`) and keychain/app groups for install continuity. Leave Silo-named API/wire types alone unless you are deliberately migrating a seam behind `MediaServerClient`.
 
 For tvOS focus work, read `docs/tvos-focus.md` before editing navigation,
 menus, grids, or custom controls. Prefer a stable native focus graph or a

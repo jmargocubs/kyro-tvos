@@ -1,14 +1,19 @@
-# Silo Apple
+# Kyro X
 
-Native Apple clients for the [Silo](https://github.com/Silo-Server/silo-server) self-hosted media server.
+Native Apple clients (**iOS**, **tvOS**, early **macOS**) for self-hosted media.
 
-This repo builds iOS, tvOS, and the early macOS target. It preserves the existing Apple bundle IDs, keychain groups, and signing IDs for TestFlight and install continuity, but user-facing names, docs, and server references now use Silo.
+Kyro X is its own product. It connects to a
+[Silo Server](https://github.com/Silo-Server/silo-server) over the Silo HTTP/API
+(and is structured so other compatible backends can plug in later). It is
+**not** an official Silo app and does not use the Silo name or logo as its
+identity.
 
-## TestFlight
+This repository is derived from the Silo Apple client
+([`Silo-Server/silo-apple`](https://github.com/Silo-Server/silo-apple)). See
+[License & trademarks](#license--trademarks) for what that requires.
 
-Try the latest beta builds of the iOS and tvOS apps:
-
-**[Join the Silo TestFlight beta](https://testflight.apple.com/join/XZy8cu5q)**
+For the standalone migration plan (identity vs API seams, phases, risks), see
+[`docs/STANDALONE-APP-PLAN.md`](docs/STANDALONE-APP-PLAN.md).
 
 ## Screenshots
 
@@ -30,21 +35,24 @@ Try the latest beta builds of the iOS and tvOS apps:
 
 ## Layout
 
-- `iosApp/iosApp/` - shared SwiftUI app code for iOS, tvOS, and macOS
-- `iosApp/TopShelf/` - tvOS Top Shelf extension
-- `iosApp/Tests/` - XCTest targets
-- `iosApp/Resources/` - shared Apple resources
-- `iosApp/Signing/` - checked-in signing defaults plus local override sample
-- `iosApp/project.yml` - XcodeGen project source of truth
-- `fastlane/` - iOS/tvOS release automation
-- `docs/tvos-player/` - Apple TV playback notes
+- `iosApp/iosApp/` — shared SwiftUI app code for iOS, tvOS, and macOS
+- `iosApp/iosApp/Kyro/` — Kyro X product features and brand
+- `iosApp/iosApp/Networking/` — HTTP client and Silo Server API adapter (`SiloAPI` / `APIv2`)
+- `iosApp/TopShelf/` — tvOS Top Shelf extension
+- `iosApp/Tests/` — XCTest targets
+- `iosApp/Resources/` — shared Apple resources
+- `iosApp/Signing/` — checked-in signing defaults plus local override sample
+- `iosApp/project.yml` — XcodeGen project source of truth (project/target names still `Silo*` during migration; see the plan)
+- `fastlane/` — iOS/tvOS release automation
+- `docs/tvos-player/` — Apple TV playback notes
+- `docs/STANDALONE-APP-PLAN.md` — standalone identity architecture and phases
 
 ## Prerequisites
 
 - Xcode 26+
 - `xcodegen`
 - Ruby 3.2 with Bundler for release automation
-- A running Silo server for local auth, browsing, and playback validation
+- A running **Silo server** (or compatible API) for local auth, browsing, and playback validation
 
 ## Build
 
@@ -55,6 +63,11 @@ cd iosApp
 xcodegen generate
 open Silo.xcodeproj
 ```
+
+> **Migration note:** the generated project and schemes are still named `Silo` /
+> `SiloTV` / `SiloMac` (Swift module continuity). User-facing display name,
+> bundle IDs, and URL scheme are already Kyro (`com.cubbiestream.kyro*`,
+> `kyro://`). Renaming targets is a later phase — see the plan.
 
 Build without local signing:
 
@@ -82,9 +95,9 @@ xcodebuild build \
 ## VS Code
 
 The checked-in `.vscode` configuration provides recommended extensions,
-unsigned build tasks, ad-hoc-signed simulator test tasks, and SweetPad integration for building, running,
-debugging, simulator management, and Swift code intelligence without using the
-Xcode UI.
+unsigned build tasks, ad-hoc-signed simulator test tasks, and SweetPad
+integration for building, running, debugging, simulator management, and Swift
+code intelligence without using the Xcode UI.
 
 1. Install Xcode and select its command-line toolchain:
 
@@ -99,8 +112,7 @@ Xcode UI.
    brew install xcodegen
    ```
 
-3. Open the repository root in VS Code and accept its extension
-   recommendations.
+3. Open the repository root in VS Code and accept its extension recommendations.
 4. Run `Tasks: Run Task` → `Silo: Generate Xcode project`.
 5. In the SweetPad sidebar, select a scheme and an installed destination.
 6. Run `SweetPad: Set up Swift code intelligence (BSP)` once from the command
@@ -118,45 +130,50 @@ part of the daily workflow.
 
 ## Signing
 
-Local signing overrides are intentionally ignored.
+Apple bundle IDs, keychain groups, and app groups for this product are
+**Kyro-owned** (`com.cubbiestream.kyro*`). Local signing overrides are
+intentionally ignored.
 
 1. Copy `iosApp/Signing/Local.xcconfig.sample` to `iosApp/Signing/Local.xcconfig`.
 2. Override bundle identifiers, entitlements, or development team values as needed.
 3. Run `xcodegen generate` from `iosApp/`.
 
-Personal Apple Developer teams cannot join the production App Group, so Top Shelf rows stay empty under that setup.
+Personal Apple Developer teams cannot join the production App Group, so Top Shelf
+rows stay empty under that setup.
+
+Changing production bundle IDs or keychain access groups will break update
+continuity and shared credentials for existing installs — do not do that without
+an explicit migration plan.
 
 ## Release Flow
 
-Fastlane lanes are defined in `fastlane/Fastfile`. All Apple IDs, team IDs, signing repo URLs, and App Store Connect credentials must come from CI environment variables.
+Fastlane lanes are defined in `fastlane/Fastfile`. All Apple IDs, team IDs,
+signing repo URLs, and App Store Connect credentials must come from CI
+environment variables.
 
 ## Contributing
 
-Right now, the most helpful way to contribute is a clear, accurate issue. We
-implement and review changes through our own workflow, and pull request volume
-has outgrown what we can review carefully, so a good issue usually helps us
-more than a pull request.
+Right now, the most helpful way to contribute is a clear, accurate issue. Pull
+request volume has outgrown careful review, so a good issue usually helps more
+than an unsolicited PR. [CONTRIBUTING.md](CONTRIBUTING.md) still describes the
+upstream-oriented workflow; treat Kyro X product decisions as belonging to this
+repository’s maintainers.
 
-Pull requests are still welcome from contributors who've had one merged in a
-Silo repository, or when a maintainer asks for one. We close other pull
-requests without review. [CONTRIBUTING.md](CONTRIBUTING.md) explains what makes
-an issue useful.
+## License & trademarks
 
-## License & Trademarks
-
-Silo Apple is licensed under `AGPL-3.0-or-later` with an additional
+Kyro X (this tree) is licensed under `AGPL-3.0-or-later` with an additional
 permission under AGPL section 7 allowing distribution through the Apple App
-Store and TestFlight despite those platforms' signing, DRM, and
-redistribution terms. See [LICENSE](LICENSE) and
-[APPSTORE-EXCEPTION.md](APPSTORE-EXCEPTION.md).
+Store and TestFlight despite those platforms' signing, DRM, and redistribution
+terms. See [LICENSE](LICENSE) and [APPSTORE-EXCEPTION.md](APPSTORE-EXCEPTION.md).
 
-The **Silo name, logo, and wordmark are trademarks of Silo Media L.L.C.** and
-are **not** covered by the AGPL. You're free to fork and redistribute the code,
-but forks and redistributions must not use the Silo brand as their identity and
-must remove or replace the brand assets. Publishing a Silo-branded app to an app
-store requires written permission. See [TRADEMARK.md](TRADEMARK.md) for what's
-permitted — including referential use like "compatible with Silo."
+This codebase is derived from Silo Apple. You must preserve copyright and
+license notices. The **Silo name, logo, and wordmark are trademarks of Silo
+Media L.L.C.** and are **not** covered by the AGPL. Kyro X uses its own
+identity; Silo marks may appear only for truthful referential use (for example
+“compatible with Silo” / connect-to-server UI). See
+[TRADEMARK.md](TRADEMARK.md).
 
 Media playback is built on [AetherEngine](https://github.com/superuser404notfound/AetherEngine)
 by Vincent Herbst, used under LGPL-3.0 with its Apple Store / DRM exception.
-AetherEngine, FFmpeg, Nuke, fastlane, and other third-party dependencies retain their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+AetherEngine, FFmpeg, Nuke, fastlane, and other third-party dependencies retain
+their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
