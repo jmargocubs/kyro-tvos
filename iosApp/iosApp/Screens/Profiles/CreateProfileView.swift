@@ -312,7 +312,7 @@ struct CreateProfileView: View {
                 guard !isLoading else { return }
                 Task { await createProfile() }
             }
-            .buttonStyle(KyroPrimaryButtonStyle(isLoading: isLoading))
+            .buttonStyle(ChromePrimaryButtonStyle(isLoading: isLoading))
             // Gate validity via .disabled, but not the in-flight state: disabling
             // the focused button mid-create bounces focus to a neighbour. The
             // spinner label signals progress and re-entry is guarded above.
