@@ -120,16 +120,6 @@ actor SiloAPI {
         )
     }
 
-    /// The library's sections as the acting profile sees them. Like Home,
-    /// the read carries the owner it was fetched for so a caller can refuse
-    /// to cache or show it after a switch.
-    func librarySections(libraryId: Int) async throws -> APIv2LibrarySectionsRead {
-        let auth = try await detailReadAuth()
-        return try await apiV2Client.librarySections(
-            id: libraryId, artwork: await artworkQuery(.shelves), auth: auth
-        )
-    }
-
     func recommendationsDiscover() async throws -> SectionsResponse {
         let auth = try await detailReadAuth()
         let rows = try await apiV2Client.discover(artwork: await artworkQuery(.shelves, slotWidthsOnly: true), auth: auth)
@@ -174,52 +164,6 @@ actor SiloAPI {
 
     // --- Catalog ---
 
-    /// Every catalog-shaped list (browse, search, history, person credits,
-    /// collection items) pages through here. The first page captures the
-    /// acting owner and the image size; `nextCatalogPage` reuses both from
-    /// the continuation, so every page of one list matches the first. Large
-    /// filter sets go through `POST /catalog/query` instead of a GET that
-    /// the server would refuse.
-    func catalogPage(_ query: APIv2CatalogQuery) async throws -> CatalogListPage {
-        var query = query
-        if query.artwork.isEmpty { query.artwork = await artworkQuery(.cards) }
-        let auth = try await detailReadAuth()
-        let page = CatalogListPage(try await apiV2Client.catalogPage(
-            query: query, operation: query.preferredOperation, auth: auth
-        ))
-        try await requireCurrentOwner(auth)
-        return page
-    }
-
-    /// The page after `continuation`, read for the owner and query of the
-    /// first page. A changed owner throws instead of returning their cards.
-    /// When the server rejects the cursor because the list changed, this
-    /// reads a fresh first page for the same owner and query instead, marked
-    /// `startsOver`, so the caller never resends a dead cursor.
-    func nextCatalogPage(_ continuation: APIv2CatalogContinuation) async throws -> CatalogListPage {
-        let page: CatalogListPage
-        do {
-            page = CatalogListPage(try await apiV2Client.nextCatalogPage(continuation))
-        } catch where APIv2Error.isCatalogRestart(error) {
-            page = CatalogListPage(try await apiV2Client.catalogPage(
-                query: continuation.query, operation: continuation.operation, auth: continuation.auth
-            ), startsOver: true)
-        }
-        try await requireCurrentOwner(continuation.auth)
-        return page
-    }
-
-    func itemDetail(contentId: String, libraryId: Int? = nil) async throws -> ItemDetail {
-        let auth = try await detailReadAuth()
-        let item = try await apiV2Client.catalogItem(
-            id: contentId, libraryId: libraryId.map(String.init),
-            artwork: await artworkQuery(.detail), auth: auth
-        )
-        let detail = try ItemDetail(catalog: item)
-        try await requireCurrentOwner(auth)
-        return detail
-    }
-
     /// The owner a write is sent for. Without one nothing is sent, which the
     /// error says, so the write reads as a definite failure.
     private func mutationAuth() async throws -> CapturedOrdinaryRequestAuth {
@@ -255,52 +199,6 @@ actor SiloAPI {
         )
         try await requireCurrentOwner(auth)
         return filters
-    }
-
-    func seasons(seriesId: String, libraryId: Int? = nil) async throws -> SeasonsResponse {
-        let auth = try await detailReadAuth()
-        #if os(tvOS)
-        let includeArtwork: Bool? = false
-        #else
-        let includeArtwork: Bool? = nil
-        #endif
-        let seasons = try await apiV2Client.catalogSeasons(
-            seriesId: seriesId, libraryId: libraryId.map(String.init),
-            artwork: await artworkQuery(.seasons), includeArtwork: includeArtwork, auth: auth
-        )
-        let response = SeasonsResponse(seasons: try seasons.map { try Season(catalog: $0) })
-        try await requireCurrentOwner(auth)
-        return response
-    }
-
-    func episodes(seriesId: String, seasonNumber: Int, libraryId: Int? = nil) async throws -> EpisodesResponse {
-        let auth = try await detailReadAuth()
-        let episodes = try await apiV2Client.catalogEpisodes(
-            seriesId: seriesId, seasonNumber: seasonNumber, libraryId: libraryId.map(String.init),
-            artwork: await artworkQuery(.episodes), auth: auth
-        )
-        let response = EpisodesResponse(episodes: try episodes.map { try EpisodeListItem(catalog: $0) })
-        try await requireCurrentOwner(auth)
-        return response
-    }
-
-    /// The watch detail with this owner's track picks for its series (or
-    /// movie) applied. A pick or "Auto" the viewer just made may still be on
-    /// its way to the server: the read waits briefly for it and reads again
-    /// once it is stored, and a pick that is still unsaved after the wait, or
-    /// recently failed, is folded in rather than lost. Detail selectors and
-    /// every playback start, including Next Up, read through here.
-    func watchDetail(contentId: String, libraryId: Int? = nil) async throws -> WatchDetail {
-        let auth = try await detailReadAuth()
-        let artwork = await artworkQuery(.watch)
-        let read = { [apiV2Client] in
-            try await apiV2Client.watchDetail(
-                id: contentId, libraryId: libraryId.map(String.init), artwork: artwork, auth: auth
-            )
-        }
-        let detail = try await TrackSelectionPersistence.settledRead(owner: auth, read: read)
-        try await requireCurrentOwner(auth)
-        return detail
     }
 
     /// The seek-bar previews of `fileId`, one of `contentId`'s versions.

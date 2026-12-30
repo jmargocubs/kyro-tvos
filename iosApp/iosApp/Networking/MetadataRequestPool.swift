@@ -118,11 +118,11 @@ final class MetadataRequestPool: Sendable {
     private let episodesFlights = MetadataSingleFlight<EpisodesKey, EpisodesResponse>()
     private let watchDetailFlights = MetadataSingleFlight<WatchDetailKey, WatchDetail>()
 
-    private let api: SiloAPI
+    private let catalog: SiloCatalogTransport
     private let tokenStore: TokenStore
 
-    init(api: SiloAPI = .shared, tokenStore: TokenStore = .shared) {
-        self.api = api
+    init(catalog: SiloCatalogTransport = .shared, tokenStore: TokenStore = .shared) {
+        self.catalog = catalog
         self.tokenStore = tokenStore
     }
 
@@ -137,14 +137,14 @@ final class MetadataRequestPool: Sendable {
             freshnessDiscriminator: freshnessDiscriminator
         )
         return try await itemDetailFlights.value(for: key) {
-            try await self.api.itemDetail(contentId: contentId, libraryId: libraryId)
+            try await self.catalog.itemDetailDocument(contentId: contentId, libraryId: libraryId)
         }
     }
 
     func seasons(seriesId: String, libraryId: Int? = nil) async throws -> SeasonsResponse {
         let key = SeasonsKey(scope: await requestScope(libraryId: libraryId), seriesID: seriesId)
         return try await seasonsFlights.value(for: key) {
-            try await self.api.seasons(seriesId: seriesId, libraryId: libraryId)
+            try await self.catalog.seasonsDocument(seriesId: seriesId, libraryId: libraryId)
         }
     }
 
@@ -155,7 +155,7 @@ final class MetadataRequestPool: Sendable {
             seasonNumber: seasonNumber
         )
         return try await episodesFlights.value(for: key) {
-            try await self.api.episodes(
+            try await self.catalog.episodesDocument(
                 seriesId: seriesId,
                 seasonNumber: seasonNumber,
                 libraryId: libraryId
@@ -166,7 +166,7 @@ final class MetadataRequestPool: Sendable {
     func watchDetail(contentId: String, libraryId: Int? = nil) async throws -> WatchDetail {
         let key = WatchDetailKey(scope: await requestScope(libraryId: libraryId), contentID: contentId)
         return try await watchDetailFlights.value(for: key) {
-            try await self.api.watchDetail(contentId: contentId, libraryId: libraryId)
+            try await self.catalog.watchDetailDocument(contentId: contentId, libraryId: libraryId)
         }
     }
 

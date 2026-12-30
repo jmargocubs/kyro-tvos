@@ -34,7 +34,7 @@ final class SiloControlArtworkResolver {
             tilePosterURL = nil
             resolvedContentId = nil
             do {
-                detail = try await MediaServerGate.silo.itemDetail(contentId: contentId)
+                detail = try await MediaServerGate.itemDetail(contentId: contentId)
                 try Task.checkCancellation()
             } catch {
                 // Degrade silently: the remote simply shows the flat background.

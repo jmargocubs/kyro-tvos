@@ -638,7 +638,7 @@ struct TVItemDetailView: View {
         guard ConnectionMonitor.shared.isServerReachable else { return .unavailable }
         let libraryId = libraryId
         return await DetailResumeState.load {
-            try await MediaServerGate.silo.watchDetail(contentId: id, libraryId: libraryId).userData
+            try await MediaServerGate.watchDetail(contentId: id, libraryId: libraryId).userData
         }
     }
 
@@ -947,7 +947,7 @@ struct TVItemDetailView: View {
                     // A watched change dropped these pages. A shared request
                     // sent before the write could still be in flight and would
                     // hand back the old state, so read the server directly.
-                    response = try await MediaServerGate.silo.episodes(
+                    response = try await MediaServerGate.episodes(
                         seriesId: detail.contentId, seasonNumber: season.seasonNumber,
                         libraryId: libraryId
                     )

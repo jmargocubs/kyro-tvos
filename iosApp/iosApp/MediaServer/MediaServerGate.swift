@@ -80,6 +80,12 @@ enum MediaServerGate {
         try await client.item(id: id)
     }
 
+    /// Transitional item detail (`ItemDetail`) via clean-room transport.
+    @MainActor
+    static func itemDetail(contentId: String, libraryId: Int? = nil) async throws -> ItemDetail {
+        try await client.itemDetailDocument(contentId: contentId, libraryId: libraryId)
+    }
+
     @MainActor
     static func search(query: String, limit: Int = 40) async throws -> [KyroMediaItem] {
         try await client.search(query: query, limit: limit)
@@ -115,12 +121,47 @@ enum MediaServerGate {
         try await client.seasons(seriesID: KyroItemID(rawValue: seriesID))
     }
 
+    /// Transitional seasons document (`SeasonsResponse`) via clean-room transport.
+    @MainActor
+    static func seasons(seriesId: String, libraryId: Int? = nil) async throws -> SeasonsResponse {
+        try await client.seasonsDocument(seriesId: seriesId, libraryId: libraryId)
+    }
+
     @MainActor
     static func episodes(seriesID: String, seasonNumber: Int) async throws -> [KyroEpisode] {
         try await client.episodes(
             seriesID: KyroItemID(rawValue: seriesID),
             seasonNumber: seasonNumber
         )
+    }
+
+    /// Transitional episodes document (`EpisodesResponse`) via clean-room transport.
+    @MainActor
+    static func episodes(
+        seriesId: String,
+        seasonNumber: Int,
+        libraryId: Int? = nil
+    ) async throws -> EpisodesResponse {
+        try await client.episodesDocument(
+            seriesId: seriesId,
+            seasonNumber: seasonNumber,
+            libraryId: libraryId
+        )
+    }
+
+    @MainActor
+    static func catalogPage(_ query: APIv2CatalogQuery) async throws -> CatalogListPage {
+        try await client.catalogPageDocument(query)
+    }
+
+    @MainActor
+    static func nextCatalogPage(_ continuation: APIv2CatalogContinuation) async throws -> CatalogListPage {
+        try await client.nextCatalogPageDocument(continuation)
+    }
+
+    @MainActor
+    static func librarySections(libraryId: Int) async throws -> APIv2LibrarySectionsRead {
+        try await client.librarySectionsDocument(libraryId: libraryId)
     }
 
     // MARK: Playback
@@ -133,6 +174,12 @@ enum MediaServerGate {
     @MainActor
     static func watchDetail(id: String) async throws -> KyroWatchDetail {
         try await client.watchDetail(id: KyroItemID(rawValue: id))
+    }
+
+    /// Transitional watch document (`WatchDetail`) via clean-room transport.
+    @MainActor
+    static func watchDetail(contentId: String, libraryId: Int? = nil) async throws -> WatchDetail {
+        try await client.watchDetailDocument(contentId: contentId, libraryId: libraryId)
     }
 
     // MARK: Progress / personal

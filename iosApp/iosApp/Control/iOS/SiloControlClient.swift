@@ -482,7 +482,7 @@ final class SiloControlClient {
         return await withCheckedContinuation { continuation in
             let first = FirstResult(continuation)
             let lookup = Task {
-                first.resume((try? await MediaServerGate.silo.itemDetail(contentId: contentId)).flatMap(SiloControlOfferTitle.make(for:)))
+                first.resume((try? await MediaServerGate.itemDetail(contentId: contentId)).flatMap(SiloControlOfferTitle.make(for:)))
             }
             Task {
                 try? await Task.sleep(for: wait)
@@ -1113,7 +1113,7 @@ final class SiloControlClient {
 
         nowPlayingArtworkTask = Task { [weak self] in
             do {
-                let detail = try await MediaServerGate.silo.itemDetail(contentId: contentId)
+                let detail = try await MediaServerGate.itemDetail(contentId: contentId)
                 try Task.checkCancellation()
                 self?.applyNowPlayingArtwork(from: detail)
             } catch is CancellationError {

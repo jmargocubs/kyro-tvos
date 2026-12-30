@@ -54,9 +54,9 @@ class HistoryViewModel {
         do {
             let page: CatalogListPage
             if let nextPage {
-                page = try await MediaServerGate.silo.nextCatalogPage(nextPage)
+                page = try await MediaServerGate.nextCatalogPage(nextPage)
             } else {
-                page = try await MediaServerGate.silo.catalogPage(.history(limit: pageSize))
+                page = try await MediaServerGate.catalogPage(.history(limit: pageSize))
             }
             if nextPage != nil, !page.startsOver {
                 items.append(contentsOf: page.response.items)

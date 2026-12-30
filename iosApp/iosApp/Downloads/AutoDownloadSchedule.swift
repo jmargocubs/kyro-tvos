@@ -147,7 +147,7 @@ final class AutoDownloadSchedule {
             let batch = missing[start..<min(start + Self.seriesInfoConcurrency, missing.count)]
             await withTaskGroup(of: (String, ItemDetail?).self) { group in
                 for seriesId in batch {
-                    group.addTask { (seriesId, try? await MediaServerGate.silo.itemDetail(contentId: seriesId)) }
+                    group.addTask { (seriesId, try? await MediaServerGate.itemDetail(contentId: seriesId)) }
                 }
                 for await (seriesId, detail) in group {
                     guard key == currentScopeKey else { continue }

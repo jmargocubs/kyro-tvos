@@ -81,14 +81,14 @@ final class LibraryCollectionDetailViewModel {
             let nextPage = resetsPage ? nil : continuation
             let page: CatalogListPage
             if let nextPage {
-                page = try await api.nextCatalogPage(nextPage)
+                page = try await MediaServerGate.nextCatalogPage(nextPage)
             } else {
                 var query = APIv2CatalogQuery.collectionItems(
                     kind: kind, collectionId: collectionId, limit: 60
                 )
                 query.type = mediaScope?.rawValue
                 if mediaScope != nil { query.libraryId = String(libraryId) }
-                page = try await api.catalogPage(query)
+                page = try await MediaServerGate.catalogPage(query)
             }
             let stillOwnsRequest = await api.isCurrentOwner(requestOwner)
             guard requestGeneration == generation, !Task.isCancelled else { return }

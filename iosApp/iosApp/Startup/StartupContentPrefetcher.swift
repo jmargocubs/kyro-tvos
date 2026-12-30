@@ -459,7 +459,7 @@ enum StartupContentPrefetcher {
         )
         let writeToken = ResponseCache.shared.writeToken
         Task {
-            guard let page = try? await MediaServerGate.silo.catalogPage(query),
+            guard let page = try? await MediaServerGate.catalogPage(query),
                   profileScopedGeneration == generation else { return }
             ResponseCache.shared.set(
                 page.response,
@@ -504,7 +504,7 @@ enum StartupContentPrefetcher {
             isOriginator: !flight.isInFlight
         )
         #endif
-        let task = flight.join { try await MediaServerGate.silo.librarySections(libraryId: libraryId) }
+        let task = flight.join { try await MediaServerGate.librarySections(libraryId: libraryId) }
         let writeToken = flight.writeToken
         do {
             let read = try await task.value
@@ -571,7 +571,7 @@ enum StartupContentPrefetcher {
                 includeType: false,
                 enforcedScope: mediaScope
             )
-            return try await MediaServerGate.silo.catalogPage(query)
+            return try await MediaServerGate.catalogPage(query)
         }
         let writeToken = flight.writeToken
         do {

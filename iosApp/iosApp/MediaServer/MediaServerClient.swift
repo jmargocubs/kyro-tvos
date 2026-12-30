@@ -38,18 +38,31 @@ protocol MediaServerClient: Actor {
     /// Transitional library list for screens still on `LibrariesResponse`.
     func librariesDocument() async throws -> LibrariesResponse
     func item(id: KyroItemID) async throws -> KyroMediaItem
+    /// Transitional detail document for screens still on `ItemDetail`.
+    func itemDetailDocument(contentId: String, libraryId: Int?) async throws -> ItemDetail
     func search(query: String, limit: Int) async throws -> [KyroMediaItem]
     func searchPage(query: String, type: String?, limit: Int, cursor: String?) async throws -> KyroCatalogPage
     func similarItems(id: KyroItemID, limit: Int) async throws -> [KyroMediaItem]
     func favoriteItems() async throws -> [KyroMediaItem]
     func watchlistItems() async throws -> [KyroMediaItem]
     func seasons(seriesID: KyroItemID) async throws -> [KyroSeasonSummary]
+    /// Transitional seasons document for screens still on `SeasonsResponse`.
+    func seasonsDocument(seriesId: String, libraryId: Int?) async throws -> SeasonsResponse
     func episodes(seriesID: KyroItemID, seasonNumber: Int) async throws -> [KyroEpisode]
+    /// Transitional episodes document for screens still on `EpisodesResponse`.
+    func episodesDocument(seriesId: String, seasonNumber: Int, libraryId: Int?) async throws -> EpisodesResponse
+    /// First / next catalog list page (browse, history, person, collection, …).
+    func catalogPageDocument(_ query: APIv2CatalogQuery) async throws -> CatalogListPage
+    func nextCatalogPageDocument(_ continuation: APIv2CatalogContinuation) async throws -> CatalogListPage
+    /// Library shelf document (`APIv2LibrarySectionsRead`).
+    func librarySectionsDocument(libraryId: Int) async throws -> APIv2LibrarySectionsRead
 
     // MARK: Playback
 
     func preparePlayback(_ request: KyroPlaybackRequest) async throws -> KyroPlaybackSession
     func watchDetail(id: KyroItemID) async throws -> KyroWatchDetail
+    /// Transitional watch document for screens still on `WatchDetail`.
+    func watchDetailDocument(contentId: String, libraryId: Int?) async throws -> WatchDetail
 
     // MARK: Progress / personal state
 
@@ -130,6 +143,10 @@ actor UnsupportedMediaServerClient: MediaServerClient {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
+    func itemDetailDocument(contentId: String, libraryId: Int?) async throws -> ItemDetail {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
     func search(query: String, limit: Int) async throws -> [KyroMediaItem] {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
@@ -154,7 +171,27 @@ actor UnsupportedMediaServerClient: MediaServerClient {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
+    func seasonsDocument(seriesId: String, libraryId: Int?) async throws -> SeasonsResponse {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
     func episodes(seriesID: KyroItemID, seasonNumber: Int) async throws -> [KyroEpisode] {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func episodesDocument(seriesId: String, seasonNumber: Int, libraryId: Int?) async throws -> EpisodesResponse {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func catalogPageDocument(_ query: APIv2CatalogQuery) async throws -> CatalogListPage {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func nextCatalogPageDocument(_ continuation: APIv2CatalogContinuation) async throws -> CatalogListPage {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func librarySectionsDocument(libraryId: Int) async throws -> APIv2LibrarySectionsRead {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
@@ -163,6 +200,10 @@ actor UnsupportedMediaServerClient: MediaServerClient {
     }
 
     func watchDetail(id: KyroItemID) async throws -> KyroWatchDetail {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func watchDetailDocument(contentId: String, libraryId: Int?) async throws -> WatchDetail {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 

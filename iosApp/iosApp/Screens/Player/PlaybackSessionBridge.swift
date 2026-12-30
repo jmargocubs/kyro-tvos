@@ -814,7 +814,7 @@ actor PlaybackSessionBridge {
         startsAtFirstPart: Bool = false
     ) async throws -> PreparedPlayback {
         logger.info("Fetching watch detail for \(contentId, privacy: .public)")
-        let watchDetail = try await MediaServerGate.silo.watchDetail(contentId: contentId, libraryId: libraryId)
+        let watchDetail = try await MediaServerGate.watchDetail(contentId: contentId, libraryId: libraryId)
         logger.info("Got \(watchDetail.versions.count) versions, type=\(watchDetail.type, privacy: .public)")
 
         guard !watchDetail.versions.isEmpty else {

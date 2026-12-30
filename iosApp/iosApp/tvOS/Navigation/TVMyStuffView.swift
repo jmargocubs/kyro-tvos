@@ -212,7 +212,7 @@ struct TVMyStuffView: View {
         isLoading = shelves.isEmpty
         async let watchlist = try? MediaServerGate.watchlistItems()
         async let favorites = try? MediaServerGate.favoriteItems()
-        async let history = try? MediaServerGate.silo.catalogPage(.history(limit: 60)).response
+        async let history = try? MediaServerGate.catalogPage(.history(limit: 60)).response
         let (saved, loved, watched) = await (watchlist, favorites, history)
         guard !Task.isCancelled else { return }
         if let saved {

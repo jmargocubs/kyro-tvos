@@ -263,9 +263,9 @@ final class PersonDetailViewModel {
             let startsOver = nextPage == nil
             let page: CatalogListPage
             if let nextPage {
-                page = try await MediaServerGate.silo.nextCatalogPage(nextPage)
+                page = try await MediaServerGate.nextCatalogPage(nextPage)
             } else {
-                page = try await MediaServerGate.silo.catalogPage(.personCredits(
+                page = try await MediaServerGate.catalogPage(.personCredits(
                     personId: personId, type: selectedFilter.catalogType, limit: pageSize
                 ))
             }
@@ -301,7 +301,7 @@ final class PersonDetailViewModel {
     /// remains visible rather than hiding content based on a network error.
     private func catalogHasItems(type: String) async -> Bool? {
         do {
-            let response = try await MediaServerGate.silo.catalogPage(
+            let response = try await MediaServerGate.catalogPage(
                 .personCredits(personId: personId, type: type, limit: 1)
             ).response
             return !response.items.isEmpty || (response.total ?? 0) > 0

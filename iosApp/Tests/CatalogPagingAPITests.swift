@@ -3,7 +3,7 @@ import XCTest
 @testable import Kyro
 
 /// Catalog lists (browse, search, history, person credits, collection items)
-/// through the `SiloAPI` funnel on `/api/v2/catalog`: the first page's
+/// through `APIv2Client` on `/api/v2/catalog` (SiloAPI catalogPage deleted in Round 6): the first page's
 /// request, cursor paging from the continuation, and the switch to
 /// `POST /catalog/query` for filter sets too long for a GET.
 final class CatalogPagingAPITests: XCTestCase {
@@ -23,13 +23,32 @@ final class CatalogPagingAPITests: XCTestCase {
         return (SiloAPI(http: http, tokenStore: tokens), tokens)
     }
 
+    private func catalogPage(_ api: SiloAPI, _ query: APIv2CatalogQuery, tokens: TokenStore) async throws -> CatalogListPage {
+        var query = query
+        if query.artwork.isEmpty { query.artwork = await api.artworkQuery(.cards) }
+        guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
+        return CatalogListPage(try await api.apiV2Client.catalogPage(
+            query: query, operation: query.preferredOperation, auth: auth
+        ))
+    }
+
+    private func nextCatalogPage(_ api: SiloAPI, _ continuation: APIv2CatalogContinuation) async throws -> CatalogListPage {
+        do {
+            return CatalogListPage(try await api.apiV2Client.nextCatalogPage(continuation))
+        } catch where APIv2Error.isCatalogRestart(error) {
+            return CatalogListPage(try await api.apiV2Client.catalogPage(
+                query: continuation.query, operation: continuation.operation, auth: continuation.auth
+            ), startsOver: true)
+        }
+    }
+
     func testHistoryPagesByCursorWithTheFirstPageQuery() async throws {
         let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let (api, tokens) = try await client(stub: stub)
         stub.sequence([.json(200, firstPage), .json(200, lastPage)])
 
-        let first = try await api.catalogPage(.history(limit: 60))
-        let next = try await api.nextCatalogPage(XCTUnwrap(first.continuation))
+        let first = try await catalogPage(api, .history(limit: 60), tokens: tokens)
+        let next = try await nextCatalogPage(api, XCTUnwrap(first.continuation))
 
         XCTAssertEqual(first.response.items.map(\.contentId), ["movie:heat"])
         XCTAssertEqual(first.response.total, 2)
@@ -56,13 +75,13 @@ final class CatalogPagingAPITests: XCTestCase {
 
     func testSourceQueriesCarryTheirScope() async throws {
         let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let (api, tokens) = try await client(stub: stub)
         stub.reply(200, lastPage)
 
-        _ = try await api.catalogPage(.personCredits(personId: "42", type: "movie", limit: 60))
-        _ = try await api.catalogPage(.collectionItems(kind: .userCollections, collectionId: "c/1", limit: 60))
-        _ = try await api.catalogPage(.collectionItems(kind: .regular, collectionId: "lc1", limit: 60))
-        _ = try await api.catalogPage(.search("heat", type: "video", limit: 60))
+        _ = try await catalogPage(api, .personCredits(personId: "42", type: "movie", limit: 60), tokens: tokens)
+        _ = try await catalogPage(api, .collectionItems(kind: .userCollections, collectionId: "c/1", limit: 60), tokens: tokens)
+        _ = try await catalogPage(api, .collectionItems(kind: .regular, collectionId: "lc1", limit: 60), tokens: tokens)
+        _ = try await catalogPage(api, .search("heat", type: "video", limit: 60), tokens: tokens)
 
         let queries = stub.requests.map(\.query)
         XCTAssertEqual(queries.count, 4)
@@ -81,14 +100,14 @@ final class CatalogPagingAPITests: XCTestCase {
 
     func testOversizedFiltersPageThroughThePOSTQuery() async throws {
         let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let (api, tokens) = try await client(stub: stub)
         stub.sequence([.json(200, firstPage), .json(200, lastPage)])
         var state = CatalogFilterState()
         state.studios = Set((0..<2000).map { "Studio number \($0)" })
         let query = CatalogQueryBuilder.build(state, libraryId: 7, mediaType: .movie, limit: 60, includeType: false)
 
-        let first = try await api.catalogPage(query)
-        _ = try await api.nextCatalogPage(XCTUnwrap(first.continuation))
+        let first = try await catalogPage(api, query, tokens: tokens)
+        _ = try await nextCatalogPage(api, XCTUnwrap(first.continuation))
 
         let requests = stub.requests
         XCTAssertEqual(requests.map(\.method), ["POST", "POST"], "the continuation keeps the operation")
@@ -115,15 +134,15 @@ final class CatalogPagingAPITests: XCTestCase {
 
     func testRejectedCursorStartsOverFromTheFirstPage() async throws {
         let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let (api, tokens) = try await client(stub: stub)
         stub.sequence([.json(200, firstPage), .json(400, changedSource), .json(200, freshFirstPage), .json(200, lastPage)])
 
-        let first = try await api.catalogPage(.collectionItems(kind: .userCollections, collectionId: "c1", limit: 60))
-        let restarted = try await api.nextCatalogPage(XCTUnwrap(first.continuation))
+        let first = try await catalogPage(api, .collectionItems(kind: .userCollections, collectionId: "c1", limit: 60), tokens: tokens)
+        let restarted = try await nextCatalogPage(api, XCTUnwrap(first.continuation))
         XCTAssertTrue(restarted.startsOver, "the caller replaces its grid")
         XCTAssertEqual(restarted.response.items.map(\.contentId), ["movie:thief"])
         XCTAssertEqual(restarted.response.total, 3)
-        let next = try await api.nextCatalogPage(XCTUnwrap(restarted.continuation))
+        let next = try await nextCatalogPage(api, XCTUnwrap(restarted.continuation))
         XCTAssertFalse(next.startsOver)
 
         let requests = stub.requests
@@ -138,11 +157,11 @@ final class CatalogPagingAPITests: XCTestCase {
 
     func testRepeatedCursorStartsOverFromTheFirstPage() async throws {
         let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let (api, tokens) = try await client(stub: stub)
         stub.sequence([.json(200, firstPage), .json(200, firstPage), .json(200, freshFirstPage)])
 
-        let first = try await api.catalogPage(.history(limit: 60))
-        let restarted = try await api.nextCatalogPage(XCTUnwrap(first.continuation))
+        let first = try await catalogPage(api, .history(limit: 60), tokens: tokens)
+        let restarted = try await nextCatalogPage(api, XCTUnwrap(first.continuation))
 
         XCTAssertTrue(restarted.startsOver)
         XCTAssertEqual(restarted.response.items.map(\.contentId), ["movie:thief"])
@@ -151,12 +170,12 @@ final class CatalogPagingAPITests: XCTestCase {
 
     func testOtherPageFailuresDoNotStartOver() async throws {
         let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let (api, tokens) = try await client(stub: stub)
         stub.sequence([.json(200, firstPage), .json(400, #"{"type":"https://siloserver.org/docs/api/v2/problems/validation_failed","title":"Invalid","status":400,"detail":"limit is out of range"}"#)])
 
-        let first = try await api.catalogPage(.history(limit: 60))
+        let first = try await catalogPage(api, .history(limit: 60), tokens: tokens)
         do {
-            _ = try await api.nextCatalogPage(XCTUnwrap(first.continuation))
+            _ = try await nextCatalogPage(api, XCTUnwrap(first.continuation))
             XCTFail("Only a rejected cursor starts over")
         } catch APIv2Error.problem(let problem) {
             XCTAssertEqual(problem.identifier, "validation_failed")
@@ -171,11 +190,11 @@ final class CatalogPagingAPITests: XCTestCase {
         let (api, tokens) = try await client(stub: stub)
         stub.reply(200, firstPage)
 
-        let first = try await api.catalogPage(.history(limit: 60))
+        let first = try await catalogPage(api, .history(limit: 60), tokens: tokens)
         await tokens.setProfileId("profile-two")
 
         do {
-            _ = try await api.nextCatalogPage(XCTUnwrap(first.continuation))
+            _ = try await nextCatalogPage(api, XCTUnwrap(first.continuation))
             XCTFail("A continuation cannot page another profile's list")
         } catch HTTPError.requestIdentityChanged {
         } catch {
@@ -186,12 +205,12 @@ final class CatalogPagingAPITests: XCTestCase {
 
     func testMalformedPageSurfacesInsteadOfAnEmptyList() async throws {
         let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let (api, tokens) = try await client(stub: stub)
         // The v1 offset shape has no `page` or `window_cursor`.
         stub.reply(200, #"{"items":[],"total":0,"has_more":false,"snapshot":"s"}"#)
 
         do {
-            _ = try await api.catalogPage(.history(limit: 60))
+            _ = try await catalogPage(api, .history(limit: 60), tokens: tokens)
             XCTFail("A v1-shaped body must not read as an empty history")
         } catch {
             XCTAssertEqual(StartupContentPrefetcher.prefetchFailureReason(error), "decode_failed")

@@ -1051,7 +1051,7 @@ private struct ItemDetailPhoneContent: View {
         guard ConnectionMonitor.shared.isServerReachable else { return .unavailable }
         let libraryId = libraryId
         return await DetailResumeState.load {
-            try await MediaServerGate.silo.watchDetail(contentId: contentId, libraryId: libraryId).userData
+            try await MediaServerGate.watchDetail(contentId: contentId, libraryId: libraryId).userData
         }
     }
 

@@ -69,19 +69,65 @@ enum SiloWireHTTP {
         query: [String: String] = [:],
         session: SiloWireSession
     ) async throws -> SectionsResponse {
+        let decoded: SectionsResponse = try await getArtworkDecoded(
+            path, query: query, session: session
+        )
+        guard Set(decoded.sections.map(\.id)).count == decoded.sections.count,
+              decoded.sections.allSatisfy({ !$0.id.isEmpty }) else {
+            throw SiloWireHTTPError.badStatus(code: 500, body: "incomplete home sections")
+        }
+        return decoded
+    }
+
+    /// `GET` decoding OpenAPI JSON with snake_case keys + relative artwork URLs.
+    static func getArtworkDecoded<T: Decodable>(
+        _ path: String,
+        query: [String: String] = [:],
+        session: SiloWireSession
+    ) async throws -> T {
         let (data, responseURL) = try await requestData(
             method: "GET", path: path, query: query, body: nil, session: session
         )
         do {
-            let decoded = try sectionsDecoder(artworkServerURL: responseURL)
-                .decode(SectionsResponse.self, from: data)
-            guard Set(decoded.sections.map(\.id)).count == decoded.sections.count,
-                  decoded.sections.allSatisfy({ !$0.id.isEmpty }) else {
-                throw SiloWireHTTPError.badStatus(code: 500, body: "incomplete home sections")
-            }
-            return decoded
-        } catch let error as SiloWireHTTPError {
-            throw error
+            return try sectionsDecoder(artworkServerURL: responseURL).decode(T.self, from: data)
+        } catch {
+            throw SiloWireHTTPError.decoding(error)
+        }
+    }
+
+    /// `POST` JSON body decoding with snake_case keys + relative artwork URLs.
+    static func postArtworkDecoded<Body: Encodable, T: Decodable>(
+        _ path: String,
+        body: Body,
+        query: [String: String] = [:],
+        session: SiloWireSession
+    ) async throws -> T {
+        let payload = try encoder.encode(body)
+        let (data, responseURL) = try await requestData(
+            method: "POST", path: path, query: query, body: payload, session: session
+        )
+        do {
+            return try sectionsDecoder(artworkServerURL: responseURL).decode(T.self, from: data)
+        } catch {
+            throw SiloWireHTTPError.decoding(error)
+        }
+    }
+
+    /// Raw `GET`/`POST` for callers that need the status-free payload bytes
+    /// (catalog paging builds continuations after decode).
+    static func fetchArtworkData(
+        method: String,
+        path: String,
+        query: [String: String] = [:],
+        body: Data? = nil,
+        session: SiloWireSession
+    ) async throws -> (Data, URL?) {
+        try await requestData(method: method, path: path, query: query, body: body, session: session)
+    }
+
+    static func decodeArtwork<T: Decodable>(_ type: T.Type, data: Data, responseURL: URL?) throws -> T {
+        do {
+            return try sectionsDecoder(artworkServerURL: responseURL).decode(T.self, from: data)
         } catch {
             throw SiloWireHTTPError.decoding(error)
         }

@@ -147,7 +147,7 @@ final class AudioPlayerViewModel {
             if let loadingPreview {
                 loadPreviewPalette(posterUrl: loadingPreview.posterUrl, generation: generation)
             }
-            let detail = try await api.itemDetail(contentId: contentId, libraryId: libraryId)
+            let detail = try await MediaServerGate.itemDetail(contentId: contentId, libraryId: libraryId)
             guard generation == startGeneration else {
                 // A newer start() superseded this request while the
                 // item-detail load was in flight; abandon it so the older,

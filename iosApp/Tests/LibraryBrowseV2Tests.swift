@@ -2,7 +2,7 @@ import Foundation
 import XCTest
 @testable import Kyro
 
-/// Library sections and the Collections tab through the `SiloAPI` facade on
+/// Library sections via `APIv2Client` and Collections via `SiloAPI` on
 /// `/api/v2`. Both run on iOS and tvOS; the tvOS library landing page and
 /// collections grid render exactly these values.
 final class LibraryBrowseV2Tests: XCTestCase {
@@ -36,7 +36,9 @@ final class LibraryBrowseV2Tests: XCTestCase {
         let (api, tokens) = try await client(stub: stub)
         stub.reply(path: "/api/v2/library/7/sections", 200, sectionsJSON)
 
-        let read = try await api.librarySections(libraryId: 7)
+        guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
+        let artwork = await api.artworkQuery(.shelves)
+        let read = try await api.apiV2Client.librarySections(id: 7, artwork: artwork, auth: auth)
 
         let request = try XCTUnwrap(stub.requests.last)
         XCTAssertEqual(request.method, "GET")
@@ -56,12 +58,13 @@ final class LibraryBrowseV2Tests: XCTestCase {
 
     func testSectionsSurfaceProblemsInsteadOfAnEmptyLibrary() async throws {
         let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let (api, tokens) = try await client(stub: stub)
         stub.reply(path: "/api/v2/library/7/sections", 404,
             #"{"type":"https://siloserver.org/docs/api/v2/problems/not_found","title":"Not found","status":404,"detail":"No such library."}"#)
 
         do {
-            _ = try await api.librarySections(libraryId: 7)
+            guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
+            _ = try await api.apiV2Client.librarySections(id: 7, artwork: await api.artworkQuery(.shelves), auth: auth)
             XCTFail("A problem response must not become an empty library")
         } catch let APIv2Error.problem(problem) {
             XCTAssertEqual(problem.status, 404)
@@ -70,12 +73,13 @@ final class LibraryBrowseV2Tests: XCTestCase {
 
     func testSectionsWithDuplicateIdsAreRejected() async throws {
         let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let (api, tokens) = try await client(stub: stub)
         stub.reply(path: "/api/v2/library/7/sections", 200,
             #"{"sections":[{"id":"a","section_type":"genre","title":"A","items":[]},{"id":"a","section_type":"genre","title":"B","items":[]}]}"#)
 
         do {
-            _ = try await api.librarySections(libraryId: 7)
+            guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
+            _ = try await api.apiV2Client.librarySections(id: 7, artwork: await api.artworkQuery(.shelves), auth: auth)
             XCTFail("Ambiguous section ids must not reach the landing page")
         } catch APIv2Error.incompleteCatalogRead {}
     }

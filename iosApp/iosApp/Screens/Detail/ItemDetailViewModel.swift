@@ -300,7 +300,7 @@ class ItemDetailViewModel {
             } else if coalescesMetadataRequests {
                 item = try await MetadataRequestPool.shared.itemDetail(contentId: contentId, libraryId: libraryId)
             } else {
-                item = try await MediaServerGate.silo.itemDetail(contentId: contentId, libraryId: libraryId)
+                item = try await MediaServerGate.itemDetail(contentId: contentId, libraryId: libraryId)
             }
             // The v2 detail carries the viewer's flags, so favorite and
             // watchlist need no extra round trips. Independent of the detail
@@ -603,7 +603,7 @@ class ItemDetailViewModel {
             if coalescesMetadataRequest {
                 watchDetail = try await MetadataRequestPool.shared.watchDetail(contentId: contentId, libraryId: libraryId)
             } else {
-                watchDetail = try await MediaServerGate.silo.watchDetail(contentId: contentId, libraryId: libraryId)
+                watchDetail = try await MediaServerGate.watchDetail(contentId: contentId, libraryId: libraryId)
             }
             ResponseCache.shared.set(watchDetail, for: CacheKey.itemWatchDetail(contentId, libraryId: libraryId))
             return applyingPlaybackMetadata(watchDetail, to: item)
@@ -727,7 +727,7 @@ class ItemDetailViewModel {
             fetchDetail: { [weak self, libraryId] in
                 let contentId = try self?.pinnedTrailerFetchContentId()
                 guard let contentId else { throw ItemDetailViewModelError.noItemLoaded }
-                return try await MediaServerGate.silo.itemDetail(contentId: contentId, libraryId: libraryId)
+                return try await MediaServerGate.itemDetail(contentId: contentId, libraryId: libraryId)
             }
         )
         trailerFetchStorage = coordinator
@@ -935,7 +935,7 @@ class ItemDetailViewModel {
             } else if coalescesMetadataRequest {
                 response = try await MetadataRequestPool.shared.seasons(seriesId: seriesId, libraryId: libraryId)
             } else {
-                response = try await MediaServerGate.silo.seasons(seriesId: seriesId, libraryId: libraryId)
+                response = try await MediaServerGate.seasons(seriesId: seriesId, libraryId: libraryId)
             }
             guard !Task.isCancelled, generation == seasonsLoadGeneration else { return }
             ResponseCache.shared.set(response, for: CacheKey.itemSeasons(seriesId, libraryId: libraryId))
@@ -1318,7 +1318,7 @@ class ItemDetailViewModel {
                     libraryId: libraryId
                 )
             } else {
-                response = try await MediaServerGate.silo.episodes(
+                response = try await MediaServerGate.episodes(
                     seriesId: seriesId,
                     seasonNumber: seasonNumber,
                     libraryId: libraryId

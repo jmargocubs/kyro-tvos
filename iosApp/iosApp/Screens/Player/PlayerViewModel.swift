@@ -946,7 +946,7 @@ class PlayerViewModel {
     /// Reads the file-specific markers for a reconcile. Tests replace it.
     @ObservationIgnored
     var markerDetailLoader: @MainActor (_ contentId: String, _ libraryId: Int?) async throws -> WatchDetail = {
-        try await MediaServerGate.silo.watchDetail(contentId: $0, libraryId: $1)
+        try await MediaServerGate.watchDetail(contentId: $0, libraryId: $1)
     }
 
     /// Whether the realtime websocket can currently receive live AI-subtitle
@@ -3387,7 +3387,7 @@ class PlayerViewModel {
         return await withTaskGroup(of: (SeasonKey, [EpisodeListItem])?.self) { group in
             for key in keys {
                 group.addTask {
-                    guard let response = try? await MediaServerGate.silo.episodes(
+                    guard let response = try? await MediaServerGate.episodes(
                         seriesId: key.seriesId,
                         seasonNumber: key.seasonNumber
                     ) else { return nil }
@@ -3423,7 +3423,7 @@ class PlayerViewModel {
         }
 
         do {
-            let detail = try await MediaServerGate.silo.itemDetail(contentId: item.contentId)
+            let detail = try await MediaServerGate.itemDetail(contentId: item.contentId)
             if let backdropUrl = nonEmpty(detail.backdropUrl) {
                 return (backdropUrl, detail.backdropThumbhash)
             }
@@ -3447,12 +3447,11 @@ class PlayerViewModel {
         seriesId: String,
         seriesTitle: String?,
         seasonNumber: Int,
-        episodeNumber: Int,
-        api: SiloAPI = .shared
+        episodeNumber: Int
     ) async throws -> PlayerNextUpEpisode? {
         let libraryId = self.libraryId
-        async let seasonsTask = api.seasons(seriesId: seriesId, libraryId: libraryId)
-        async let currentEpisodesTask = api.episodes(
+        async let seasonsTask = MediaServerGate.seasons(seriesId: seriesId, libraryId: libraryId)
+        async let currentEpisodesTask = MediaServerGate.episodes(
             seriesId: seriesId,
             seasonNumber: seasonNumber,
             libraryId: libraryId
@@ -3467,7 +3466,7 @@ class PlayerViewModel {
             !(season.isSpecials ?? false) && season.seasonNumber > seasonNumber
         }
         if let nextSeason {
-            let nextSeasonEpisodes = try await api.episodes(
+            let nextSeasonEpisodes = try await MediaServerGate.episodes(
                 seriesId: seriesId,
                 seasonNumber: nextSeason.seasonNumber,
                 libraryId: libraryId
@@ -4905,7 +4904,7 @@ class PlayerViewModel {
         Task { [weak self, libraryId] in
             let detail: ItemDetail
             do {
-                detail = try await MediaServerGate.silo.itemDetail(contentId: contentId, libraryId: libraryId)
+                detail = try await MediaServerGate.itemDetail(contentId: contentId, libraryId: libraryId)
             } catch {
                 Self.logger.warning(
                     "NowPlaying artwork itemDetail fetch failed for \(contentId, privacy: .public): \(String(describing: error), privacy: .public)"

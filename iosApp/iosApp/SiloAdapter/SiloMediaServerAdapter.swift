@@ -75,6 +75,10 @@ actor SiloMediaServerAdapter: MediaServerClient {
         return SiloDomainMapping.item(from: detail)
     }
 
+    func itemDetailDocument(contentId: String, libraryId: Int?) async throws -> ItemDetail {
+        try await catalog.itemDetailDocument(contentId: contentId, libraryId: libraryId)
+    }
+
     func search(query: String, limit: Int) async throws -> [KyroMediaItem] {
         let items = try await catalog.search(query: query, limit: limit)
         return items.map(SiloDomainMapping.item(from:))
@@ -111,9 +115,33 @@ actor SiloMediaServerAdapter: MediaServerClient {
         return rows.map { SiloDomainMapping.season(from: $0, seriesID: seriesID) }
     }
 
+    func seasonsDocument(seriesId: String, libraryId: Int?) async throws -> SeasonsResponse {
+        try await catalog.seasonsDocument(seriesId: seriesId, libraryId: libraryId)
+    }
+
     func episodes(seriesID: KyroItemID, seasonNumber: Int) async throws -> [KyroEpisode] {
         let rows = try await catalog.episodes(seriesID: seriesID.rawValue, seasonNumber: seasonNumber)
         return rows.map { SiloDomainMapping.episode(from: $0, seriesID: seriesID) }
+    }
+
+    func episodesDocument(seriesId: String, seasonNumber: Int, libraryId: Int?) async throws -> EpisodesResponse {
+        try await catalog.episodesDocument(
+            seriesId: seriesId,
+            seasonNumber: seasonNumber,
+            libraryId: libraryId
+        )
+    }
+
+    func catalogPageDocument(_ query: APIv2CatalogQuery) async throws -> CatalogListPage {
+        try await catalog.catalogPageDocument(query)
+    }
+
+    func nextCatalogPageDocument(_ continuation: APIv2CatalogContinuation) async throws -> CatalogListPage {
+        try await catalog.nextCatalogPageDocument(continuation)
+    }
+
+    func librarySectionsDocument(libraryId: Int) async throws -> APIv2LibrarySectionsRead {
+        try await catalog.librarySectionsDocument(libraryId: libraryId)
     }
 
     func preparePlayback(_ request: KyroPlaybackRequest) async throws -> KyroPlaybackSession {
@@ -132,6 +160,10 @@ actor SiloMediaServerAdapter: MediaServerClient {
     func watchDetail(id: KyroItemID) async throws -> KyroWatchDetail {
         let detail = try await catalog.watchDetail(id: id.rawValue)
         return SiloDomainMapping.watchDetail(from: detail)
+    }
+
+    func watchDetailDocument(contentId: String, libraryId: Int?) async throws -> WatchDetail {
+        try await catalog.watchDetailDocument(contentId: contentId, libraryId: libraryId)
     }
 
     func dismissContinueWatching(itemID: KyroItemID, progressUpdatedAt: String) async throws {

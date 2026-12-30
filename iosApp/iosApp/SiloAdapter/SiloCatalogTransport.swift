@@ -62,6 +62,7 @@ actor SiloCatalogTransport {
 
     /// Full Home document (OpenAPI `/api/v2/home/sections`) with artwork
     /// sizing. Used by Home UI until rows are `KyroHomeRow`-native.
+    /// tvOS does not send `item_limit` / SectionRowLimit (platform difference).
     func homeSectionsDocument() async throws -> SectionsResponse {
         let wireSession = try await session(requiresProfile: true)
         let query = await ImageSizeCapability.shared.requestQueryForImageRequest(.home)
@@ -190,6 +191,151 @@ actor SiloCatalogTransport {
         )
     }
 
+    // MARK: - Transitional catalog documents (UI still on Silo DTOs)
+
+    /// OpenAPI `GET /api/v2/catalog/items/{id}` → transitional `ItemDetail`.
+    func itemDetailDocument(contentId: String, libraryId: Int? = nil) async throws -> ItemDetail {
+        let auth = try await captureAuth()
+        var query = await ImageSizeCapability.shared.requestQueryForImageRequest(.detail)
+        if let libraryId { query["library_id"] = String(libraryId) }
+        let escaped = pathSegment(contentId)
+        let wire: APIv2CatalogRead.CatalogItemDetail = try await SiloWireHTTP.getArtworkDecoded(
+            "/api/v2/catalog/items/\(escaped)",
+            query: query,
+            session: try await session(requiresProfile: true)
+        )
+        guard wire.contentId == contentId else {
+            throw SiloWireHTTPError.badStatus(code: 500, body: "incomplete catalog item")
+        }
+        try await requireCurrentOwner(auth)
+        return try ItemDetail(catalog: wire)
+    }
+
+    /// OpenAPI seasons collection for a series → `SeasonsResponse`.
+    func seasonsDocument(seriesId: String, libraryId: Int? = nil) async throws -> SeasonsResponse {
+        let auth = try await captureAuth()
+        var query = await ImageSizeCapability.shared.requestQueryForImageRequest(.seasons)
+        if let libraryId { query["library_id"] = String(libraryId) }
+        #if os(tvOS)
+        query["include_artwork"] = "false"
+        #endif
+        let escaped = pathSegment(seriesId)
+        let collection: APIv2CatalogReadCollection<APIv2CatalogRead.Season> =
+            try await SiloWireHTTP.getArtworkDecoded(
+                "/api/v2/catalog/series/\(escaped)/seasons",
+                query: query,
+                session: try await session(requiresProfile: true)
+            )
+        let seasons = try collection.completeItems()
+        try await requireCurrentOwner(auth)
+        return SeasonsResponse(seasons: try seasons.map { try Season(catalog: $0) })
+    }
+
+    /// OpenAPI episodes collection for one season → `EpisodesResponse`.
+    func episodesDocument(
+        seriesId: String,
+        seasonNumber: Int,
+        libraryId: Int? = nil
+    ) async throws -> EpisodesResponse {
+        guard seasonNumber >= 0 else {
+            throw SiloWireHTTPError.badStatus(code: 400, body: "invalid season number")
+        }
+        let auth = try await captureAuth()
+        var query = await ImageSizeCapability.shared.requestQueryForImageRequest(.episodes)
+        if let libraryId { query["library_id"] = String(libraryId) }
+        let escaped = pathSegment(seriesId)
+        let collection: APIv2CatalogReadCollection<APIv2CatalogRead.Episode> =
+            try await SiloWireHTTP.getArtworkDecoded(
+                "/api/v2/catalog/series/\(escaped)/seasons/\(seasonNumber)/episodes",
+                query: query,
+                session: try await session(requiresProfile: true)
+            )
+        let episodes = try collection.completeItems()
+        try await requireCurrentOwner(auth)
+        return EpisodesResponse(episodes: try episodes.map { try EpisodeListItem(catalog: $0) })
+    }
+
+    /// OpenAPI `GET /api/v2/watch/{id}` with track-selection settlement → `WatchDetail`.
+    func watchDetailDocument(contentId: String, libraryId: Int? = nil) async throws -> WatchDetail {
+        let auth = try await captureAuth()
+        let artwork = await ImageSizeCapability.shared.requestQueryForImageRequest(.watch)
+        let read: () async throws -> WatchDetail = {
+            var query = artwork
+            if let libraryId { query["library_id"] = String(libraryId) }
+            let escaped = self.pathSegment(contentId)
+            let wire: APIv2CatalogRead.WatchDetail = try await SiloWireHTTP.getArtworkDecoded(
+                "/api/v2/watch/\(escaped)",
+                query: query,
+                session: try await self.session(requiresProfile: true)
+            )
+            return try WatchDetail(v2: wire)
+        }
+        let detail = try await TrackSelectionPersistence.settledRead(owner: auth, read: read)
+        try await requireCurrentOwner(auth)
+        return detail
+    }
+
+    /// OpenAPI `GET /api/v2/library/{id}/sections` → library shelves document.
+    /// tvOS omits `item_limit` / SectionRowLimit (same as homeSectionsDocument).
+    func librarySectionsDocument(libraryId: Int) async throws -> APIv2LibrarySectionsRead {
+        let auth = try await captureAuth()
+        let wireSession = try await session(requiresProfile: true)
+        let query = await ImageSizeCapability.shared.requestQueryForImageRequest(.shelves)
+        let path = "/api/v2/library/\(libraryId)/sections"
+        let response = try await SiloWireHTTP.getSectionsResponse(
+            path, query: query, session: wireSession
+        )
+        try await requireCurrentOwner(auth)
+        return APIv2LibrarySectionsRead(
+            libraryId: libraryId,
+            auth: auth,
+            response: response
+        )
+    }
+
+    /// First page of a catalog list (browse / history / person / collection / …).
+    func catalogPageDocument(_ query: APIv2CatalogQuery) async throws -> CatalogListPage {
+        var query = query
+        if query.artwork.isEmpty {
+            query.artwork = await ImageSizeCapability.shared.requestQueryForImageRequest(.cards)
+        }
+        let auth = try await captureAuth()
+        let page = try await fetchCatalogPage(
+            query: query,
+            operation: query.preferredOperation,
+            cursor: nil,
+            seen: [],
+            auth: auth
+        )
+        try await requireCurrentOwner(auth)
+        return page
+    }
+
+    /// Next catalog page, or a fresh first page when the cursor is dead.
+    func nextCatalogPageDocument(_ continuation: APIv2CatalogContinuation) async throws -> CatalogListPage {
+        let page: CatalogListPage
+        do {
+            page = try await fetchCatalogPage(
+                query: continuation.query,
+                operation: continuation.operation,
+                cursor: continuation.cursor,
+                seen: continuation.seen,
+                auth: continuation.auth
+            )
+        } catch where isDeadCatalogCursor(error) {
+            page = try await fetchCatalogPage(
+                query: continuation.query,
+                operation: continuation.operation,
+                cursor: nil,
+                seen: [],
+                auth: continuation.auth,
+                startsOver: true
+            )
+        }
+        try await requireCurrentOwner(continuation.auth)
+        return page
+    }
+
     // MARK: - Internals
 
     private func session(requiresProfile: Bool) async throws -> SiloWireSession {
@@ -210,8 +356,106 @@ actor SiloCatalogTransport {
         )
     }
 
+    private func captureAuth() async throws -> CapturedOrdinaryRequestAuth {
+        guard let auth = await tokens.captureOrdinaryRequestAuth() else {
+            throw HTTPError.requestIdentityChanged
+        }
+        return auth
+    }
+
+    private func requireCurrentOwner(_ auth: CapturedOrdinaryRequestAuth) async throws {
+        guard await tokens.currentOrdinaryRequestAuth(matchingIdentityOf: auth) != nil else {
+            throw HTTPError.requestIdentityChanged
+        }
+    }
+
     private func pathSegment(_ raw: String) -> String {
         raw.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? raw
+    }
+
+    private func isCatalogRestart(_ error: Error) -> Bool {
+        APIv2Error.isCatalogRestart(error)
+    }
+
+    private func isDeadCatalogCursor(_ error: Error) -> Bool {
+        if isCatalogRestart(error) { return true }
+        guard case SiloWireHTTPError.badStatus(let code, let body) = error else { return false }
+        guard [400, 409, 422].contains(code) else { return false }
+        return body.contains("invalid_cursor") || body.contains("invalid_catalog")
+    }
+
+    private func fetchCatalogPage(
+        query: APIv2CatalogQuery,
+        operation: APIv2CatalogOperation,
+        cursor: String?,
+        seen: Set<String>,
+        auth: CapturedOrdinaryRequestAuth,
+        startsOver: Bool = false
+    ) async throws -> CatalogListPage {
+        guard let profile = auth.profileId, !profile.isEmpty else {
+            throw HTTPError.requestIdentityChanged
+        }
+        try await requireCurrentOwner(auth)
+
+        var parameters: [String: String]
+        var body: Data?
+        let method: String
+        let path: String
+        if operation == .query {
+            let encoder = JSONEncoder()
+            encoder.keyEncodingStrategy = .convertToSnakeCase
+            body = try encoder.encode(APIv2CatalogQueryBody(query: query, cursor: cursor))
+            parameters = query.artwork
+            method = "POST"
+            path = "/api/v2/catalog/query"
+        } else {
+            parameters = try query.getParameters()
+            guard (parameters["groups"]?.utf8.count ?? 0) <= APIv2CatalogQuery.maxGetGroupsLength else {
+                throw APIv2Error.invalidCatalogQuery
+            }
+            if let cursor { parameters["cursor"] = cursor }
+            body = nil
+            method = "GET"
+            path = "/api/v2/catalog"
+        }
+
+        let wireSession = try await session(requiresProfile: true)
+        let (data, responseURL) = try await SiloWireHTTP.fetchArtworkData(
+            method: method,
+            path: path,
+            query: parameters,
+            body: body,
+            session: wireSession
+        )
+        try await requireCurrentOwner(auth)
+        let page = try SiloWireHTTP.decodeArtwork(APIv2CatalogPage.self, data: data, responseURL: responseURL)
+
+        var continuation: APIv2CatalogContinuation?
+        if page.page.hasMore {
+            guard let next = page.page.nextCursor, !next.isEmpty, !seen.contains(next) else {
+                throw APIv2Error.invalidCatalogContinuation
+            }
+            let identity = HTTPRequestIdentity(
+                serverId: auth.account.serverId,
+                serverURL: auth.account.serverURL,
+                profileId: profile,
+                clientFamily: AppleDeviceIdentity.current.clientFamily,
+                localAccountId: auth.account.localAccountId
+            )
+            continuation = APIv2CatalogContinuation(
+                query: query,
+                operation: operation,
+                cursor: next,
+                seen: seen.union([next]),
+                identity: identity,
+                auth: auth
+            )
+        } else if let next = page.page.nextCursor, !next.isEmpty {
+            throw APIv2Error.invalidCatalogContinuation
+        }
+
+        let result = APIv2CatalogResult(auth: auth, value: page, continuation: continuation)
+        return CatalogListPage(result, startsOver: startsOver)
     }
 
     private func collectPages<Item>(

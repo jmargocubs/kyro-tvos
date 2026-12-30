@@ -21,16 +21,27 @@ final class LibraryDetailScopeTests: XCTestCase {
 
     func testFacadeSendsLibraryOnEveryDetailReadAndOmitsItForGlobalReads() async throws {
         let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let (api, tokens) = try await client(stub: stub)
         stub.reply(path: "/api/v2/catalog/items/movie", 200, detailJSON)
         stub.reply(path: "/api/v2/catalog/series/series/seasons", 200, #"{"items":[]}"#)
         stub.reply(path: "/api/v2/catalog/series/series/seasons/0/episodes", 200, #"{"items":[]}"#)
         stub.reply(path: "/api/v2/watch/movie", 200, watchJSON)
         for libraryId: Int? in [7, 8, nil] {
-            _ = try await api.itemDetail(contentId: "movie", libraryId: libraryId)
-            _ = try await api.seasons(seriesId: "series", libraryId: libraryId)
-            _ = try await api.episodes(seriesId: "series", seasonNumber: 0, libraryId: libraryId)
-            _ = try await api.watchDetail(contentId: "movie", libraryId: libraryId)
+            guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
+            let library = libraryId.map(String.init)
+            _ = try await api.apiV2Client.catalogItem(
+                id: "movie", libraryId: library, artwork: await api.artworkQuery(.detail), auth: auth
+            )
+            _ = try await api.apiV2Client.catalogSeasons(
+                seriesId: "series", libraryId: library, artwork: await api.artworkQuery(.seasons), auth: auth
+            )
+            _ = try await api.apiV2Client.catalogEpisodes(
+                seriesId: "series", seasonNumber: 0, libraryId: library,
+                artwork: await api.artworkQuery(.episodes), auth: auth
+            )
+            _ = try await api.apiV2Client.watchDetail(
+                id: "movie", libraryId: library, artwork: await api.artworkQuery(.watch), auth: auth
+            )
         }
         XCTAssertEqual(stub.requests.count, 12)
         for (index, request) in stub.requests.enumerated() {
@@ -42,25 +53,34 @@ final class LibraryDetailScopeTests: XCTestCase {
 
     func testVersionListsFollowServerResponseAndDeniedScopeDoesNotFallBack() async throws {
         let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let (api, tokens) = try await client(stub: stub)
         let first = #"{"file_id":"71","resolution":"2160p","codec_video":"hevc","codec_audio":"aac","hdr":false,"container":"mkv","file_size":123,"duration":90,"bitrate":12,"added_at":"2026-09-05T12:00:00.123Z"}"#
         let second = first.replacingOccurrences(of: "71", with: "81")
         for versions in [[first], [first, second]] {
             // The same scope can return one or all versions as the server setting changes.
             let body = detailJSON.replacingOccurrences(of: #""versions":[]"#, with: #""versions":[\#(versions.joined(separator: ","))]"#)
             stub.reply(200, body)
-            let detail = try await api.itemDetail(contentId: "movie", libraryId: 7)
+            guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
+            let wire = try await api.apiV2Client.catalogItem(
+                id: "movie", libraryId: "7", artwork: await api.artworkQuery(.detail), auth: auth
+            )
+            let detail = try ItemDetail(catalog: wire)
             XCTAssertEqual((detail.versions ?? []).map(\.fileId), versions.count == 1 ? [71] : [71, 81])
             let watchBody = watchJSON.replacingOccurrences(of: #""versions":[]"#, with: #""versions":[\#(versions.joined(separator: ","))]"#)
                 .replacingOccurrences(of: #""duration":"#, with: #""duration_seconds":"#)
             stub.reply(200, watchBody)
-            let watch = try await api.watchDetail(contentId: "movie", libraryId: 7)
+            let watch = try await api.apiV2Client.watchDetail(
+                id: "movie", libraryId: "7", artwork: await api.artworkQuery(.watch), auth: auth
+            )
             XCTAssertEqual(watch.versions.map(\.fileId), (detail.versions ?? []).map(\.fileId))
         }
         let before = stub.requests.count
         stub.reply(403, #"{"type":"about:blank","title":"Forbidden","status":403}"#)
         do {
-            _ = try await api.itemDetail(contentId: "movie", libraryId: 8)
+            guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
+            _ = try await api.apiV2Client.catalogItem(
+                id: "movie", libraryId: "8", artwork: await api.artworkQuery(.detail), auth: auth
+            )
             XCTFail("A rejected library must remain rejected")
         } catch { }
         XCTAssertEqual(stub.requests.count, before + 1)
@@ -70,7 +90,7 @@ final class LibraryDetailScopeTests: XCTestCase {
     func testScopedReadDoesNotJoinAnActiveHomeWarmup() async throws {
         let stub = APIv2TestStub()
         let (api, tokens) = try await client(stub: stub)
-        let pool = MetadataRequestPool(api: api, tokenStore: tokens)
+        let pool = MetadataRequestPool(tokenStore: tokens)
         stub.reply(200, detailJSON)
         stub.hold()
         let home = Task { try await pool.itemDetail(contentId: "movie") }
@@ -203,7 +223,7 @@ final class LibraryDetailScopeTests: XCTestCase {
     }
 
     @MainActor
-    func testAutoplayIntoOnDeckPickClearsScope() throws {
+    func testPlayingAnOnDeckPickClearsScope() throws {
         let model = PlayerViewModel(libraryId: 7)
         defer { model.cleanup() }
         model.loadAndPlay(contentId: "finale", startFromBeginning: false)
