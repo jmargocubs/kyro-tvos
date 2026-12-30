@@ -81,6 +81,7 @@ docs/tvos-player/*
 !docs/aether-forward-only-resume.md
 !docs/STANDALONE-APP-PLAN.md
 !docs/STANDALONE-EXPERIMENT-REPORT.md
+!docs/CLEANROOM-CLIENT-REPORT.md
 !docs/livetv/
 docs/livetv/*
 !docs/livetv/epg-cache-format.md
