@@ -17,6 +17,59 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 7 — collections reads onto Kyro gate (+ Kyro X branding)
+
+### Inventory (measured at HEAD `b74baa4f`)
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **965** |
+| Total lines | **303,193** |
+| **silo_derived** | **862 files / 271,681 lines (89.6%)** |
+| **jon_original** | **103 files / 31,512 lines (10.4%)** |
+| Round 7 HEAD | `b74baa4f` |
+| Branding commit | `fe59ca38` (display/chrome only; does **not** reduce derived %) |
+| `Networking/` still Silo-derived | **102 files / 28,265 lines** |
+| Files with `MediaServerGate.silo` | **41** |
+| Literal `MediaServerGate.silo.` call sites | **~106** (−3 vs Round 6 ~109) |
+| Files with literal `SiloAPI.shared` | **3** |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~90% of tvOS app Swift lines. Round 7 does **not** claim “not a fork” or
+license clearance. Collections reads use clean-room transport; mutations remain
+on SiloAPI. Branding to **Kyro X** is required product chrome and is **not**
+counted as clean-room ownership progress.
+
+### Clean-room slice landed
+
+Mirrored iOS Round 7: library Collections tab, personal collections list, and
+personal collection items via `MediaServerGate` + `SiloCatalogTransport`.
+**Deleted** `SiloAPI.libraryCollections` / `collectionItems` / `collections()`.
+Collection mutations + capabilities stay on SiloAPI. No `SettingsBackupRemote`
+on this tree. Branding: `SILO_TV_DISPLAY_NAME` / `AppBrand.name` / Info.plist →
+**Kyro X**; `KyroXAppIcon` for iOS target in this repo; KyroTV keeps `TVAppIcon`.
+Built unsigned `KyroTV.app` `CFBundleDisplayName` verified **Kyro X**.
+
+### Build evidence (Round 7)
+
+| Check | Result |
+| --- | --- |
+| `xcodegen generate` | OK — `Kyro.xcodeproj` |
+| Unsigned tvOS | **PASS** — `scheme KyroTV` generic tvOS `CODE_SIGNING_ALLOWED=NO` → `** BUILD SUCCEEDED **` (log `/tmp/kyro-tvos-r7-collections-build.log`) |
+| DerivedData cleanup | Host policy blocks `rm -rf` this session — reclaim manually if disk is tight |
+| Simulator / IPA / push / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Retire transitional `ItemDetail` / `CatalogListPage` / `legacyBrowseCard` /
+   `SectionsResponse` when UI is Kyro-native; shrink cold `APIv2Catalog*`.
+2. Collection mutations + `collectionCapabilities` onto clean-room transport.
+3. Auth / `TokenStore` / `HTTPClient` clean-room.
+4. Playback + Live TV.
+5. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 6 — browse / item detail / catalog paging / seasons / watch onto Kyro gate
 
 ### Inventory (measured at HEAD `08eb696c`)
