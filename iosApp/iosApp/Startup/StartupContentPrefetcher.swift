@@ -329,7 +329,7 @@ enum StartupContentPrefetcher {
         #if os(iOS) || os(tvOS)
         let probe = PrefetchProbe.begin("recommendations", isOriginator: !recommendations.isInFlight)
         #endif
-        let task = recommendations.join { try await MediaServerGate.silo.recommendationsDiscover() }
+        let task = recommendations.join { try await MediaServerGate.recommendationsDiscover() }
         let writeToken = recommendations.writeToken
         do {
             let response = try await task.value

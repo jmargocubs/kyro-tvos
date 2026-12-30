@@ -3,7 +3,8 @@ import XCTest
 @testable import Kyro
 
 /// Local theme music over API v2 (`docs/catalog-api.md`, "Local theme songs,
-/// V2" in silo-server), decoded from the vendored server fixtures.
+/// V2" in silo-server), decoded from the vendored server fixtures via
+/// clean-room ``SiloCatalogTransport``.
 final class ThemeSongsV2Tests: XCTestCase {
     private var stub = APIv2TestStub()
 
@@ -12,16 +13,27 @@ final class ThemeSongsV2Tests: XCTestCase {
         stub = APIv2TestStub()
     }
 
-    private func api(server: String = "https://silo.example/base") async throws -> SiloAPI {
+    override func tearDown() {
+        SiloWireHTTP.sessionOverride = nil
+        super.tearDown()
+    }
+
+    private func catalog(server: String = "https://silo.example/base") async throws -> SiloCatalogTransport {
         let name = "ThemeSongsV2Tests.\(UUID().uuidString)"
         let suite = try XCTUnwrap(UserDefaults(suiteName: name))
-        addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
+        let session = stub.makeSession()
+        SiloWireHTTP.sessionOverride = session
+        addTeardownBlock {
+            SiloWireHTTP.sessionOverride = nil
+            UserDefaults().removePersistentDomain(forName: name)
+        }
         let tokens = TokenStore(keychain: SharedKeychain(service: name, accessGroup: nil),
             defaults: SharedDefaults(suite: suite, standard: suite))
         await tokens.switchActiveServer(serverId: "test-server")
         await tokens.setServerUrl(server)
+        _ = await tokens.saveTokens(accessToken: "access", refreshToken: "refresh")
         await tokens.setProfileId("profile-one")
-        return SiloAPI(http: HTTPClient(session: stub.makeSession(), tokenStore: tokens), tokenStore: tokens)
+        return SiloCatalogTransport(tokens: tokens)
     }
 
     private func fixture(_ name: String, setting members: [String: Any] = [:]) -> String {
@@ -58,9 +70,9 @@ final class ThemeSongsV2Tests: XCTestCase {
 
     func testCapabilityReportsAvailabilityFromTheServerDocument() async throws {
         stub.reply(200, fixture("theme_songs_capability"))
-        let api = try await api()
+        let catalog = try await catalog()
 
-        let capability = try await api.themeSongsCapability()
+        let capability = try await catalog.themeSongsCapability()
 
         XCTAssertEqual(stub.requests.last?.method, "GET")
         XCTAssertEqual(stub.requests.last?.path, "/base/api/v2/catalog/themes/capabilities")
@@ -70,12 +82,12 @@ final class ThemeSongsV2Tests: XCTestCase {
     }
 
     func testCapabilityIsUnavailableWhenRefusedOrUnconfigured() async throws {
-        let api = try await api()
+        let catalog = try await catalog()
         stub.reply(200, fixture("theme_songs_capability", setting: ["allowed": false]))
-        let refused = try await api.themeSongsCapability()
+        let refused = try await catalog.themeSongsCapability()
         XCTAssertFalse(refused.isAvailable)
         stub.reply(200, fixture("theme_songs_capability", setting: ["state": "unconfigured"]))
-        let unconfigured = try await api.themeSongsCapability()
+        let unconfigured = try await catalog.themeSongsCapability()
         XCTAssertFalse(unconfigured.isAvailable)
     }
 
@@ -83,9 +95,9 @@ final class ThemeSongsV2Tests: XCTestCase {
 
     func testGrantNamesOwnerAndThemeAndListsWhatAVFoundationDecodes() async throws {
         stub.reply(200, fixture("theme_songs_playback"))
-        let api = try await api()
+        let catalog = try await catalog()
 
-        _ = try await api.themePlayback(ownerId: "movie:heat-1995", themeId: "7")
+        _ = try await catalog.themePlayback(ownerId: "movie:heat-1995", themeId: "7")
 
         let sent = try XCTUnwrap(stub.requests.last)
         XCTAssertEqual(sent.method, "POST")
@@ -103,9 +115,9 @@ final class ThemeSongsV2Tests: XCTestCase {
 
     func testRelativeGrantURLResolvesAgainstTheServerAndOriginalAudioLoops() async throws {
         stub.reply(200, fixture("theme_songs_playback"))
-        let api = try await api()
+        let catalog = try await catalog()
 
-        let grant = try await api.themePlayback(ownerId: "movie:heat-1995", themeId: "7")
+        let grant = try await catalog.themePlayback(ownerId: "movie:heat-1995", themeId: "7")
 
         XCTAssertEqual(grant.url.absoluteString,
                        "https://silo.example/base/api/v2/catalog/items/movie:heat-1995/themes/7/audio?token=fixture-theme-grant")
@@ -115,21 +127,21 @@ final class ThemeSongsV2Tests: XCTestCase {
     func testProxyGrantURLIsKeptAndConvertedDeliveryIsReported() async throws {
         stub.reply(200, fixture("theme_songs_playback_converted",
                                 setting: ["url": "https://proxy.example/theme/7?token=abc"]))
-        let api = try await api()
+        let catalog = try await catalog()
 
-        let grant = try await api.themePlayback(ownerId: "movie:heat-1995", themeId: "7")
+        let grant = try await catalog.themePlayback(ownerId: "movie:heat-1995", themeId: "7")
 
         XCTAssertEqual(grant.url.absoluteString, "https://proxy.example/theme/7?token=abc")
         XCTAssertTrue(grant.isConverted)
     }
 
     func testGrantRefusalsThrow() async throws {
-        let api = try await api()
+        let catalog = try await catalog()
         for name in ["theme_songs_playback_not_acceptable", "theme_songs_playback_unauthorized"] {
             let status = try APIv2FixtureTestSupport.entry(named: name, bundleClass: Self.self).expectedStatus
             stub.reply(status, fixture(name))
             do {
-                _ = try await api.themePlayback(ownerId: "movie:heat-1995", themeId: "7")
+                _ = try await catalog.themePlayback(ownerId: "movie:heat-1995", themeId: "7")
                 XCTFail("\(name) must not yield a grant")
             } catch {}
         }
@@ -137,9 +149,9 @@ final class ThemeSongsV2Tests: XCTestCase {
 
     func testGrantNeverPrintsItsSignedURL() async throws {
         stub.reply(200, fixture("theme_songs_playback"))
-        let api = try await api()
+        let catalog = try await catalog()
 
-        let grant = try await api.themePlayback(ownerId: "movie:heat-1995", themeId: "7")
+        let grant = try await catalog.themePlayback(ownerId: "movie:heat-1995", themeId: "7")
 
         for text in [String(describing: grant), String(reflecting: grant), "\(grant)"] {
             XCTAssertFalse(text.contains("fixture-theme-grant"), text)

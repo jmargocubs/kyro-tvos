@@ -203,7 +203,7 @@ final class PersonDetailViewModel {
         // the same way.
         if shouldQueueRefresh {
             do {
-                try await MediaServerGate.silo.refreshPerson(id: personId)
+                try await MediaServerGate.refreshPerson(id: personId)
             } catch is CancellationError {
                 return
             } catch let error as APIv2Error {

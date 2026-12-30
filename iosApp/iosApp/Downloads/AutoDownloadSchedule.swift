@@ -116,7 +116,7 @@ final class AutoDownloadSchedule {
         let today = calendar.startOfDay(for: Date())
         guard let end = calendar.date(byAdding: .day, value: Self.windowDays, to: today) else { return }
         do {
-            let response = try await MediaServerGate.silo.calendarEvents(
+            let response = try await MediaServerGate.calendarEvents(
                 start: Self.dayString(today, calendar: calendar),
                 end: Self.dayString(end, calendar: calendar),
                 filter: CalendarFilter.everything.rawValue,

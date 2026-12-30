@@ -2,20 +2,37 @@ import Foundation
 import XCTest
 @testable import Kyro
 
-/// Similar cards go through ``SiloCatalogTransport`` / ``MediaServerGate``.
-/// Discover rows still use the transitional ``SiloAPI`` facade.
+/// Similar cards and Discover rows go through ``SiloCatalogTransport`` /
+/// ``MediaServerGate``.
 final class RecommendationsAPITests: XCTestCase {
-    private func client(stub: APIv2TestStub) async throws -> (SiloAPI, TokenStore) {
+    private var stub = APIv2TestStub()
+
+    override func setUp() {
+        super.setUp()
+        stub = APIv2TestStub()
+    }
+
+    override func tearDown() {
+        SiloWireHTTP.sessionOverride = nil
+        super.tearDown()
+    }
+
+    private func catalog() async throws -> SiloCatalogTransport {
         let name = "RecommendationsAPITests.\(UUID().uuidString)"
         let suite = try XCTUnwrap(UserDefaults(suiteName: name))
-        addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
+        let session = stub.makeSession()
+        SiloWireHTTP.sessionOverride = session
+        addTeardownBlock {
+            SiloWireHTTP.sessionOverride = nil
+            UserDefaults().removePersistentDomain(forName: name)
+        }
         let tokens = TokenStore(keychain: SharedKeychain(service: name, accessGroup: nil),
             defaults: SharedDefaults(suite: suite, standard: suite))
         await tokens.switchActiveServer(serverId: "recs-test")
         await tokens.setServerUrl("https://recs.example")
+        _ = await tokens.saveTokens(accessToken: "access", refreshToken: "refresh")
         await tokens.setProfileId("profile-one")
-        let http = HTTPClient(session: stub.makeSession(), tokenStore: tokens)
-        return (SiloAPI(http: http, tokenStore: tokens), tokens)
+        return SiloCatalogTransport(tokens: tokens)
     }
 
     func testSimilarWireMapsRankedCards() throws {
@@ -47,12 +64,11 @@ final class RecommendationsAPITests: XCTestCase {
     }
 
     func testDiscoverMapsRowTitlesIntoSections() async throws {
-        let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let catalog = try await catalog()
         stub.reply(path: "/api/v2/recommendations/discover", 200,
             #"{"items":[{"type":"cluster","kind":"cluster","key":"0","title":"Because you enjoy Crime","items":[{"content_id":"movie:heat","type":"movie","title":"Heat"}]},{"type":"popular","title":"Popular","items":[]}]}"#)
 
-        let response = try await api.recommendationsDiscover()
+        let response = try await catalog.recommendationsDiscover()
 
         XCTAssertEqual(stub.requests.count, 1)
         let request = try XCTUnwrap(stub.requests.first)
@@ -64,8 +80,7 @@ final class RecommendationsAPITests: XCTestCase {
     }
 
     func testDiscoverFailuresSurfaceInsteadOfAnEmptyTab() async throws {
-        let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let catalog = try await catalog()
         stub.sequence([
             // The v1 body shape no longer decodes.
             .json(200, #"{"rows":[{"type":"popular","label":"Popular","items":[]}]}"#),
@@ -73,13 +88,13 @@ final class RecommendationsAPITests: XCTestCase {
         ])
 
         do {
-            _ = try await api.recommendationsDiscover()
+            _ = try await catalog.recommendationsDiscover()
             XCTFail("A malformed body must not become an empty Discover tab")
         } catch {
             XCTAssertEqual(StartupContentPrefetcher.prefetchFailureReason(error), "decode_failed")
         }
         do {
-            _ = try await api.recommendationsDiscover()
+            _ = try await catalog.recommendationsDiscover()
             XCTFail("A problem must not become an empty Discover tab")
         } catch {
             XCTAssertTrue(StartupContentPrefetcher.indicatesInvalidProfile(error))

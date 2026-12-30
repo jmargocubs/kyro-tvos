@@ -2,9 +2,10 @@ import Foundation
 import XCTest
 @testable import Kyro
 
-/// Each image-bearing read through `SiloAPI` asks for the widths of the
-/// screen that draws it, against the vendored capability fixture (a server
-/// that takes per-slot widths) at 2×.
+/// Each image-bearing read asks for the widths of the screen that draws it,
+/// against the vendored capability fixture (a server that takes per-slot
+/// widths) at 2×. Discover goes through ``SiloCatalogTransport``; other
+/// reads still exercise ``SiloAPI`` / ``APIv2Client`` seams.
 final class ArtworkSizingRequestTests: XCTestCase {
     private static let fixture = "get_image_capabilities_ok"
     private let sectionsJSON = #"{"sections":[{"id":"cw","section_type":"continue_watching","title":"Continue Watching","items":[{"content_id":"movie:heat","type":"movie","title":"Heat"}]}]}"#
@@ -22,17 +23,28 @@ final class ArtworkSizingRequestTests: XCTestCase {
         return capability
     }
 
-    private func client(stub: APIv2TestStub, capability: ImageSizeCapability) async throws -> (SiloAPI, TokenStore) {
+    private func client(
+        stub: APIv2TestStub,
+        capability: ImageSizeCapability
+    ) async throws -> (api: SiloAPI, catalog: SiloCatalogTransport, tokens: TokenStore) {
         let name = "ArtworkSizingRequestTests.\(UUID().uuidString)"
         let suite = try XCTUnwrap(UserDefaults(suiteName: name))
-        addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
+        let session = stub.makeSession()
+        SiloWireHTTP.sessionOverride = session
+        addTeardownBlock {
+            SiloWireHTTP.sessionOverride = nil
+            UserDefaults().removePersistentDomain(forName: name)
+        }
         let tokens = TokenStore(keychain: SharedKeychain(service: name, accessGroup: nil),
             defaults: SharedDefaults(suite: suite, standard: suite))
         await tokens.switchActiveServer(serverId: "artwork-test")
         await tokens.setServerUrl("https://artwork.example")
+        _ = await tokens.saveTokens(accessToken: "access", refreshToken: "refresh")
         await tokens.setProfileId("profile-one")
-        let http = HTTPClient(session: stub.makeSession(), tokenStore: tokens)
-        return (SiloAPI(http: http, tokenStore: tokens, imageSizeCapability: capability), tokens)
+        let http = HTTPClient(session: session, tokenStore: tokens)
+        let api = SiloAPI(http: http, tokenStore: tokens, imageSizeCapability: capability)
+        let catalog = SiloCatalogTransport(tokens: tokens, imageSizeCapability: capability)
+        return (api, catalog, tokens)
     }
 
     private func readHomeSections(_ api: SiloAPI, tokens: TokenStore) async throws {
@@ -52,14 +64,14 @@ final class ArtworkSizingRequestTests: XCTestCase {
     func testHeroReadsAskForTheSameHeroWidths() async throws {
         let stub = APIv2TestStub()
         let capability = try await capability()
-        let (api, tokens) = try await client(stub: stub, capability: capability)
+        let (api, catalog, tokens) = try await client(stub: stub, capability: capability)
         let detail = try XCTUnwrap(String(data: APIv2FixtureTestSupport.data(named: "get_catalog_item_ok", bundleClass: Self.self), encoding: .utf8))
         stub.reply(path: "/api/v2/home/sections", 200, sectionsJSON)
         stub.reply(path: "/api/v2/recommendations/discover", 200, #"{"items":[]}"#)
         stub.reply(path: "/api/v2/catalog/items/movie:heat-1995", 200, detail)
 
         try await readHomeSections(api, tokens: tokens)
-        _ = try await api.recommendationsDiscover()
+        _ = try await catalog.recommendationsDiscover()
         guard let detailAuth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
         _ = try await api.apiV2Client.catalogItem(
             id: "movie:heat-1995",
@@ -84,7 +96,7 @@ final class ArtworkSizingRequestTests: XCTestCase {
     func testRailsAskForTheirOwnSlots() async throws {
         let stub = APIv2TestStub()
         let capability = try await capability()
-        let (api, tokens) = try await client(stub: stub, capability: capability)
+        let (api, _, tokens) = try await client(stub: stub, capability: capability)
         let episodesPath = "/api/v2/catalog/series/series:one/seasons/1/episodes"
         stub.reply(path: episodesPath, 200, #"{"items":[]}"#)
 
@@ -102,7 +114,7 @@ final class ArtworkSizingRequestTests: XCTestCase {
     /// as they always have; the other reads keep tvOS's `image_size=large`.
     func testServerWithoutSlotWidthsGetsTodaysRequests() async throws {
         let stub = APIv2TestStub()
-        let (api, tokens) = try await client(stub: stub, capability: try await capability(slotWidths: false))
+        let (api, catalog, tokens) = try await client(stub: stub, capability: try await capability(slotWidths: false))
         let detail = try XCTUnwrap(String(data: APIv2FixtureTestSupport.data(named: "get_catalog_item_ok", bundleClass: Self.self), encoding: .utf8))
         let episodesPath = "/api/v2/catalog/series/series:one/seasons/1/episodes"
         stub.reply(path: "/api/v2/home/sections", 200, sectionsJSON)
@@ -111,7 +123,7 @@ final class ArtworkSizingRequestTests: XCTestCase {
         stub.reply(path: episodesPath, 200, #"{"items":[]}"#)
 
         try await readHomeSections(api, tokens: tokens)
-        _ = try await api.recommendationsDiscover()
+        _ = try await catalog.recommendationsDiscover()
         guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
         _ = try await api.apiV2Client.catalogItem(
             id: "movie:heat-1995",
@@ -137,7 +149,7 @@ final class ArtworkSizingRequestTests: XCTestCase {
     func testCatalogPagesKeepTheirWidthsAcrossPages() async throws {
         let stub = APIv2TestStub()
         let capability = try await capability()
-        let (api, tokens) = try await client(stub: stub, capability: capability)
+        let (api, _, tokens) = try await client(stub: stub, capability: capability)
         stub.sequence(path: "/api/v2/catalog", [
             .json(200, #"{"items":[],"page":{"has_more":true,"next_cursor":"next"},"total":0,"total_exact":true}"#),
             .json(200, #"{"items":[],"page":{"has_more":false},"total":0,"total_exact":true}"#),

@@ -722,7 +722,7 @@ class ItemDetailViewModel {
             request: { [weak self] in
                 let contentId = try self?.pinnedTrailerFetchContentId()
                 guard let contentId else { throw ItemDetailViewModelError.noItemLoaded }
-                return try await MediaServerGate.silo.requestTrailersRefresh(contentId: contentId)
+                return try await MediaServerGate.requestTrailersRefresh(contentId: contentId)
             },
             fetchDetail: { [weak self, libraryId] in
                 let contentId = try self?.pinnedTrailerFetchContentId()
