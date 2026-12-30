@@ -2,7 +2,8 @@ import Foundation
 import XCTest
 @testable import Kyro
 
-/// Similar cards and Discover rows through the `SiloAPI` facade on `/api/v2`.
+/// Similar cards go through ``SiloCatalogTransport`` / ``MediaServerGate``.
+/// Discover rows still use the transitional ``SiloAPI`` facade.
 final class RecommendationsAPITests: XCTestCase {
     private func client(stub: APIv2TestStub) async throws -> (SiloAPI, TokenStore) {
         let name = "RecommendationsAPITests.\(UUID().uuidString)"
@@ -17,57 +18,32 @@ final class RecommendationsAPITests: XCTestCase {
         return (SiloAPI(http: http, tokenStore: tokens), tokens)
     }
 
-    func testSimilarReturnsRankedCardsFromOneRequest() async throws {
-        let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
-        stub.reply(200, #"{"items":[{"content_id":"movie:ronin","type":"movie","title":"Ronin","year":1998,"poster_thumbhash":"abc"},{"content_id":"movie:thief","type":"movie","title":"Thief"}]}"#)
+    func testSimilarWireMapsRankedCards() throws {
+        let json = Data(#"""
+        {
+          "items": [
+            {
+              "content_id": "movie:ronin",
+              "type": "movie",
+              "title": "Ronin",
+              "year": 1998,
+              "poster_thumbhash": "abc"
+            },
+            {
+              "content_id": "movie:thief",
+              "type": "movie",
+              "title": "Thief"
+            }
+          ],
+          "page": { "has_more": false }
+        }
+        """#.utf8)
 
-        let cards = try await api.recommendationsSimilar(contentId: "movie:heat/1995", limit: 12)
-
-        // Cards arrive complete, so no per-item detail reads follow.
-        XCTAssertEqual(stub.requests.count, 1)
-        let request = try XCTUnwrap(stub.requests.first)
-        XCTAssertEqual(request.method, "GET")
-        XCTAssertTrue(try XCTUnwrap(request.url).absoluteString.contains("/api/v2/recommendations/similar/movie:heat%2F1995"))
-        XCTAssertEqual(request.query["limit"], "12")
-        XCTAssertEqual(request.header("x-profile-id"), "profile-one")
-        XCTAssertEqual(cards.map(\.contentId), ["movie:ronin", "movie:thief"])
+        let page = try JSONDecoder().decode(SiloWireCatalogItemPage.self, from: json)
+        let cards = page.items.map(SiloDomainMapping.item(from:))
+        XCTAssertEqual(cards.map(\.id.rawValue), ["movie:ronin", "movie:thief"])
         XCTAssertEqual(cards.first?.year, 1998)
         XCTAssertEqual(cards.first?.posterThumbhash, "abc")
-    }
-
-    func testSimilarRefusesCardsReadForAReplacedProfile() async throws {
-        let stub = APIv2TestStub()
-        let (api, tokens) = try await client(stub: stub)
-        stub.reply(200, #"{"items":[{"content_id":"movie:ronin","type":"movie","title":"Ronin"}]}"#)
-        stub.hold()
-
-        let read = Task { try await api.recommendationsSimilar(contentId: "movie:heat") }
-        await stub.waitUntilHeld()
-        await tokens.setProfileId("profile-two")
-        stub.release()
-
-        do {
-            _ = try await read.value
-            XCTFail("Cards fetched for one profile must not reach the next")
-        } catch HTTPError.authorityChanged {
-            // The owner fence around the request rejects the response.
-        } catch {
-            XCTFail("unexpected \(error)")
-        }
-    }
-
-    func testSimilarRejectsLimitsTheServerWouldRefuseBeforeDispatch() async throws {
-        let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
-
-        for limit in [0, 51] {
-            do {
-                _ = try await api.recommendationsSimilar(contentId: "movie:heat", limit: limit)
-                XCTFail("limit \(limit) is outside 1...50")
-            } catch {}
-        }
-        XCTAssertTrue(stub.requests.isEmpty)
     }
 
     func testDiscoverMapsRowTitlesIntoSections() async throws {

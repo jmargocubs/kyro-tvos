@@ -189,27 +189,38 @@ struct TVMyStuffView: View {
 
     // MARK: Data
 
-    private static func shelf(_ destination: TVMyStuffDestination, _ response: CatalogResponse?) -> Shelf? {
-        guard let items = response?.items, !items.isEmpty else { return nil }
+    private static func shelf(_ destination: TVMyStuffDestination, _ items: [BrowseItem]?) -> Shelf? {
+        guard let items, !items.isEmpty else { return nil }
         return Shelf(destination: destination, items: Array(items.prefix(shelfLimit)))
+    }
+
+    private static func shelf(_ destination: TVMyStuffDestination, _ response: CatalogResponse?) -> Shelf? {
+        shelf(destination, response?.items)
     }
 
     /// The lists other pages already cached, so the shelves appear with the page.
     private static func cachedShelves() -> [Shelf] {
-        [shelf(.watchlist, ResponseCache.shared.get(CacheKey.watchlist)),
-         shelf(.favorites, ResponseCache.shared.get(CacheKey.favorites)),
-         shelf(.history, ResponseCache.shared.get(CacheKey.history))].compactMap { $0 }
+        let watchlist: [BrowseItem]? = ResponseCache.shared.get(CacheKey.watchlist)
+        let favorites: [BrowseItem]? = ResponseCache.shared.get(CacheKey.favorites)
+        let history: CatalogResponse? = ResponseCache.shared.get(CacheKey.history)
+        return [shelf(.watchlist, watchlist),
+                shelf(.favorites, favorites),
+                shelf(.history, history)].compactMap { $0 }
     }
 
     private func load() async {
         isLoading = shelves.isEmpty
-        async let watchlist = try? MediaServerGate.silo.watchlist()
-        async let favorites = try? MediaServerGate.silo.favorites()
+        async let watchlist = try? MediaServerGate.watchlistItems()
+        async let favorites = try? MediaServerGate.favoriteItems()
         async let history = try? MediaServerGate.silo.catalogPage(.history(limit: 60)).response
         let (saved, loved, watched) = await (watchlist, favorites, history)
         guard !Task.isCancelled else { return }
-        if let saved { ResponseCache.shared.set(saved, for: CacheKey.watchlist) }
-        if let loved { ResponseCache.shared.set(loved, for: CacheKey.favorites) }
+        if let saved {
+            ResponseCache.shared.set(saved.map(SiloDomainMapping.legacyBrowseCard(from:)), for: CacheKey.watchlist)
+        }
+        if let loved {
+            ResponseCache.shared.set(loved.map(SiloDomainMapping.legacyBrowseCard(from:)), for: CacheKey.favorites)
+        }
         if let watched { ResponseCache.shared.set(watched, for: CacheKey.history) }
         loadFailed = saved == nil && loved == nil && watched == nil
         isLoading = false

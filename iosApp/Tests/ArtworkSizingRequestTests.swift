@@ -73,17 +73,11 @@ final class ArtworkSizingRequestTests: XCTestCase {
         let capability = try await capability()
         let api = try await client(stub: stub, capability: capability)
         let episodesPath = "/api/v2/catalog/series/series:one/seasons/1/episodes"
-        let similarPath = "/api/v2/recommendations/similar/movie:heat"
         stub.reply(path: episodesPath, 200, #"{"items":[]}"#)
-        stub.reply(path: similarPath, 200, #"{"items":[]}"#)
 
         _ = try await api.episodes(seriesId: "series:one", seasonNumber: 1)
-        _ = try await api.recommendationsSimilar(contentId: "movie:heat")
 
         XCTAssertEqual(try sent(stub, path: episodesPath), capability.requestQuery(for: .episodes))
-        var similar = try sent(stub, path: similarPath)
-        XCTAssertEqual(similar.removeValue(forKey: "limit"), "12")
-        XCTAssertEqual(similar, capability.requestQuery(for: .similar))
     }
 
     /// A server without per-slot widths answers `422` to any width parameter,
@@ -94,24 +88,20 @@ final class ArtworkSizingRequestTests: XCTestCase {
         let api = try await client(stub: stub, capability: try await capability(slotWidths: false))
         let detail = try XCTUnwrap(String(data: APIv2FixtureTestSupport.data(named: "get_catalog_item_ok", bundleClass: Self.self), encoding: .utf8))
         let episodesPath = "/api/v2/catalog/series/series:one/seasons/1/episodes"
-        let similarPath = "/api/v2/recommendations/similar/movie:heat"
         stub.reply(path: "/api/v2/home/sections", 200, sectionsJSON)
         stub.reply(path: "/api/v2/recommendations/discover", 200, #"{"items":[]}"#)
         stub.reply(path: "/api/v2/catalog/items/movie:heat-1995", 200, detail)
         stub.reply(path: episodesPath, 200, #"{"items":[]}"#)
-        stub.reply(path: similarPath, 200, #"{"items":[]}"#)
 
         _ = try await api.homeSections()
         _ = try await api.recommendationsDiscover()
         _ = try await api.itemDetail(contentId: "movie:heat-1995")
         _ = try await api.episodes(seriesId: "series:one", seasonNumber: 1)
-        _ = try await api.recommendationsSimilar(contentId: "movie:heat")
 
         XCTAssertEqual(try sent(stub, path: "/api/v2/home/sections"), ["image_size": "large"])
         XCTAssertEqual(try sent(stub, path: "/api/v2/catalog/items/movie:heat-1995"), ["image_size": "large"])
         XCTAssertEqual(try sent(stub, path: episodesPath), ["image_size": "large"])
         XCTAssertEqual(try sent(stub, path: "/api/v2/recommendations/discover"), [:])
-        XCTAssertEqual(try sent(stub, path: similarPath), ["limit": "12"])
         for request in stub.requests {
             XCTAssertFalse(request.query.keys.contains { $0.hasSuffix("_width") }, request.path)
         }
