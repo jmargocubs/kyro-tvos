@@ -90,6 +90,23 @@ protocol MediaServerClient: Actor {
     ) async throws -> UserProfile
     func updateProfile(profileId: String, body: UpdateProfileBody) async throws
     func person(id: String) async throws -> Person
+    func refreshPerson(id: String) async throws
+
+    // MARK: Box sets / trailers / theme / discover / calendar
+
+    func boxSet(id: String, libraryId: Int) async throws -> CatalogBoxSetDetail
+    func itemBoxSet(contentId: String, libraryId: Int?) async throws -> CatalogBoxSetDetail?
+    func searchBoxSets(query: String, limit: Int) async throws -> [CatalogBoxSet]
+    func requestTrailersRefresh(contentId: String) async throws -> TrailerRefreshResponse
+    func themeSongsCapability() async throws -> APIv2ThemeSongsCapability
+    func themePlayback(ownerId: String, themeId: String) async throws -> ThemeMusicGrant
+    func recommendationsDiscover() async throws -> SectionsResponse
+    func calendarEvents(
+        start: String,
+        end: String,
+        filter: String,
+        timezone: String
+    ) async throws -> CalendarResponse
 
     // MARK: Playback
 
@@ -317,6 +334,47 @@ actor UnsupportedMediaServerClient: MediaServerClient {
     }
 
     func person(id: String) async throws -> Person {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func refreshPerson(id: String) async throws {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func boxSet(id: String, libraryId: Int) async throws -> CatalogBoxSetDetail {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func itemBoxSet(contentId: String, libraryId: Int?) async throws -> CatalogBoxSetDetail? {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func searchBoxSets(query: String, limit: Int) async throws -> [CatalogBoxSet] {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func requestTrailersRefresh(contentId: String) async throws -> TrailerRefreshResponse {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func themeSongsCapability() async throws -> APIv2ThemeSongsCapability {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func themePlayback(ownerId: String, themeId: String) async throws -> ThemeMusicGrant {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func recommendationsDiscover() async throws -> SectionsResponse {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func calendarEvents(
+        start: String,
+        end: String,
+        filter: String,
+        timezone: String
+    ) async throws -> CalendarResponse {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 

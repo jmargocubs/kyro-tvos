@@ -284,6 +284,60 @@ enum MediaServerGate {
         try await client.person(id: id)
     }
 
+    @MainActor
+    static func refreshPerson(id: String) async throws {
+        try await client.refreshPerson(id: id)
+    }
+
+    // MARK: Box sets / trailers / theme / discover / calendar
+
+    @MainActor
+    static func boxSet(id: String, libraryId: Int) async throws -> CatalogBoxSetDetail {
+        try await client.boxSet(id: id, libraryId: libraryId)
+    }
+
+    @MainActor
+    static func itemBoxSet(contentId: String, libraryId: Int?) async throws -> CatalogBoxSetDetail? {
+        try await client.itemBoxSet(contentId: contentId, libraryId: libraryId)
+    }
+
+    @MainActor
+    static func searchBoxSets(query: String, limit: Int) async throws -> [CatalogBoxSet] {
+        try await client.searchBoxSets(query: query, limit: limit)
+    }
+
+    @MainActor
+    static func requestTrailersRefresh(contentId: String) async throws -> TrailerRefreshResponse {
+        try await client.requestTrailersRefresh(contentId: contentId)
+    }
+
+    @MainActor
+    static func themeSongsCapability() async throws -> APIv2ThemeSongsCapability {
+        try await client.themeSongsCapability()
+    }
+
+    @MainActor
+    static func themePlayback(ownerId: String, themeId: String) async throws -> ThemeMusicGrant {
+        try await client.themePlayback(ownerId: ownerId, themeId: themeId)
+    }
+
+    @MainActor
+    static func recommendationsDiscover() async throws -> SectionsResponse {
+        try await client.recommendationsDiscover()
+    }
+
+    @MainActor
+    static func calendarEvents(
+        start: String,
+        end: String,
+        filter: String,
+        timezone: String
+    ) async throws -> CalendarResponse {
+        try await client.calendarEvents(
+            start: start, end: end, filter: filter, timezone: timezone
+        )
+    }
+
     // MARK: Playback
 
     @MainActor

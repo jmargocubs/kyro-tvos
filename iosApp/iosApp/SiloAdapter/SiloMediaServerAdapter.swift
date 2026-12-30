@@ -234,6 +234,49 @@ actor SiloMediaServerAdapter: MediaServerClient {
         try await catalog.person(id: id)
     }
 
+    func refreshPerson(id: String) async throws {
+        try await catalog.refreshPerson(id: id)
+    }
+
+    func boxSet(id: String, libraryId: Int) async throws -> CatalogBoxSetDetail {
+        try await catalog.boxSet(id: id, libraryId: libraryId)
+    }
+
+    func itemBoxSet(contentId: String, libraryId: Int?) async throws -> CatalogBoxSetDetail? {
+        try await catalog.itemBoxSet(contentId: contentId, libraryId: libraryId)
+    }
+
+    func searchBoxSets(query: String, limit: Int) async throws -> [CatalogBoxSet] {
+        try await catalog.searchBoxSets(query: query, limit: limit)
+    }
+
+    func requestTrailersRefresh(contentId: String) async throws -> TrailerRefreshResponse {
+        try await catalog.requestTrailersRefresh(contentId: contentId)
+    }
+
+    func themeSongsCapability() async throws -> APIv2ThemeSongsCapability {
+        try await catalog.themeSongsCapability()
+    }
+
+    func themePlayback(ownerId: String, themeId: String) async throws -> ThemeMusicGrant {
+        try await catalog.themePlayback(ownerId: ownerId, themeId: themeId)
+    }
+
+    func recommendationsDiscover() async throws -> SectionsResponse {
+        try await catalog.recommendationsDiscover()
+    }
+
+    func calendarEvents(
+        start: String,
+        end: String,
+        filter: String,
+        timezone: String
+    ) async throws -> CalendarResponse {
+        try await catalog.calendarEvents(
+            start: start, end: end, filter: filter, timezone: timezone
+        )
+    }
+
     func preparePlayback(_ request: KyroPlaybackRequest) async throws -> KyroPlaybackSession {
         let detail = try await catalog.watchDetail(id: request.itemID.rawValue)
         let mapped = SiloDomainMapping.watchDetail(from: detail)

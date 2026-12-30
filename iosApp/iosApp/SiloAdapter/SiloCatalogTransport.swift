@@ -9,9 +9,14 @@ actor SiloCatalogTransport {
     static let shared = SiloCatalogTransport()
 
     private let tokens: TokenStore
+    /// Test seam for artwork sizing; production uses `ImageSizeCapability.shared`.
+    private let imageSizes: ImageSizeCapability?
+    /// Servers that advertised `box_sets` (yes only — upgraded servers re-probe).
+    private var boxSetServerIds: Set<String> = []
 
-    init(tokens: TokenStore = .shared) {
+    init(tokens: TokenStore = .shared, imageSizeCapability: ImageSizeCapability? = nil) {
         self.tokens = tokens
+        self.imageSizes = imageSizeCapability
     }
 
     // MARK: Session mirrors (for MediaServerClient)
@@ -700,6 +705,232 @@ actor SiloCatalogTransport {
         return try Person(catalog: catalog)
     }
 
+    /// `POST /api/v2/catalog/people/{id}/refresh` → `202` (non-retryable).
+    func refreshPerson(id: String) async throws {
+        let auth = try await captureAuth()
+        let path = "/api/v2/catalog/people/\(pathSegment(id))/refresh"
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.collectionExchange(
+            method: "POST",
+            path: path,
+            expectedStatus: 202,
+            session: wire
+        )
+        struct Queued: Decodable { let status: String; let personId: String }
+        let body = try SiloWireHTTP.decodeArtwork(Queued.self, data: raw.data, responseURL: raw.url)
+        guard body.status == "queued", body.personId == id else {
+            throw APIv2Error.incompleteCatalogRead
+        }
+        try await requireCurrentOwner(auth)
+    }
+
+    // MARK: - Box sets
+
+    /// `GET /api/v2/catalog/box-sets/{id}`.
+    func boxSet(id: String, libraryId: Int) async throws -> CatalogBoxSetDetail {
+        let auth = try await captureAuth()
+        var query = await imageRequestQuery(.detail)
+        query["library_id"] = String(libraryId)
+        let path = "/api/v2/catalog/box-sets/\(pathSegment(id))"
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.exchange(
+            method: "GET", path: path, query: query, session: wire
+        )
+        guard raw.statusCode == 200 else { throw SiloWireHTTP.mapStatusFailure(raw) }
+        let detail = try SiloWireHTTP.decodeArtwork(
+            CatalogBoxSetDetail.self, data: raw.data, responseURL: raw.url
+        )
+        guard detail.boxSet.id == id else { throw APIv2Error.incompleteCatalogRead }
+        try await requireCurrentOwner(auth)
+        return detail
+    }
+
+    /// Box set for a movie, or nil when none / server lacks `box_sets` / 404.
+    func itemBoxSet(contentId: String, libraryId: Int?) async throws -> CatalogBoxSetDetail? {
+        let auth = try await captureAuth()
+        guard try await serverHasBoxSets(auth) else { return nil }
+        var query = await imageRequestQuery(.detail)
+        if let libraryId { query["library_id"] = String(libraryId) }
+        let path = "/api/v2/catalog/items/\(pathSegment(contentId))/box-set"
+        let wire = try await session(requiresProfile: true)
+        let detail: CatalogBoxSetDetail?
+        do {
+            let raw = try await SiloWireHTTP.exchange(
+                method: "GET", path: path, query: query, session: wire
+            )
+            guard raw.statusCode == 200 else { throw SiloWireHTTP.mapStatusFailure(raw) }
+            detail = try SiloWireHTTP.decodeArtwork(
+                CatalogItemBoxSet.self, data: raw.data, responseURL: raw.url
+            ).boxSet
+        } catch let error as APIv2Error {
+            switch error {
+            case .serverUpdateRequired, .httpStatus(404): detail = nil
+            case .problem(let problem) where problem.status == 404: detail = nil
+            default: throw error
+            }
+        }
+        try await requireCurrentOwner(auth)
+        return detail
+    }
+
+    /// `GET /api/v2/catalog/box-sets?q=…`.
+    func searchBoxSets(query: String, limit: Int) async throws -> [CatalogBoxSet] {
+        let auth = try await captureAuth()
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.exchange(
+            method: "GET",
+            path: "/api/v2/catalog/box-sets",
+            query: ["q": query, "limit": String(limit)],
+            session: wire
+        )
+        guard raw.statusCode == 200 else { throw SiloWireHTTP.mapStatusFailure(raw) }
+        let list = try SiloWireHTTP.decodeArtwork(
+            CatalogBoxSetList.self, data: raw.data, responseURL: raw.url
+        )
+        try await requireCurrentOwner(auth)
+        return list.items
+    }
+
+    // MARK: - Trailers / theme songs / discover / calendar
+
+    /// `POST …/trailers/refresh` — queued (202) / cooldown / disabled (200).
+    func requestTrailersRefresh(contentId: String) async throws -> TrailerRefreshResponse {
+        let auth = try await captureAuth()
+        let path = "/api/v2/catalog/items/\(pathSegment(contentId))/trailers/refresh"
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.exchange(
+            method: "POST", path: path, session: wire
+        )
+        guard raw.statusCode == 200 || raw.statusCode == 202 else {
+            throw SiloWireHTTP.mapStatusFailure(raw)
+        }
+        let response = try SiloWireHTTP.decodeArtwork(
+            TrailerRefreshResponse.self, data: raw.data, responseURL: raw.url
+        )
+        guard (raw.statusCode == 202 && response.status == "queued") ||
+              (raw.statusCode == 200 && ["cooldown", "disabled"].contains(response.status)) else {
+            throw APIv2Error.incompleteCatalogRead
+        }
+        try await requireCurrentOwner(auth)
+        return response
+    }
+
+    /// `GET /api/v2/catalog/themes/capabilities`.
+    func themeSongsCapability() async throws -> APIv2ThemeSongsCapability {
+        let auth = try await captureAuth()
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.collectionExchange(
+            method: "GET",
+            path: "/api/v2/catalog/themes/capabilities",
+            expectedStatus: 200,
+            session: wire
+        )
+        let capability = try SiloWireHTTP.decodeArtwork(
+            APIv2ThemeSongsCapability.self, data: raw.data, responseURL: raw.url
+        )
+        try await requireCurrentOwner(auth)
+        return capability
+    }
+
+    /// `POST …/themes/{themeId}/playback` → short-lived audio grant.
+    func themePlayback(ownerId: String, themeId: String) async throws -> ThemeMusicGrant {
+        let auth = try await captureAuth()
+        let formats = AppleDecodeCapabilities.themeAudioFormats.map {
+            APIv2ThemeAudioFormat(container: $0.container, audioCodec: $0.codec)
+        }
+        struct ThemePlaybackBody: Encodable {
+            let acceptedFormats: [APIv2ThemeAudioFormat]
+        }
+        let body = try SiloWireHTTP.encodeSnakeCaseBody(ThemePlaybackBody(acceptedFormats: formats))
+        let path = "/api/v2/catalog/items/\(pathSegment(ownerId))/themes/\(pathSegment(themeId))/playback"
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.collectionExchange(
+            method: "POST",
+            path: path,
+            body: body,
+            expectedStatus: 200,
+            session: wire
+        )
+        let playback = try SiloWireHTTP.decodeArtwork(
+            APIv2ThemePlayback.self, data: raw.data, responseURL: raw.url
+        )
+        try await requireCurrentOwner(auth)
+        guard let url = Self.themeAudioURL(playback.url, serverURL: await currentServerURL()) else {
+            throw APIv2Error.unsupportedCatalogReadValue
+        }
+        return ThemeMusicGrant(url: url, isConverted: playback.delivery == "converted")
+    }
+
+    /// Discover shelves → transitional `SectionsResponse`.
+    /// tvOS `ResolvedSection` has no `titleKey` / `titleArgs` (iOS AppLanguage).
+    func recommendationsDiscover() async throws -> SectionsResponse {
+        let auth = try await captureAuth()
+        let query = await imageRequestQuery(.shelves, slotWidthsOnly: true)
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.exchange(
+            method: "GET",
+            path: "/api/v2/recommendations/discover",
+            query: query,
+            session: wire
+        )
+        guard raw.statusCode == 200 else { throw SiloWireHTTP.mapStatusFailure(raw) }
+        let collection = try SiloWireHTTP.decodeArtwork(
+            APIv2CatalogReadCollection<APIv2DiscoverRow>.self,
+            data: raw.data,
+            responseURL: raw.url
+        )
+        let rows = try collection.completeItems()
+        guard rows.allSatisfy({ row in
+            Set(row.items.map(\.contentId)).count == row.items.count &&
+                row.items.allSatisfy { !$0.contentId.isEmpty }
+        }) else {
+            throw APIv2Error.incompleteCatalogRead
+        }
+        let sections = rows.enumerated().map { index, row -> ResolvedSection in
+            ResolvedSection(
+                id: "discover_\(index)_\(row.type)",
+                sectionType: row.type,
+                title: row.title,
+                featured: false,
+                itemLimit: row.items.count,
+                totalCount: row.items.count,
+                isCustom: false,
+                customized: false,
+                items: row.items
+            )
+        }
+        try await requireCurrentOwner(auth)
+        return SectionsResponse(sections: sections)
+    }
+
+    /// `GET /api/v2/calendar`.
+    func calendarEvents(
+        start: String,
+        end: String,
+        filter: String,
+        timezone: String
+    ) async throws -> CalendarResponse {
+        let auth = try await captureAuth()
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.exchange(
+            method: "GET",
+            path: "/api/v2/calendar",
+            query: [
+                "start": start,
+                "end": end,
+                "filter": filter,
+                "timezone": timezone,
+            ],
+            session: wire
+        )
+        guard raw.statusCode == 200 else { throw SiloWireHTTP.mapStatusFailure(raw) }
+        let response = try SiloWireHTTP.decodeArtwork(
+            CalendarResponse.self, data: raw.data, responseURL: raw.url
+        )
+        try await requireCurrentOwner(auth)
+        return response
+    }
+
     // MARK: - Internals
 
     private func session(
@@ -739,6 +970,62 @@ actor SiloCatalogTransport {
 
     private func pathSegment(_ raw: String) -> String {
         CatalogPathSegment.encode(raw) ?? raw.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? raw
+    }
+
+    private func imageRequestQuery(
+        _ surface: ArtworkSurface,
+        slotWidthsOnly: Bool = false
+    ) async -> [String: String] {
+        await (imageSizes ?? .shared).requestQueryForImageRequest(surface, slotWidthsOnly: slotWidthsOnly)
+    }
+
+    private func serverHasBoxSets(_ auth: CapturedOrdinaryRequestAuth) async throws -> Bool {
+        let serverId = auth.account.serverId
+        if boxSetServerIds.contains(serverId) { return true }
+        let supported = try await catalogSearchFeatures(auth: auth).boxSets
+        try await requireCurrentOwner(auth)
+        if supported { boxSetServerIds.insert(serverId) }
+        return supported
+    }
+
+    private func catalogSearchFeatures(
+        auth: CapturedOrdinaryRequestAuth
+    ) async throws -> CatalogSearchFeatures {
+        do {
+            let wire = try await session(requiresProfile: true)
+            let raw = try await SiloWireHTTP.exchange(
+                method: "GET",
+                path: "/api/v2/catalog/search/capabilities",
+                session: wire
+            )
+            guard raw.statusCode == 200 else { throw SiloWireHTTP.mapStatusFailure(raw) }
+            let caps = try SiloWireHTTP.decodeArtwork(
+                APIv2CatalogSearchCapabilities.self, data: raw.data, responseURL: raw.url
+            )
+            return CatalogSearchFeatures(caps)
+        } catch let error as APIv2Error {
+            switch error {
+            case .serverUpdateRequired, .httpStatus(404): return CatalogSearchFeatures()
+            case .problem(let problem) where problem.status == 404: return CatalogSearchFeatures()
+            default: throw error
+            }
+        } catch let error as SiloWireHTTPError {
+            if case .badStatus(let code, _) = error, code == 404 {
+                return CatalogSearchFeatures()
+            }
+            throw error
+        }
+    }
+
+    static func themeAudioURL(_ raw: String, serverURL: String) -> URL? {
+        if raw.hasPrefix("/") {
+            var base = serverURL
+            while base.hasSuffix("/") { base.removeLast() }
+            return URL(string: base + raw)
+        }
+        guard let url = URL(string: raw), let scheme = url.scheme?.lowercased(),
+              scheme == "https" || scheme == "http", url.host != nil else { return nil }
+        return url
     }
 
     private func isCatalogRestart(_ error: Error) -> Bool {
