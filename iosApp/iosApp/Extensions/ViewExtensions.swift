@@ -294,7 +294,7 @@ extension View {
 /// a dimmed white so focus can brighten it to solid white; on tvOS focus
 /// also adds a scale + glow so the button is distinguishable even when
 /// surrounded by other white-ish surfaces (e.g. focused text fields).
-struct KyroPrimaryButtonStyle: ButtonStyle {
+struct ChromePrimaryButtonStyle: ButtonStyle {
     var isLoading: Bool = false
 
     func makeBody(configuration: Configuration) -> some View {
@@ -361,7 +361,7 @@ private struct PrimaryButtonBody: View {
 }
 
 /// Secondary action button — outlined pill.
-struct KyroSecondaryButtonStyle: ButtonStyle {
+struct ChromeSecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         SecondaryButtonBody(configuration: configuration)
     }
@@ -413,12 +413,12 @@ extension View {
     @ViewBuilder
     func kyroPrimaryButton(isLoading: Bool = false) -> some View {
         #if os(tvOS)
-        self.buttonStyle(KyroPrimaryButtonStyle(isLoading: isLoading))
+        self.buttonStyle(ChromePrimaryButtonStyle(isLoading: isLoading))
         #elseif os(iOS)
         if #available(iOS 26.0, *) {
             modernKyroPrimaryButton(isLoading: isLoading)
         } else {
-            self.buttonStyle(KyroPrimaryButtonStyle(isLoading: isLoading))
+            self.buttonStyle(ChromePrimaryButtonStyle(isLoading: isLoading))
         }
         #else
         modernKyroPrimaryButton(isLoading: isLoading)
@@ -430,12 +430,12 @@ extension View {
     @ViewBuilder
     func kyroSecondaryButton() -> some View {
         #if os(tvOS)
-        self.buttonStyle(KyroSecondaryButtonStyle())
+        self.buttonStyle(ChromeSecondaryButtonStyle())
         #elseif os(iOS)
         if #available(iOS 26.0, *) {
             self.buttonStyle(.glass)
         } else {
-            self.buttonStyle(KyroSecondaryButtonStyle())
+            self.buttonStyle(ChromeSecondaryButtonStyle())
         }
         #else
         self.buttonStyle(.glass)
