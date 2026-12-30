@@ -156,7 +156,7 @@ struct CollectionsView: View {
     @ViewBuilder
     private func sectionHeader(_ section: UserCollectionSection) -> some View {
         HStack {
-            Text(section.name)
+            Text(section.name ?? "Ungrouped")
                 .font(.kyroCaption)
                 .foregroundColor(.kyroSecondaryText)
             Spacer()
