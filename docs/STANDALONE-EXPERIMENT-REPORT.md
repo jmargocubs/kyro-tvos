@@ -112,7 +112,13 @@ Full plan: [`STANDALONE-APP-PLAN.md`](STANDALONE-APP-PLAN.md).
 
 ## Commits
 
-(Filled at commit time — see `git log` on this branch.)
+```
+9ab2b13d feat: start standalone identity seam and Kyro chrome
+1f759af6 docs: frame Kyro X as a standalone Silo client
+```
+
+Plus a small docs follow-up on this branch that only updates this report section.
+
 
 ---
 
