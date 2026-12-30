@@ -931,6 +931,294 @@ actor SiloCatalogTransport {
         return response
     }
 
+    // MARK: - Catalog letters / filters / people / search features
+
+    /// Letter index for a title-ordered browse, or nil when the server has none.
+    func catalogLetters(_ query: APIv2CatalogQuery) async throws -> APIv2CatalogLetters? {
+        let auth = try await captureAuth()
+        let body = try SiloWireHTTP.encodeSnakeCaseBody(APIv2CatalogLettersQuery(query))
+        let wire = try await session(requiresProfile: true)
+        let letters: APIv2CatalogLetters
+        do {
+            let raw = try await SiloWireHTTP.exchange(
+                method: "POST",
+                path: "/api/v2/catalog/letters",
+                body: body,
+                session: wire
+            )
+            guard raw.statusCode == 200 else { throw SiloWireHTTP.mapStatusFailure(raw) }
+            letters = try SiloWireHTTP.decodeArtwork(
+                APIv2CatalogLetters.self, data: raw.data, responseURL: raw.url
+            )
+        } catch let error as APIv2Error {
+            switch error {
+            case .serverUpdateRequired, .httpStatus(404), .httpStatus(405), .httpStatus(501):
+                return nil
+            case .problem(let problem) where [404, 405, 501].contains(problem.status):
+                return nil
+            default: throw error
+            }
+        }
+        try await requireCurrentOwner(auth)
+        return letters
+    }
+
+    /// Facet vocabulary for one library (or all). `includeTechnical == false`
+    /// asks the server to skip file-derived facets.
+    func catalogFilters(libraryId: Int?, includeTechnical: Bool = true) async throws -> APIv2CatalogFilters {
+        let auth = try await captureAuth()
+        var query: [String: String] = [:]
+        if let libraryId { query["library_id"] = String(libraryId) }
+        if !includeTechnical { query["skip_technical"] = "true" }
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.exchange(
+            method: "GET",
+            path: "/api/v2/catalog/filters",
+            query: query,
+            session: wire
+        )
+        guard raw.statusCode == 200 else { throw SiloWireHTTP.mapStatusFailure(raw) }
+        let filters = try SiloWireHTTP.decodeArtwork(
+            APIv2CatalogFilters.self, data: raw.data, responseURL: raw.url
+        )
+        try await requireCurrentOwner(auth)
+        return filters
+    }
+
+    /// People matching `query` for the acting profile (exact names first).
+    func searchPeople(query: String, mediaScope: String?, limit: Int) async throws -> [Person] {
+        let auth = try await captureAuth()
+        var params: [String: String] = ["q": query, "limit": String(limit)]
+        if let mediaScope { params["media_scope"] = mediaScope }
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.exchange(
+            method: "GET",
+            path: "/api/v2/catalog/people",
+            query: params,
+            session: wire
+        )
+        guard raw.statusCode == 200 else { throw SiloWireHTTP.mapStatusFailure(raw) }
+        let collection = try SiloWireHTTP.decodeArtwork(
+            APIv2CatalogReadCollection<APIv2CatalogRead.Person>.self,
+            data: raw.data,
+            responseURL: raw.url
+        )
+        guard await tokens.currentOrdinaryRequestAuth(matchingIdentityOf: auth) != nil else {
+            throw HTTPError.requestIdentityChanged
+        }
+        return try collection.items.map { try Person(catalog: $0) }
+    }
+
+    /// Search features this server offers; empty features on 404 / update-required.
+    func catalogSearchFeatures() async throws -> CatalogSearchFeatures {
+        try await catalogSearchFeatures(auth: try await captureAuth())
+    }
+
+    // MARK: - Ratings / home / images / user
+
+    /// Shown rating sources; empty when the capability is not available.
+    func shownRatingSources() async throws -> Set<String> {
+        let auth = try await captureAuth()
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.collectionExchange(
+            method: "GET",
+            path: "/api/v2/capabilities/ratings",
+            expectedStatus: 200,
+            session: wire
+        )
+        struct RatingsCapability: Decodable {
+            struct Source: Decodable { let source: String }
+            let state: String
+            let sources: [Source]?
+        }
+        let capability = try SiloWireHTTP.decodeArtwork(
+            RatingsCapability.self, data: raw.data, responseURL: raw.url
+        )
+        try await requireCurrentOwner(auth)
+        guard capability.state == "available" else { return [] }
+        return Set((capability.sources ?? []).map(\.source))
+    }
+
+    /// Server `section_item_limit_max`; nil max when the route is absent (404).
+    func homeSectionItemLimitMax() async throws -> (serverID: String, max: Int?) {
+        let auth = try await captureAuth()
+        do {
+            let wire = try await session(requiresProfile: true)
+            let raw = try await SiloWireHTTP.exchange(
+                method: "GET",
+                path: "/api/v2/home/capabilities",
+                session: wire
+            )
+            guard raw.statusCode == 200 else { throw SiloWireHTTP.mapStatusFailure(raw) }
+            let capabilities = try SiloWireHTTP.decodeArtwork(
+                APIv2HomeCapabilities.self, data: raw.data, responseURL: raw.url
+            )
+            return (auth.account.serverId, capabilities.sectionItemLimitMax)
+        } catch let error as APIv2Error {
+            switch error {
+            case .serverUpdateRequired, .httpStatus(404):
+                return (auth.account.serverId, nil)
+            case .problem(let problem) where problem.status == 404:
+                return (auth.account.serverId, nil)
+            default: throw error
+            }
+        }
+    }
+
+    /// `GET /api/v2/images/capabilities`. Maps 404 to `HTTPError.http` like SiloAPI.
+    func imageSizeCapability() async throws -> ImageSizeCapabilityResponse {
+        let wire = try await session(requiresProfile: false)
+        let raw = try await SiloWireHTTP.exchange(
+            method: "GET",
+            path: "/api/v2/images/capabilities",
+            session: wire
+        )
+        if raw.statusCode == 404 {
+            let body = String(data: raw.data, encoding: .utf8)
+            throw HTTPError.http(statusCode: 404, body: body)
+        }
+        guard raw.statusCode == 200 else { throw SiloWireHTTP.mapStatusFailure(raw) }
+        return try SiloWireHTTP.decodeArtwork(
+            ImageSizeCapabilityResponse.self, data: raw.data, responseURL: raw.url
+        )
+    }
+
+    /// `GET /api/v2/account/me` → transitional `UserInfo`.
+    func currentUser() async throws -> UserInfo {
+        let account = try await accountMe()
+        return UserInfo(
+            id: account.id,
+            username: account.username,
+            isAdmin: account.role?.lowercased() == "admin"
+        )
+    }
+
+    // MARK: - Trickplay
+
+    /// Seek-bar previews for one of `contentId`'s files.
+    func watchTrickplay(contentId: String, fileId: Int) async throws -> ServerTrickplay {
+        let auth = try await captureAuth()
+        let path = "/api/v2/watch/\(pathSegment(contentId))/trickplay"
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.exchange(
+            method: "GET",
+            path: path,
+            query: ["file_id": String(fileId)],
+            session: wire
+        )
+        guard raw.statusCode == 200 else { throw SiloWireHTTP.mapStatusFailure(raw) }
+        let wireDoc = try SiloWireHTTP.decodeArtwork(
+            APIv2CatalogRead.WatchTrickplay.self, data: raw.data, responseURL: raw.url
+        )
+        let manifest = try ServerTrickplay(v2: wireDoc)
+        try await requireCurrentOwner(auth)
+        return manifest
+    }
+
+    // MARK: - Shuffle
+
+    func shuffleCapability() async throws -> APIv2ShuffleCapability {
+        let auth = try await captureAuth()
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.collectionExchange(
+            method: "GET",
+            path: "/api/v2/shuffles/capabilities",
+            expectedStatus: 200,
+            session: wire
+        )
+        return try SiloWireHTTP.decodeArtwork(
+            APIv2ShuffleCapability.self, data: raw.data, responseURL: raw.url
+        )
+    }
+
+    /// `POST /api/v2/shuffles` → `201` (non-retryable once).
+    func createShuffle(scope: ShuffleScopeRequest) async throws -> APIv2Shuffle {
+        let auth = try await mutationAuth()
+        let artwork = await imageRequestQuery(.shuffle)
+        let body = try SiloWireHTTP.encodeSnakeCaseBody(CreateShuffleWireBody(scope: scope))
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.exchange(
+            method: "POST",
+            path: "/api/v2/shuffles",
+            body: body,
+            query: artwork,
+            session: wire
+        )
+        guard raw.statusCode == 201 else { throw SiloWireHTTP.mapStatusFailure(raw) }
+        let shuffle = try SiloWireHTTP.decodeArtwork(
+            APIv2Shuffle.self, data: raw.data, responseURL: raw.url
+        )
+        try await requireCurrentOwner(auth)
+        return shuffle
+    }
+
+    func shuffle(id: String) async throws -> APIv2Shuffle {
+        let auth = try await captureAuth()
+        let artwork = await imageRequestQuery(.shuffle)
+        let path = "/api/v2/shuffles/\(pathSegment(id))"
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.exchange(
+            method: "GET", path: path, query: artwork, session: wire
+        )
+        guard raw.statusCode == 200 else { throw SiloWireHTTP.mapStatusFailure(raw) }
+        let shuffle = try SiloWireHTTP.decodeArtwork(
+            APIv2Shuffle.self, data: raw.data, responseURL: raw.url
+        )
+        try await requireCurrentOwner(auth)
+        return shuffle
+    }
+
+    func advanceShuffle(id: String, fromContentId: String) async throws -> APIv2Shuffle {
+        let auth = try await mutationAuth()
+        let artwork = await imageRequestQuery(.shuffle)
+        let body = try SiloWireHTTP.encodeSnakeCaseBody(
+            AdvanceShuffleWireBody(fromContentId: fromContentId)
+        )
+        let path = "/api/v2/shuffles/\(pathSegment(id))/advance"
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.exchange(
+            method: "POST", path: path, body: body, query: artwork, session: wire
+        )
+        guard raw.statusCode == 200 else { throw SiloWireHTTP.mapStatusFailure(raw) }
+        let shuffle = try SiloWireHTTP.decodeArtwork(
+            APIv2Shuffle.self, data: raw.data, responseURL: raw.url
+        )
+        try await requireCurrentOwner(auth)
+        return shuffle
+    }
+
+    func skipShuffleItem(id: String, nextContentId: String) async throws -> APIv2Shuffle {
+        let auth = try await mutationAuth()
+        let artwork = await imageRequestQuery(.shuffle)
+        let body = try SiloWireHTTP.encodeSnakeCaseBody(
+            SkipShuffleWireBody(nextContentId: nextContentId)
+        )
+        let path = "/api/v2/shuffles/\(pathSegment(id))/skip"
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.exchange(
+            method: "POST", path: path, body: body, query: artwork, session: wire
+        )
+        guard raw.statusCode == 200 else { throw SiloWireHTTP.mapStatusFailure(raw) }
+        let shuffle = try SiloWireHTTP.decodeArtwork(
+            APIv2Shuffle.self, data: raw.data, responseURL: raw.url
+        )
+        try await requireCurrentOwner(auth)
+        return shuffle
+    }
+
+    func deleteShuffle(id: String) async throws {
+        let auth = try await mutationAuth()
+        let path = "/api/v2/shuffles/\(pathSegment(id))"
+        let wire = try await session(requiresProfile: true)
+        _ = try await SiloWireHTTP.collectionExchange(
+            method: "DELETE",
+            path: path,
+            expectedStatus: 204,
+            session: wire
+        )
+        try await requireCurrentOwner(auth)
+    }
+
     // MARK: - Internals
 
     private func session(
@@ -958,6 +1246,14 @@ actor SiloCatalogTransport {
     private func captureAuth() async throws -> CapturedOrdinaryRequestAuth {
         guard let auth = await tokens.captureOrdinaryRequestAuth() else {
             throw HTTPError.requestIdentityChanged
+        }
+        return auth
+    }
+
+    /// Shuffle writes refuse dispatch when there is no acting owner.
+    private func mutationAuth() async throws -> CapturedOrdinaryRequestAuth {
+        guard let auth = await tokens.captureOrdinaryRequestAuth() else {
+            throw APIv2OwnerChangedBeforeDispatch()
         }
         return auth
     }
@@ -1128,4 +1424,16 @@ actor SiloCatalogTransport {
         }
         return all
     }
+}
+
+private struct CreateShuffleWireBody: Encodable {
+    let scope: ShuffleScopeRequest
+}
+
+private struct AdvanceShuffleWireBody: Encodable {
+    let fromContentId: String
+}
+
+private struct SkipShuffleWireBody: Encodable {
+    let nextContentId: String
 }

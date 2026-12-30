@@ -291,6 +291,53 @@ struct APIv2CatalogFilters: Codable {
     let series: [String]
     let technical: APIv2CatalogTechnicalFilters?
 }
+
+/// `POST /api/v2/catalog/letters`: the scope and rules of a title-ordered
+/// query-source browse, as on the catalog query.
+struct APIv2CatalogLettersQuery: Encodable, Equatable {
+    var libraryId: String?
+    var type: String?
+    var match: String
+    var groups: [APIv2CatalogGroup]
+    var order: String
+
+    /// The letter index of the list `query` pages, which must be a
+    /// query-source browse in title order.
+    init(_ query: APIv2CatalogQuery) {
+        libraryId = query.libraryId
+        type = query.type
+        match = query.match
+        groups = query.groups
+        order = query.order
+    }
+}
+
+/// Where each letter's titles sit in a title-ordered browse, for jumping to a
+/// letter. Positions are zero-based and count in the browse's order.
+struct APIv2CatalogLetters: Decodable, Equatable {
+    struct Letter: Decodable, Equatable {
+        /// A to Z, or # for titles that start with a digit, a symbol or a
+        /// non-Latin letter.
+        let letter: String
+        let count: Int
+        /// The letter's first title.
+        let position: Int
+    }
+
+    /// A block of consecutive titles under one letter.
+    struct Run: Decodable, Equatable {
+        let letter: String
+        let position: Int
+    }
+
+    let total: Int
+    /// Letters with at least one title, in list order.
+    let letters: [Letter]
+    /// Blocks covering the whole list, in list order. A collation can sort
+    /// some of a letter's titles apart from the rest, so a position's letter
+    /// comes from these rather than from `letters`.
+    let runs: [Run]
+}
 struct APIv2CatalogTechnicalFilters: Codable {
     let resolutions: [String]
     let audioLanguages: [String]
