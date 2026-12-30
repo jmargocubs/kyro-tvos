@@ -157,9 +157,9 @@ struct BrandLightLayer: View, Animatable {
         }
     }
 
-    private static let blue = Color.siloBrandBlue
-    private static let red = Color.siloBrandRed
-    private static let orange = Color.siloBrandOrange
+    private static let blue = Color.kyroBrandBlue
+    private static let red = Color.kyroBrandRed
+    private static let orange = Color.kyroBrandOrange
 
     /// Row-major 3×3 mesh colors for each stage.
     private static let palettes: [[Color]] = [

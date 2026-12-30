@@ -344,7 +344,7 @@ struct WatchPartyMediaPicker: View {
     private var tvBody: some View {
         let shelves = sections
         return ZStack(alignment: .top) {
-            Color.siloBackground.ignoresSafeArea()
+            Color.kyroBackground.ignoresSafeArea()
             if shelves.isEmpty {
                 tvEmptyState
             } else {
@@ -382,17 +382,17 @@ struct WatchPartyMediaPicker: View {
     /// The strip mirrors the app's top bar: same inset, same height, same
     /// capsule icons. Left is the page name; right is Search and Close.
     private var tvChrome: some View {
-        HStack(spacing: SiloTheme.Skyline.tabSpacing) {
+        HStack(spacing: KyroLayout.Skyline.tabSpacing) {
             Text(title)
-                .font(.system(size: SiloTheme.Skyline.tabLabelSize, weight: .semibold))
+                .font(.system(size: KyroLayout.Skyline.tabLabelSize, weight: .semibold))
                 .foregroundStyle(Color.white)
             Spacer()
             chromeIcon("magnifyingglass", label: "Search", id: .search) { destination = .search }
             chromeIcon("xmark", label: "Close", id: .close) { dismiss() }
         }
-        .frame(height: SiloTheme.Skyline.barHeight)
-        .padding(.horizontal, SiloTheme.Skyline.safeAreaX)
-        .padding(.top, SiloTheme.Skyline.barTopInset)
+        .frame(height: KyroLayout.Skyline.barHeight)
+        .padding(.horizontal, KyroLayout.Skyline.safeAreaX)
+        .padding(.top, KyroLayout.Skyline.barTopInset)
         .focusSection()
     }
 
@@ -401,13 +401,13 @@ struct WatchPartyMediaPicker: View {
         return Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: Self.chromeIconSize, weight: .semibold))
-                .foregroundStyle(isFocused ? Color.siloBackground : .white.opacity(0.62))
-                .frame(width: SiloTheme.Skyline.barIconSize, height: SiloTheme.Skyline.barIconSize)
+                .foregroundStyle(isFocused ? Color.kyroBackground : .white.opacity(0.62))
+                .frame(width: KyroLayout.Skyline.barIconSize, height: KyroLayout.Skyline.barIconSize)
                 .background(Capsule().fill(isFocused ? Color.white : .clear))
                 .focusEffectDisabled()
-                .animation(SiloTheme.springAnimation, value: isFocused)
+                .animation(KyroLayout.springAnimation, value: isFocused)
         }
-        .buttonStyle(.siloFlat)
+        .buttonStyle(.kyroFlat)
         .focused($chromeFocus, equals: id)
         .accessibilityLabel(label)
     }
@@ -415,7 +415,7 @@ struct WatchPartyMediaPicker: View {
     private var tvEmptyState: some View {
         VStack(alignment: .leading, spacing: 12) {
             if loading {
-                ProgressView().tint(Color.siloSecondaryText)
+                ProgressView().tint(Color.kyroSecondaryText)
             } else {
                 EmptyStateView(icon: "film.stack", title: "Nothing to pick from yet",
                                subtitle: "Search for a title, or add something to a watchlist.")
@@ -457,10 +457,10 @@ struct WatchPartyMediaPicker: View {
             .padding(.bottom, 32)
         }
         .scrollDismissesKeyboard(.immediately)
-        .siloPageBackground()
+        .kyroPageBackground()
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.large)
-        .siloSearchable(text: $search.query, prompt: "Search movies and series")
+        .kyroSearchable(text: $search.query, prompt: "Search movies and series")
         .onChange(of: search.query) { _, _ in search.onQueryChanged() }
         .onAppear { search.audiobooksEnabled = false }
         .toolbar {
@@ -516,7 +516,7 @@ struct WatchPartyMediaPicker: View {
     @ViewBuilder
     private var phoneEmptyState: some View {
         if loading {
-            ProgressView().tint(Color.siloSecondaryText)
+            ProgressView().tint(Color.kyroSecondaryText)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 120)
         } else {
@@ -554,7 +554,7 @@ struct WatchPartyMediaPicker: View {
             ErrorView(state: error, onRetry: { Task { await search.performSearch() } })
         } else if results.isEmpty {
             if search.isSearching || !search.hasSearched {
-                ProgressView().tint(Color.siloSecondaryText)
+                ProgressView().tint(Color.kyroSecondaryText)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 120)
             } else {
@@ -725,7 +725,7 @@ private struct WatchPartySearchPage: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: SiloTheme.padding) {
+            VStack(alignment: .leading, spacing: KyroLayout.padding) {
                 if viewModel.isSearching && viewModel.results.isEmpty {
                     Color.clear
                 } else if let error = viewModel.error {
@@ -740,8 +740,8 @@ private struct WatchPartySearchPage: View {
                         .padding(.top, 80)
                 } else {
                     Text("\(viewModel.total) result\(viewModel.total == 1 ? "" : "s")")
-                        .font(.siloCaption)
-                        .foregroundColor(.siloSecondaryText)
+                        .font(.kyroCaption)
+                        .foregroundColor(.kyroSecondaryText)
                     TVCatalogGrid(
                         items: viewModel.results,
                         isLoading: viewModel.isSearching,
@@ -754,15 +754,15 @@ private struct WatchPartySearchPage: View {
                     )
                 }
             }
-            .padding(.horizontal, SiloTheme.padding)
-            .padding(.top, SiloTheme.padding)
-            .siloFormWidth(1600)
+            .padding(.horizontal, KyroLayout.padding)
+            .padding(.top, KyroLayout.padding)
+            .kyroFormWidth(1600)
         }
-        .siloPageBackground()
+        .kyroPageBackground()
         .safeAreaPadding(.horizontal, 110)
         .navigationTitle("Search")
-        .siloNavigationTitleDisplayMode(.inline)
-        .siloSearchable(text: $viewModel.query, prompt: "Search movies and series...")
+        .kyroNavigationTitleDisplayMode(.inline)
+        .kyroSearchable(text: $viewModel.query, prompt: "Search movies and series...")
         .onAppear { viewModel.audiobooksEnabled = false }
         .onChange(of: viewModel.query) { _, _ in viewModel.onQueryChanged() }
     }
@@ -842,20 +842,20 @@ private struct WatchPartyEpisodePicker: View {
                     Text(series.title)
                         .font(.system(size: 64, weight: .bold))
                         .tracking(-1)
-                        .foregroundStyle(Color.siloOnSurface)
+                        .foregroundStyle(Color.kyroOnSurface)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                     Text(focusedEpisode.map(episodeLine) ?? (series.year.map(String.init) ?? ""))
                         .font(.system(size: WatchPartyMetrics.body, weight: .medium))
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                     Text(focusedOverview)
                         .font(.system(size: WatchPartyMetrics.body))
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                         .lineLimit(3)
                         .frame(height: WatchPartyMetrics.body * 1.3 * 3, alignment: .top)
                 }
                 .frame(maxWidth: 1000, alignment: .leading)
-                .animation(.easeOut(duration: SiloTheme.fastDuration), value: focusedEpisodeId)
+                .animation(.easeOut(duration: KyroLayout.fastDuration), value: focusedEpisodeId)
                 .padding(.bottom, 36)
                 if !seasons.isEmpty {
                     ScrollView(.horizontal) {
@@ -883,14 +883,14 @@ private struct WatchPartyEpisodePicker: View {
                     if isLoading && episodes.isEmpty && seasons.isEmpty {
                         // Nothing else on the page can hold focus until the
                         // seasons arrive; without an owner Menu cannot leave.
-                        ProgressView().tint(Color.siloSecondaryText).frame(maxWidth: .infinity)
+                        ProgressView().tint(Color.kyroSecondaryText).frame(maxWidth: .infinity)
                             .tvPageFocusOwner(focusRequest: 0, isTopMenuFocused: false,
                                               accessibilityLabel: "Loading episodes")
                     } else if isLoading && episodes.isEmpty {
-                        ProgressView().tint(Color.siloSecondaryText).frame(maxWidth: .infinity)
+                        ProgressView().tint(Color.kyroSecondaryText).frame(maxWidth: .infinity)
                     } else if episodes.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("No episodes in this season").font(.system(size: 28, weight: .semibold)).foregroundStyle(Color.siloOnSurface)
+                            Text("No episodes in this season").font(.system(size: 28, weight: .semibold)).foregroundStyle(Color.kyroOnSurface)
                             if let errorMessage { WatchPartyBanner(message: errorMessage, tone: .warning) }
                             Button { Task { await loadSeasons() } } label: { Text("Reload episodes") }
                                 .buttonStyle(WatchPartyButtonStyle(kind: .secondary))
@@ -953,7 +953,7 @@ private struct WatchPartyEpisodePicker: View {
                 }
                 Group {
                     if isLoading && episodes.isEmpty {
-                        ProgressView().tint(Color.siloSecondaryText)
+                        ProgressView().tint(Color.kyroSecondaryText)
                             .frame(maxWidth: .infinity)
                             .padding(.top, 80)
                     } else if episodes.isEmpty {
@@ -979,12 +979,12 @@ private struct WatchPartyEpisodePicker: View {
                         }
                     }
                 }
-                .padding(.horizontal, SiloTheme.safePadding)
+                .padding(.horizontal, KyroLayout.safePadding)
             }
             .padding(.top, 8)
             .padding(.bottom, 32)
         }
-        .siloPageBackground()
+        .kyroPageBackground()
         .navigationTitle(series.title)
         .navigationBarTitleDisplayMode(.large)
     }
@@ -998,8 +998,8 @@ private struct WatchPartyEpisodePicker: View {
                     AsyncImageView(url: still, thumbhash: episode.stillThumbhash,
                                    targetSize: CGSize(width: Self.stillWidth, height: Self.stillWidth * 9 / 16))
                 } else {
-                    Rectangle().fill(Color.siloSurfaceElevated)
-                        .overlay { Image(systemName: "tv").foregroundStyle(Color.siloSecondaryText) }
+                    Rectangle().fill(Color.kyroSurfaceElevated)
+                        .overlay { Image(systemName: "tv").foregroundStyle(Color.kyroSecondaryText) }
                 }
             }
             .episodeSpoilerBlur(spoilers.hidesImage(for: EpisodeWatchState(episode.userData), isEpisodeStill: episode.stillIsEpisodeStill))
@@ -1008,18 +1008,18 @@ private struct WatchPartyEpisodePicker: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(episode.episodeNumber). \(episode.title ?? "Episode \(episode.episodeNumber)")")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.siloOnSurface)
+                    .foregroundStyle(Color.kyroOnSurface)
                     .lineLimit(2)
                 if let runtime = MediaTextFormatting.runtime(minutes: episode.runtime) {
                     Text(runtime)
                         .font(.caption)
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                 }
                 if !spoilers.hidesOverview(for: EpisodeWatchState(episode.userData)),
                    let overview = episode.overview, !overview.isEmpty {
                     Text(overview)
                         .font(.caption)
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                         .lineLimit(2)
                 }
             }
@@ -1127,21 +1127,21 @@ private struct WatchPartyMediaChoiceView: View {
                             Text(choice.title)
                                 .font(.system(size: WatchPartyMetrics.heroTitle * 0.9, weight: .bold))
                                 .tracking(-1)
-                                .foregroundStyle(Color.siloOnSurface)
+                                .foregroundStyle(Color.kyroOnSurface)
                                 .lineLimit(3)
                                 .minimumScaleFactor(0.7)
                             let facts = (choice.subtitle.map { [$0] } ?? []) + choice.facts
                             if !facts.isEmpty {
                                 Text(facts.joined(separator: " · "))
                                     .font(.system(size: WatchPartyMetrics.body))
-                                    .foregroundStyle(Color.siloSecondaryText)
+                                    .foregroundStyle(Color.kyroSecondaryText)
                             }
                         }
                     }
                     if let overview = visibleOverview, !overview.isEmpty {
                         Text(overview)
                             .font(.system(size: WatchPartyMetrics.body))
-                            .foregroundStyle(Color.siloSecondaryText)
+                            .foregroundStyle(Color.kyroSecondaryText)
                             .lineLimit(6)
                     }
                     Button { Task { await submit() } } label: {
@@ -1166,14 +1166,14 @@ private struct WatchPartyMediaChoiceView: View {
                             if session.isLoadingMemberState {
                                 Text("Checking viewing history…")
                                     .font(.system(size: WatchPartyMetrics.caption))
-                                    .foregroundStyle(Color.siloSecondaryText)
+                                    .foregroundStyle(Color.kyroSecondaryText)
                             } else if let item = session.memberState?.items.first(where: { $0.contentId == choice.contentId }) {
                                 ForEach(session.room?.members ?? []) { member in
                                     let state = item.members.first { $0.userId == member.userId && $0.profileId == member.profileId }
                                     HStack {
-                                        Text(member.displayName).foregroundStyle(Color.siloOnSurface)
+                                        Text(member.displayName).foregroundStyle(Color.kyroOnSurface)
                                         Spacer()
-                                        Text(historyLabel(state)).foregroundStyle(Color.siloSecondaryText)
+                                        Text(historyLabel(state)).foregroundStyle(Color.kyroSecondaryText)
                                     }
                                     .font(.system(size: WatchPartyMetrics.body))
                                 }

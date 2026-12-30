@@ -14,12 +14,12 @@ struct PlayerBufferingCapsule: View {
                 .scaleEffect(spinnerScale)
 
             Text(message)
-                .font(.siloSmall.weight(.medium))
+                .font(.kyroSmall.weight(.medium))
                 .foregroundStyle(.white.opacity(0.82))
         }
         .padding(.horizontal, horizontalPadding)
         .padding(.vertical, 6)
-        .siloPlayerGlass(in: Capsule())
+        .kyroPlayerGlass(in: Capsule())
         .shadow(color: .black.opacity(0.45), radius: 18, y: 7)
         #if os(macOS)
         // The Mac player owns the whole window; a corner pill is easy to miss.

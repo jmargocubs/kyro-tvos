@@ -30,17 +30,17 @@ struct PhoneTrailerStatusPill: View {
             if isFetching {
                 ProgressView()
                     .controlSize(.small)
-                    .tint(.siloOnSurface)
+                    .tint(.kyroOnSurface)
             } else {
                 Image(systemName: "info.circle")
-                    .siloScaledFont(size: 13, weight: .semibold, relativeTo: .footnote)
-                    .foregroundColor(.siloOnSurface)
+                    .kyroScaledFont(size: 13, weight: .semibold, relativeTo: .footnote)
+                    .foregroundColor(.kyroOnSurface)
             }
 
             Text(message)
-                .font(.siloCaption)
+                .font(.kyroCaption)
                 .fontWeight(.semibold)
-                .foregroundColor(.siloOnSurface)
+                .foregroundColor(.kyroOnSurface)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 .minimumScaleFactor(0.85)
         }

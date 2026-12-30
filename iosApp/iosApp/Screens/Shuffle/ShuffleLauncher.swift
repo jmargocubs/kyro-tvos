@@ -107,7 +107,7 @@ struct ShuffleButton: View {
         // the launcher ignores repeat presses.
         .opacity(isStarting ? 0.6 : 1)
         #else
-        .siloSecondaryButton()
+        .kyroSecondaryButton()
         .disabled(isStarting)
         #endif
         .accessibilityIdentifier("collection-shuffle")

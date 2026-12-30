@@ -118,7 +118,7 @@ struct TVRadioStatisticsPage: View {
         let weeks = KyroRadioTVText.activityGrid(daily: grid.daily, end: grid.end, weeks: 12, calendar: grid.calendar)
         let maximum = weeks.flatMap { $0 }.compactMap { $0?.seconds }.max() ?? 0
         return VStack(alignment: .leading, spacing: 14) {
-            Text("Last 12 Weeks").font(.siloHeadline).foregroundStyle(Color.siloOnSurface)
+            Text("Last 12 Weeks").font(.kyroHeadline).foregroundStyle(Color.kyroOnSurface)
             HStack(alignment: .top, spacing: 8) {
                 ForEach(weeks.indices, id: \.self) { week in
                     VStack(spacing: 8) {
@@ -155,7 +155,7 @@ struct TVRadioStatisticsPage: View {
 
     private func ranking(_ title: String, _ rows: [KyroRadioActivityReport.Rank]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(title).font(.siloHeadline).foregroundStyle(Color.siloOnSurface)
+            Text(title).font(.kyroHeadline).foregroundStyle(Color.kyroOnSurface)
             if rows.isEmpty {
                 Text("Nothing yet").font(.system(size: 23)).foregroundStyle(KyroTheme.textSecondary)
             }

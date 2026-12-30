@@ -31,7 +31,7 @@ struct OfflineSeriesBrowseView: View {
                 )
             }
         }
-        .siloPageBackground()
+        .kyroPageBackground()
         .navigationTitle(group?.title ?? "Series")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -67,7 +67,7 @@ struct OfflineSeriesBrowseView: View {
             }
             Button("Keep", role: .cancel) {}
         }
-        .siloToolbarColorSchemeDark()
+        .kyroToolbarColorSchemeDark()
     }
 
     private func content(_ group: DownloadSeriesGroup) -> some View {
@@ -120,15 +120,15 @@ struct OfflineSeriesBrowseView: View {
                     } label: {
                         Text(season.isSpecials ? "Specials" : "Season \(season.seasonNumber)")
                             .font(.system(size: 13.5, weight: .semibold))
-                            .foregroundColor(isSelected ? .siloOnSurface : .siloSecondaryText)
+                            .foregroundColor(isSelected ? .kyroOnSurface : .kyroSecondaryText)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 8)
                             .background(
                                 Capsule()
-                                    .fill(isSelected ? Color.siloChromeSelectedFill : Color.siloChromeRestingFill)
+                                    .fill(isSelected ? Color.kyroChromeSelectedFill : Color.kyroChromeRestingFill)
                                     .overlay(
                                         Capsule().stroke(
-                                            isSelected ? Color.siloChromeSelectedBorder : Color.siloChromeRestingBorder,
+                                            isSelected ? Color.kyroChromeSelectedBorder : Color.kyroChromeRestingBorder,
                                             lineWidth: 1
                                         )
                                     )
@@ -146,11 +146,11 @@ struct OfflineSeriesBrowseView: View {
         HStack {
             Text("Episodes")
                 .font(.system(size: 16, weight: .bold))
-                .foregroundColor(.siloOnSurface)
+                .foregroundColor(.kyroOnSurface)
             Spacer()
             Text("\(season.episodeCount) on this device · \(DownloadFormatting.bytes(season.totalBytes))")
                 .font(.system(size: 11.5))
-                .foregroundColor(.siloOnSurface.opacity(0.38))
+                .foregroundColor(.kyroOnSurface.opacity(0.38))
         }
         .padding(.horizontal, 20)
         .padding(.top, 18)
@@ -214,18 +214,18 @@ struct OfflineDownloadDetailView: View {
                 content(record)
             } else {
                 EmptyStateView(icon: "arrow.down.circle", title: "Download Removed", subtitle: nil)
-                    .siloPageBackground()
+                    .kyroPageBackground()
             }
         }
         .navigationTitle("")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .siloNavigationBarBackgroundHidden()
+        .kyroNavigationBarBackgroundHidden()
         .task {
             if manifest == nil, let record { manifest = await manager.loadManifest(for: record) }
         }
-        .siloToolbarColorSchemeDark()
+        .kyroToolbarColorSchemeDark()
     }
 
     private func content(_ record: DownloadRecord) -> some View {
@@ -240,7 +240,7 @@ struct OfflineDownloadDetailView: View {
                 VStack(alignment: .leading, spacing: 32) {
                     hero(record, backdrop: backdrop, poster: poster)
                     downloadSection(record)
-                        .padding(.horizontal, SiloTheme.safePadding)
+                        .padding(.horizontal, KyroLayout.safePadding)
                 }
                 .padding(.bottom, 40)
             }
@@ -320,11 +320,11 @@ struct OfflineDownloadDetailView: View {
                         Text(row.0.uppercased())
                             .font(.system(size: 11, weight: .bold))
                             .tracking(1.2)
-                            .foregroundColor(.siloOnSurface.opacity(0.5))
+                            .foregroundColor(.kyroOnSurface.opacity(0.5))
                             .frame(width: 100, alignment: .leading)
                         Text(row.1)
                             .font(.system(size: 14))
-                            .foregroundColor(.siloOnSurface)
+                            .foregroundColor(.kyroOnSurface)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .padding(.vertical, 12)
@@ -462,16 +462,16 @@ private struct OfflineBrowseHero: View {
                     HStack(spacing: 7) {
                         Text(eyebrow)
                             .font(.system(size: 11.5, weight: .semibold))
-                            .foregroundColor(.siloSecondaryText)
+                            .foregroundColor(.kyroSecondaryText)
                         if isMonitored {
                             Image(systemName: "antenna.radiowaves.left.and.right")
                                 .font(.system(size: 10, weight: .semibold))
-                                .foregroundColor(.siloOnSurface)
+                                .foregroundColor(.kyroOnSurface)
                         }
                     }
                     Text(title)
                         .font(.system(size: 24, weight: .bold))
-                        .foregroundColor(.siloOnSurface)
+                        .foregroundColor(.kyroOnSurface)
                         .lineLimit(2)
                 }
             }
@@ -482,13 +482,13 @@ private struct OfflineBrowseHero: View {
                 Text(availability)
                     .font(.system(size: 11.5, weight: .semibold))
             }
-            .foregroundColor(.siloOnSurface)
+            .foregroundColor(.kyroOnSurface)
             .padding(.horizontal, 11)
             .padding(.vertical, 6)
             .background(
                 Capsule()
-                    .fill(Color.siloChromeSelectedFill)
-                    .overlay(Capsule().stroke(Color.siloChromeSelectedBorder, lineWidth: 1))
+                    .fill(Color.kyroChromeSelectedFill)
+                    .overlay(Capsule().stroke(Color.kyroChromeSelectedBorder, lineWidth: 1))
             )
 
             Button(action: onPlay) {
@@ -499,7 +499,7 @@ private struct OfflineBrowseHero: View {
                 .font(.system(size: 15))
                 .frame(maxWidth: .infinity)
                 .frame(height: 48)
-                .background(Color.siloOnSurface)
+                .background(Color.kyroOnSurface)
                 .foregroundColor(.black)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
@@ -508,7 +508,7 @@ private struct OfflineBrowseHero: View {
         .padding(20)
         .background(
             LinearGradient(
-                colors: [Color.siloSurfaceVariant, Color.siloBackground],
+                colors: [Color.kyroSurfaceVariant, Color.kyroBackground],
                 startPoint: .top,
                 endPoint: .bottom
             )

@@ -113,7 +113,7 @@ struct CatalogGrid: View {
             HStack {
                 Spacer()
                 ProgressView()
-                    .tint(.siloOnSurface)
+                    .tint(.kyroOnSurface)
                     .padding()
                 Spacer()
             }
@@ -208,8 +208,8 @@ struct CatalogGrid: View {
             columnCount: columns.count,
             spacing: 8,
             maximumWidth: usesThreeColumnPhoneLayout
-                ? SiloTheme.posterCardWidth
-                : SiloTheme.posterCardWidth * scale
+                ? KyroLayout.posterCardWidth
+                : KyroLayout.posterCardWidth * scale
         )
         return fittedWidth / scale
         #else

@@ -8,9 +8,9 @@ struct SettingsBackdrop: View {
         #if os(tvOS)
         TVKyroAmbientBackdrop()
         #elseif os(macOS)
-        SiloPageBackdrop()
+        KyroPageBackdrop()
         #else
-        Color.siloBackground
+        Color.kyroBackground
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)

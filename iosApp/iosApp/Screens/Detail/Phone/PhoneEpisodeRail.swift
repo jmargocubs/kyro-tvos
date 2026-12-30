@@ -55,7 +55,7 @@ struct PhoneEpisodeRail: View {
                 }
             }
             .scrollTargetLayout()
-            .padding(.horizontal, HorizontalMediaRailLayout.isPhone ? 0 : SiloTheme.safePadding)
+            .padding(.horizontal, HorizontalMediaRailLayout.isPhone ? 0 : KyroLayout.safePadding)
             .padding(.vertical, 4)
             .phoneMediaRailBounds()
         }
@@ -108,7 +108,7 @@ struct PhoneEpisodeRail: View {
 
 extension PhoneEpisodeRail {
     private var leadingContentMargin: CGFloat {
-        HorizontalMediaRailLayout.isPhone ? SiloTheme.safePadding : 0
+        HorizontalMediaRailLayout.isPhone ? KyroLayout.safePadding : 0
     }
 
     private var trailingContentMargin: CGFloat {
@@ -246,7 +246,7 @@ private struct PhoneEpisodeCard: View {
                     HStack(spacing: 6) {
                         Text(metadataLine)
                             .font(.caption.weight(.medium))
-                            .foregroundStyle(Color.siloSecondaryText)
+                            .foregroundStyle(Color.kyroSecondaryText)
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                             .multilineTextAlignment(.leading)
                         if showsMachineTranslationMarker {
@@ -263,7 +263,7 @@ private struct PhoneEpisodeCard: View {
                    let overview = episode.overview, !overview.isEmpty {
                     let description = Text(overview)
                         .font(.caption)
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                         .lineSpacing(2)
                         .multilineTextAlignment(.leading)
                     if dynamicTypeSize.isAccessibilitySize {
@@ -286,7 +286,7 @@ private struct PhoneEpisodeCard: View {
     }
 
     private var titleColor: Color {
-        isCurrent ? .siloOnSurface : Color.siloOnSurface.opacity(0.92)
+        isCurrent ? .kyroOnSurface : Color.kyroOnSurface.opacity(0.92)
     }
 
     private var nowViewingTag: some View {

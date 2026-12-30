@@ -83,7 +83,7 @@ struct RecommendationsView: View {
                         }
                 }
             }
-        .siloPageBackground()
+        .kyroPageBackground()
         #if os(iOS)
         .rootPageNavigationBar()
         #endif
@@ -96,8 +96,8 @@ struct RecommendationsView: View {
             SidebarToggleButton()
 
             Text("Recommendations")
-                .font(.siloTitle)
-                .foregroundColor(.siloOnSurface)
+                .font(.kyroTitle)
+                .foregroundColor(.kyroOnSurface)
                 .pageChromeBacking(
                     scrollState: chromeScrollState,
                     outset: EdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10)
@@ -117,9 +117,9 @@ struct RecommendationsView: View {
             )
         }
         .clearsWindowControls()
-        .padding(.horizontal, SiloTheme.padding)
-        .padding(.top, SiloTheme.smallPadding)
-        .padding(.bottom, SiloTheme.smallPadding)
+        .padding(.horizontal, KyroLayout.padding)
+        .padding(.top, KyroLayout.smallPadding)
+        .padding(.bottom, KyroLayout.smallPadding)
     }
     #endif
 
@@ -237,7 +237,7 @@ struct RecommendationsView: View {
         } else {
             VStack(spacing: 0) {
                 shortcutsRow
-                    .padding(.horizontal, SiloTheme.padding)
+                    .padding(.horizontal, KyroLayout.padding)
 
                 Group {
                     if let error = viewModel.error {
@@ -276,9 +276,9 @@ struct RecommendationsView: View {
 
     private var content: some View {
         ScrollView(.vertical, showsIndicators: false) {
-            LazyVStack(spacing: SiloTheme.largePadding) {
+            LazyVStack(spacing: KyroLayout.largePadding) {
                 shortcutsRow
-                    .padding(.horizontal, SiloTheme.padding)
+                    .padding(.horizontal, KyroLayout.padding)
 
                 ForEach(viewModel.sections) { section in
                     SectionRow(
@@ -294,7 +294,7 @@ struct RecommendationsView: View {
                     )
                 }
             }
-            .padding(.bottom, SiloTheme.largePadding)
+            .padding(.bottom, KyroLayout.largePadding)
         }
         .reportsPageChromeScroll()
     }
@@ -304,13 +304,13 @@ struct RecommendationsView: View {
     /// above acts as the selector between the two.
     @ViewBuilder
     private var savedListsFallback: some View {
-        VStack(spacing: SiloTheme.smallPadding) {
+        VStack(spacing: KyroLayout.smallPadding) {
             Text("No recommendations yet — showing your saved titles.")
-                .font(.siloCaption)
-                .foregroundColor(.siloSecondaryText)
+                .font(.kyroCaption)
+                .foregroundColor(.kyroSecondaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, SiloTheme.padding)
-                .padding(.top, SiloTheme.smallPadding)
+                .padding(.horizontal, KyroLayout.padding)
+                .padding(.top, KyroLayout.smallPadding)
 
             switch savedListSelection {
             case .watchlist:
@@ -401,14 +401,14 @@ private struct SavedShortcutButtonBody: View {
 
     var body: some View {
         configuration.label
-            .foregroundColor(isProminent ? .siloBackground : .siloOnSurface)
+            .foregroundColor(isProminent ? .kyroBackground : .kyroOnSurface)
             .padding(.horizontal, 15)
             .frame(height: 40)
             .background(
                 Capsule()
                     .fill(
                         isProminent
-                            ? Color.siloOnSurface.opacity(0.96)
+                            ? Color.kyroOnSurface.opacity(0.96)
                             : (isSelected ? Color.white.opacity(0.14) : Color.clear)
                     )
             )
@@ -420,14 +420,14 @@ private struct SavedShortcutButtonBody: View {
             )
             .scaleEffect(isFocused ? 1.045 : 1.0)
             .shadow(
-                color: isFocused ? Color.siloOnSurface.opacity(0.36) : .clear,
+                color: isFocused ? Color.kyroOnSurface.opacity(0.36) : .clear,
                 radius: isFocused ? 18 : 0,
                 y: isFocused ? 6 : 0
             )
             .opacity(configuration.isPressed ? 0.7 : 1.0)
-            .animation(.easeOut(duration: SiloTheme.fastDuration), value: configuration.isPressed)
-            .animation(SiloTheme.springAnimation, value: isFocused)
-            .animation(SiloTheme.springAnimation, value: isSelected)
+            .animation(.easeOut(duration: KyroLayout.fastDuration), value: configuration.isPressed)
+            .animation(KyroLayout.springAnimation, value: isFocused)
+            .animation(KyroLayout.springAnimation, value: isSelected)
     }
 }
 #endif

@@ -22,9 +22,9 @@ struct DefaultArtwork: View {
             let side = max(geometry.size.width, geometry.size.height)
             ZStack {
                 Self.base
-                glow(.siloBrandBlue, opacity: 0.176, at: .topLeading, radius: side * 0.75)
-                glow(.siloBrandOrange, opacity: 0.144, at: .bottomTrailing, radius: side * 0.6)
-                glow(.siloBrandRed, opacity: 0.112, at: UnitPoint(x: 0.7, y: 0.3), radius: side * 0.5)
+                glow(.kyroBrandBlue, opacity: 0.176, at: .topLeading, radius: side * 0.75)
+                glow(.kyroBrandOrange, opacity: 0.144, at: .bottomTrailing, radius: side * 0.6)
+                glow(.kyroBrandRed, opacity: 0.112, at: UnitPoint(x: 0.7, y: 0.3), radius: side * 0.5)
                 if let symbol {
                     mark(symbol, width: markWidth(for: geometry.size.width))
                 }

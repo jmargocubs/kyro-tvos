@@ -122,7 +122,7 @@ struct TVEpisodeRowLabel<Still: View>: View {
         .foregroundStyle(isFocused ? TVKyroFocus.focusedInk : .white)
         .padding(still == nil ? 24 : 14)
         .background {
-            RoundedRectangle(cornerRadius: SiloTheme.cornerRadius, style: .continuous)
+            RoundedRectangle(cornerRadius: KyroLayout.cornerRadius, style: .continuous)
                 .fill(isFocused ? .white : .clear)
                 .shadow(color: .black.opacity(isFocused ? 0.4 : 0), radius: 22, y: 10)
         }

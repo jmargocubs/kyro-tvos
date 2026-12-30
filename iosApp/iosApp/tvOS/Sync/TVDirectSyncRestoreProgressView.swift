@@ -67,16 +67,16 @@ struct TVDirectSyncRestoreProgressView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(progress.stage.title)
                         .font(.system(size: 30, weight: .semibold))
-                        .foregroundStyle(Color.siloOnSurface)
+                        .foregroundStyle(Color.kyroOnSurface)
                         .accessibilityAddTraits(.isHeader)
                     if let countLabel = progress.countLabel {
                         Text(countLabel)
                             .font(.system(size: 21))
-                            .foregroundStyle(Color.siloOnSurface.opacity(0.65))
+                            .foregroundStyle(Color.kyroOnSurface.opacity(0.65))
                     } else if progress.stage == .receiving {
                         Text("Waiting for a validated record count")
                             .font(.system(size: 21))
-                            .foregroundStyle(Color.siloOnSurface.opacity(0.65))
+                            .foregroundStyle(Color.kyroOnSurface.opacity(0.65))
                     }
                 }
             }
@@ -84,7 +84,7 @@ struct TVDirectSyncRestoreProgressView: View {
             if !progress.isValid {
                 Label("Progress data is invalid", systemImage: "exclamationmark.triangle.fill")
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(Color.siloStatusWarning)
+                    .foregroundStyle(Color.kyroStatusWarning)
             } else if progress.stage == .receiving {
                 if let fraction = progress.fraction {
                     ProgressView(value: fraction)
@@ -104,7 +104,7 @@ struct TVDirectSyncRestoreProgressView: View {
         }
         .padding(32)
         .frame(maxWidth: 760, alignment: .leading)
-        .background(Color.siloSurface, in: RoundedRectangle(cornerRadius: 24))
+        .background(Color.kyroSurface, in: RoundedRectangle(cornerRadius: 24))
     }
 
     @ViewBuilder
@@ -112,16 +112,16 @@ struct TVDirectSyncRestoreProgressView: View {
         switch progress.stage {
         case .complete:
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 36)).foregroundStyle(Color.siloStatusLive)
+                .font(.system(size: 36)).foregroundStyle(Color.kyroStatusLive)
         case .failed:
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 36)).foregroundStyle(Color.siloStatusWarning)
+                .font(.system(size: 36)).foregroundStyle(Color.kyroStatusWarning)
         case .cancelled:
             Image(systemName: "xmark.circle.fill")
-                .font(.system(size: 36)).foregroundStyle(Color.siloOnSurface.opacity(0.55))
+                .font(.system(size: 36)).foregroundStyle(Color.kyroOnSurface.opacity(0.55))
         default:
             Image(systemName: "iphone.and.arrow.forward")
-                .font(.system(size: 34)).foregroundStyle(Color.siloOnSurface)
+                .font(.system(size: 34)).foregroundStyle(Color.kyroOnSurface)
         }
     }
 }

@@ -18,7 +18,7 @@ struct BrowseView: View {
         if let title {
             rootContent
                 .navigationTitle(title)
-                .siloNavigationTitleDisplayMode(.large)
+                .kyroNavigationTitleDisplayMode(.large)
         } else {
             rootContent
         }
@@ -36,13 +36,13 @@ struct BrowseView: View {
                 scrollContent
             }
         }
-        .siloPageBackground()
+        .kyroPageBackground()
         .overlay(alignment: .top) {
             // Grid is painted from cache but the server can't be reached —
             // flag the staleness instead of letting refresh fail silently.
             if ConnectionMonitor.shared.isOffline, !viewModel.items.isEmpty {
                 ServerUnreachablePill()
-                    .padding(.top, SiloTheme.padding)
+                    .padding(.top, KyroLayout.padding)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
@@ -64,7 +64,7 @@ struct BrowseView: View {
 
     private var emptyContent: some View {
         ScrollView {
-            VStack(spacing: SiloTheme.padding) {
+            VStack(spacing: KyroLayout.padding) {
                 if showsSearchShortcut {
                     searchBar
                 }
@@ -77,7 +77,7 @@ struct BrowseView: View {
 
                 emptyState
                     .frame(minHeight: 320)
-                    .padding(.horizontal, SiloTheme.padding)
+                    .padding(.horizontal, KyroLayout.padding)
             }
             .frame(maxWidth: .infinity)
         }
@@ -95,7 +95,7 @@ struct BrowseView: View {
                 subtitle: "There is nothing in this library yet."
             )
         case .noFilterMatches:
-            VStack(spacing: SiloTheme.padding) {
+            VStack(spacing: KyroLayout.padding) {
                 EmptyStateView(
                     icon: "line.3.horizontal.decrease.circle",
                     title: "No items match your current filters"
@@ -103,7 +103,7 @@ struct BrowseView: View {
                 Button("Clear filters") {
                     Task { await viewModel.clearFilters() }
                 }
-                .siloPrimaryButton()
+                .kyroPrimaryButton()
                 .frame(width: 200)
             }
         }
@@ -119,7 +119,7 @@ struct BrowseView: View {
 
     private var scrollContent: some View {
         ScrollView {
-            VStack(spacing: SiloTheme.padding) {
+            VStack(spacing: KyroLayout.padding) {
                 if showsSearchShortcut {
                     searchBar
                 }
@@ -140,7 +140,7 @@ struct BrowseView: View {
                         Task { await viewModel.loadItems() }
                     }
                 )
-                .padding(.horizontal, SiloTheme.padding)
+                .padding(.horizontal, KyroLayout.padding)
             }
         }
         .reportsPageChromeScroll()
@@ -155,25 +155,25 @@ struct BrowseView: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
-                    .foregroundColor(.siloSecondaryText)
+                    .foregroundColor(.kyroSecondaryText)
                 Text("Search...")
-                    .foregroundColor(.siloSecondaryText)
+                    .foregroundColor(.kyroSecondaryText)
                 Spacer()
             }
-            .font(.siloBody)
+            .font(.kyroBody)
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .background(
-                RoundedRectangle(cornerRadius: SiloTheme.cornerRadius)
-                    .fill(Color.siloSurfaceVariant)
+                RoundedRectangle(cornerRadius: KyroLayout.cornerRadius)
+                    .fill(Color.kyroSurfaceVariant)
                     .overlay(
-                        RoundedRectangle(cornerRadius: SiloTheme.cornerRadius)
-                            .stroke(Color.siloOutline, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: KyroLayout.cornerRadius)
+                            .stroke(Color.kyroOutline, lineWidth: 1)
                     )
             )
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, SiloTheme.padding)
+        .padding(.horizontal, KyroLayout.padding)
     }
 
     // MARK: - Control bar (Sort + Filter + Shuffle)
@@ -194,7 +194,7 @@ struct BrowseView: View {
                 shuffleButton
             }
         }
-        .padding(.horizontal, SiloTheme.padding)
+        .padding(.horizontal, KyroLayout.padding)
         .shuffleFailureAlert(shuffleLauncher)
     }
 
@@ -263,25 +263,25 @@ struct BrowseView: View {
             Image(systemName: icon)
                 .font(.system(size: 13, weight: .semibold))
             Text(text)
-                .font(.siloBody)
+                .font(.kyroBody)
             if let trailing {
                 Text(trailing)
-                    .font(.siloCaption)
-                    .foregroundColor(.siloSecondaryText)
+                    .font(.kyroCaption)
+                    .foregroundColor(.kyroSecondaryText)
             }
             if let badge, badge > 0 {
                 Text("\(badge)")
                     .font(.system(size: 11, weight: .bold, design: .monospaced))
-                    .foregroundColor(.siloBackground)
+                    .foregroundColor(.kyroBackground)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 1)
-                    .background(Capsule().fill(Color.siloOnSurface))
+                    .background(Capsule().fill(Color.kyroOnSurface))
             }
         }
-        .foregroundColor(.siloOnSurface)
+        .foregroundColor(.kyroOnSurface)
         .padding(.horizontal, 13)
         .padding(.vertical, 8)
-        .siloGlass(in: .capsule)
+        .kyroGlass(in: .capsule)
     }
 
     // MARK: - Active Filters
@@ -297,24 +297,24 @@ struct BrowseView: View {
                     }
                 }
             }
-            .padding(.horizontal, SiloTheme.padding)
+            .padding(.horizontal, KyroLayout.padding)
         }
     }
 
     private func filterChip(label: String, onRemove: @escaping () -> Void) -> some View {
         HStack(spacing: 4) {
             Text(label)
-                .font(.siloCaption)
-                .foregroundColor(.siloOnSurface)
+                .font(.kyroCaption)
+                .foregroundColor(.kyroOnSurface)
             Button(action: onRemove) {
                 Image(systemName: "xmark.circle.fill")
                     .font(.system(size: 14))
-                    .foregroundColor(.siloSecondaryText)
+                    .foregroundColor(.kyroSecondaryText)
             }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
-        .siloGlass(in: .capsule)
+        .kyroGlass(in: .capsule)
     }
 }
 
@@ -365,26 +365,26 @@ struct LibraryPageTabSelector: View {
         HStack(spacing: 8) {
             ForEach(LibraryPageTab.allCases) { tab in
                 Button {
-                    withAnimation(.easeInOut(duration: SiloTheme.normalDuration)) {
+                    withAnimation(.easeInOut(duration: KyroLayout.normalDuration)) {
                         selectedTab = tab
                     }
                 } label: {
                     Text(tab.title)
-                        .font(.siloCaption)
+                        .font(.kyroCaption)
                         .fontWeight(selectedTab == tab ? .semibold : .regular)
-                        .foregroundColor(selectedTab == tab ? Color.siloBackground : .siloSecondaryText)
+                        .foregroundColor(selectedTab == tab ? Color.kyroBackground : .kyroSecondaryText)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
                         .background(
                             Capsule()
-                                .fill(selectedTab == tab ? Color.siloOnSurface : Color.siloSurfaceElevated)
+                                .fill(selectedTab == tab ? Color.kyroOnSurface : Color.kyroSurfaceElevated)
                         )
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, SiloTheme.padding)
-        .padding(.vertical, SiloTheme.smallPadding)
+        .padding(.horizontal, KyroLayout.padding)
+        .padding(.vertical, KyroLayout.smallPadding)
     }
 }
 
@@ -491,7 +491,7 @@ struct LibraryRecommendedView: View {
                     ErrorView(state: error, onRetry: { Task { await viewModel.loadSections(libraryId: libraryId, mediaScope: mediaScope) } })
                 } else if viewModel.isLoading {
                     PosterRowsSkeleton()
-                        .padding(.top, SiloTheme.padding)
+                        .padding(.top, KyroLayout.padding)
                 } else if viewModel.scopeIncomplete {
                     scopeNotice
                 } else {
@@ -505,13 +505,13 @@ struct LibraryRecommendedView: View {
 
             if ConnectionMonitor.shared.isOffline, !viewModel.sections.isEmpty {
                 ServerUnreachablePill()
-                    .padding(.top, SiloTheme.padding)
+                    .padding(.top, KyroLayout.padding)
                     .transition(.move(edge: .top).combined(with: .opacity))
                     .zIndex(2)
             }
         }
         .animation(.easeInOut(duration: 0.18), value: ConnectionMonitor.shared.isOffline)
-        .siloPageBackground()
+        .kyroPageBackground()
         .task(id: "\(libraryId):\(mediaScope?.rawValue ?? "all")") {
             await viewModel.loadSections(libraryId: libraryId, mediaScope: mediaScope)
         }
@@ -522,7 +522,7 @@ struct LibraryRecommendedView: View {
 
     private var content: some View {
         ScrollView(.vertical, showsIndicators: false) {
-            LazyVStack(spacing: SiloTheme.largePadding) {
+            LazyVStack(spacing: KyroLayout.largePadding) {
                 if viewModel.scopeIncomplete { scopeNotice }
                 ForEach(viewModel.sections) { section in
                     SectionRow(
@@ -539,20 +539,20 @@ struct LibraryRecommendedView: View {
                     )
                 }
             }
-            .padding(.bottom, SiloTheme.largePadding)
+            .padding(.bottom, KyroLayout.largePadding)
         }
-        .siloScrollEdgeEffect()
+        .kyroScrollEdgeEffect()
         .reportsPageChromeScroll()
         .environment(\.browseLibraryId, libraryId)
     }
 
     private var scopeNotice: some View {
-        VStack(spacing: SiloTheme.smallPadding) {
+        VStack(spacing: KyroLayout.smallPadding) {
             Text("Some shelves could not be fully loaded. Retry or open Library to browse all titles.")
-                .font(.siloCaption)
-                .foregroundStyle(Color.siloSecondaryText)
+                .font(.kyroCaption)
+                .foregroundStyle(Color.kyroSecondaryText)
             Button("Retry") { Task { await viewModel.loadSections(libraryId: libraryId, mediaScope: mediaScope) } }
         }
-        .padding(SiloTheme.padding)
+        .padding(KyroLayout.padding)
     }
 }

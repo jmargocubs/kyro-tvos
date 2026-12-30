@@ -201,11 +201,11 @@ struct TVCascadeSelector: View {
         // Layout padding, not `.offset(y:)`: offset is render-only, so the
         // composite's layout (and focus) frame would stop covering the visible
         // flyout.
-        HStack(alignment: .top, spacing: SiloTheme.Skyline.flyoutGap) {
+        HStack(alignment: .top, spacing: KyroLayout.Skyline.flyoutGap) {
             librariesPanel
 
             flyout
-                .frame(width: SiloTheme.Skyline.flyoutWidth, alignment: .top)
+                .frame(width: KyroLayout.Skyline.flyoutWidth, alignment: .top)
                 .opacity(flyoutAnchorId != nil ? 1 : 0)
                 .padding(.top, flyoutTopPadding)
                 // Animate the follow on the *discrete* anchor change, never on
@@ -215,7 +215,7 @@ struct TVCascadeSelector: View {
                 // layout pass, so `AnimatorState.combine` accumulates without
                 // bound and the CA transaction never commits (hard UI freeze).
                 .animation(
-                    reduceMotion ? nil : .easeInOut(duration: SiloTheme.Skyline.flyoutOpenDuration),
+                    reduceMotion ? nil : .easeInOut(duration: KyroLayout.Skyline.flyoutOpenDuration),
                     value: flyoutAnchorId
                 )
         }
@@ -253,10 +253,10 @@ struct TVCascadeSelector: View {
 
             libraryRows
         }
-        .padding(SiloTheme.Skyline.dropdownPadding)
-        .frame(width: SiloTheme.Skyline.dropdownWidth, alignment: .leading)
+        .padding(KyroLayout.Skyline.dropdownPadding)
+        .frame(width: KyroLayout.Skyline.dropdownWidth, alignment: .leading)
         .modifier(TVSkylinePanelChrome(
-            cornerRadius: SiloTheme.Skyline.dropdownCornerRadius
+            cornerRadius: KyroLayout.Skyline.dropdownCornerRadius
         ))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(type.title) libraries")
@@ -270,7 +270,7 @@ struct TVCascadeSelector: View {
             }
         }
 
-        if libraries.count > SiloTheme.Skyline.cascadeMaxVisibleRows {
+        if libraries.count > KyroLayout.Skyline.cascadeMaxVisibleRows {
             // Cap the visible height at the spec's 6 rows, then scroll
             // internally as the composite cascade focus rolls the list.
             ScrollViewReader { proxy in
@@ -280,7 +280,7 @@ struct TVCascadeSelector: View {
                 .onAppear { scrollFocusedLibrary(with: proxy) }
                 .onChange(of: focus) { _, _ in scrollFocusedLibrary(with: proxy) }
             }
-            .frame(maxHeight: estimatedRowHeight * CGFloat(SiloTheme.Skyline.cascadeMaxVisibleRows))
+            .frame(maxHeight: estimatedRowHeight * CGFloat(KyroLayout.Skyline.cascadeMaxVisibleRows))
         } else {
             VStack(alignment: .leading, spacing: 0) { rows }
         }
@@ -332,10 +332,10 @@ struct TVCascadeSelector: View {
                 }
             }
         }
-        .padding(SiloTheme.Skyline.dropdownPadding)
-        .frame(width: SiloTheme.Skyline.dropdownWidth, alignment: .leading)
+        .padding(KyroLayout.Skyline.dropdownPadding)
+        .frame(width: KyroLayout.Skyline.dropdownWidth, alignment: .leading)
         .modifier(TVSkylinePanelChrome(
-            cornerRadius: SiloTheme.Skyline.dropdownCornerRadius
+            cornerRadius: KyroLayout.Skyline.dropdownCornerRadius
         ))
         .fixedSize()
         .accessibilityElement(children: .contain)
@@ -362,10 +362,10 @@ struct TVCascadeSelector: View {
                     }
                 }
             }
-            .padding(SiloTheme.Skyline.flyoutPadding)
-            .frame(width: SiloTheme.Skyline.flyoutWidth, alignment: .leading)
+            .padding(KyroLayout.Skyline.flyoutPadding)
+            .frame(width: KyroLayout.Skyline.flyoutWidth, alignment: .leading)
             .modifier(TVSkylinePanelChrome(
-                cornerRadius: SiloTheme.Skyline.flyoutCornerRadius
+                cornerRadius: KyroLayout.Skyline.flyoutCornerRadius
             ))
             .fixedSize()
             .coordinateSpace(name: Self.flyoutSpace)
@@ -380,7 +380,7 @@ struct TVCascadeSelector: View {
             // Keep the flyout's slot so the composite's focus frame never
             // shrinks: Down from the tab must always find this dropdown under it.
             Color.clear
-                .frame(width: SiloTheme.Skyline.flyoutWidth, height: 1)
+                .frame(width: KyroLayout.Skyline.flyoutWidth, height: 1)
                 .accessibilityHidden(true)
         }
     }
@@ -417,7 +417,7 @@ struct TVCascadeSelector: View {
     private func flyoutHeader(_ text: String) -> some View {
         TVSkylinePanelHeader(
             text: text,
-            size: SiloTheme.Skyline.flyoutHeaderSize,
+            size: KyroLayout.Skyline.flyoutHeaderSize,
             horizontalPadding: 14,
             topPadding: 6,
             bottomPadding: 8
@@ -478,7 +478,7 @@ struct TVCascadeSelector: View {
         flyoutFollowTask?.cancel()
         flyoutFollowTask = Task { @MainActor in
             try? await Task.sleep(
-                nanoseconds: SiloTheme.Skyline.flyoutFollowDebounceMilliseconds * 1_000_000
+                nanoseconds: KyroLayout.Skyline.flyoutFollowDebounceMilliseconds * 1_000_000
             )
             guard !Task.isCancelled else { return }
             // Only follow if focus is still on this library row.
@@ -492,14 +492,14 @@ struct TVCascadeSelector: View {
     }
 
     private var estimatedRowHeight: CGFloat {
-        SiloTheme.Skyline.cascadeRowTextSize
-            + SiloTheme.Skyline.cascadeRowPaddingVertical * 2
+        KyroLayout.Skyline.cascadeRowTextSize
+            + KyroLayout.Skyline.cascadeRowPaddingVertical * 2
             + 6 // row spacing slack so the 6th row isn't clipped mid-glyph
     }
 
     private func scrollFocusedLibrary(with proxy: ScrollViewProxy) {
         guard case .library(let libraryId) = focus else { return }
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: SiloTheme.Skyline.flyoutOpenDuration)) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: KyroLayout.Skyline.flyoutOpenDuration)) {
             proxy.scrollTo(Focus.library(libraryId), anchor: .center)
         }
     }
@@ -565,10 +565,10 @@ private struct TVCascadeLibraryRowLabel: View {
         HStack(spacing: 14) {
             Image(systemName: systemImage)
                 .font(.system(size: 22, weight: .semibold))
-                .frame(width: SiloTheme.Skyline.cascadeRowIconSize)
+                .frame(width: KyroLayout.Skyline.cascadeRowIconSize)
 
             Text(title)
-                .font(.system(size: SiloTheme.Skyline.cascadeRowTextSize, weight: .semibold))
+                .font(.system(size: KyroLayout.Skyline.cascadeRowTextSize, weight: .semibold))
                 .lineLimit(1)
 
             Spacer(minLength: 12)
@@ -580,10 +580,10 @@ private struct TVCascadeLibraryRowLabel: View {
             }
         }
         .foregroundStyle(foreground)
-        .padding(.horizontal, SiloTheme.Skyline.cascadeRowPaddingHorizontal)
-        .padding(.vertical, SiloTheme.Skyline.cascadeRowPaddingVertical)
+        .padding(.horizontal, KyroLayout.Skyline.cascadeRowPaddingHorizontal)
+        .padding(.vertical, KyroLayout.Skyline.cascadeRowPaddingVertical)
         .background(
-            RoundedRectangle(cornerRadius: SiloTheme.Skyline.cascadeRowCornerRadius, style: .continuous)
+            RoundedRectangle(cornerRadius: KyroLayout.Skyline.cascadeRowCornerRadius, style: .continuous)
                 .fill(isFocused ? Color.white : Color.clear)
         )
         // Row selection should read immediately as the remote moves.
@@ -591,7 +591,7 @@ private struct TVCascadeLibraryRowLabel: View {
     }
 
     private var foreground: Color {
-        isFocused ? .siloBackground : .white.opacity(0.9)
+        isFocused ? .kyroBackground : .white.opacity(0.9)
     }
 }
 
@@ -609,16 +609,16 @@ private struct TVCascadeSectionRowLabel: View {
                 .frame(width: 26)
 
             Text(title)
-                .font(.system(size: SiloTheme.Skyline.flyoutRowTextSize, weight: .semibold))
+                .font(.system(size: KyroLayout.Skyline.flyoutRowTextSize, weight: .semibold))
                 .lineLimit(1)
 
             Spacer(minLength: 0)
         }
-        .foregroundStyle(isFocused ? Color.siloBackground : .white.opacity(0.86))
-        .padding(.horizontal, SiloTheme.Skyline.flyoutRowPaddingHorizontal)
-        .padding(.vertical, SiloTheme.Skyline.flyoutRowPaddingVertical)
+        .foregroundStyle(isFocused ? Color.kyroBackground : .white.opacity(0.86))
+        .padding(.horizontal, KyroLayout.Skyline.flyoutRowPaddingHorizontal)
+        .padding(.vertical, KyroLayout.Skyline.flyoutRowPaddingVertical)
         .background(
-            RoundedRectangle(cornerRadius: SiloTheme.Skyline.flyoutRowCornerRadius, style: .continuous)
+            RoundedRectangle(cornerRadius: KyroLayout.Skyline.flyoutRowCornerRadius, style: .continuous)
                 .fill(isFocused ? Color.white : Color.clear)
         )
         // Row selection should read immediately as the remote moves.

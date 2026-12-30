@@ -105,49 +105,49 @@ struct TVApprovalCard: View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Sign in \(request.deviceName)?")
-                    .font(.siloTitle)
+                    .font(.kyroTitle)
                     .fixedSize(horizontal: false, vertical: true)
                 if let platform = request.platformLabel {
-                    Text(platform).font(.siloCaption).foregroundStyle(.secondary)
+                    Text(platform).font(.kyroCaption).foregroundStyle(.secondary)
                 }
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("Check that your TV shows").font(.siloCaption).foregroundStyle(.secondary)
+                Text("Check that your TV shows").font(.kyroCaption).foregroundStyle(.secondary)
                 Text(request.code)
-                    .font(.siloPIN)
+                    .font(.kyroPIN)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .accessibilityLabel(Text(DeviceUserCode.spokenCharacters(request.code)).speechSpellsOutCharacters())
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                Text(signInLine(request)).font(.siloBody).fixedSize(horizontal: false, vertical: true)
+                Text(signInLine(request)).font(.kyroBody).fixedSize(horizontal: false, vertical: true)
                 if onSwitchAccount != nil {
                     Button(Self.switchAccountLink(model.accountSwitch)) { confirmsSwitchAccount = true }
-                        .font(.siloCaption)
+                        .font(.kyroCaption)
                         .disabled(busy)
                 }
             }
 
             Label(Self.profilesLine, systemImage: "person.2")
-                .font(.siloCaption)
+                .font(.kyroCaption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Label(Self.onlyApproveInFrontLine, systemImage: "exclamationmark.shield")
-                .font(.siloCaption)
+                .font(.kyroCaption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if let line = requestedLine(request) {
-                Text(line).font(.siloCaption).foregroundStyle(.secondary)
+                Text(line).font(.kyroCaption).foregroundStyle(.secondary)
             }
 
             Button {
                 Task { await model.approve() }
             } label: {
                 HStack {
-                    if busy && !declining { ProgressView().tint(Color.siloBackground) }
-                    Text("Sign in TV").font(.siloHeadline)
+                    if busy && !declining { ProgressView().tint(Color.kyroBackground) }
+                    Text("Sign in TV").font(.kyroHeadline)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
@@ -165,7 +165,7 @@ struct TVApprovalCard: View {
                 .frame(maxWidth: .infinity).padding(.vertical, 6)
             }
             .buttonStyle(.plain)
-            .foregroundStyle(Color.siloSecondaryText)
+            .foregroundStyle(Color.kyroSecondaryText)
             .disabled(busy)
         }
     }
@@ -211,7 +211,7 @@ struct TVApprovalCard: View {
                    title: "We couldn't find that code on \(serverName).",
                    detail: "Check the code on your TV. The TV shows its server's name at the top of its screen.")
             if !otherServers.isEmpty {
-                Text("Try another server").font(.siloCaption).foregroundStyle(.secondary)
+                Text("Try another server").font(.kyroCaption).foregroundStyle(.secondary)
                 ForEach(otherServers) { server in
                     Button {
                         onChooseServer(server)
@@ -224,7 +224,7 @@ struct TVApprovalCard: View {
             }
             if let onEnterAnotherCode {
                 Button(action: onEnterAnotherCode) {
-                    Text("Enter another code").font(.siloHeadline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                    Text("Enter another code").font(.kyroHeadline).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
                 .pairingPrimaryButton()
             }
@@ -235,9 +235,9 @@ struct TVApprovalCard: View {
     private func result(symbol: String, tint: Color, title: String, detail: String?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Image(systemName: symbol).font(.system(size: 36)).foregroundStyle(tint).accessibilityHidden(true)
-            Text(title).font(.siloHeadline).fixedSize(horizontal: false, vertical: true)
+            Text(title).font(.kyroHeadline).fixedSize(horizontal: false, vertical: true)
             if let detail {
-                Text(detail).font(.siloCaption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(detail).font(.kyroCaption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityElement(children: .combine)
@@ -245,7 +245,7 @@ struct TVApprovalCard: View {
 
     private func closeButton(_ title: String) -> some View {
         Button(action: onClose) {
-            Text(title).font(.siloHeadline).frame(maxWidth: .infinity).padding(.vertical, 6)
+            Text(title).font(.kyroHeadline).frame(maxWidth: .infinity).padding(.vertical, 6)
         }
         .buttonStyle(.bordered)
         .controlSize(.large)

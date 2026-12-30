@@ -109,17 +109,17 @@ private struct TrailerCardLabel: View {
                 if let secondaryLine {
                     Text(secondaryLine)
                         .font(.system(size: 23, weight: .medium))
-                        .foregroundColor(.siloSecondaryText)
+                        .foregroundColor(.kyroSecondaryText)
                         .lineLimit(1)
                 }
             }
-            .animation(.easeOut(duration: SiloTheme.fastDuration), value: isFocused)
+            .animation(.easeOut(duration: KyroLayout.fastDuration), value: isFocused)
         }
         .frame(width: cardWidth, alignment: .leading)
     }
 
     private var titleColor: Color {
-        isFocused ? .siloOnSurface : Color.siloOnSurface.opacity(0.92)
+        isFocused ? .kyroOnSurface : Color.kyroOnSurface.opacity(0.92)
     }
 
     /// Remote cards say where they go — selecting one leaves the app for
@@ -136,7 +136,7 @@ private struct TrailerCardLabel: View {
 
     private var thumbnail: some View {
         ZStack {
-            Color.siloSurfaceElevated
+            Color.kyroSurfaceElevated
                 .frame(width: cardWidth, height: thumbHeight)
 
             artwork
@@ -164,7 +164,7 @@ private struct TrailerCardLabel: View {
         } else {
             Image(systemName: "film")
                 .font(.system(size: 48))
-                .foregroundColor(.siloSecondaryText)
+                .foregroundColor(.kyroSecondaryText)
                 .frame(width: cardWidth, height: thumbHeight)
         }
     }
@@ -211,16 +211,16 @@ struct TVTrailerStatusPill: View {
         HStack(spacing: 14) {
             if isFetching {
                 ProgressView()
-                    .tint(.siloOnSurface)
+                    .tint(.kyroOnSurface)
             } else {
                 Image(systemName: "info.circle")
                     .font(.system(size: 24, weight: .semibold))
-                    .foregroundColor(.siloOnSurface)
+                    .foregroundColor(.kyroOnSurface)
             }
 
             Text(message)
                 .font(.system(size: 24, weight: .semibold))
-                .foregroundColor(.siloOnSurface)
+                .foregroundColor(.kyroOnSurface)
                 .lineLimit(1)
         }
         .padding(.horizontal, 26)

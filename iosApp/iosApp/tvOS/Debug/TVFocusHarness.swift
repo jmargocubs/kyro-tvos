@@ -102,7 +102,7 @@ private struct TVFocusHarnessShell: View {
 
     private var standInBody: some View {
         ZStack(alignment: .top) {
-            Color.siloBackground.ignoresSafeArea()
+            Color.kyroBackground.ignoresSafeArea()
             pageContent
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .disabled(tvPanelDisablesUnderlyingContent(isOpen: openPanel != nil, isEntered: panelEntered))
@@ -164,8 +164,8 @@ private struct TVFocusHarnessShell: View {
             .allowsHitTesting(isOpen)
             .disabled(ungatedPanels ? false : !participates)
             // Level-1 column centred under the tab, as the shell places it.
-            .padding(.leading, max(SiloTheme.Skyline.safeAreaX,
-                                   moviesTabFrame.midX - SiloTheme.Skyline.dropdownWidth / 2))
+            .padding(.leading, max(KyroLayout.Skyline.safeAreaX,
+                                   moviesTabFrame.midX - KyroLayout.Skyline.dropdownWidth / 2))
 
             // A closed dropdown that is never eligible here: it only has to sit over the row.
             TVForYouDropdown(acceptsFocus: false, focusEntryGeneration: 0, onPanelFocusChanged: { _ in },
@@ -176,7 +176,7 @@ private struct TVFocusHarnessShell: View {
                 .disabled(!ungatedPanels)
                 .padding(.leading, 900)
         }
-        .padding(.top, SiloTheme.Skyline.dropdownTopInset)
+        .padding(.top, KyroLayout.Skyline.dropdownTopInset)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .overlay(alignment: .bottomLeading) {
             Text("Harness selection: \(lastSelection)")
@@ -198,7 +198,7 @@ private struct TVFocusHarnessShell: View {
         dwellTask?.cancel()
         guard let panel else { return }
         dwellTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(Int(SiloTheme.Skyline.cascadeDwellMilliseconds)))
+            try? await Task.sleep(for: .milliseconds(Int(KyroLayout.Skyline.cascadeDwellMilliseconds)))
             guard !Task.isCancelled, menuFocus == item else { return }
             openPanel = panel
         }
@@ -257,8 +257,8 @@ private struct TVFocusHarnessShell: View {
                 }
             }
         }
-        .frame(height: SiloTheme.Skyline.barHeight)
-        .padding(.top, SiloTheme.Skyline.barTopInset)
+        .frame(height: KyroLayout.Skyline.barHeight)
+        .padding(.top, KyroLayout.Skyline.barTopInset)
         .frame(maxWidth: .infinity)
         .defaultFocus($menuFocus, selectedMenuItem, priority: .userInitiated)
         .focusSection()

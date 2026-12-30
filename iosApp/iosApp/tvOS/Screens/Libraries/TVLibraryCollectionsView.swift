@@ -29,11 +29,11 @@ struct TVLibraryCollectionsView: View {
         ScrollView(.vertical, showsIndicators: false) {
             LazyVStack(spacing: 44, pinnedViews: []) {
                 Color.clear
-                    .frame(height: SiloTheme.Skyline.libraryContentTopInset)
+                    .frame(height: KyroLayout.Skyline.libraryContentTopInset)
 
                 gridContent
             }
-            .padding(.bottom, SiloTheme.largePadding)
+            .padding(.bottom, KyroLayout.largePadding)
         }
         .modifier(TVMenuEntryScroll(request: focusRequest, isTopMenuFocused: isTopMenuFocused, onReady: noteShellFocusRequest))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -79,25 +79,25 @@ struct TVLibraryCollectionsView: View {
                             // cascade/dropdown section headers, at grid scale.
                             Text(section.name.uppercased())
                                 .font(.system(
-                                    size: SiloTheme.Skyline.collectionGridGroupHeaderSize,
+                                    size: KyroLayout.Skyline.collectionGridGroupHeaderSize,
                                     design: .monospaced
                                 ))
-                                .tracking(SiloTheme.Skyline.collectionGridGroupHeaderSize * 0.26)
-                                .foregroundColor(.siloOnSurface.opacity(0.38))
+                                .tracking(KyroLayout.Skyline.collectionGridGroupHeaderSize * 0.26)
+                                .foregroundColor(.kyroOnSurface.opacity(0.38))
                                 .lineLimit(1)
-                                .padding(.leading, SiloTheme.safePadding)
+                                .padding(.leading, KyroLayout.safePadding)
                         }
                         LazyVGrid(
                             columns: Array(
                                 repeating: GridItem(
                                     .flexible(),
-                                    spacing: SiloTheme.Skyline.collectionGridColumnSpacing,
+                                    spacing: KyroLayout.Skyline.collectionGridColumnSpacing,
                                     alignment: .top
                                 ),
                                 count: resolvedColumnCount
                             ),
                             alignment: .leading,
-                            spacing: SiloTheme.Skyline.collectionGridRowSpacing
+                            spacing: KyroLayout.Skyline.collectionGridRowSpacing
                         ) {
                             ForEach(section.collections) { collection in
                                 let isFirstOverall =
@@ -123,7 +123,7 @@ struct TVLibraryCollectionsView: View {
                                 .frame(maxWidth: .infinity)
                             }
                         }
-                        .padding(.horizontal, SiloTheme.safePadding)
+                        .padding(.horizontal, KyroLayout.safePadding)
                     }
                 }
             }
@@ -187,7 +187,7 @@ struct TVLibraryCollectionsView: View {
     }
 
     private var resolvedColumnCount: Int {
-        let standard = SiloTheme.Skyline.collectionGridColumnCount
+        let standard = KyroLayout.Skyline.collectionGridColumnCount
         switch uiCustomization.cardPresentation.posterSize {
         case .compact: return standard + 1
         case .standard: return standard

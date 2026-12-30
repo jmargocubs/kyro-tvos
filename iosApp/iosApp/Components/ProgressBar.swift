@@ -10,7 +10,7 @@ struct ProgressBar: View {
     private let fill = KyroTheme.accent
     #else
     private let height: CGFloat = 3
-    private let fill = Color.siloOnSurface
+    private let fill = Color.kyroOnSurface
     #endif
 
     var body: some View {

@@ -38,18 +38,18 @@ struct MacFeaturedHero: View {
             ZStack(alignment: .bottomLeading) {
                 backdrop(for: item)
                 scrim
-                VStack(alignment: .leading, spacing: SiloTheme.largePadding) {
+                VStack(alignment: .leading, spacing: KyroLayout.largePadding) {
                     details(for: item)
                     titleStrip
                 }
-                .padding(.bottom, SiloTheme.padding)
+                .padding(.bottom, KyroLayout.padding)
             }
             .frame(maxWidth: .infinity)
             // A share of the window, so the rows below stay in view.
             .containerRelativeFrame(.vertical) { length, _ in
                 min(
-                    SiloTheme.macHeroMaxHeight,
-                    max(SiloTheme.macHeroMinHeight, length * SiloTheme.macHeroWindowFraction)
+                    KyroLayout.macHeroMaxHeight,
+                    max(KyroLayout.macHeroMinHeight, length * KyroLayout.macHeroWindowFraction)
                 )
             }
             .clipped()
@@ -94,7 +94,7 @@ struct MacFeaturedHero: View {
                 )
                 .episodeSpoilerBlur(EpisodeSpoilerPreferences.shared.settings.hidesImage(for: item))
             } else {
-                Color.siloSurfaceElevated
+                Color.kyroSurfaceElevated
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -111,8 +111,8 @@ struct MacFeaturedHero: View {
         ZStack {
             LinearGradient(
                 stops: [
-                    .init(color: .siloPageCanvas, location: 0),
-                    .init(color: Color.siloPageCanvas.opacity(0.7), location: 0.3),
+                    .init(color: .kyroPageCanvas, location: 0),
+                    .init(color: Color.kyroPageCanvas.opacity(0.7), location: 0.3),
                     .init(color: .clear, location: 0.7),
                 ],
                 startPoint: .leading,
@@ -121,7 +121,7 @@ struct MacFeaturedHero: View {
             LinearGradient(
                 stops: [
                     .init(color: .clear, location: 0.45),
-                    .init(color: .siloPageCanvas, location: 1),
+                    .init(color: .kyroPageCanvas, location: 1),
                 ],
                 startPoint: .top,
                 endPoint: .bottom
@@ -132,52 +132,52 @@ struct MacFeaturedHero: View {
     }
 
     private func details(for item: SectionItem) -> some View {
-        VStack(alignment: .leading, spacing: SiloTheme.spacing) {
+        VStack(alignment: .leading, spacing: KyroLayout.spacing) {
             Text("Featured — No. \(Self.twoDigit(index + 1))")
-                .font(.siloCaption.weight(.semibold))
+                .font(.kyroCaption.weight(.semibold))
                 .textCase(.uppercase)
-                .tracking(SiloTheme.macSidebarHeadingTracking)
-                .foregroundStyle(Color.siloSecondaryText)
+                .tracking(KyroLayout.macSidebarHeadingTracking)
+                .foregroundStyle(Color.kyroSecondaryText)
 
             title(for: item)
 
             if let metadata = Self.metadataLine(for: item) {
                 Text(metadata)
-                    .font(.siloBody.weight(.semibold))
-                    .foregroundStyle(Color.siloOnSurface)
+                    .font(.kyroBody.weight(.semibold))
+                    .foregroundStyle(Color.kyroOnSurface)
                     .lineLimit(1)
             }
 
             overview(for: item)
 
-            HStack(spacing: SiloTheme.spacing) {
+            HStack(spacing: KyroLayout.spacing) {
                 // A series has nothing to play directly; More Info opens it.
                 if SiloMediaType.isDirectlyPlayable(item.type) {
                     Button { play(item) } label: {
                         Label("Play", systemImage: "play.fill")
-                            .font(.siloBody.weight(.semibold))
-                            .foregroundStyle(Color.siloBackground)
-                            .padding(.horizontal, SiloTheme.largePadding)
-                            .padding(.vertical, SiloTheme.spacing)
-                            .background(Capsule().fill(Color.siloPrimary))
+                            .font(.kyroBody.weight(.semibold))
+                            .foregroundStyle(Color.kyroBackground)
+                            .padding(.horizontal, KyroLayout.largePadding)
+                            .padding(.vertical, KyroLayout.spacing)
+                            .background(Capsule().fill(Color.kyroPrimary))
                             .contentShape(Capsule())
                     }
                 }
                 Button { openDetail(item) } label: {
                     Label("More Info", systemImage: "info.circle")
-                        .font(.siloBody.weight(.semibold))
-                        .foregroundStyle(Color.siloOnSurface)
-                        .padding(.horizontal, SiloTheme.largePadding)
-                        .padding(.vertical, SiloTheme.spacing)
-                        .background(Capsule().fill(Color.siloChromeSelectedFill))
-                        .overlay(Capsule().stroke(Color.siloChromeSelectedBorder))
+                        .font(.kyroBody.weight(.semibold))
+                        .foregroundStyle(Color.kyroOnSurface)
+                        .padding(.horizontal, KyroLayout.largePadding)
+                        .padding(.vertical, KyroLayout.spacing)
+                        .background(Capsule().fill(Color.kyroChromeSelectedFill))
+                        .overlay(Capsule().stroke(Color.kyroChromeSelectedBorder))
                         .contentShape(Capsule())
                 }
             }
-            .buttonStyle(.siloFlat)
-            .padding(.top, SiloTheme.smallPadding)
+            .buttonStyle(.kyroFlat)
+            .padding(.top, KyroLayout.smallPadding)
         }
-        .frame(maxWidth: SiloTheme.macHeroTextWidth, alignment: .leading)
+        .frame(maxWidth: KyroLayout.macHeroTextWidth, alignment: .leading)
         .padding(.leading, HomeFeedMetrics.gutter)
     }
 
@@ -191,15 +191,15 @@ struct MacFeaturedHero: View {
                 contentId: item.contentId,
                 pendingLanguage: presentation.pendingLanguage
             )
-            VStack(alignment: .leading, spacing: SiloTheme.smallPadding) {
+            VStack(alignment: .leading, spacing: KyroLayout.smallPadding) {
                 Text(overview)
-                    .font(.siloBody)
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .font(.kyroBody)
+                    .foregroundStyle(Color.kyroSecondaryText)
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
                     .opacity(presentation.status == .translating ? 0.5 : 1)
                 if presentation.status != nil || offersTranslation {
-                    HStack(spacing: SiloTheme.spacing) {
+                    HStack(spacing: KyroLayout.spacing) {
                         if let status = presentation.status {
                             DescriptionTranslationStatusLabel(status: status)
                         }
@@ -212,14 +212,14 @@ struct MacFeaturedHero: View {
                                 )
                             } label: {
                                 Label("Translate", systemImage: MachineTranslation.symbol)
-                                    .font(.siloCaption)
-                                    .foregroundStyle(Color.siloSecondaryText)
-                                    .padding(.horizontal, SiloTheme.spacing)
+                                    .font(.kyroCaption)
+                                    .foregroundStyle(Color.kyroSecondaryText)
+                                    .padding(.horizontal, KyroLayout.spacing)
                                     .padding(.vertical, 2)
-                                    .overlay(Capsule().stroke(Color.siloChromeSelectedBorder))
+                                    .overlay(Capsule().stroke(Color.kyroChromeSelectedBorder))
                                     .contentShape(Capsule())
                             }
-                            .buttonStyle(.siloFlat)
+                            .buttonStyle(.kyroFlat)
                         }
                     }
                 }
@@ -240,8 +240,8 @@ struct MacFeaturedHero: View {
     @ViewBuilder
     private func title(for item: SectionItem) -> some View {
         let name = Text(item.title)
-            .font(.siloHeroTitle)
-            .foregroundStyle(Color.siloOnSurface)
+            .font(.kyroHeroTitle)
+            .foregroundStyle(Color.kyroOnSurface)
             .lineLimit(2)
             .minimumScaleFactor(0.7)
 
@@ -266,7 +266,7 @@ struct MacFeaturedHero: View {
     }
 
     private static var logoSize: CGSize {
-        CGSize(width: SiloTheme.macHeroLogoWidth, height: SiloTheme.macHeroLogoHeight)
+        CGSize(width: KyroLayout.macHeroLogoWidth, height: KyroLayout.macHeroLogoHeight)
     }
 
     /// Every title in the section, with the one on show highlighted.
@@ -278,7 +278,7 @@ struct MacFeaturedHero: View {
                         Button { select(offset) } label: {
                             thumbnail(for: entry, isCurrent: offset == index)
                         }
-                        .buttonStyle(.siloFlat)
+                        .buttonStyle(.kyroFlat)
                         .id(entry.contentId)
                         .accessibilityLabel(entry.title)
                         .accessibilityAddTraits(offset == index ? .isSelected : [])
@@ -286,16 +286,16 @@ struct MacFeaturedHero: View {
                 }
                 .padding(.horizontal, HomeFeedMetrics.gutter)
                 // Room for the highlight ring, which draws outside the art.
-                .padding(.vertical, SiloTheme.smallPadding)
+                .padding(.vertical, KyroLayout.smallPadding)
             }
             .onChange(of: index) { _, newIndex in
                 guard section.items.indices.contains(newIndex) else { return }
-                withAnimation(.easeInOut(duration: SiloTheme.slowDuration)) {
+                withAnimation(.easeInOut(duration: KyroLayout.slowDuration)) {
                     proxy.scrollTo(section.items[newIndex].contentId, anchor: .center)
                 }
             }
         }
-        .frame(height: Self.thumbnailSize.height + SiloTheme.smallPadding * 2)
+        .frame(height: Self.thumbnailSize.height + KyroLayout.smallPadding * 2)
     }
 
     /// The list's posters match the poster rows below the hero, including
@@ -319,25 +319,25 @@ struct MacFeaturedHero: View {
                     for: EpisodeWatchState(sectionItem: entry), isEpisodeStill: entry.posterIsEpisodeStill
                 ))
             } else {
-                Color.siloSurfaceElevated
+                Color.kyroSurfaceElevated
                     .overlay {
                         Text(entry.title)
-                            .font(.siloSmall)
-                            .foregroundStyle(Color.siloSecondaryText)
+                            .font(.kyroSmall)
+                            .foregroundStyle(Color.kyroSecondaryText)
                             .multilineTextAlignment(.center)
-                            .padding(SiloTheme.smallPadding)
+                            .padding(KyroLayout.smallPadding)
                     }
             }
         }
         .frame(width: Self.thumbnailSize.width, height: Self.thumbnailSize.height)
         .clipShape(shape)
         .overlay {
-            shape.fill(Color.black.opacity(isCurrent ? 0 : SiloTheme.macHeroUnselectedShade))
+            shape.fill(Color.black.opacity(isCurrent ? 0 : KyroLayout.macHeroUnselectedShade))
         }
         .overlay {
             shape.strokeBorder(
-                isCurrent ? Color.siloPrimary : Color.clear,
-                lineWidth: SiloTheme.macHeroSelectionRingWidth
+                isCurrent ? Color.kyroPrimary : Color.clear,
+                lineWidth: KyroLayout.macHeroSelectionRingWidth
             )
         }
         .contentShape(shape)
@@ -362,7 +362,7 @@ struct MacFeaturedHero: View {
 
     private func advanceAfterDelay() async {
         guard !isPaused, section.items.count > 1 else { return }
-        try? await Task.sleep(for: .seconds(SiloTheme.macHeroAdvanceSeconds))
+        try? await Task.sleep(for: .seconds(KyroLayout.macHeroAdvanceSeconds))
         guard !Task.isCancelled else { return }
         step(1)
     }
@@ -373,7 +373,7 @@ struct MacFeaturedHero: View {
             if let item { openDetail(item) }
             return
         }
-        withAnimation(.easeInOut(duration: SiloTheme.slowDuration)) {
+        withAnimation(.easeInOut(duration: KyroLayout.slowDuration)) {
             index = offset
         }
     }
@@ -381,7 +381,7 @@ struct MacFeaturedHero: View {
     private func step(_ delta: Int) {
         let count = section.items.count
         guard count > 1 else { return }
-        withAnimation(.easeInOut(duration: SiloTheme.slowDuration)) {
+        withAnimation(.easeInOut(duration: KyroLayout.slowDuration)) {
             index = (index + delta + count) % count
         }
     }

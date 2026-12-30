@@ -227,7 +227,7 @@ struct ProfileSelectionView: View {
         Text("Who's watching?")
             .font(.system(size: titleSize, weight: .heavy))
             .kerning(-titleSize * 0.025)
-            .foregroundStyle(Color.siloOnSurface)
+            .foregroundStyle(Color.kyroOnSurface)
             .lineLimit(1)
             .minimumScaleFactor(0.75)
             .frame(maxWidth: .infinity)
@@ -242,7 +242,7 @@ struct ProfileSelectionView: View {
     private var accountLine: some View {
         Text(viewModel.accountName.map { "Signed in as \($0)" } ?? " ")
             .font(.system(size: MarqueeMetrics.leadFont))
-            .foregroundStyle(Color.siloOnSurface.opacity(0.62))
+            .foregroundStyle(Color.kyroOnSurface.opacity(0.62))
             .lineLimit(1)
             .frame(maxWidth: .infinity)
             .opacity(viewModel.accountName == nil ? 0 : 1)

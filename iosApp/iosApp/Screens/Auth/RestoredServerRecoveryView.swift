@@ -92,7 +92,7 @@ struct RestoredServerRecoveryView: View {
                 Text(title)
                     .font(.system(size: MarqueeMetrics.heroFont, weight: .heavy))
                     .kerning(-2)
-                    .foregroundStyle(Color.siloOnSurface)
+                    .foregroundStyle(Color.kyroOnSurface)
                     .lineLimit(2)
                     .minimumScaleFactor(0.6)
                     .padding(.top, 52)
@@ -148,7 +148,7 @@ struct RestoredServerRecoveryView: View {
         .defaultFocus($focusedAction, .retry, priority: .userInitiated)
         .marqueeTVSeedFocus($focusedAction, .retry)
         .animation(.easeInOut(duration: 0.2), value: error)
-        .animation(.easeOut(duration: SiloTheme.fastDuration), value: showForgetConfirmation)
+        .animation(.easeOut(duration: KyroLayout.fastDuration), value: showForgetConfirmation)
         .onDisappear(perform: cancelWork)
     }
     #endif

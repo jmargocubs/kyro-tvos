@@ -12,7 +12,7 @@ struct AuroraErrorLabel: View {
             Text(text)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .font(.siloCaption)
+        .font(.kyroCaption)
         .foregroundStyle(Color.requestRose)
         .frame(maxWidth: .infinity, alignment: .leading)
         .transition(.opacity)

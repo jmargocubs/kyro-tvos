@@ -96,7 +96,7 @@ enum ApplePushDeepLinkCoordinator {
         let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
 
-        if let url = URL(string: trimmed), SiloURLScheme.isAppURL(url) {
+        if let url = URL(string: trimmed), KyroURLScheme.isAppURL(url) {
             return url
         }
 
@@ -115,7 +115,7 @@ enum ApplePushDeepLinkCoordinator {
         guard !contentID.isEmpty else { return nil }
 
         var deepLink = URLComponents()
-        deepLink.scheme = SiloURLScheme.current
+        deepLink.scheme = KyroURLScheme.current
         deepLink.host = route
         deepLink.path = "/" + contentID
         return deepLink.url

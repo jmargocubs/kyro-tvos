@@ -156,7 +156,7 @@ struct InterfaceCustomizationView: View {
             if let message = preferences.capabilityMessage {
                 Section {
                     Label(message, systemImage: "server.rack")
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                 }
             }
 
@@ -221,7 +221,7 @@ struct InterfaceCustomizationView: View {
                             HStack(spacing: 8) {
                                 Image(systemName: "arrow.turn.down.right")
                                     .font(.caption.weight(.semibold))
-                                    .foregroundStyle(Color.siloSecondaryText)
+                                    .foregroundStyle(Color.kyroSecondaryText)
                                     .frame(width: 18)
                                 shortcutLabel(for: item, isNestedLibrary: true)
                             }
@@ -319,7 +319,7 @@ struct InterfaceCustomizationView: View {
                 Section {
                     Label(message, systemImage: "icloud.slash")
                         .font(.footnote)
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                 }
             }
             if preferences.hasHeldChanges {
@@ -332,7 +332,7 @@ struct InterfaceCustomizationView: View {
         #if os(macOS)
         .settingsListChrome()
         #else
-        .siloGroupedListStyle()
+        .kyroGroupedListStyle()
         #endif
         .navigationTitle("Interface")
         .task {
@@ -473,7 +473,7 @@ struct InterfaceCustomizationView: View {
                     ).uppercased()
                 )
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(Color.siloSecondaryText.opacity(0.75))
+                    .foregroundStyle(Color.kyroSecondaryText.opacity(0.75))
                     .lineLimit(1)
             }
         }
@@ -621,12 +621,12 @@ private struct TitleArtSettingsSection: View {
                     systemImage: "info.circle"
                 )
                 .font(.footnote)
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
             }
             if let message = preferences.errorMessage ?? preferences.readErrorMessage {
                 Label(message, systemImage: "exclamationmark.triangle")
                     .font(.footnote)
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .foregroundStyle(Color.kyroSecondaryText)
             }
         } header: {
             Text("Title Pages")
@@ -682,7 +682,7 @@ private struct ThemeMusicSettingsSection: View {
             if let message = preferences.errorMessage {
                 Label(message, systemImage: "exclamationmark.triangle")
                     .font(.footnote)
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .foregroundStyle(Color.kyroSecondaryText)
             }
         } header: {
             Text("Theme Music")
@@ -715,7 +715,7 @@ private struct TitlePagesToggleRow: View {
                 Text(title)
                 Text(subtitle)
                     .font(.footnote)
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .foregroundStyle(Color.kyroSecondaryText)
             }
         }
         #endif

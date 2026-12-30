@@ -27,7 +27,7 @@ enum TVScreenLayout {
     static let menuBarClearance: CGFloat = 28
     /// Top of page content on root pages without a hero.
     static let contentTopInset: CGFloat =
-        SiloTheme.Skyline.barTopInset + SiloTheme.Skyline.barHeight + menuBarClearance
+        KyroLayout.Skyline.barTopInset + KyroLayout.Skyline.barHeight + menuBarClearance
     #if DEBUG
     /// Focus-harness switch (`-kyroTVFocusHarnessNoEdgeToEdge`): `tvEdgeToEdgeScroll` becomes a
     /// no-op so hosted UI tests can compare focus with and without the Build 99 scroll geometry.

@@ -58,14 +58,14 @@ struct TVHomeLiveRow: View {
         if !channels.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Live Now")
-                    .font(.siloHeadline)
-                    .foregroundStyle(Color.siloOnSurface)
+                    .font(.kyroHeadline)
+                    .foregroundStyle(Color.kyroOnSurface)
                     .padding(.horizontal, TVScreenLayout.pageHorizontalInset)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 40) {
                         ForEach(channels) { channel in card(channel) }
                     }
-                    .padding(.vertical, SiloTheme.Skyline.rowBandCardVerticalPadding)
+                    .padding(.vertical, KyroLayout.Skyline.rowBandCardVerticalPadding)
                 }
                 .contentMargins(.horizontal, TVScreenLayout.pageHorizontalInset, for: .scrollContent)
                 .scrollClipDisabled()
@@ -95,12 +95,12 @@ struct TVHomeLiveRow: View {
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .frame(width: 350)
             }
-            .buttonStyle(TVKyroCardFocusStyle(cornerRadius: SiloTheme.cornerRadius))
+            .buttonStyle(TVKyroCardFocusStyle(cornerRadius: KyroLayout.cornerRadius))
             .focused($focused, equals: channel.id)
             .accessibilityLabel([channel.name, program.current?.title].compactMap(\.self).joined(separator: ", "))
             VStack(alignment: .leading, spacing: 2) {
                 Text(program.current?.title ?? channel.name)
-                    .font(.system(size: 25, weight: .semibold)).foregroundStyle(Color.siloOnSurface)
+                    .font(.system(size: 25, weight: .semibold)).foregroundStyle(Color.kyroOnSurface)
                 Text(program.current == nil ? channel.category : channel.name)
                     .font(.system(size: 23)).foregroundStyle(KyroTheme.textSecondary)
             }

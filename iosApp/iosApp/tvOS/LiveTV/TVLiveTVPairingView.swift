@@ -85,7 +85,7 @@ struct TVLiveTVPairingView: View {
                     .accessibilityLabel("Code expires in \(Int(receiver.remaining / 60)) minutes")
             }
             .padding(44)
-            .background(Color.siloSurface, in: RoundedRectangle(cornerRadius: 40, style: .continuous))
+            .background(Color.kyroSurface, in: RoundedRectangle(cornerRadius: 40, style: .continuous))
 
             VStack(alignment: .leading, spacing: 34) {
                 Text("Set Up with iPhone").font(.system(size: 64, weight: .bold))
@@ -97,7 +97,7 @@ struct TVLiveTVPairingView: View {
                 Text(receiver.displayCode)
                     .font(.system(size: 78, weight: .heavy).monospacedDigit())
                     .padding(.horizontal, 34).padding(.vertical, 14)
-                    .background(Color.siloSurfaceVariant, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .background(Color.kyroSurfaceVariant, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .accessibilityLabel("Pairing code \(receiver.displayCode.map(String.init).joined(separator: " "))")
                 Label(statusLine, systemImage: "iphone.radiowaves.left.and.right")
                     .font(.system(size: 29, weight: .semibold)).foregroundStyle(KyroTheme.accentInk)
@@ -124,7 +124,7 @@ struct TVLiveTVPairingView: View {
     private func step(_ number: String, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
             Text(number).font(.system(size: 28, weight: .heavy)).foregroundStyle(KyroTheme.accentInk)
-            Text(text).font(.system(size: 30)).foregroundStyle(Color.siloOnSurface)
+            Text(text).font(.system(size: 30)).foregroundStyle(Color.kyroOnSurface)
         }
     }
 
@@ -138,12 +138,12 @@ struct TVLiveTVPairingView: View {
             VStack(alignment: .leading, spacing: 18) {
                 Text(summary.name).font(.system(size: 48, weight: .bold))
                 Text("\(summary.kind == .xtream ? "Xtream Codes" : "M3U playlist") · \(summary.host)")
-                    .font(.system(size: 34)).foregroundStyle(Color.siloSecondaryText)
-                Text("Sent by \(deviceName)").font(.system(size: 32)).foregroundStyle(Color.siloSecondaryText)
+                    .font(.system(size: 34)).foregroundStyle(Color.kyroSecondaryText)
+                Text("Sent by \(deviceName)").font(.system(size: 32)).foregroundStyle(Color.kyroSecondaryText)
             }
             .padding(42)
             .frame(maxWidth: .infinity, minHeight: 210, alignment: .leading)
-            .background(Color.siloSurfaceVariant, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(Color.kyroSurfaceVariant, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             Text("Only add it if you just sent it from your own iPhone. Sign-in details stay in this Apple TV’s keychain.")
                 .font(.system(size: 29)).foregroundStyle(KyroTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -177,7 +177,7 @@ struct TVLiveTVPairingView: View {
             Image(systemName: symbol).font(.system(size: 80)).foregroundStyle(.white)
             Text(title).font(.system(size: 46, weight: .heavy))
             if let detail {
-                Text(detail).font(.system(size: 26)).foregroundStyle(Color.siloSecondaryText).multilineTextAlignment(.center)
+                Text(detail).font(.system(size: 26)).foregroundStyle(Color.kyroSecondaryText).multilineTextAlignment(.center)
             }
             HStack(spacing: 24) {
                 if canRetry { Button("Try Again") { receiver.start() }.buttonStyle(TVKyroChipStyle(isSelected: true)).focused($focus, equals: .retry) }

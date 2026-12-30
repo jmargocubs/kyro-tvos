@@ -124,7 +124,7 @@ struct LiveTVHomeContent: View {
                 if let error = model.errorMessage {
                     Label(error, systemImage: "exclamationmark.circle")
                         .font(.footnote)
-                        .foregroundStyle(Color.siloErrorInk)
+                        .foregroundStyle(Color.kyroErrorInk)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(12)
                         .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -232,7 +232,7 @@ struct LiveTVHomeContent: View {
             LiveTVHomeStatusCard {
                 HStack(spacing: 12) {
                     ProgressView().tint(LiveTVAccent.primaryText)
-                    Text("Loading channels…").foregroundStyle(Color.siloSecondaryText)
+                    Text("Loading channels…").foregroundStyle(Color.kyroSecondaryText)
                 }
                 .frame(maxWidth: .infinity, minHeight: 120)
             }
@@ -580,7 +580,7 @@ struct LiveTVChannelInfoSheet: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(info.channel.name).font(.title3.bold()).foregroundStyle(.white)
                             Text(info.channel.category.isEmpty ? "Live TV" : info.channel.category)
-                                .font(.subheadline).foregroundStyle(Color.siloSecondaryText)
+                                .font(.subheadline).foregroundStyle(Color.kyroSecondaryText)
                         }
                     }
                     .accessibilityElement(children: .combine)
@@ -598,7 +598,7 @@ struct LiveTVChannelInfoSheet: View {
                     } else {
                         Label("No guide information for this channel right now.", systemImage: "calendar.badge.exclamationmark")
                             .font(.subheadline)
-                            .foregroundStyle(Color.siloSecondaryText)
+                            .foregroundStyle(Color.kyroSecondaryText)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(14)
                             .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -645,7 +645,7 @@ struct LiveTVChannelInfoSheet: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(label.uppercased()).font(.caption.bold()).foregroundStyle(LiveTVAccent.primaryText)
             Text(program.title).font(.headline).foregroundStyle(.white)
-            Text(LiveTVHomeText.timeRange(program)).font(.caption).foregroundStyle(Color.siloSecondaryText)
+            Text(LiveTVHomeText.timeRange(program)).font(.caption).foregroundStyle(Color.kyroSecondaryText)
             if let summary {
                 Text(summary).font(.subheadline).foregroundStyle(.white.opacity(0.78))
             }
@@ -1042,7 +1042,7 @@ private struct LiveTVLineupEmptyCard: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Add your Favorites").font(.headline).foregroundStyle(.white)
                 Text("Tap the star on a channel to keep it one tap away.")
-                    .font(.footnote).foregroundStyle(Color.siloSecondaryText)
+                    .font(.footnote).foregroundStyle(Color.kyroSecondaryText)
             }
             Spacer(minLength: 8)
             Button("Browse", action: browse)
@@ -1224,7 +1224,7 @@ private struct LiveTVHomeStatusCard<Content: View>: View {
 struct LiveTVHomeBackground: View {
     var body: some View {
         #if os(iOS)
-        SiloPageBackdrop()
+        KyroPageBackdrop()
         #else
         ZStack(alignment: .top) {
             Color.black

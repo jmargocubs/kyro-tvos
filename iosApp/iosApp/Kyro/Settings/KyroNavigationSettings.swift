@@ -72,7 +72,7 @@ struct KyroNavigationSettingsView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Color.siloBackground.ignoresSafeArea())
+        .background(Color.kyroBackground.ignoresSafeArea())
         .navigationTitle(KyroNavigationSettingsEntry.title)
         .navigationBarTitleDisplayMode(.inline)
     }

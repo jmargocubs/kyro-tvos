@@ -562,7 +562,7 @@ struct LiveTVCategoryBrowserPage: View {
     private var searchField: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
                 .accessibilityHidden(true)
             TextField("Search categories", text: $query)
                 #if os(iOS)
@@ -571,14 +571,14 @@ struct LiveTVCategoryBrowserPage: View {
                 .autocorrectionDisabled()
                 .submitLabel(.search)
                 .focused($isSearchFocused)
-                .foregroundStyle(Color.siloOnSurface)
+                .foregroundStyle(Color.kyroOnSurface)
                 .accessibilityIdentifier("liveTVCategoriesSearch")
             if !query.isEmpty {
                 Button {
                     query = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                         // Build 75: a finger-sized target without growing the field.
                         .frame(width: 36, height: 36)
                         .contentShape(Rectangle())
@@ -590,7 +590,7 @@ struct LiveTVCategoryBrowserPage: View {
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 40)
-        .background(Color.siloSurfaceElevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(Color.kyroSurfaceElevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .padding(.horizontal, 16)
         .padding(.top, 4)
         .padding(.bottom, 8)
@@ -657,7 +657,7 @@ struct LiveTVCategoryBrowserPage: View {
                 Label("Pinned", systemImage: "pin.fill").font(.caption2)
             }
             .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
-            .background(Color.siloSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+            .background(Color.kyroSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(mode.selected == name ? LiveTVAccent.primaryText : .clear, lineWidth: 2))
         }
         .buttonStyle(.plain)
@@ -673,17 +673,17 @@ struct LiveTVCategoryBrowserPage: View {
                 LiveTVCategoryTileArtwork(name: name, channel: entry.artworkChannel)
                 Text(verbatim: name)
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(Color.siloOnSurface)
+                    .foregroundStyle(Color.kyroOnSurface)
                     .lineLimit(3)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                 Text(entry.channelCount == 1 ? "1 channel" : "\(entry.channelCount) channels")
                     .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .foregroundStyle(Color.kyroSecondaryText)
             }
             .padding(12)
             .frame(maxWidth: .infinity, minHeight: tileMinHeight, alignment: .top)
-            .background(Color.siloSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+            .background(Color.kyroSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(mode.selected == name ? LiveTVAccent.primaryText : .clear, lineWidth: 2))
             .overlay(alignment: .topTrailing) {
                 if preferences.pinned.contains(name) {
@@ -765,7 +765,7 @@ struct LiveTVCategoryBrowserPage: View {
     private func sectionHeader(_ title: String) -> some View {
         Text(title)
             .font(.title3.weight(.bold))
-            .foregroundStyle(Color.siloOnSurface)
+            .foregroundStyle(Color.kyroOnSurface)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
             .padding(.top, 18)
@@ -792,7 +792,7 @@ private struct LiveTVCategoryTileArtwork: View {
             }
         }
         .frame(width: 60, height: 60)
-        .background(Color.siloBackground, in: shape)
+        .background(Color.kyroBackground, in: shape)
         .clipShape(shape)
         .accessibilityHidden(true)
     }
@@ -894,13 +894,13 @@ struct LiveTVCategoryRowLabel: View, Equatable {
             iconView
             Text(verbatim: title)
                 .font(.body)
-                .foregroundStyle(Color.siloOnSurface)
+                .foregroundStyle(Color.kyroOnSurface)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(count, format: .number)
                 .font(.subheadline.monospacedDigit())
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
                 .layoutPriority(1)
             accessoryView
         }
@@ -930,11 +930,11 @@ struct LiveTVCategoryRowLabel: View, Equatable {
                 .font(.body.weight(.semibold))
                 .foregroundStyle(LiveTVAccent.primaryText)
                 .frame(width: Self.iconSize.width, height: Self.iconSize.height)
-                .background(Color.siloSurfaceElevated, in: shape)
+                .background(Color.kyroSurfaceElevated, in: shape)
         case .artwork(let channel):
             LiveTVChannelLogo(channel: channel, size: CGSize(width: 36, height: 30))
                 .frame(width: Self.iconSize.width, height: Self.iconSize.height)
-                .background(Color.siloSurfaceElevated, in: shape)
+                .background(Color.kyroSurfaceElevated, in: shape)
                 .clipShape(shape)
         case .letter(let name):
             Text(LiveTVCategoryFallbackIcon.letter(for: name))
@@ -952,7 +952,7 @@ struct LiveTVCategoryRowLabel: View, Equatable {
         case .chevron:
             Image(systemName: "chevron.right")
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.siloSecondaryText.opacity(0.7))
+                .foregroundStyle(Color.kyroSecondaryText.opacity(0.7))
         case .checkmark:
             Image(systemName: "checkmark")
                 .font(.body.weight(.semibold))

@@ -370,7 +370,7 @@ struct MobilePlayerGestureLayer: View {
         }
         .foregroundStyle(.white)
         .frame(width: 74, height: 74)
-        .siloPlayerGlass(in: Circle())
+        .kyroPlayerGlass(in: Circle())
     }
 
     private func gravityToastChip(for gravity: VideoGravity) -> some View {
@@ -383,7 +383,7 @@ struct MobilePlayerGestureLayer: View {
         .foregroundStyle(.white)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .siloPlayerGlass(in: Capsule())
+        .kyroPlayerGlass(in: Capsule())
     }
 
     private func gravityToastIcon(for gravity: VideoGravity) -> String {
@@ -404,7 +404,7 @@ struct MobilePlayerGestureLayer: View {
         .foregroundStyle(.white)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .siloPlayerGlass(in: Capsule())
+        .kyroPlayerGlass(in: Capsule())
     }
 
     private func edgeGauge(for adjustment: EdgeAdjustment) -> some View {
@@ -431,7 +431,7 @@ struct MobilePlayerGestureLayer: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 14)
-        .siloPlayerGlass(in: Capsule())
+        .kyroPlayerGlass(in: Capsule())
         .scaleEffect(
             x: atRail ? 0.96 : 1,
             y: atRail ? 1.06 : 1,

@@ -20,8 +20,8 @@ struct DiagnosticsSettingsView: View {
         }
         .settingsListChrome()
         .navigationTitle("Diagnostics")
-        .siloNavigationTitleDisplayMode(.inline)
-        .siloToolbarColorSchemeDark()
+        .kyroNavigationTitleDisplayMode(.inline)
+        .kyroToolbarColorSchemeDark()
         .task {
             await model.load(profile: profile)
             selectedMode = model.consentMode
@@ -46,7 +46,7 @@ struct DiagnosticsSettingsView: View {
                 Text("Showing the last known diagnostics state. Reports stay on this device while the server is offline.")
             }
         }
-        .listRowBackground(Color.siloGroupedCell)
+        .listRowBackground(Color.kyroGroupedCell)
     }
 
     private var preferencesSection: some View {
@@ -61,7 +61,7 @@ struct DiagnosticsSettingsView: View {
             }
 
             Toggle("Debug Logging", isOn: $model.debugLoggingEnabled)
-                .tint(.siloSwitchOn)
+                .tint(.kyroSwitchOn)
 
             Picker("Crash Reports", selection: $selectedMode) {
                 Text("Ask").tag(DiagnosticsConsentChoice.ask)
@@ -108,7 +108,7 @@ struct DiagnosticsSettingsView: View {
                 Text("Crash report consent is tied to this server account. Debug logging is a setting for this device.")
             }
         }
-        .listRowBackground(Color.siloGroupedCell)
+        .listRowBackground(Color.kyroGroupedCell)
     }
 
     private var pendingSection: some View {
@@ -133,7 +133,7 @@ struct DiagnosticsSettingsView: View {
         } header: {
             Text("Pending Reports (\(model.pendingReports.count))")
         }
-        .listRowBackground(Color.siloGroupedCell)
+        .listRowBackground(Color.kyroGroupedCell)
     }
 
     private var manualSection: some View {
@@ -169,7 +169,7 @@ struct DiagnosticsSettingsView: View {
                 Text("A manual report includes device capability details, recent playback session identifiers, and recent diagnostic logs for this server.")
             }
         }
-        .listRowBackground(Color.siloGroupedCell)
+        .listRowBackground(Color.kyroGroupedCell)
     }
 
     private var sentHistorySection: some View {
@@ -194,7 +194,7 @@ struct DiagnosticsSettingsView: View {
                 }
             }
         }
-        .listRowBackground(Color.siloGroupedCell)
+        .listRowBackground(Color.kyroGroupedCell)
     }
 
     private func requestModeChange(_ mode: DiagnosticsConsentChoice) {

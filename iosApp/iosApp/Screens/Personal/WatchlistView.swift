@@ -79,7 +79,7 @@ struct WatchlistView: View {
                 #endif
             }
         }
-        .siloPageBackground()
+        .kyroPageBackground()
         .modifier(PersonalListNavigationChrome(title: showsNavigationTitle ? "Watchlist" : nil))
         .task {
             await loadWatchlist()
@@ -113,7 +113,7 @@ struct WatchlistView: View {
                     }
                 }
             }
-            .padding(SiloTheme.padding)
+            .padding(KyroLayout.padding)
         }
         .reportsPageChromeScroll()
         #else
@@ -145,7 +145,7 @@ struct WatchlistView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            .padding(SiloTheme.padding)
+            .padding(KyroLayout.padding)
         }
         .reportsPageChromeScroll()
         #endif
@@ -158,7 +158,7 @@ struct WatchlistView: View {
                 if usesTVTopMenu {
                     Text("Watchlist")
                         .font(.system(size: 64, weight: .bold))
-                        .foregroundStyle(Color.siloOnSurface)
+                        .foregroundStyle(Color.kyroOnSurface)
                 }
 
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 60) {
@@ -182,7 +182,7 @@ struct WatchlistView: View {
                             cardWidthOverride: tvCardWidthOverride,
                             onUserStateChanged: { state in
                                 guard !state.inWatchlist else { return }
-                                withAnimation(.easeInOut(duration: SiloTheme.normalDuration)) {
+                                withAnimation(.easeInOut(duration: KyroLayout.normalDuration)) {
                                     items.removeAll { $0.contentId == item.contentId }
                                 }
                             }
@@ -192,9 +192,9 @@ struct WatchlistView: View {
                 }
                 .focusSection()
             }
-            .padding(.horizontal, SiloTheme.safePadding)
-            .padding(.top, usesTVTopMenu ? TVTopMenuLayout.contentTopInset : SiloTheme.smallPadding)
-            .padding(.bottom, SiloTheme.safePadding)
+            .padding(.horizontal, KyroLayout.safePadding)
+            .padding(.top, usesTVTopMenu ? TVTopMenuLayout.contentTopInset : KyroLayout.smallPadding)
+            .padding(.bottom, KyroLayout.safePadding)
         }
         .modifier(TVMenuEntryScroll(request: focusRequest, isTopMenuFocused: isTopMenuFocused, onReady: applyFocusRequest))
     }
@@ -203,7 +203,7 @@ struct WatchlistView: View {
     /// preference is changed—`MediaCard` applies that scale after overrides.
     /// Eight 176-point posters plus 40-point gaps fit the tvOS safe width.
     private var tvCardWidthOverride: CGFloat {
-        SiloTheme.Skyline.densePosterCardWidth
+        KyroLayout.Skyline.densePosterCardWidth
             / uiCustomization.cardPresentation.posterSize.scale
     }
 

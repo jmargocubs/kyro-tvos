@@ -8,33 +8,33 @@ extension Font {
     // point sizes are used to keep proportions stable across screens.
 
     /// Large screen titles — "Discover", "TV Shows" (48pt bold)
-    static let siloTitle = Font.system(size: 48, weight: .bold)
+    static let kyroTitle = Font.system(size: 48, weight: .bold)
 
     /// Section headlines — "Continue Watching" (semibold)
-    static let siloHeadline = Font.system(size: 33, weight: .semibold)
+    static let kyroHeadline = Font.system(size: 33, weight: .semibold)
 
     /// Card titles and subheadlines (semibold)
-    static let siloSubheadline = Font.system(size: 29, weight: .semibold)
+    static let kyroSubheadline = Font.system(size: 29, weight: .semibold)
 
     /// Movie/series names directly beneath artwork. Kept quieter than general
     /// subheadlines so dense eight-across rows remain readable rather than
     /// visually shouting over the posters.
-    static let siloPosterTitle = Font.system(size: 25, weight: .medium)
+    static let kyroPosterTitle = Font.system(size: 25, weight: .medium)
 
     /// Year, episode title, and other secondary poster-card metadata.
-    static let siloPosterMetadata = Font.system(size: 23, weight: .regular)
+    static let kyroPosterMetadata = Font.system(size: 23, weight: .regular)
 
     /// Body text — descriptions, synopses (regular)
-    static let siloBody = Font.system(size: 29)
+    static let kyroBody = Font.system(size: 29)
 
     /// Captions and metadata (regular)
-    static let siloCaption = Font.system(size: 25, weight: .regular)
+    static let kyroCaption = Font.system(size: 25, weight: .regular)
 
     /// Smallest text — badges, episode numbers, tab labels (regular)
-    static let siloSmall = Font.system(size: 23, weight: .regular)
+    static let kyroSmall = Font.system(size: 23, weight: .regular)
 
     /// Numeric displays like PINs (64pt monospaced bold)
-    static let siloPIN = Font.system(size: 64, weight: .bold, design: .monospaced)
+    static let kyroPIN = Font.system(size: 64, weight: .bold, design: .monospaced)
 
     #else
 
@@ -44,35 +44,35 @@ extension Font {
     // both up one style.
 
     /// Large screen titles — "Discover", "TV Shows"
-    static let siloTitle = Font.title2.bold()
+    static let kyroTitle = Font.title2.bold()
 
     /// Section headlines — "Continue Watching"
-    static let siloHeadline = Font.title3.weight(.semibold)
+    static let kyroHeadline = Font.title3.weight(.semibold)
 
     /// Title of Home's featured hero.
-    static let siloHeroTitle = Font.system(size: 34, weight: .bold)
+    static let kyroHeroTitle = Font.system(size: 34, weight: .bold)
     #else
     /// Large screen titles — "Discover", "TV Shows"
-    static let siloTitle = Font.title3.bold()
+    static let kyroTitle = Font.title3.bold()
 
     /// Section headlines — "Continue Watching"
-    static let siloHeadline = Font.headline
+    static let kyroHeadline = Font.headline
     #endif
 
     /// Card titles and subheadlines
-    static let siloSubheadline = Font.subheadline.bold()
+    static let kyroSubheadline = Font.subheadline.bold()
 
     /// Body text — descriptions, synopses
-    static let siloBody = Font.body
+    static let kyroBody = Font.body
 
     /// Captions and metadata
-    static let siloCaption = Font.caption
+    static let kyroCaption = Font.caption
 
     /// Smallest text — badges, episode numbers, tab labels
-    static let siloSmall = Font.caption2
+    static let kyroSmall = Font.caption2
 
     /// Numeric displays like PINs
-    static let siloPIN = Font.largeTitle.monospaced().bold()
+    static let kyroPIN = Font.largeTitle.monospaced().bold()
 
     #endif
 
@@ -80,20 +80,20 @@ extension Font {
 
     /// Title under a poster or still card. The Mac's cards are larger than
     /// the phone's, and its text styles smaller, so it steps the caption up.
-    static var siloCardTitle: Font {
+    static var kyroCardTitle: Font {
         #if os(macOS)
         .body.weight(.semibold)
         #else
-        siloSubheadline
+        kyroSubheadline
         #endif
     }
 
     /// Year, episode, or time-left line under a card title.
-    static var siloCardMetadata: Font {
+    static var kyroCardMetadata: Font {
         #if os(macOS)
         .callout
         #else
-        siloCaption
+        kyroCaption
         #endif
     }
 }
@@ -105,17 +105,17 @@ extension View {
     /// `.dynamicTypeSize(_:)` limit applies. Pick the text style whose default
     /// size is closest to `size`. Use this where a design needs a point size
     /// between the semantic styles; prefer a semantic font otherwise.
-    func siloScaledFont(
+    func kyroScaledFont(
         size: CGFloat,
         weight: Font.Weight = .regular,
         design: Font.Design? = nil,
         relativeTo textStyle: Font.TextStyle
     ) -> some View {
-        modifier(SiloScaledSystemFont(size: size, weight: weight, design: design, textStyle: textStyle))
+        modifier(KyroScaledSystemFont(size: size, weight: weight, design: design, textStyle: textStyle))
     }
 }
 
-private struct SiloScaledSystemFont: ViewModifier {
+private struct KyroScaledSystemFont: ViewModifier {
     @ScaledMetric private var size: CGFloat
     private let weight: Font.Weight
     private let design: Font.Design?

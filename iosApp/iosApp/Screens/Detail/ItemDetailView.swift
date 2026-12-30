@@ -223,8 +223,8 @@ struct PhoneDetailTopChrome: View {
                 .foregroundStyle(.white)
         }
         .frame(
-            width: SiloTheme.topBarIconHitSize,
-            height: SiloTheme.topBarIconHitSize
+            width: KyroLayout.topBarIconHitSize,
+            height: KyroLayout.topBarIconHitSize
         )
         .contentShape(Circle())
     }
@@ -259,12 +259,12 @@ private struct PhoneDetailStaticGlassStrip: View, Equatable {
                 Color(white: 0.16).opacity(0.98)
             } else {
                 Color.clear
-                    .siloGlass(in: Rectangle(), tint: Color.black.opacity(0.10))
+                    .kyroGlass(in: Rectangle(), tint: Color.black.opacity(0.10))
                     .overlay(Color.white.opacity(0.025))
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: SiloTheme.topBarIconHitSize + 18)
+        .frame(height: KyroLayout.topBarIconHitSize + 18)
     }
 }
 
@@ -285,7 +285,7 @@ private struct PhoneDetailScrollTitle: View {
                 .padding(.horizontal, 96)
                 .frame(
                     maxWidth: .infinity,
-                    minHeight: SiloTheme.topBarIconHitSize,
+                    minHeight: KyroLayout.topBarIconHitSize,
                     alignment: .center
                 )
                 .padding(.top, 9)
@@ -314,10 +314,10 @@ private struct PhoneDetailStaticControlGlass: View, Equatable {
     var body: some View {
         Color.clear
             .frame(
-                width: SiloTheme.topBarIconHitSize,
-                height: SiloTheme.topBarIconHitSize
+                width: KyroLayout.topBarIconHitSize,
+                height: KyroLayout.topBarIconHitSize
             )
-            .siloGlass(in: Circle(), interactive: true)
+            .kyroGlass(in: Circle(), interactive: true)
     }
 }
 
@@ -475,18 +475,18 @@ private struct ItemDetailPhoneContent: View {
         // The Mac's pages share one charcoal canvas, so a loading detail
         // page must not flash black. The page shows its own title, and the
         // toolbar would otherwise fall back to the window's name.
-        .siloPageBackground()
+        .kyroPageBackground()
         .toolbar(removing: .title)
         #else
-        .siloBackground()
+        .kyroBackground()
         #endif
         #if os(iOS)
         // Detail chrome and selector checks stay monochrome over per-title
         // artwork; the app accent blue looked unrelated to this visual system.
         .tint(.white)
         #endif
-        .siloNavigationTitleDisplayMode(.inline)
-        .siloNavigationBarBackgroundHidden()
+        .kyroNavigationTitleDisplayMode(.inline)
+        .kyroNavigationBarBackgroundHidden()
         .descriptionTranslation(viewModel)
         .themeMusic(
             viewModel.detail?.themes,

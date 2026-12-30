@@ -24,4 +24,3 @@ enum KyroURLScheme {
     }
 }
 
-typealias SiloURLScheme = KyroURLScheme

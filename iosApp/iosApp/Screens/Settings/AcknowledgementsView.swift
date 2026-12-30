@@ -21,7 +21,7 @@ struct ThirdPartyCreditRow: View {
             } else {
                 Text(credit.name)
                     .font(nameFont)
-                    .foregroundStyle(Color.siloOnSurface)
+                    .foregroundStyle(Color.kyroOnSurface)
             }
             Text(credit.use)
             if let notice = credit.notice {
@@ -29,7 +29,7 @@ struct ThirdPartyCreditRow: View {
             }
         }
         .font(detailFont)
-        .foregroundStyle(Color.siloSecondaryText)
+        .foregroundStyle(Color.kyroSecondaryText)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
         .accessibilityLabel([credit.name, credit.use, credit.notice].compactMap { $0 }.joined(separator: ". "))
@@ -46,14 +46,14 @@ struct AcknowledgementsView: View {
                 ForEach(ThirdPartyCredits.credits) { credit in
                     ThirdPartyCreditRow(credit: credit)
                         .padding(.vertical, 4)
-                        .listRowBackground(Color.siloGroupedCell)
+                        .listRowBackground(Color.kyroGroupedCell)
                 }
             } header: {
                 Text("Services")
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .foregroundStyle(Color.kyroSecondaryText)
             } footer: {
                 Text(ThirdPartyCredits.trademarkNotice)
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .foregroundStyle(Color.kyroSecondaryText)
             }
 
             Section {
@@ -61,21 +61,21 @@ struct AcknowledgementsView: View {
                     OpenSourceAcknowledgementsView()
                 } label: {
                     Text("Open Source Licenses")
-                        .foregroundStyle(Color.siloOnSurface)
+                        .foregroundStyle(Color.kyroOnSurface)
                 }
-                .listRowBackground(Color.siloGroupedCell)
+                .listRowBackground(Color.kyroGroupedCell)
             } header: {
                 Text("Open Source")
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .foregroundStyle(Color.kyroSecondaryText)
             } footer: {
                 Text("Silo's license, and the licenses and exact source revisions of the code built into it.")
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .foregroundStyle(Color.kyroSecondaryText)
             }
         }
         .settingsListChrome()
         .navigationTitle("Acknowledgements")
-        .siloNavigationTitleDisplayMode(.inline)
-        .siloToolbarColorSchemeDark()
+        .kyroNavigationTitleDisplayMode(.inline)
+        .kyroToolbarColorSchemeDark()
     }
 }
 #endif

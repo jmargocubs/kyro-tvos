@@ -54,11 +54,11 @@ struct KyroSportsInlinePlayer: View {
                 frame
                 if let strip { infoStrip(strip) }
             }
-            .padding(.horizontal, SiloTheme.padding)
+            .padding(.horizontal, KyroLayout.padding)
             .padding(.bottom, 4)
-            .frame(maxWidth: 720 + 2 * SiloTheme.padding)
+            .frame(maxWidth: 720 + 2 * KyroLayout.padding)
             .frame(maxWidth: .infinity)
-            .background(Color.siloPageCanvas)
+            .background(Color.kyroPageCanvas)
             .transition(.move(edge: .top).combined(with: .opacity))
             // Build 70: where the strip ends, read when Other Streams opens.
             .onGeometryChange(for: CGFloat.self) { proxy in
@@ -353,7 +353,7 @@ struct KyroSportsInlinePlayer: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.siloOnSurface)
+                .foregroundStyle(Color.kyroOnSurface)
                 .frame(width: LiveTVInlineChromeMetrics.pillHeight, height: LiveTVInlineChromeMetrics.pillHeight)
                 .background(LiveTVSurface.row, in: Circle())
                 .frame(width: 44, height: 44)

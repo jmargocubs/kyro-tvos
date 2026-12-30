@@ -446,7 +446,7 @@ private struct TVMenuCustomizationSheet: View {
                     Button("Done") { dismiss() }
                 }
             }
-            .background(Color.siloBackground.ignoresSafeArea())
+            .background(Color.kyroBackground.ignoresSafeArea())
         }
     }
 
@@ -533,11 +533,11 @@ private struct TVMenuCustomizationSheet: View {
         .padding(.vertical, 12)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.siloChromeRestingFill)
+                .fill(Color.kyroChromeRestingFill)
         )
         .overlay {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.siloChromeRestingBorder, lineWidth: 1)
+                .strokeBorder(Color.kyroChromeRestingBorder, lineWidth: 1)
         }
     }
 
@@ -607,6 +607,6 @@ private func sectionHeader(_ title: String) -> some View {
     Text(title)
         .font(.system(size: 23, weight: .semibold))
         .tracking(2)
-        .foregroundStyle(Color.siloSecondaryText)
+        .foregroundStyle(Color.kyroSecondaryText)
 }
 #endif

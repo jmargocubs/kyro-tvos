@@ -139,7 +139,7 @@ struct TVLiveTVChannelFace: View {
     var logoSize = CGSize(width: 200, height: 104)
 
     var body: some View {
-        LinearGradient(colors: [Color.siloSurfaceElevated, Color.siloSurface],
+        LinearGradient(colors: [Color.kyroSurfaceElevated, Color.kyroSurface],
                        startPoint: .topLeading, endPoint: .bottomTrailing)
             .aspectRatio(16 / 9, contentMode: .fit)
             .overlay {
@@ -148,7 +148,7 @@ struct TVLiveTVChannelFace: View {
             .overlay(alignment: .bottom) {
                 if let progress { TVKyroProgressLine(value: progress).padding(18) }
             }
-            .clipShape(RoundedRectangle(cornerRadius: SiloTheme.cornerRadius, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: KyroLayout.cornerRadius, style: .continuous))
     }
 }
 
@@ -192,7 +192,7 @@ private struct TVLiveTVLandingHero: View {
             LiveTVChannelLogo(channel: channel, size: CGSize(width: 420, height: 220), placeholderStyle: .clear)
                 .padding(.trailing, 40)
         }
-        .foregroundStyle(Color.siloOnSurface)
+        .foregroundStyle(Color.kyroOnSurface)
         .frame(height: 280)
         .accessibilityElement(children: .combine)
     }
@@ -237,8 +237,8 @@ struct TVLiveTVLandingView: View {
     private func shelf(_ row: TVLiveTVLandingRow) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(row.title)
-                .font(.siloHeadline)
-                .foregroundStyle(Color.siloOnSurface)
+                .font(.kyroHeadline)
+                .foregroundStyle(Color.kyroOnSurface)
                 .lineLimit(1)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 48) {

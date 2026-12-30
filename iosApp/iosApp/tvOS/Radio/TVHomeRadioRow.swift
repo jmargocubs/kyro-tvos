@@ -25,8 +25,8 @@ struct TVHomeRadioRow: View {
                 let sharedLogoStationIDs = TVHomeRadioArtworkPolicy.sharedLogoStationIDs(in: stations)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Radio")
-                        .font(.siloHeadline)
-                        .foregroundStyle(Color.siloOnSurface)
+                        .font(.kyroHeadline)
+                        .foregroundStyle(Color.kyroOnSurface)
                         .padding(.horizontal, TVScreenLayout.pageHorizontalInset)
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(alignment: .top, spacing: TVRadioLayout.rowSpacing) {
@@ -37,7 +37,7 @@ struct TVHomeRadioRow: View {
                                                    suppressSharedLogo: suppressSharedLogo)
                             }
                         }
-                        .padding(.vertical, SiloTheme.Skyline.rowBandCardVerticalPadding)
+                        .padding(.vertical, KyroLayout.Skyline.rowBandCardVerticalPadding)
                     }
                     .contentMargins(.horizontal, TVScreenLayout.pageHorizontalInset, for: .scrollContent)
                     .scrollClipDisabled()

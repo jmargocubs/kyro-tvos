@@ -13,7 +13,7 @@ enum SiriSearchLink {
 
     static func url(term: String) -> URL? {
         var components = URLComponents()
-        components.scheme = SiloURLScheme.current
+        components.scheme = KyroURLScheme.current
         components.host = host
         components.queryItems = [URLQueryItem(name: termQueryItem, value: term)]
         return components.url
@@ -22,7 +22,7 @@ enum SiriSearchLink {
     /// The trimmed search term, empty when the link carries none, or nil
     /// when `url` is not a search link.
     static func term(from url: URL) -> String? {
-        guard SiloURLScheme.isAppURL(url),
+        guard KyroURLScheme.isAppURL(url),
               url.host?.lowercased() == host,
               let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
             return nil

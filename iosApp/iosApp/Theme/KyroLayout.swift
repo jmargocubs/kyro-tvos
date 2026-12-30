@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Central design token repository.
 /// On tvOS, spacing/radius tokens are scaled up to match 10-foot viewing distance.
-enum SiloTheme {
+enum KyroLayout {
 
     // MARK: - Corner Radii
 

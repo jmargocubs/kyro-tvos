@@ -81,7 +81,6 @@ struct KyroApp: App {
 }
 
 /// Migration alias for the former `@main` type name.
-typealias SiloApp = KyroApp
 
 #if os(iOS) || os(tvOS)
 /// Launch and lifecycle breadcrumbs (category `.lifecycle`) written to the

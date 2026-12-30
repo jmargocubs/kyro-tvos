@@ -78,20 +78,20 @@ struct TVSportsEventCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 let colors = TVTeamColor.pair(away: game.away.team, home: game.home.team)
-                LinearGradient(colors: [colors.away.opacity(0.42), Color.siloSurfaceVariant, colors.home.opacity(0.34)],
+                LinearGradient(colors: [colors.away.opacity(0.42), Color.kyroSurfaceVariant, colors.home.opacity(0.34)],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
-                    .background(Color.siloSurfaceVariant)
-                    .clipShape(RoundedRectangle(cornerRadius: SiloTheme.cardCornerRadius, style: .continuous))
+                    .background(Color.kyroSurfaceVariant)
+                    .clipShape(RoundedRectangle(cornerRadius: KyroLayout.cardCornerRadius, style: .continuous))
             }
             .overlay {
-                RoundedRectangle(cornerRadius: SiloTheme.cardCornerRadius)
+                RoundedRectangle(cornerRadius: KyroLayout.cardCornerRadius)
                     .strokeBorder(game.status.isLive ? KyroTheme.live.opacity(0.40) : .white.opacity(0.12))
             }
             .overlay(alignment: .topTrailing) {
                 if isPlaying { TVKyroPlayingBadge().padding(14) }
             }
         }
-        .buttonStyle(TVKyroCardFocusStyle(cornerRadius: SiloTheme.cardCornerRadius))
+        .buttonStyle(TVKyroCardFocusStyle(cornerRadius: KyroLayout.cardCornerRadius))
         .contextMenu {
             Button("Game Details", systemImage: "info.circle", action: openDetails)
             ForEach([game.away.team, game.home.team]) { team in
@@ -115,7 +115,7 @@ struct TVSportsEventCard: View {
             }
             Text(TVSportsFormat.statusText(game))
                 .font(.system(size: 25, weight: .semibold))
-                .foregroundStyle(game.status.isLive ? Color.siloOnSurface : KyroTheme.textSecondary)
+                .foregroundStyle(game.status.isLive ? Color.kyroOnSurface : KyroTheme.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
         }
@@ -141,7 +141,7 @@ struct TVSportsEventCard: View {
                 Text("\(score)").font(.system(size: 40, weight: .bold).monospacedDigit())
             }
         }
-        .foregroundStyle(game.status.isFinal && side.isWinner == false ? KyroTheme.textSecondary : Color.siloOnSurface)
+        .foregroundStyle(game.status.isFinal && side.isWinner == false ? KyroTheme.textSecondary : Color.kyroOnSurface)
     }
 
     private var accessibilityText: String {
@@ -329,11 +329,11 @@ struct TVSportsEventDetailView: View {
                 heading(group.name)
                 ForEach(group.tables(maximumColumns: 12)) { table in
                     statColumns(name: "Player", values: table.labels)
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                         .accessibilityHidden(true)
                     ForEach(table.rows) { athlete in
                         statColumns(name: athlete.name, values: athlete.values)
-                            .foregroundStyle(Color.siloOnSurface)
+                            .foregroundStyle(Color.kyroOnSurface)
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(([athlete.name] + zip(table.labels, athlete.values).map { "\($0) \($1)" })
                                 .joined(separator: ", "))
@@ -368,9 +368,9 @@ struct TVSportsEventDetailView: View {
             ForEach(items.prefix(20)) { item in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.headline).font(.system(size: 26, weight: .semibold)).lineLimit(3)
-                    Text(item.source).font(.system(size: 23)).foregroundStyle(Color.siloSecondaryText)
+                    Text(item.source).font(.system(size: 23)).foregroundStyle(Color.kyroSecondaryText)
                 }
-                .foregroundStyle(Color.siloOnSurface)
+                .foregroundStyle(Color.kyroOnSurface)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .tvReadableRowFocus()
             }
@@ -386,7 +386,7 @@ struct TVSportsEventDetailView: View {
             row("Unavailable", "Add a Live TV provider to find streams.")
         } else if isSearchingStreams {
             HStack(spacing: 14) { ProgressView(); Text("Searching your Live TV channels…") }
-                .font(.system(size: 25)).foregroundStyle(Color.siloSecondaryText)
+                .font(.system(size: 25)).foregroundStyle(Color.kyroSecondaryText)
         } else if let result = streamResult {
             let intelligence = result.tvIntelligence
             let availability = intelligence?.availability
@@ -458,13 +458,13 @@ struct TVSportsEventDetailView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(match.channel.name).font(.system(size: 26, weight: .semibold))
                         Text(subtitle)
-                            .font(.system(size: 23)).foregroundStyle(Color.siloSecondaryText)
+                            .font(.system(size: 23)).foregroundStyle(Color.kyroSecondaryText)
                         if let reason = match.reasons.first {
-                            Text(reason).font(.system(size: 21)).foregroundStyle(Color.siloSecondaryText).lineLimit(1)
+                            Text(reason).font(.system(size: 21)).foregroundStyle(Color.kyroSecondaryText).lineLimit(1)
                         }
                         if let summary {
                             Text(TVSmartStreamSelection.cardLine(summary))
-                                .font(.system(size: 21, weight: .medium)).foregroundStyle(Color.siloSecondaryText)
+                                .font(.system(size: 21, weight: .medium)).foregroundStyle(Color.kyroSecondaryText)
                                 .lineLimit(1)
                         }
                     }
@@ -472,7 +472,7 @@ struct TVSportsEventDetailView: View {
                     Image(systemName: "play.fill")
                 }
                 .padding(20)
-                .background(Color.siloSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(Color.kyroSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .buttonStyle(TVKyroCardFocusStyle(cornerRadius: 16))
 
@@ -514,9 +514,9 @@ struct TVSportsEventDetailView: View {
 
     private func row(_ label: String, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 24) {
-            Text(label).font(.system(size: 25, weight: .semibold)).foregroundStyle(Color.siloSecondaryText)
+            Text(label).font(.system(size: 25, weight: .semibold)).foregroundStyle(Color.kyroSecondaryText)
                 .frame(width: 200, alignment: .leading)
-            Text(value).font(.system(size: 26, weight: .medium)).foregroundStyle(Color.siloOnSurface)
+            Text(value).font(.system(size: 26, weight: .medium)).foregroundStyle(Color.kyroOnSurface)
             Spacer()
         }
         .tvReadableRowFocus()

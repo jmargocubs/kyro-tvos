@@ -426,7 +426,7 @@ private struct TVPlayerPickerPanel<Content: View>: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(title).font(.system(size: 52, weight: .bold))
-                    Text(subtitle).font(.siloBody).foregroundStyle(KyroTheme.textSecondary).lineLimit(1)
+                    Text(subtitle).font(.kyroBody).foregroundStyle(KyroTheme.textSecondary).lineLimit(1)
                 }
                 Spacer()
                 Button("Done") { dismiss() }.buttonStyle(TVKyroActionStyle())

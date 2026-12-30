@@ -163,7 +163,7 @@ struct TVRadioStationCard: View {
                 .joined(separator: ", "))
             VStack(alignment: .leading, spacing: 2) {
                 Text(KyroRadioStationPresentation.title(station))
-                    .font(.system(size: 25, weight: .semibold)).foregroundStyle(Color.siloOnSurface)
+                    .font(.system(size: 25, weight: .semibold)).foregroundStyle(Color.kyroOnSurface)
                 Text(KyroRadioStationPresentation.detail(station) ?? KyroRadioStationPresentation.source(station))
                     .font(.system(size: 22)).foregroundStyle(KyroTheme.textSecondary)
             }
@@ -186,7 +186,7 @@ struct TVRadioStationShelf: View {
             let context = KyroRadioStationContext(title: title, stations: stations)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(title).font(.siloHeadline).foregroundStyle(Color.siloOnSurface)
+                    Text(title).font(.kyroHeadline).foregroundStyle(Color.kyroOnSurface)
                     Spacer()
                 }
                 .padding(.horizontal, TVScreenLayout.pageHorizontalInset)
@@ -203,7 +203,7 @@ struct TVRadioStationShelf: View {
                                 .padding(.top, TVRadioLayout.cardWidth / 2 - 33)
                         }
                     }
-                    .padding(.vertical, SiloTheme.Skyline.rowBandCardVerticalPadding)
+                    .padding(.vertical, KyroLayout.Skyline.rowBandCardVerticalPadding)
                 }
                 .contentMargins(.horizontal, TVScreenLayout.pageHorizontalInset, for: .scrollContent)
                 .scrollClipDisabled()
@@ -253,7 +253,7 @@ struct TVRadioSourceCard: View {
             .focused(focus, equals: focusID)
             .accessibilityLabel("\(brand.title), \(subtitle)")
             VStack(alignment: .leading, spacing: 2) {
-                Text(brand.title).font(.system(size: 25, weight: .semibold)).foregroundStyle(Color.siloOnSurface)
+                Text(brand.title).font(.system(size: 25, weight: .semibold)).foregroundStyle(Color.kyroOnSurface)
                 Text(subtitle).font(.system(size: 22)).foregroundStyle(KyroTheme.textSecondary)
             }
             .lineLimit(1)
@@ -275,7 +275,7 @@ struct TVRadioPageHeader: View {
                 TVRadioBrandPlate(brand: brand, cornerRadius: 14).frame(width: 96, height: 96)
             }
             VStack(alignment: .leading, spacing: 6) {
-                Text(title).font(.system(size: 48, weight: .bold)).foregroundStyle(Color.siloOnSurface)
+                Text(title).font(.system(size: 48, weight: .bold)).foregroundStyle(Color.kyroOnSurface)
                 if let subtitle {
                     Text(subtitle).font(.system(size: 25)).foregroundStyle(KyroTheme.textSecondary).lineLimit(2)
                 }
@@ -300,7 +300,7 @@ struct TVRadioStatus: View {
             } else {
                 Image(systemName: symbol).font(.system(size: 54)).foregroundStyle(KyroTheme.textSecondary)
             }
-            Text(title).font(.system(size: 31, weight: .semibold)).foregroundStyle(Color.siloOnSurface)
+            Text(title).font(.system(size: 31, weight: .semibold)).foregroundStyle(Color.kyroOnSurface)
             if let message {
                 Text(message).font(.system(size: 24)).foregroundStyle(KyroTheme.textSecondary)
                     .multilineTextAlignment(.center).frame(maxWidth: 900)

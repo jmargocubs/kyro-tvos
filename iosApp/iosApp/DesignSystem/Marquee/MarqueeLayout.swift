@@ -370,7 +370,7 @@ struct MarqueeTVCard<Content: View>: View {
                         RoundedRectangle(cornerRadius: 40, style: .continuous)
                             .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
                     )
-                    .siloGlass(in: RoundedRectangle(cornerRadius: 40, style: .continuous))
+                    .kyroGlass(in: RoundedRectangle(cornerRadius: 40, style: .continuous))
             }
             .shadow(color: .black.opacity(0.55), radius: 40, y: 24)
     }
@@ -392,7 +392,7 @@ struct MarqueeTVStatusChip: View {
             Text(text)
         }
         .font(.system(size: 22, weight: .medium))
-        .foregroundStyle(Color.siloOnSurface.opacity(0.62))
+        .foregroundStyle(Color.kyroOnSurface.opacity(0.62))
         .padding(.horizontal, 22)
         .frame(height: 52)
         .background(

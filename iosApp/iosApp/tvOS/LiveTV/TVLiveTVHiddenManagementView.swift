@@ -38,14 +38,14 @@ struct TVLiveTVHiddenManagementView: View {
                 }
                 Text(service.selectedProvider?.name ?? "No provider selected")
                     .font(.system(size: 24))
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .foregroundStyle(Color.kyroSecondaryText)
 
                 Text("Hidden Categories").font(.system(size: 32, weight: .bold))
                 Text("A hidden category’s channels stay out of All Channels, Favorites, search and the TV Guide until you restore it.")
                     .font(.system(size: 23))
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .foregroundStyle(Color.kyroSecondaryText)
                 if hidden.categories.isEmpty {
-                    Text("No hidden categories").foregroundStyle(Color.siloSecondaryText)
+                    Text("No hidden categories").foregroundStyle(Color.kyroSecondaryText)
                 }
                 ForEach(hidden.categories.sorted(), id: \.self) { category in
                     HStack {
@@ -58,19 +58,19 @@ struct TVLiveTVHiddenManagementView: View {
                         .focused($focusedItem, equals: "category:\(category)")
                     }
                     .padding(20)
-                    .background(Color.siloSurface, in: RoundedRectangle(cornerRadius: 16))
+                    .background(Color.kyroSurface, in: RoundedRectangle(cornerRadius: 16))
                 }
 
                 Text("Hidden Channels").font(.system(size: 32, weight: .bold))
                 if channels.isEmpty {
-                    Text("No hidden channels").foregroundStyle(Color.siloSecondaryText)
+                    Text("No hidden channels").foregroundStyle(Color.kyroSecondaryText)
                 }
                 ForEach(channels) { channel in
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(channel.name).font(.system(size: 25, weight: .semibold))
                             Text(channel.category).font(.system(size: 23))
-                                .foregroundStyle(Color.siloSecondaryText)
+                                .foregroundStyle(Color.kyroSecondaryText)
                         }
                         Spacer()
                         Button("Restore Channel", systemImage: "eye") {
@@ -80,7 +80,7 @@ struct TVLiveTVHiddenManagementView: View {
                         .focused($focusedItem, equals: "channel:\(channel.id)")
                     }
                     .padding(20)
-                    .background(Color.siloSurface, in: RoundedRectangle(cornerRadius: 16))
+                    .background(Color.kyroSurface, in: RoundedRectangle(cornerRadius: 16))
                 }
             }
             .padding(.horizontal, 80)
@@ -126,7 +126,7 @@ struct TVLiveTVChannelInformationView: View {
 
     private func information(_ label: String, value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 18) {
-            Text(label).foregroundStyle(Color.siloSecondaryText)
+            Text(label).foregroundStyle(Color.kyroSecondaryText)
             Text(value).lineLimit(2)
         }
         .font(.system(size: 25))

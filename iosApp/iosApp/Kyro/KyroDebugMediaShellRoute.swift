@@ -36,9 +36,9 @@ struct KyroDebugMediaShellRouteModifier: ViewModifier {
 
 private enum KyroDebugMediaShellPalette {
     static let isLegacy = CommandLine.arguments.contains("-kyroDebugMediaShellLegacy")
-    static var tint: Color { isLegacy ? Color.siloOnSurface : KyroTheme.shellTint }
-    static var selectedFill: Color { isLegacy ? Color.white.opacity(0.14) : Color.siloChromeSelectedFill }
-    static var selectedBorder: Color { isLegacy ? Color.white.opacity(0.10) : Color.siloChromeSelectedBorder }
+    static var tint: Color { isLegacy ? Color.kyroOnSurface : KyroTheme.shellTint }
+    static var selectedFill: Color { isLegacy ? Color.white.opacity(0.14) : Color.kyroChromeSelectedFill }
+    static var selectedBorder: Color { isLegacy ? Color.white.opacity(0.10) : Color.kyroChromeSelectedBorder }
 }
 
 private struct KyroDebugMediaShell: View {
@@ -69,7 +69,7 @@ private struct KyroDebugMediaHome: View {
                     TabTopBarActions(onSearch: {}, onOpenSettings: {}, onOpenRequests: {},
                                      onSwitchProfile: {}, onSwitchServer: {}, onSignOut: {})
                 }
-                .padding(.horizontal, SiloTheme.padding)
+                .padding(.horizontal, KyroLayout.padding)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -77,17 +77,17 @@ private struct KyroDebugMediaHome: View {
                             let isSelected = filter == name
                             Button(name) { filter = name }
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(Color.siloOnSurface)
+                                .foregroundStyle(Color.kyroOnSurface)
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 8)
                                 .background(Capsule().fill(isSelected ? KyroDebugMediaShellPalette.selectedFill
-                                                                      : Color.siloChromeRestingFill))
+                                                                      : Color.kyroChromeRestingFill))
                                 .overlay(Capsule().stroke(isSelected ? KyroDebugMediaShellPalette.selectedBorder
-                                                                     : Color.siloChromeRestingBorder, lineWidth: 1))
+                                                                     : Color.kyroChromeRestingBorder, lineWidth: 1))
                                 .accessibilityAddTraits(isSelected ? .isSelected : [])
                         }
                     }
-                    .padding(.horizontal, SiloTheme.padding)
+                    .padding(.horizontal, KyroLayout.padding)
                 }
 
                 row("Continue Watching", wide: true)
@@ -96,11 +96,11 @@ private struct KyroDebugMediaHome: View {
 
                 Button("See All Movies") {}
                     .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, SiloTheme.padding)
+                    .padding(.horizontal, KyroLayout.padding)
             }
             .padding(.vertical, 12)
         }
-        .background(Color.siloBackground)
+        .background(Color.kyroBackground)
         .accessibilityIdentifier("kyroDebugMediaHome")
     }
 
@@ -108,8 +108,8 @@ private struct KyroDebugMediaHome: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title)
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(Color.siloOnSurface)
-                .padding(.horizontal, SiloTheme.padding)
+                .foregroundStyle(Color.kyroOnSurface)
+                .padding(.horizontal, KyroLayout.padding)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     ForEach(0..<6, id: \.self) { index in
@@ -119,9 +119,9 @@ private struct KyroDebugMediaHome: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                                 .overlay(alignment: .bottom) {
                                     if wide {
-                                        Capsule().fill(Color.siloOnSurface.opacity(0.25)).frame(height: 3)
+                                        Capsule().fill(Color.kyroOnSurface.opacity(0.25)).frame(height: 3)
                                             .overlay(alignment: .leading) {
-                                                Capsule().fill(Color.siloOnSurface)
+                                                Capsule().fill(Color.kyroOnSurface)
                                                     .frame(width: CGFloat(40 + index * 22), height: 3)
                                             }
                                             .padding(10)
@@ -129,14 +129,14 @@ private struct KyroDebugMediaHome: View {
                                 }
                             Text("Title \(index + 1)")
                                 .font(.footnote.weight(.semibold))
-                                .foregroundStyle(Color.siloOnSurface)
+                                .foregroundStyle(Color.kyroOnSurface)
                             Text("2024 · Drama")
                                 .font(.caption)
-                                .foregroundStyle(Color.siloSecondaryText)
+                                .foregroundStyle(Color.kyroSecondaryText)
                         }
                     }
                 }
-                .padding(.horizontal, SiloTheme.padding)
+                .padding(.horizontal, KyroLayout.padding)
             }
         }
     }

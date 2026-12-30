@@ -103,7 +103,7 @@ enum KyroTheme {
         #if os(iOS)
         accentInk
         #else
-        Color.siloOnSurface
+        Color.kyroOnSurface
         #endif
     }
 }

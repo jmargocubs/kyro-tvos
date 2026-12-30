@@ -23,8 +23,8 @@ struct SiloWordmarkView: View {
 
             if let subtitle {
                 Text(subtitle)
-                    .font(.siloCaption)
-                    .foregroundColor(.siloSecondaryText)
+                    .font(.kyroCaption)
+                    .foregroundColor(.kyroSecondaryText)
                     .tracking(2)
             }
         }

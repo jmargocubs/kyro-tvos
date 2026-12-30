@@ -170,7 +170,7 @@ struct TVLiveTVProviderManagementView: View {
                         .multilineTextAlignment(.center).frame(maxWidth: 760)
                 }
                 .frame(maxWidth: .infinity, minHeight: 640)
-                .background(Color.siloSurface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .background(Color.kyroSurface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
             } else {
                 ForEach(service.providers) { provider in providerCard(provider) }
             }
@@ -229,7 +229,7 @@ struct TVLiveTVProviderManagementView: View {
             }
         }
         .padding(28)
-        .background(Color.siloSurface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .background(Color.kyroSurface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         .overlay {
             if isSelected { RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(KyroTheme.selectedBorder, lineWidth: 2) }
         }
@@ -382,7 +382,7 @@ private struct TVLiveTVProviderFieldStyle: ViewModifier {
             .font(.system(size: 30))
             .padding(.horizontal, 24)
             .frame(minHeight: 72)
-            .background(Color.siloSurfaceVariant, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Color.kyroSurfaceVariant, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 #endif

@@ -83,7 +83,7 @@ final class AdaptivePosterGridTests: XCTestCase {
         XCTAssertEqual(landscape.columnCount, 6)
         for fit in [portrait, landscape] {
             XCTAssertGreaterThanOrEqual(fit.cardWidth, AdaptiveColumns.widePhoneMinimumPosterWidth)
-            XCTAssertLessThan(fit.cardWidth, SiloTheme.posterCardWidth + 10)
+            XCTAssertLessThan(fit.cardWidth, KyroLayout.posterCardWidth + 10)
         }
     }
 

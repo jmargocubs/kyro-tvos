@@ -79,7 +79,7 @@ struct RequestMediaCard: View {
     }
 
     private var height: CGFloat {
-        width * (SiloTheme.posterCardHeight / SiloTheme.posterCardWidth)
+        width * (KyroLayout.posterCardHeight / KyroLayout.posterCardWidth)
     }
 
     var body: some View {
@@ -88,7 +88,7 @@ struct RequestMediaCard: View {
             Button(action: onTap) {
                 posterImage
             }
-            .buttonStyle(TVKyroCardFocusStyle(cornerRadius: SiloTheme.cornerRadius))
+            .buttonStyle(TVKyroCardFocusStyle(cornerRadius: KyroLayout.cornerRadius))
             .modifier(OptionalCardFocus(binding: focusBinding, id: focusId))
             // The caption lives outside the button (so the .card style
             // lifts only the poster) — without an explicit label VoiceOver
@@ -135,16 +135,16 @@ struct RequestMediaCard: View {
                     .padding(badgeInset)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: SiloTheme.cornerRadius))
+        .clipShape(RoundedRectangle(cornerRadius: KyroLayout.cornerRadius))
     }
 
     private var posterPlaceholder: some View {
         ZStack {
-            Rectangle().fill(Color.siloSurfaceElevated)
+            Rectangle().fill(Color.kyroSurfaceElevated)
             Text(title)
-                .font(.siloCaption)
+                .font(.kyroCaption)
                 .fontWeight(.semibold)
-                .foregroundColor(.siloSecondaryText)
+                .foregroundColor(.kyroSecondaryText)
                 .multilineTextAlignment(.center)
                 .padding(12)
         }
@@ -154,8 +154,8 @@ struct RequestMediaCard: View {
     private var caption: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.siloSubheadline)
-                .foregroundColor(.siloOnSurface)
+                .font(.kyroSubheadline)
+                .foregroundColor(.kyroOnSurface)
                 #if os(tvOS)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -167,8 +167,8 @@ struct RequestMediaCard: View {
                 RequestStatusLabel(progress: progress)
             } else if uiCustomization.cardPresentation.caption.showsMetadata, let year, year > 0 {
                 Text(String(year))
-                    .font(.siloCaption)
-                    .foregroundColor(.siloSecondaryText)
+                    .font(.kyroCaption)
+                    .foregroundColor(.kyroSecondaryText)
             }
         }
         .frame(width: width, alignment: .leading)

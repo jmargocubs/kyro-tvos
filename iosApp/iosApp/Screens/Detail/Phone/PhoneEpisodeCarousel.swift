@@ -31,7 +31,7 @@ struct PhoneEpisodeCarousel: View {
                 Text("No episodes available")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .padding(.horizontal, SiloTheme.safePadding)
+                    .padding(.horizontal, KyroLayout.safePadding)
                     .padding(.vertical, 12)
             } else {
                 PhoneEpisodeRail(

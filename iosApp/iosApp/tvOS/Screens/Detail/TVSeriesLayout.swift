@@ -89,7 +89,7 @@ struct TVEpisodeRailPlaceholder: View {
         HStack(alignment: .top, spacing: spacing) {
             ForEach(0..<5, id: \.self) { _ in
                 VStack(alignment: .leading, spacing: 18) {
-                    RoundedRectangle(cornerRadius: SiloTheme.cornerRadius).fill(.white.opacity(0.10))
+                    RoundedRectangle(cornerRadius: KyroLayout.cornerRadius).fill(.white.opacity(0.10))
                         .frame(width: cardWidth, height: cardWidth * 9 / 16)
                     RoundedRectangle(cornerRadius: 5).fill(.white.opacity(0.14)).frame(width: cardWidth * 0.6, height: 22)
                 }

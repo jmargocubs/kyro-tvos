@@ -31,7 +31,7 @@ struct EpisodeThumbCard: View {
     /// tvOS: loads the version saved with the card's progress and shows its
     /// format pills (`TVContinueWatchingPlaybackMetadataStore`).
     var showsSavedPlaybackMetadata = false
-    /// Unscaled card width; nil keeps `SiloTheme.thumbnailCardWidth`. The
+    /// Unscaled card width; nil keeps `KyroLayout.thumbnailCardWidth`. The
     /// Poster Size setting scales either one.
     var baseCardWidth: CGFloat? = nil
 
@@ -52,9 +52,9 @@ struct EpisodeThumbCard: View {
 
     /// The size the card draws its still at, at the current card-size setting.
     static func artworkSize(baseWidth: CGFloat? = nil) -> CGSize {
-        let base = baseWidth ?? SiloTheme.thumbnailCardWidth
+        let base = baseWidth ?? KyroLayout.thumbnailCardWidth
         let width = base * UICustomizationPreferences.shared.cardPresentation.posterSize.scale
-        return CGSize(width: width, height: width * (SiloTheme.thumbnailCardHeight / SiloTheme.thumbnailCardWidth))
+        return CGSize(width: width, height: width * (KyroLayout.thumbnailCardHeight / KyroLayout.thumbnailCardWidth))
     }
 
     #if os(tvOS)
@@ -80,7 +80,7 @@ struct EpisodeThumbCard: View {
             if uiCustomization.cardPresentation.caption.showsTitle {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(displayTitle)
-                        .font(.siloPosterTitle)
+                        .font(.kyroPosterTitle)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .tvCardTitleFocus(isFocused: isFocused)
@@ -89,7 +89,7 @@ struct EpisodeThumbCard: View {
                     if uiCustomization.cardPresentation.caption.showsMetadata,
                        let subtitle = subtitleLine {
                         Text(subtitle)
-                            .font(.siloPosterMetadata)
+                            .font(.kyroPosterMetadata)
                             .tvCardSubtitleFocus(isFocused: isFocused)
                             .lineLimit(1)
                             .truncationMode(.tail)
@@ -140,15 +140,15 @@ struct EpisodeThumbCard: View {
                 thumbnail
                 if uiCustomization.cardPresentation.caption.showsTitle {
                     Text(displayTitle)
-                        .font(.siloCardTitle)
-                        .foregroundStyle(Color.siloOnSurface)
+                        .font(.kyroCardTitle)
+                        .foregroundStyle(Color.kyroOnSurface)
                         .lineLimit(1)
                 }
                 if uiCustomization.cardPresentation.caption.showsMetadata,
                    let subtitle = subtitleLine {
                     Text(subtitle)
-                        .font(.siloCardMetadata)
-                        .foregroundColor(.siloSecondaryText)
+                        .font(.kyroCardMetadata)
+                        .foregroundColor(.kyroSecondaryText)
                         .lineLimit(1)
                 }
             }
@@ -174,7 +174,7 @@ struct EpisodeThumbCard: View {
             .frame(width: cardWidth, height: cardHeight)
             .episodeSpoilerBlur(hidesStill)
             .clipped()
-            .clipShape(RoundedRectangle(cornerRadius: SiloTheme.cornerRadius))
+            .clipShape(RoundedRectangle(cornerRadius: KyroLayout.cornerRadius))
 
             #if !os(tvOS)
             // Scrim keeps bottom overlays and progress legible over bright stills.
@@ -184,7 +184,7 @@ struct EpisodeThumbCard: View {
                 endPoint: .bottom
             )
             .frame(width: cardWidth, height: cardHeight)
-            .clipShape(RoundedRectangle(cornerRadius: SiloTheme.cornerRadius))
+            .clipShape(RoundedRectangle(cornerRadius: KyroLayout.cornerRadius))
             #endif
 
             // Server / user-customized overlay badges. `wide` variant
@@ -196,7 +196,7 @@ struct EpisodeThumbCard: View {
                     variant: .wide
                 )
                 .frame(width: cardWidth, height: cardHeight)
-                .clipShape(RoundedRectangle(cornerRadius: SiloTheme.cornerRadius))
+                .clipShape(RoundedRectangle(cornerRadius: KyroLayout.cornerRadius))
             }
 
             // Progress bar (resume)
@@ -206,7 +206,7 @@ struct EpisodeThumbCard: View {
                     ProgressBar(value: p)
                 }
                 .frame(width: cardWidth, height: cardHeight)
-                .clipShape(RoundedRectangle(cornerRadius: SiloTheme.cornerRadius))
+                .clipShape(RoundedRectangle(cornerRadius: KyroLayout.cornerRadius))
             }
 
             // Watched check
@@ -215,12 +215,12 @@ struct EpisodeThumbCard: View {
                     Spacer()
                     ZStack {
                         Circle()
-                            .fill(Color.siloOnSurface)
+                            .fill(Color.kyroOnSurface)
                             .frame(width: checkBadgeSize, height: checkBadgeSize)
                             .shadow(color: .black.opacity(0.3), radius: 4)
                         Image(systemName: "checkmark")
                             .font(.system(size: checkIconSize, weight: .bold))
-                            .foregroundColor(Color.siloBackground)
+                            .foregroundColor(Color.kyroBackground)
                     }
                 }
                 .padding(badgeInset)
@@ -346,7 +346,7 @@ struct EpisodeThumbCard: View {
         let button = Button(action: action) {
             thumbnail
         }
-        .buttonStyle(TVKyroCardFocusStyle(cornerRadius: SiloTheme.cornerRadius))
+        .buttonStyle(TVKyroCardFocusStyle(cornerRadius: KyroLayout.cornerRadius))
         .applyEpisodeFocus(
             focusedItemId,
             itemId: item.contentId,

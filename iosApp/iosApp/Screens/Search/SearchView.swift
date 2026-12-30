@@ -72,39 +72,39 @@ struct SearchView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: SiloTheme.padding) {
+            VStack(spacing: KyroLayout.padding) {
                 if shouldShowFilters {
                     filterControl
                     #if os(tvOS)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .focusSection()
                     #elseif os(macOS)
-                        .padding(.horizontal, SiloTheme.padding)
+                        .padding(.horizontal, KyroLayout.padding)
                     #endif
                 }
                 content
             }
             #if !os(tvOS)
-            .padding(.horizontal, SiloTheme.padding)
+            .padding(.horizontal, KyroLayout.padding)
             #endif
             #if os(tvOS)
-            .padding(.top, usesTVTopMenuInset ? TVTopMenuLayout.contentTopInset : SiloTheme.padding)
+            .padding(.top, usesTVTopMenuInset ? TVTopMenuLayout.contentTopInset : KyroLayout.padding)
             #else
-            .padding(.top, SiloTheme.smallPadding)
+            .padding(.top, KyroLayout.smallPadding)
             #endif
 #if os(tvOS)
-            .siloFormWidth(tvSearchContentWidth)
+            .kyroFormWidth(tvSearchContentWidth)
 #endif
         }
-        .siloPageBackground()
+        .kyroPageBackground()
         #if os(tvOS)
         .safeAreaPadding(.horizontal, tvSearchSafeHorizontalPadding)
         #endif
         .navigationTitle("Search")
-        .siloNavigationTitleDisplayMode(.inline)
-        .siloToolbarColorSchemeDark()
-        .siloNavigationBarSurfaceBackground()
-        .siloSearchable(text: searchText, prompt: "Search movies, series, and live TV...")
+        .kyroNavigationTitleDisplayMode(.inline)
+        .kyroToolbarColorSchemeDark()
+        .kyroNavigationBarSurfaceBackground()
+        .kyroSearchable(text: searchText, prompt: "Search movies, series, and live TV...")
         #if os(iOS)
         .searchFocused($isSearchFieldFocused)
         .task {
@@ -212,18 +212,18 @@ struct SearchView: View {
         } label: {
             HStack(spacing: 6) {
                 Text(selectedFilter.title)
-                    .font(.siloBody)
+                    .font(.kyroBody)
                     .lineLimit(1)
                 Image(systemName: "chevron.down")
                     .font(.caption)
                     .bold()
                     .imageScale(.small)
             }
-            .foregroundStyle(Color.siloOnSurface)
+            .foregroundStyle(Color.kyroOnSurface)
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
-            .background(Capsule().fill(Color.siloChromeRestingFill))
-            .overlay(Capsule().strokeBorder(Color.siloChromeRestingBorder, lineWidth: 1))
+            .background(Capsule().fill(Color.kyroChromeRestingFill))
+            .overlay(Capsule().strokeBorder(Color.kyroChromeRestingBorder, lineWidth: 1))
             .contentShape(Capsule())
         }
         .menuOrder(.fixed)
@@ -260,7 +260,7 @@ struct SearchView: View {
                 )
             }
         } else {
-            VStack(alignment: .leading, spacing: SiloTheme.padding) {
+            VStack(alignment: .leading, spacing: KyroLayout.padding) {
                 if selectedFilter.showsMoviesAndTV { moviesAndTVSection }
                 if selectedFilter.showsLiveTV { liveTVSection }
                 #if os(iOS)
@@ -277,7 +277,7 @@ struct SearchView: View {
         let hasMoreTitles = viewModel.hasMore || viewModel.total > visibleItems.count
         let contentCount = viewModel.results.count + viewModel.people.count + requestsViewModel.results.count
 
-        return VStack(alignment: .leading, spacing: SiloTheme.padding) {
+        return VStack(alignment: .leading, spacing: KyroLayout.padding) {
             sectionHeader(
                 title: "Movies & TV",
                 count: coordinator.isSiloIdentityCurrent ? coordinator.siloState.resultCount : 0,
@@ -339,7 +339,7 @@ struct SearchView: View {
             revision: liveTVService.channelCatalogRevision
         )
 
-        return VStack(alignment: .leading, spacing: SiloTheme.smallPadding) {
+        return VStack(alignment: .leading, spacing: KyroLayout.smallPadding) {
             sectionHeader(
                 title: UnifiedProgramSearchPresentation.sectionTitle(.liveTV, filter: selectedFilter),
                 count: catalogIsCurrent ? coordinator.liveTVState.resultCount : 0,
@@ -361,7 +361,7 @@ struct SearchView: View {
                 }
                 .focusSection()
                 #else
-                LazyVStack(spacing: SiloTheme.smallPadding) {
+                LazyVStack(spacing: KyroLayout.smallPadding) {
                     ForEach(visibleResults) { result in
                         liveTVResultRow(result)
                     }
@@ -389,10 +389,10 @@ struct SearchView: View {
         case .debouncing, .loading:
             HStack(spacing: 10) {
                 ProgressView().tint(KyroTheme.accentInk)
-                Text("Searching Live TV…").font(.siloBody).foregroundStyle(Color.siloSecondaryText)
+                Text("Searching Live TV…").font(.kyroBody).foregroundStyle(Color.kyroSecondaryText)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, SiloTheme.smallPadding)
+            .padding(.vertical, KyroLayout.smallPadding)
         case .failed, .partialFailure:
             sourceMessage(coordinator.liveTVState.message ?? "Live TV search failed.",
                           symbol: "exclamationmark.triangle", retry: coordinator.retryLiveTV)
@@ -401,10 +401,10 @@ struct SearchView: View {
                           symbol: "dot.radiowaves.left.and.right")
         case .loaded:
             Text("No Live TV results")
-                .font(.siloBody)
-                .foregroundStyle(Color.siloSecondaryText)
+                .font(.kyroBody)
+                .foregroundStyle(Color.kyroSecondaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, SiloTheme.smallPadding)
+                .padding(.vertical, KyroLayout.smallPadding)
         case .idle:
             EmptyView()
         }
@@ -414,12 +414,12 @@ struct SearchView: View {
                                seeAll: @escaping () -> Void) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(title)
-                .font(.siloHeadline)
-                .foregroundStyle(Color.siloOnSurface)
+                .font(.kyroHeadline)
+                .foregroundStyle(Color.kyroOnSurface)
             if count > 0 {
                 Text("\(count)")
-                    .font(.siloCaption)
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .font(.kyroCaption)
+                    .foregroundStyle(Color.kyroSecondaryText)
             }
             Spacer(minLength: 8)
             if showsSeeAll {
@@ -435,17 +435,17 @@ struct SearchView: View {
                                retry: (() -> Void)? = nil) -> some View {
         HStack(spacing: 10) {
             Image(systemName: symbol)
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
             Text(message)
-                .font(.siloBody)
-                .foregroundStyle(Color.siloSecondaryText)
+                .font(.kyroBody)
+                .foregroundStyle(Color.kyroSecondaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let retry {
                 Button("Retry", action: retry)
                     .searchActionStyle()
             }
         }
-        .padding(.vertical, SiloTheme.smallPadding)
+        .padding(.vertical, KyroLayout.smallPadding)
     }
 
     #if os(tvOS)
@@ -475,9 +475,9 @@ struct SearchView: View {
             .foregroundStyle(.white)
             .padding(24)
             .frame(maxWidth: .infinity, minHeight: 140)
-            .background(Color.siloSurface, in: RoundedRectangle(cornerRadius: SiloTheme.cornerRadius))
+            .background(Color.kyroSurface, in: RoundedRectangle(cornerRadius: KyroLayout.cornerRadius))
         }
-        .buttonStyle(TVKyroCardFocusStyle(cornerRadius: SiloTheme.cornerRadius))
+        .buttonStyle(TVKyroCardFocusStyle(cornerRadius: KyroLayout.cornerRadius))
         .accessibilityLabel("Play Live TV channel \(result.name), \(result.category)")
     }
     #endif
@@ -490,13 +490,13 @@ struct SearchView: View {
                 liveTVLogo(result.logoURL)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(result.name)
-                        .font(.siloBody.weight(.semibold))
-                        .foregroundStyle(Color.siloOnSurface)
+                        .font(.kyroBody.weight(.semibold))
+                        .foregroundStyle(Color.kyroOnSurface)
                         .lineLimit(1)
                     HStack(spacing: 6) {
                         Text(result.category.isEmpty ? "Uncategorized" : result.category)
-                            .font(.siloCaption)
-                            .foregroundStyle(Color.siloSecondaryText)
+                            .font(.kyroCaption)
+                            .foregroundStyle(Color.kyroSecondaryText)
                             .lineLimit(1)
                         Text("LIVE TV")
                             .font(.system(size: 10, weight: .bold, design: .rounded))
@@ -511,10 +511,10 @@ struct SearchView: View {
                     .font(.caption.weight(.bold))
                     .foregroundStyle(KyroTheme.accentInk)
             }
-            .padding(.horizontal, SiloTheme.smallPadding)
+            .padding(.horizontal, KyroLayout.smallPadding)
             .padding(.vertical, 8)
             .contentShape(RoundedRectangle(cornerRadius: 12))
-            .background(Color.siloSurfaceElevated.opacity(0.45),
+            .background(Color.kyroSurfaceElevated.opacity(0.45),
                         in: RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
@@ -535,7 +535,7 @@ struct SearchView: View {
                 .font(.title3)
                 .foregroundStyle(KyroTheme.accentInk)
                 .frame(width: 56, height: 42)
-                .background(Color.siloSurfaceElevated, in: RoundedRectangle(cornerRadius: 8))
+                .background(Color.kyroSurfaceElevated, in: RoundedRectangle(cornerRadius: 8))
         }
     }
 
@@ -586,7 +586,7 @@ struct SearchView: View {
         let hasMore = UnifiedSearchResultsSection.hasAdditionalResults(total: available.count, visible: shown.count)
         let title = UnifiedProgramSearchPresentation.sectionTitle(.programs, filter: selectedFilter)
 
-        return VStack(alignment: .leading, spacing: SiloTheme.smallPadding) {
+        return VStack(alignment: .leading, spacing: KyroLayout.smallPadding) {
             sectionHeader(
                 title: title,
                 count: available.count,
@@ -598,7 +598,7 @@ struct SearchView: View {
             )
 
             if !shown.isEmpty {
-                LazyVStack(spacing: SiloTheme.smallPadding) {
+                LazyVStack(spacing: KyroLayout.smallPadding) {
                     ForEach(shown) { result in
                         programResultRow(result, now: now)
                     }
@@ -610,7 +610,7 @@ struct SearchView: View {
                             total: available.count
                         )
                     }
-                    .font(.siloBody.weight(.semibold))
+                    .font(.kyroBody.weight(.semibold))
                     .foregroundStyle(KyroTheme.accentInk)
                     .frame(maxWidth: .infinity, minHeight: 44)
                 }
@@ -628,10 +628,10 @@ struct SearchView: View {
             case .debouncing, .loading:
                 HStack(spacing: 10) {
                     ProgressView().tint(KyroTheme.accentInk)
-                    Text(message.text).font(.siloBody).foregroundStyle(Color.siloSecondaryText)
+                    Text(message.text).font(.kyroBody).foregroundStyle(Color.kyroSecondaryText)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, SiloTheme.smallPadding)
+                .padding(.vertical, KyroLayout.smallPadding)
             case .failed, .partialFailure:
                 sourceMessage(message.text, symbol: message.symbol, retry: coordinator.retryPrograms)
             default:
@@ -642,7 +642,7 @@ struct SearchView: View {
 
     private func programResultRow(_ result: UnifiedProgramSearchResult, now: Date) -> some View {
         let state = UnifiedProgramSearchPresentation.state(of: result, at: now)
-        let statusTint = state == .live ? KyroTheme.accentInk : Color.siloSecondaryText
+        let statusTint = state == .live ? KyroTheme.accentInk : Color.kyroSecondaryText
         return Button {
             openProgramResult(result)
         } label: {
@@ -650,18 +650,18 @@ struct SearchView: View {
                 liveTVLogo(result.logoURL)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(result.title)
-                        .font(.siloBody.weight(.semibold))
-                        .foregroundStyle(Color.siloOnSurface)
+                        .font(.kyroBody.weight(.semibold))
+                        .foregroundStyle(Color.kyroOnSurface)
                         .lineLimit(1)
                     if let subtitle = result.subtitle {
                         Text(subtitle)
-                            .font(.siloCaption)
-                            .foregroundStyle(Color.siloSecondaryText)
+                            .font(.kyroCaption)
+                            .foregroundStyle(Color.kyroSecondaryText)
                             .lineLimit(1)
                     }
                     Text(result.channelName)
-                        .font(.siloCaption)
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .font(.kyroCaption)
+                        .foregroundStyle(Color.kyroSecondaryText)
                         .lineLimit(1)
                     // Badge and time share a line when both fit on it; otherwise the badge sits above
                     // the time, so the time is never cut off and wraps only as a last resort.
@@ -688,10 +688,10 @@ struct SearchView: View {
                     .font(.body.weight(.semibold))
                     .foregroundStyle(KyroTheme.accentInk)
             }
-            .padding(.horizontal, SiloTheme.smallPadding)
+            .padding(.horizontal, KyroLayout.smallPadding)
             .padding(.vertical, 8)
             .contentShape(RoundedRectangle(cornerRadius: 12))
-            .background(Color.siloSurfaceElevated.opacity(0.45),
+            .background(Color.kyroSurfaceElevated.opacity(0.45),
                         in: RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
@@ -710,8 +710,8 @@ struct SearchView: View {
 
     private func programTimeRange(_ result: UnifiedProgramSearchResult, now: Date, allowsWrap: Bool) -> some View {
         Text(UnifiedProgramSearchPresentation.timeRange(result, now: now))
-            .font(.siloCaption)
-            .foregroundStyle(Color.siloSecondaryText)
+            .font(.kyroCaption)
+            .foregroundStyle(Color.kyroSecondaryText)
             .lineLimit(allowsWrap ? 2 : 1)
             .minimumScaleFactor(allowsWrap ? 0.8 : 1)
     }
@@ -759,7 +759,7 @@ struct SearchView: View {
         #if os(tvOS)
         HStack {
             Spacer()
-            ProgressView().tint(.siloOnSurface).padding()
+            ProgressView().tint(.kyroOnSurface).padding()
             Spacer()
         }
         .accessibilityElement(children: .ignore)
@@ -784,16 +784,16 @@ struct SearchView: View {
         return VStack(alignment: .leading, spacing: 14) {
             PhoneSectionHeader(title: "People")
             PhoneCastRail(cast: people, onTap: openPerson)
-                .padding(.horizontal, -SiloTheme.padding)
+                .padding(.horizontal, -KyroLayout.padding)
         }
         #endif
     }
 
     private func titleResults(items: [BrowseItem], showsPagination: Bool) -> some View {
-        VStack(alignment: .leading, spacing: SiloTheme.padding) {
+        VStack(alignment: .leading, spacing: KyroLayout.padding) {
             Text("\(viewModel.total) result\(viewModel.total == 1 ? "" : "s")")
-                .font(.siloCaption)
-                .foregroundColor(.siloSecondaryText)
+                .font(.kyroCaption)
+                .foregroundColor(.kyroSecondaryText)
 #if os(tvOS)
             TVCatalogGrid(
                 items: items,
@@ -854,7 +854,7 @@ private extension View {
         #if os(tvOS)
         buttonStyle(TVKyroChipStyle())
         #else
-        font(.siloBody.weight(.semibold)).foregroundStyle(KyroTheme.accentInk)
+        font(.kyroBody.weight(.semibold)).foregroundStyle(KyroTheme.accentInk)
         #endif
     }
 }

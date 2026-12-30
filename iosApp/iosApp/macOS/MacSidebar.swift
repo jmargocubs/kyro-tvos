@@ -31,9 +31,9 @@ struct MacSidebar: View {
                         rows(for: section)
                     } header: {
                         Text(title)
-                            .font(.siloCaption)
+                            .font(.kyroCaption)
                             .textCase(.uppercase)
-                            .tracking(SiloTheme.macSidebarHeadingTracking)
+                            .tracking(KyroLayout.macSidebarHeadingTracking)
                     }
                 } else {
                     rows(for: section)
@@ -43,14 +43,14 @@ struct MacSidebar: View {
         .listStyle(.sidebar)
         .scrollBounceBehavior(.basedOnSize)
         .scrollContentBackground(.hidden)
-        .background(Color.siloSidebarCanvas)
+        .background(Color.kyroSidebarCanvas)
         .safeAreaInset(edge: .top, spacing: 0) {
             AppWordmarkView(placement: .compactHeader)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, SiloTheme.padding)
-                .padding(.vertical, SiloTheme.spacing)
+                .padding(.horizontal, KyroLayout.padding)
+                .padding(.vertical, KyroLayout.spacing)
                 // Opaque, so rows scrolling underneath do not show through.
-                .background(Color.siloSidebarCanvas)
+                .background(Color.kyroSidebarCanvas)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             ProfileAvatarMenu(
@@ -63,11 +63,11 @@ struct MacSidebar: View {
                 onSignOut: { router.signOutAndReset() }
             )
             .menuIndicator(.hidden)
-            .padding(.horizontal, SiloTheme.padding)
-            .padding(.vertical, SiloTheme.smallPadding)
-            .background(Color.siloSidebarCanvas)
+            .padding(.horizontal, KyroLayout.padding)
+            .padding(.vertical, KyroLayout.smallPadding)
+            .background(Color.kyroSidebarCanvas)
             .overlay(alignment: .top) {
-                Divider().overlay(Color.siloDivider)
+                Divider().overlay(Color.kyroDivider)
             }
             .task { await profileStore.refresh() }
         }
@@ -84,7 +84,7 @@ struct MacSidebar: View {
                 if destination.id == .app(.search) {
                     Spacer()
                     Text("⌘K")
-                        .font(.siloSmall)
+                        .font(.kyroSmall)
                         .foregroundStyle(.secondary)
                 }
             }

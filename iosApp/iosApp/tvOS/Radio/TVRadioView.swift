@@ -120,7 +120,7 @@ struct TVRadioView: View {
 
     private var sources: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Sources").font(.siloHeadline).foregroundStyle(Color.siloOnSurface)
+            Text("Sources").font(.kyroHeadline).foregroundStyle(Color.kyroOnSurface)
                 .padding(.horizontal, TVScreenLayout.pageHorizontalInset)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: TVRadioLayout.rowSpacing) {
@@ -155,7 +155,7 @@ struct TVRadioView: View {
                         .focused($focus, equals: "source.add")
                     }
                 }
-                .padding(.vertical, SiloTheme.Skyline.rowBandCardVerticalPadding)
+                .padding(.vertical, KyroLayout.Skyline.rowBandCardVerticalPadding)
             }
             .contentMargins(.horizontal, TVScreenLayout.pageHorizontalInset, for: .scrollContent)
             .scrollClipDisabled()
@@ -172,7 +172,7 @@ struct TVRadioView: View {
 
     private var genres: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("Genres").font(.siloHeadline).foregroundStyle(Color.siloOnSurface)
+            Text("Genres").font(.kyroHeadline).foregroundStyle(Color.kyroOnSurface)
                 .padding(.horizontal, TVScreenLayout.pageHorizontalInset)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 18) {
@@ -202,7 +202,7 @@ struct TVRadioView: View {
                                 trailing: ("See All", { router.navigate(to: .kyroTV(.radioSource("internet"))) }))
         } else if popularFailed {
             VStack(alignment: .leading, spacing: 10) {
-                Text(title).font(.siloHeadline).foregroundStyle(Color.siloOnSurface)
+                Text(title).font(.kyroHeadline).foregroundStyle(Color.kyroOnSurface)
                 Text("Radio Browser didn’t answer. Your own stations and sources still work.")
                     .font(.system(size: 24)).foregroundStyle(KyroTheme.textSecondary)
             }
@@ -229,13 +229,13 @@ struct TVRadioView: View {
         let entries = Array(songs.entries.prefix(12))
         if KyroRadioTrackSettings.shared.preferences.recordSongs, !entries.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Recently Played Songs").font(.siloHeadline).foregroundStyle(Color.siloOnSurface)
+                Text("Recently Played Songs").font(.kyroHeadline).foregroundStyle(Color.kyroOnSurface)
                     .padding(.horizontal, TVScreenLayout.pageHorizontalInset)
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 28) {
                         ForEach(entries) { entry in TVRadioSongTile(entry: entry) }
                     }
-                    .padding(.vertical, SiloTheme.Skyline.rowBandCardVerticalPadding)
+                    .padding(.vertical, KyroLayout.Skyline.rowBandCardVerticalPadding)
                 }
                 .contentMargins(.horizontal, TVScreenLayout.pageHorizontalInset, for: .scrollContent)
                 .scrollClipDisabled()
@@ -261,10 +261,10 @@ struct TVRadioNowPlayingHero: View {
                     .font(.system(size: 23, weight: .semibold))
                     .foregroundStyle(player.isPlaying ? KyroTheme.accentInk : KyroTheme.textSecondary)
                 Text(KyroRadioStationPresentation.title(station))
-                    .font(.system(size: 40, weight: .bold)).foregroundStyle(Color.siloOnSurface).lineLimit(1)
+                    .font(.system(size: 40, weight: .bold)).foregroundStyle(Color.kyroOnSurface).lineLimit(1)
                 if let track = KyroRadioStationPresentation.track(player.track, station: station) {
                     Text([track.title, track.artist].compactMap(\.self).joined(separator: " — "))
-                        .font(.system(size: 27, weight: .medium)).foregroundStyle(Color.siloOnSurface).lineLimit(1)
+                        .font(.system(size: 27, weight: .medium)).foregroundStyle(Color.kyroOnSurface).lineLimit(1)
                 }
                 Text(KyroRadioTVText.details(station))
                     .font(.system(size: 22)).foregroundStyle(KyroTheme.textSecondary).lineLimit(1)
@@ -309,7 +309,7 @@ struct TVRadioSongTile: View {
             .frame(width: 96, height: 96)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
-                Text(entry.title).font(.system(size: 24, weight: .semibold)).foregroundStyle(Color.siloOnSurface)
+                Text(entry.title).font(.system(size: 24, weight: .semibold)).foregroundStyle(Color.kyroOnSurface)
                 Text(entry.artist ?? entry.stationName).font(.system(size: 21)).foregroundStyle(KyroTheme.textSecondary)
                 Text("\(entry.stationName) · \(entry.date.formatted(date: .omitted, time: .shortened))")
                     .font(.system(size: 19)).foregroundStyle(KyroTheme.textSecondary.opacity(0.8))

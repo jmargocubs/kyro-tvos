@@ -211,7 +211,7 @@ struct LiveTVGuideView: View {
             if isSearchPresented {
                 HStack(spacing: 6) {
                     Image(systemName: "magnifyingglass")
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                     TextField("Search channels", text: $searchText)
                         .focused($isCompactSearchFocused)
                         .submitLabel(.search)
@@ -225,7 +225,7 @@ struct LiveTVGuideView: View {
                             clearSearchQuery()
                         } label: {
                             Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(Color.siloSecondaryText)
+                                .foregroundStyle(Color.kyroSecondaryText)
                                 .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
                         }
@@ -244,7 +244,7 @@ struct LiveTVGuideView: View {
                 Button { beginSearch() } label: {
                     Label("Search channels", systemImage: "magnifyingglass")
                         .font(.subheadline)
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 12)
                         .frame(height: 34)
@@ -293,7 +293,7 @@ struct LiveTVGuideView: View {
     private var compactSearchField: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
             TextField("Search channels", text: $searchText)
                 .focused($isCompactSearchFocused)
                 .submitLabel(.search)
@@ -306,7 +306,7 @@ struct LiveTVGuideView: View {
                 Button {
                     clearSearchQuery()
                 } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(Color.siloSecondaryText)
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(Color.kyroSecondaryText)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
@@ -389,7 +389,7 @@ struct LiveTVGuideView: View {
         } label: {
             Label("View", systemImage: "rectangle.split.1x2")
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.siloOnSurface)
+                .foregroundStyle(Color.kyroOnSurface)
                 .padding(.horizontal, 10)
                 .frame(height: 32)
                 .background(LiveTVSurface.row, in: Capsule())
@@ -432,7 +432,7 @@ struct LiveTVGuideView: View {
                 Image(systemName: symbol)
             }
             .font(.footnote.weight(.semibold))
-            .foregroundStyle(isActive ? Color.white : Color.siloOnSurface)
+            .foregroundStyle(isActive ? Color.white : Color.kyroOnSurface)
             .padding(.horizontal, 12)
             .frame(height: 32)
             .background(isActive ? AnyShapeStyle(LiveTVAccent.primary) : AnyShapeStyle(LiveTVSurface.row), in: Capsule())
@@ -468,7 +468,7 @@ struct LiveTVGuideView: View {
                                    description: Text("Add a playlist in Live TV settings to see the guide."))
         case .loading:
             ProgressView("Loading channels…")
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed(let message):
             ContentUnavailableView {
@@ -491,7 +491,7 @@ struct LiveTVGuideView: View {
                     .allowsHitTesting(false)
                 if isSearchPending {
                     ProgressView("Searching channels…")
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                 } else if !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     ContentUnavailableView {
                         Label("No Channels Found", systemImage: "magnifyingglass")
@@ -525,7 +525,7 @@ struct LiveTVGuideView: View {
                         ? "info.circle" : "exclamationmark.circle"
                     Label(banner, systemImage: icon)
                         .font(.footnote)
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
@@ -613,7 +613,7 @@ struct LiveTVGuideView: View {
             .overlay {
                 if isSearchPending {
                     ProgressView("Searching channels…")
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                         .padding(16)
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
                         .accessibilityLabel("Searching channels")
@@ -759,7 +759,7 @@ struct LiveTVGuideView: View {
             .overlay {
                 if isSearchPending {
                     ProgressView("Searching channels…")
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                         .padding(16)
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
                         .accessibilityLabel("Searching channels")
@@ -1216,13 +1216,13 @@ private struct LiveTVGuideTimeHeader: View {
                 ForEach(timeline.ticks) { tick in
                     let x = timeline.x(for: tick.date)
                     Rectangle()
-                        .fill(Color.siloSecondaryText.opacity(tick.isHour ? 0.35 : 0.18))
+                        .fill(Color.kyroSecondaryText.opacity(tick.isHour ? 0.35 : 0.18))
                         .frame(width: 1, height: tick.isHour ? 12 : 7)
                         .offset(x: x, y: metrics.headerHeight - (tick.isHour ? 12 : 7))
                     Text(tick.date, format: .dateTime.hour().minute())
                         .font(.caption.weight(tick.isHour ? .semibold : .regular))
                         .monospacedDigit()
-                        .foregroundStyle(tick.isHour ? Color.siloOnSurface : Color.siloSecondaryText)
+                        .foregroundStyle(tick.isHour ? Color.kyroOnSurface : Color.kyroSecondaryText)
                         .fixedSize()
                         .offset(x: x + 5, y: (metrics.headerHeight - 18) / 2)
                 }
@@ -1273,14 +1273,14 @@ private struct LiveTVEmbeddedGuideListRow: View, Equatable {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(channel.name)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(isPlaying ? LiveTVAccent.primaryText : Color.siloOnSurface)
+                        .foregroundStyle(isPlaying ? LiveTVAccent.primaryText : Color.kyroOnSurface)
                         .multilineTextAlignment(.leading)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                     if let title = entry.currentTitle {
                         Text(title)
                             .font(.footnote)
-                            .foregroundStyle(Color.siloOnSurface)
+                            .foregroundStyle(Color.kyroOnSurface)
                             .multilineTextAlignment(.leading)
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1288,12 +1288,12 @@ private struct LiveTVEmbeddedGuideListRow: View, Equatable {
                     } else {
                         Text(isGuideLoading ? "Loading guide…" : "No guide information")
                             .font(.footnote)
-                            .foregroundStyle(Color.siloSecondaryText)
+                            .foregroundStyle(Color.kyroSecondaryText)
                     }
                     if let upcoming = entry.upcomingTitle {
                         Text(upcomingLabel(upcoming))
                             .font(.caption)
-                            .foregroundStyle(Color.siloSecondaryText)
+                            .foregroundStyle(Color.kyroSecondaryText)
                             .lineLimit(1)
                     }
                 }
@@ -1371,7 +1371,7 @@ private struct LiveTVGuideRow: View, Equatable {
                 if cells.isEmpty {
                     Text(isGuideLoading ? "Loading guide…" : "No guide information")
                         .font(.footnote)
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                         .padding(.horizontal, 12)
                         .frame(height: metrics.rowHeight)
                         .pinnedToScrollLeading(inset: metrics.channelColumnWidth)
@@ -1412,7 +1412,7 @@ private struct LiveTVGuideRow: View, Equatable {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(channel.name)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(isPlaying ? LiveTVAccent.primaryText : Color.siloOnSurface)
+                        .foregroundStyle(isPlaying ? LiveTVAccent.primaryText : Color.kyroOnSurface)
                         .lineLimit(2)
                     HStack(spacing: 4) {
                         if isPlaying {
@@ -1511,12 +1511,12 @@ private struct LiveTVGuideProgramCell: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(cell.program.title)
                 .font(.subheadline.weight(state == .current ? .semibold : .regular))
-                .foregroundStyle(state == .past ? Color.siloSecondaryText : Color.siloOnSurface)
+                .foregroundStyle(state == .past ? Color.kyroSecondaryText : Color.kyroOnSurface)
             Text("\(cell.program.start, format: .dateTime.hour().minute()) – \(cell.program.end, format: .dateTime.hour().minute())")
         }
         .font(.caption2)
         .monospacedDigit()
-        .foregroundStyle(Color.siloSecondaryText)
+        .foregroundStyle(Color.kyroSecondaryText)
         .lineLimit(1)
         .padding(.horizontal, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -1572,13 +1572,13 @@ struct LiveTVProgramDetailView: View {
                             LiveTVChannelLogo(channel: detail.channel, size: CGSize(width: 44, height: 36))
                             Text(detail.channel.name)
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(Color.siloSecondaryText)
+                                .foregroundStyle(Color.kyroSecondaryText)
                         }
                         Text(detail.program.title)
                             .font(.title2.weight(.bold))
-                            .foregroundStyle(Color.siloOnSurface)
+                            .foregroundStyle(Color.kyroOnSurface)
                         if let subtitle = detail.program.subtitle {
-                            Text(subtitle).font(.headline).foregroundStyle(Color.siloOnSurface)
+                            Text(subtitle).font(.headline).foregroundStyle(Color.kyroOnSurface)
                         }
                         VStack(alignment: .leading, spacing: 4) {
                             Text(detail.program.start, format: .dateTime.weekday(.wide).day().month(.wide))
@@ -1587,7 +1587,7 @@ struct LiveTVProgramDetailView: View {
                                 .foregroundStyle(LiveTVAccent.primaryText)
                         }
                         .font(.subheadline)
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                         let tags = [detail.program.episode, detail.program.category].compactMap { $0 }
                         if !tags.isEmpty {
                             HStack(spacing: 8) {
@@ -1596,12 +1596,12 @@ struct LiveTVProgramDetailView: View {
                                         .font(.caption.weight(.semibold))
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 5)
-                                        .background(Color.siloSurfaceElevated, in: Capsule())
+                                        .background(Color.kyroSurfaceElevated, in: Capsule())
                                 }
                             }
                         }
                         if let summary = detail.program.summary {
-                            Text(summary).font(.body).foregroundStyle(Color.siloOnSurface)
+                            Text(summary).font(.body).foregroundStyle(Color.kyroOnSurface)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1619,7 +1619,7 @@ struct LiveTVProgramDetailView: View {
                     .padding(.bottom, 8)
                 }
             }
-            .background(Color.siloBackground)
+            .background(Color.kyroBackground)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .presentationDetents([.medium, .large])

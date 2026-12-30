@@ -255,7 +255,7 @@ struct TVSeriesDetailView: View {
     private var episodeStripStatus: some View {
         if let hierarchyError {
             HStack(spacing: 28) {
-                Text(hierarchyError).font(.siloBody)
+                Text(hierarchyError).font(.kyroBody)
                 Button("Try Again", action: retryHierarchy).buttonStyle(TVKyroActionStyle())
             }
             .frame(height: 200, alignment: .leading)
@@ -264,7 +264,7 @@ struct TVSeriesDetailView: View {
             TVEpisodeRailPlaceholder(cardWidth: Self.railCardWidth, spacing: Self.railSpacing)
         } else {
             Text("No episodes available")
-                .font(.siloBody)
+                .font(.kyroBody)
                 .foregroundStyle(KyroTheme.textSecondary)
                 .frame(height: 200, alignment: .leading)
         }
@@ -518,7 +518,7 @@ struct TVSeriesDetailView: View {
                 }
                 guard selectedSeason != nil else { return }
                 if hasPositionedModeRow {
-                    withAnimation(reduceMotion ? nil : .easeOut(duration: SiloTheme.fastDuration)) {
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: KyroLayout.fastDuration)) {
                         proxy.scrollTo(newId, anchor: .center)
                     }
                 } else {
@@ -634,7 +634,7 @@ struct TVSeriesDetailView: View {
     private var episodeBody: some View {
         if let hierarchyError, listedEpisodes.isEmpty {
             VStack(alignment: .leading, spacing: 24) {
-                Text(hierarchyError).font(.siloBody)
+                Text(hierarchyError).font(.kyroBody)
                 Button("Try Again", action: retryHierarchy).buttonStyle(TVKyroActionStyle())
             }
             .padding(.top, 30)
@@ -643,7 +643,7 @@ struct TVSeriesDetailView: View {
             TVEpisodeListPlaceholder()
         } else if listedEpisodes.isEmpty {
             Text("No episodes available")
-                .font(.siloBody)
+                .font(.kyroBody)
                 .foregroundStyle(KyroTheme.textSecondary)
                 .padding(.top, 30)
         } else {
@@ -941,10 +941,10 @@ private struct TVSeriesModeTabStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .focusEffectDisabled()
             .animation(
-                .easeOut(duration: SiloTheme.fastDuration),
+                .easeOut(duration: KyroLayout.fastDuration),
                 value: rendersFocusedAppearance
             )
-            .animation(.easeOut(duration: SiloTheme.fastDuration), value: isSelected)
+            .animation(.easeOut(duration: KyroLayout.fastDuration), value: isSelected)
     }
 }
 #endif

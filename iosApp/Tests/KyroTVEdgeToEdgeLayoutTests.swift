@@ -24,7 +24,7 @@ final class KyroTVEdgeToEdgeLayoutTests: XCTestCase {
     // MARK: Shared metrics
 
     func testContentStartsCloserUnderTheMenuBarButStillClearsIt() {
-        let barBottom = SiloTheme.Skyline.barTopInset + SiloTheme.Skyline.barHeight
+        let barBottom = KyroLayout.Skyline.barTopInset + KyroLayout.Skyline.barHeight
         XCTAssertEqual(TVTopMenuLayout.contentTopInset, TVScreenLayout.contentTopInset)
         XCTAssertEqual(TVScreenLayout.contentTopInset, 148)
         XCTAssertGreaterThanOrEqual(TVScreenLayout.contentTopInset - barBottom, 24,
@@ -296,7 +296,7 @@ private struct LiveTVCategoryPageHarness: View {
                         }
                         .frame(maxWidth: .infinity, minHeight: 140, alignment: .leading)
                         .padding(24)
-                        .background(Color.siloSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .background(Color.kyroSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                     }
                 }
                 .padding(.vertical, 18)

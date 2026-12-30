@@ -164,14 +164,14 @@ struct SiloControlRemoteView: View {
         VStack(spacing: 18) {
             Image(systemName: "appletvremote.gen4")
                 .font(.system(size: 44, weight: .medium))
-                .foregroundStyle(Color.siloOnSurface)
+                .foregroundStyle(Color.kyroOnSurface)
             Text("Connected to \(controller.activeTarget?.name ?? "Silo TV")")
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(Color.siloOnSurface)
+                .foregroundStyle(Color.kyroOnSurface)
             Text("Pick something from your library to start playing.")
                 .font(.subheadline)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
         }
         .padding(32)
     }
@@ -181,11 +181,11 @@ struct SiloControlRemoteView: View {
             ProgressView()
             Text("Reconnecting to \(controller.lastTarget?.name ?? "Silo TV")…")
                 .font(.headline)
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
             Text("Make sure the TV is on and on the same network.")
                 .font(.subheadline)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
             Button {
                 controller.cancelReconnect()
                 dismiss()
@@ -194,7 +194,7 @@ struct SiloControlRemoteView: View {
                     .font(.subheadline.weight(.semibold))
             }
             .buttonStyle(.bordered)
-            .tint(Color.siloOnSurface)
+            .tint(Color.kyroOnSurface)
         }
         .padding(32)
     }
@@ -202,16 +202,16 @@ struct SiloControlRemoteView: View {
     private var connectingView: some View {
         VStack(spacing: 18) {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color.siloSurfaceElevated)
+                .fill(Color.kyroSurfaceElevated)
                 .frame(width: 150, height: 216)
             if let error = controller.errorMessage, !error.isEmpty {
                 Text(error)
                     .font(.subheadline)
-                    .foregroundStyle(Color.siloOnSurface)
+                    .foregroundStyle(Color.kyroOnSurface)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.siloError.opacity(0.9)))
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.kyroError.opacity(0.9)))
                 Button {
                     isShowingPicker = true
                 } label: {
@@ -219,12 +219,12 @@ struct SiloControlRemoteView: View {
                         .font(.subheadline.weight(.semibold))
                 }
                 .buttonStyle(.bordered)
-                .tint(Color.siloOnSurface)
+                .tint(Color.kyroOnSurface)
             } else {
                 ProgressView()
                 Text("Connecting to \(controller.activeTarget?.name ?? "Silo TV")…")
                     .font(.headline)
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .foregroundStyle(Color.kyroSecondaryText)
             }
         }
         .padding(24)
@@ -325,12 +325,12 @@ private struct RemoteNowPlayingContent: View {
                 AsyncImageView(url: posterURL, contentMode: .fit)
             } else {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(Color.siloSurfaceElevated)
+                    .fill(Color.kyroSurfaceElevated)
                     .aspectRatio(2.0 / 3.0, contentMode: .fit)
                     .overlay {
                         Image(systemName: "tv")
                             .font(.system(size: 36))
-                            .foregroundStyle(Color.siloSecondaryText)
+                            .foregroundStyle(Color.kyroSecondaryText)
                     }
             }
         }
@@ -345,13 +345,13 @@ private struct RemoteNowPlayingContent: View {
                 .font(.title2.weight(.semibold))
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
-                .foregroundStyle(Color.siloOnSurface)
+                .foregroundStyle(Color.kyroOnSurface)
             if let subtitle = state.subtitle, !subtitle.isEmpty {
                 Text(subtitle)
                     .font(.subheadline)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .foregroundStyle(Color.kyroSecondaryText)
             }
         }
     }
@@ -365,10 +365,10 @@ private struct RemoteNowPlayingContent: View {
                 Text("Playing on \(targetName)")
                     .font(.caption.weight(.medium))
             }
-            .foregroundStyle(Color.siloSecondaryText)
+            .foregroundStyle(Color.kyroSecondaryText)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .background(Capsule().fill(Color.siloChromeRestingFill))
+            .background(Capsule().fill(Color.kyroChromeRestingFill))
         }
     }
 
@@ -384,7 +384,7 @@ private struct RemoteNowPlayingContent: View {
                         if !editing { commitScrub() }
                     }
                 )
-                .tint(Color.siloOnSurface)
+                .tint(Color.kyroOnSurface)
                 .disabled(state.duration <= 0)
                 .accessibilityLabel("Playback position")
                 .accessibilityValue(PlayerTimeFormatter.formatHMS(live))
@@ -395,7 +395,7 @@ private struct RemoteNowPlayingContent: View {
                     Text(remainingLabel(live: live))
                 }
                 .font(.caption.monospacedDigit())
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
             }
         }
         // The slider's end-of-edit callback is not guaranteed: a tap that
@@ -468,13 +468,13 @@ private struct RemoteNowPlayingContent: View {
                 onTogglePlayPause()
             } label: {
                 ZStack {
-                    Circle().fill(Color.siloOnSurface).frame(width: 64, height: 64)
+                    Circle().fill(Color.kyroOnSurface).frame(width: 64, height: 64)
                     if state.isLoading || state.isBuffering {
-                        ProgressView().tint(Color.siloBackground)
+                        ProgressView().tint(Color.kyroBackground)
                     } else {
                         Image(systemName: clock.isPlaying() ? "pause.fill" : "play.fill")
                             .font(.system(size: 28, weight: .medium))
-                            .foregroundStyle(Color.siloBackground)
+                            .foregroundStyle(Color.kyroBackground)
                     }
                 }
             }
@@ -495,7 +495,7 @@ private struct RemoteNowPlayingContent: View {
                 .accessibilityLabel(state.nextEpisodeTitle.map { "Next: \($0)" } ?? "Next episode")
             }
         }
-        .foregroundStyle(Color.siloOnSurface)
+        .foregroundStyle(Color.kyroOnSurface)
         .buttonStyle(.plain)
     }
 
@@ -516,17 +516,17 @@ private struct RemoteNowPlayingContent: View {
                 ),
                 in: 0...1
             )
-            .tint(Color.siloOnSurface)
+            .tint(Color.kyroOnSurface)
             .accessibilityLabel("Volume")
             .accessibilityValue("\(Int((state.isMuted ? 0 : state.volume) * 100)) percent")
 
             Image(systemName: "speaker.wave.3.fill")
                 .font(.system(size: 18, weight: .medium))
                 .frame(width: 28)
-                .foregroundStyle(Color.siloOnSurface.opacity(0.55))
+                .foregroundStyle(Color.kyroOnSurface.opacity(0.55))
         }
         .frame(maxWidth: 280)
-        .foregroundStyle(Color.siloOnSurface)
+        .foregroundStyle(Color.kyroOnSurface)
         .buttonStyle(.plain)
     }
 
@@ -538,12 +538,12 @@ private struct RemoteNowPlayingContent: View {
     private func errorBanner(_ message: String) -> some View {
         Text(message)
             .font(.footnote)
-            .foregroundStyle(Color.siloOnSurface)
+            .foregroundStyle(Color.kyroOnSurface)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
             .padding(.horizontal, 14)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.siloError.opacity(0.9)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.kyroError.opacity(0.9)))
     }
 }
 
@@ -712,7 +712,7 @@ private struct RemoteChipLabel: View {
             Text(caption)
                 .font(.caption2)
         }
-        .foregroundStyle(Color.siloOnSurface.opacity(0.9))
+        .foregroundStyle(Color.kyroOnSurface.opacity(0.9))
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
     }

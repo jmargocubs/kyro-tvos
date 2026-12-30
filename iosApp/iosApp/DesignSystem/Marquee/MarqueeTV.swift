@@ -16,7 +16,7 @@ struct MarqueeCodeTiles: View {
     var body: some View {
         Text(code.uppercased())
             .font(.system(size: 72, weight: .bold, design: .monospaced))
-            .foregroundStyle(Color.siloOnSurface)
+            .foregroundStyle(Color.kyroOnSurface)
             .lineLimit(1)
             .minimumScaleFactor(0.4)
             .frame(maxWidth: maxWidth)
@@ -39,7 +39,7 @@ struct MarqueeWaitingDots: View {
         HStack(spacing: size) {
             ForEach(0..<count, id: \.self) { index in
                 Circle()
-                    .fill(Color.siloOnSurface.opacity(index <= phase ? 0.9 : 0.22))
+                    .fill(Color.kyroOnSurface.opacity(index <= phase ? 0.9 : 0.22))
                     .frame(width: size, height: size)
             }
         }
@@ -84,14 +84,14 @@ struct MarqueeTVSetupSteps: View {
                         .font(.system(size: 28, weight: .heavy))
                         .foregroundStyle(.black)
                         .frame(width: 52, height: 52)
-                        .background(Circle().fill(Color.siloOnSurface))
+                        .background(Circle().fill(Color.kyroOnSurface))
                         .shadow(color: .black.opacity(0.5), radius: 7, y: 6)
                         .offset(x: -16, y: -16)
                 }
             Text(title)
                 .font(.system(size: 38, weight: .bold))
                 .kerning(-0.4)
-                .foregroundStyle(Color.siloOnSurface)
+                .foregroundStyle(Color.kyroOnSurface)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .ignore)
@@ -108,7 +108,7 @@ private struct SetupAppIcon: View {
             .scaledToFit()
             .padding(12)
             .frame(width: 92, height: 92)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.siloIconField))
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.kyroIconField))
             .overlay(
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
@@ -128,8 +128,8 @@ private struct SetupCardPicture: View {
                 .foregroundStyle(.black)
                 .frame(maxWidth: .infinity)
                 .frame(height: 30)
-                .background(Capsule().fill(Color.siloOnSurface))
-                .overlay(Capsule().strokeBorder(Color.siloBrandOrange.opacity(0.85), lineWidth: 4).padding(-4))
+                .background(Capsule().fill(Color.kyroOnSurface))
+                .overlay(Capsule().strokeBorder(Color.kyroBrandOrange.opacity(0.85), lineWidth: 4).padding(-4))
         }
         .padding(.horizontal, 12)
         .padding(.top, 14)
@@ -148,10 +148,10 @@ private struct SetupDonePicture: View {
     var body: some View {
         Image(systemName: "checkmark")
             .font(.system(size: 44, weight: .bold))
-            .foregroundStyle(Color.siloSuccess)
+            .foregroundStyle(Color.kyroSuccess)
             .frame(width: 96, height: 96)
-            .background(Circle().fill(Color.siloSuccess.opacity(0.16)))
-            .overlay(Circle().strokeBorder(Color.siloSuccess, lineWidth: 3))
+            .background(Circle().fill(Color.kyroSuccess.opacity(0.16)))
+            .overlay(Circle().strokeBorder(Color.kyroSuccess, lineWidth: 3))
     }
 }
 
@@ -160,7 +160,7 @@ private struct SetupDonePicture: View {
 /// A large symbol in a glass circle, for card states without a QR or code.
 struct MarqueeTVCardSymbol: View {
     let systemImage: String
-    var tint: Color = .siloOnSurface
+    var tint: Color = .kyroOnSurface
     var size: CGFloat = 112
 
     var body: some View {
@@ -187,7 +187,7 @@ struct MarqueeTVBody: View {
     var body: some View {
         Text(text)
             .font(.system(size: size))
-            .foregroundStyle(Color.siloOnSurface.opacity(0.62))
+            .foregroundStyle(Color.kyroOnSurface.opacity(0.62))
             .lineSpacing(4)
             .fixedSize(horizontal: false, vertical: true)
     }

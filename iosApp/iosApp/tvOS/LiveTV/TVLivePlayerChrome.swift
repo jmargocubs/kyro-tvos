@@ -273,13 +273,13 @@ struct TVLivePlayerFailureCard: View {
                 .foregroundStyle(KyroTheme.accentInk)
             Text(title).font(.system(size: 40, weight: .bold)).multilineTextAlignment(.center)
             Text(message)
-                .font(.siloBody).foregroundStyle(KyroTheme.textSecondary)
+                .font(.kyroBody).foregroundStyle(KyroTheme.textSecondary)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: 860)
         .padding(.horizontal, 60).padding(.vertical, 48)
-        .background(Color.siloSurface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Color.siloOutline) }
+        .background(Color.kyroSurface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Color.kyroOutline) }
         .padding(.bottom, 380)
     }
 }

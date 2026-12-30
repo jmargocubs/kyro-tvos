@@ -47,18 +47,18 @@ struct TVLiveTVCategoryCardLabel: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text(count == 1 ? "1 channel" : "\(count.formatted()) channels")
                     .font(.system(size: 23))
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .foregroundStyle(Color.kyroSecondaryText)
             }
             Spacer(minLength: 0)
             if isPinned {
-                Image(systemName: "pin.fill").font(.system(size: 23)).foregroundStyle(Color.siloSecondaryText)
+                Image(systemName: "pin.fill").font(.system(size: 23)).foregroundStyle(Color.kyroSecondaryText)
                     .accessibilityLabel("Pinned")
             }
         }
         .frame(maxWidth: .infinity, minHeight: TVLiveTVPageLayout.categoryCardContentHeight,
                maxHeight: TVLiveTVPageLayout.categoryCardContentHeight, alignment: .topLeading)
         .padding(TVLiveTVPageLayout.categoryCardPadding)
-        .background(Color.siloSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Color.kyroSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 #endif

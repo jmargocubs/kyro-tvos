@@ -29,8 +29,8 @@ struct KyroSportsWatchingTabBar: View {
                 .accessibilityIdentifier("kyroSportsWatchingTab.\(tab.rawValue)")
             }
         }
-        .padding(.horizontal, SiloTheme.padding)
-        .background(Color.siloPageCanvas)
+        .padding(.horizontal, KyroLayout.padding)
+        .background(Color.kyroPageCanvas)
         .overlay(alignment: .bottom) { Divider() }
     }
 }
@@ -61,9 +61,9 @@ struct KyroSportsWatchingContent: View {
             }
             .frame(maxWidth: 720, alignment: .leading)
             .frame(maxWidth: .infinity)
-            .padding(.horizontal, SiloTheme.padding)
+            .padding(.horizontal, KyroLayout.padding)
             .padding(.top, 18)
-            .padding(.bottom, SiloTheme.largePadding)
+            .padding(.bottom, KyroLayout.largePadding)
         }
         .scrollIndicators(.hidden)
         // Build 61: pulling down here refreshed the Feed's schedule (the hub's action) and left
@@ -351,7 +351,7 @@ struct KyroSportsWatchingContent: View {
             }
         }
         .padding(14)
-        .background(Color.siloSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+        .background(Color.kyroSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
     }
 
     /// Build 70: one team's players at a time, chosen above the tables. Every player of that team
@@ -481,7 +481,7 @@ struct KyroSportsWatchingContent: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity)
-            .background(Color.siloSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+            .background(Color.kyroSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
 
             let scoredPeriods = game.periods.filter(\.hasScore)
             if !scoredPeriods.isEmpty {
@@ -538,7 +538,7 @@ struct KyroSportsWatchingContent: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.siloSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+        .background(Color.kyroSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func isLoser(_ side: KyroGameTeam) -> Bool {
@@ -665,7 +665,7 @@ struct KyroSportsBoxScoreTable: View {
             .padding(.trailing, 6)
             .padding(.vertical, 12)
             .overlay(alignment: .trailing) {
-                Rectangle().fill(Color.siloDivider).frame(width: 1)
+                Rectangle().fill(Color.kyroDivider).frame(width: 1)
             }
             ScrollView(.horizontal) {
                 // A Grid, so a wide value ("10-15") widens its whole column, header included.
@@ -699,7 +699,7 @@ struct KyroSportsBoxScoreTable: View {
             }
             .scrollIndicators(.hidden)
         }
-        .background(Color.siloSurfaceElevated, in: RoundedRectangle(cornerRadius: 10))
+        .background(Color.kyroSurfaceElevated, in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
@@ -746,7 +746,7 @@ struct KyroSportsLineScoreTable: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.siloSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+        .background(Color.kyroSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
     }
@@ -909,7 +909,7 @@ struct KyroSportsNewsRow: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.siloSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+        .background(Color.kyroSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .combine)
     }
 }

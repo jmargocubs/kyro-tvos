@@ -14,7 +14,7 @@ struct ThumbhashImage: View {
                 .interpolation(.high)
                 .scaledToFill()
         } else {
-            Color.siloSurfaceVariant
+            Color.kyroSurfaceVariant
         }
     }
 }
@@ -104,7 +104,7 @@ enum ThumbHashDecoder {
               ) else {
             return nil
         }
-        return PlatformImage.siloImage(cgImage: cgImage)
+        return PlatformImage.kyroImage(cgImage: cgImage)
     }
 
     static func decodeRGBA(_ encodedThumbhash: String) -> RGBAImage? {

@@ -41,7 +41,7 @@ struct TVLetterboxdPoster: View {
     var body: some View {
         let url = entry.poster ?? store.posterFallbacks[entry.filmKey]
         ZStack {
-            RoundedRectangle(cornerRadius: SiloTheme.cornerRadius, style: .continuous)
+            RoundedRectangle(cornerRadius: KyroLayout.cornerRadius, style: .continuous)
                 .fill(Color.white.opacity(0.08))
             if let url, let secure = KyroRadioArtworkAddress.secure(url) {
                 AsyncImageView(url: secure.absoluteString, targetSize: CGSize(width: width, height: width * 1.5),
@@ -55,7 +55,7 @@ struct TVLetterboxdPoster: View {
             }
         }
         .frame(width: width, height: width * 1.5)
-        .clipShape(RoundedRectangle(cornerRadius: SiloTheme.cornerRadius, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: KyroLayout.cornerRadius, style: .continuous))
     }
 }
 
@@ -71,11 +71,11 @@ struct TVLetterboxdCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Button(action: select) { TVLetterboxdPoster(entry: entry, width: width) }
-                .buttonStyle(TVKyroCardFocusStyle(cornerRadius: SiloTheme.cornerRadius))
+                .buttonStyle(TVKyroCardFocusStyle(cornerRadius: KyroLayout.cornerRadius))
                 .focused(focus, equals: focusID)
                 .accessibilityLabel(accessibility)
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.title).font(.system(size: 23, weight: .semibold)).foregroundStyle(Color.siloOnSurface)
+                Text(entry.title).font(.system(size: 23, weight: .semibold)).foregroundStyle(Color.kyroOnSurface)
                 Text(byline).font(.system(size: 20)).foregroundStyle(KyroTheme.textSecondary)
             }
             .lineLimit(1)
@@ -417,7 +417,7 @@ struct TVLetterboxdManagePage: View {
 
     private var ownUsername: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Your Username (optional)").font(.siloHeadline).foregroundStyle(Color.siloOnSurface)
+            Text("Your Username (optional)").font(.kyroHeadline).foregroundStyle(Color.kyroOnSurface)
             HStack(spacing: 20) {
                 TVRadioFilterField(prompt: "Your Letterboxd username", text: $ownName, focus: $focus, focusID: "own")
                     .onSubmit(saveOwn)
@@ -432,7 +432,7 @@ struct TVLetterboxdManagePage: View {
 
     private var addMembers: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Add Members").font(.siloHeadline).foregroundStyle(Color.siloOnSurface)
+            Text("Add Members").font(.kyroHeadline).foregroundStyle(Color.kyroOnSurface)
             Text("Usernames or public profile addresses, separated by spaces or commas. Up to \(LetterboxdFeed.memberLimit), including yours.")
                 .font(.system(size: 22)).foregroundStyle(KyroTheme.textSecondary)
             HStack(spacing: 20) {
@@ -450,7 +450,7 @@ struct TVLetterboxdManagePage: View {
     private var memberList: some View {
         if !store.settings.members.isEmpty {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Members").font(.siloHeadline).foregroundStyle(Color.siloOnSurface)
+                Text("Members").font(.kyroHeadline).foregroundStyle(Color.kyroOnSurface)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 20, alignment: .leading), count: 4),
                           alignment: .leading, spacing: 20) {
                     ForEach(store.settings.members, id: \.self) { name in
@@ -488,7 +488,7 @@ struct TVLetterboxdManagePage: View {
         Label(notice.message, systemImage: notice.symbol)
             .font(.system(size: 23, weight: notice.kind == .saved ? .semibold : .regular))
             .foregroundStyle(notice.kind == .problem ? KyroTheme.accentInk
-                             : notice.kind == .saved ? Color.siloOnSurface : KyroTheme.textSecondary)
+                             : notice.kind == .saved ? Color.kyroOnSurface : KyroTheme.textSecondary)
     }
 
     private var homeRow: some View {
@@ -535,7 +535,7 @@ struct TVHomeLetterboxdRow: View {
                 if !films.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Friends on Letterboxd")
-                            .font(.siloHeadline).foregroundStyle(Color.siloOnSurface)
+                            .font(.kyroHeadline).foregroundStyle(Color.kyroOnSurface)
                             .padding(.horizontal, TVScreenLayout.pageHorizontalInset)
                         ScrollView(.horizontal, showsIndicators: false) {
                             LazyHStack(alignment: .top, spacing: 40) {
@@ -545,7 +545,7 @@ struct TVHomeLetterboxdRow: View {
                                     }
                                 }
                             }
-                            .padding(.vertical, SiloTheme.Skyline.rowBandCardVerticalPadding)
+                            .padding(.vertical, KyroLayout.Skyline.rowBandCardVerticalPadding)
                         }
                         .contentMargins(.horizontal, TVScreenLayout.pageHorizontalInset, for: .scrollContent)
                         .scrollClipDisabled()
@@ -605,7 +605,7 @@ struct TVLetterboxdFriendsContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
             HStack(spacing: 16) {
-                Text("Films your friends logged on Letterboxd").font(.siloHeadline).foregroundStyle(Color.siloOnSurface)
+                Text("Films your friends logged on Letterboxd").font(.kyroHeadline).foregroundStyle(Color.kyroOnSurface)
                 Spacer()
                 Button { router.navigate(to: .kyroTV(.letterboxd)) } label: { Label("All Activity", systemImage: "list.bullet") }
                     .buttonStyle(TVKyroChipStyle(fontSize: 23, minHeight: 56))
@@ -674,7 +674,7 @@ struct TVLetterboxdMovieOpinions: View {
             if !opinions.isEmpty {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Friends on Letterboxd").font(.siloHeadline).foregroundStyle(Color.siloOnSurface)
+                        Text("Friends on Letterboxd").font(.kyroHeadline).foregroundStyle(Color.kyroOnSurface)
                         Text(TVLetterboxdText.summary(opinions)).font(.system(size: 23)).foregroundStyle(KyroTheme.textSecondary)
                     }
                     ScrollView(.horizontal, showsIndicators: false) {

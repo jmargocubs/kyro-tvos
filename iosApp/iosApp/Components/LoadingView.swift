@@ -8,22 +8,22 @@ struct LoadingView: View {
     var body: some View {
         ZStack {
             if usesPageBackground {
-                SiloPageBackdrop()
+                KyroPageBackdrop()
             } else {
-                Color.siloBackground.ignoresSafeArea()
+                Color.kyroBackground.ignoresSafeArea()
             }
 
             VStack(spacing: 20) {
                 AppWordmarkView(placement: .loading)
 
                 ProgressView()
-                    .tint(.siloOnSurface)
+                    .tint(.kyroOnSurface)
                     .scaleEffect(1.2)
 
                 if let message {
                     Text(message)
-                        .font(.siloCaption)
-                        .foregroundColor(.siloSecondaryText)
+                        .font(.kyroCaption)
+                        .foregroundColor(.kyroSecondaryText)
                 }
             }
         }

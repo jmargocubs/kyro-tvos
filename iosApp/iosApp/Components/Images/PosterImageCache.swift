@@ -337,8 +337,8 @@ enum PosterImageCache {
     /// state draw inside it). One decode serves them all, so the logo a
     /// marquee showed is already in memory when its detail opens.
     static let titleLogoPointBox = CGSize(
-        width: SiloTheme.Skyline.marqueeLogoMaxWidth,
-        height: SiloTheme.Skyline.marqueeLogoMaxHeightHome
+        width: KyroLayout.Skyline.marqueeLogoMaxWidth,
+        height: KyroLayout.Skyline.marqueeLogoMaxHeightHome
     )
 
     /// The request every title logo view issues: an aspect-fit decode to

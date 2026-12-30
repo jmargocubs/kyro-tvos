@@ -407,7 +407,7 @@ struct TVRadioSearchPage: View {
                 }
                 if expanded.contains(title) {
                     VStack(alignment: .leading, spacing: 18) {
-                        Text(heading).font(.siloHeadline).foregroundStyle(Color.siloOnSurface)
+                        Text(heading).font(.kyroHeadline).foregroundStyle(Color.kyroOnSurface)
                         TVRadioStationGrid(title: title, stations: page.items, focus: $focus)
                         if page.hasMore {
                             Text("Showing the best \(page.items.count.formatted()) of \(page.total.formatted()). Type more to narrow the search.")
@@ -534,7 +534,7 @@ struct TVRadioLibraryPage: View {
             }
             if !favorites.isEmpty {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text("Favorites").font(.siloHeadline).foregroundStyle(Color.siloOnSurface)
+                    Text("Favorites").font(.kyroHeadline).foregroundStyle(Color.kyroOnSurface)
                     TVRadioStationGrid(title: "Favorites", stations: favorites, focus: $focus)
                 }
                 .padding(.horizontal, TVScreenLayout.pageHorizontalInset)
@@ -542,7 +542,7 @@ struct TVRadioLibraryPage: View {
             TVRadioStationShelf(title: "Recently Played", stations: recent, focus: $focus)
             if !songs.entries.isEmpty {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text("Recently Played Songs").font(.siloHeadline).foregroundStyle(Color.siloOnSurface)
+                    Text("Recently Played Songs").font(.kyroHeadline).foregroundStyle(Color.kyroOnSurface)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 470), spacing: 30, alignment: .leading)], alignment: .leading, spacing: 24) {
                         ForEach(songs.entries.prefix(120)) { entry in TVRadioSongTile(entry: entry) }
                     }

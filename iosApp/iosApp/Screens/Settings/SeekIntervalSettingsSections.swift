@@ -49,12 +49,12 @@ struct SeekIntervalSettingsSections: View {
             picker("Skip Forward", media: media, direction: .forward, surface: surface)
         } header: {
             Text(title)
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
         } footer: {
             Text(footerText(footer, media: media))
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
         }
-        .listRowBackground(Color.siloGroupedCell)
+        .listRowBackground(Color.kyroGroupedCell)
     }
 
     private func picker(
@@ -71,7 +71,7 @@ struct SeekIntervalSettingsSections: View {
                 Text(SeekIntervalLabel.choiceLabel(seconds)).tag(seconds)
             }
         }
-        .foregroundStyle(Color.siloOnSurface)
+        .foregroundStyle(Color.kyroOnSurface)
         .disabled(!store.allowsEditing)
         .settingsPickerStyle()
     }

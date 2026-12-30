@@ -134,7 +134,7 @@ struct TVEpisodeCard: View {
 
     private var cardWidth: CGFloat { baseCardWidth * posterSize.scale }
     private var stillHeight: CGFloat { cardWidth * 9 / 16 }
-    private let stillCornerRadius = SiloTheme.cornerRadius
+    private let stillCornerRadius = KyroLayout.cornerRadius
 
     var body: some View {
         let button = Button(action: onSelect) {
@@ -318,12 +318,12 @@ private struct EpisodeCardLabel: View {
                     captionLine(
                         metadata,
                         font: .system(size: 23, weight: .medium),
-                        color: .siloSecondaryText,
+                        color: .kyroSecondaryText,
                         height: TVEpisodeCardCaptionMetrics.metadataHeight
                     )
                 }
             }
-            .animation(.easeOut(duration: SiloTheme.fastDuration), value: isFocused)
+            .animation(.easeOut(duration: KyroLayout.fastDuration), value: isFocused)
         }
         .frame(width: cardWidth, alignment: .leading)
     }
@@ -339,13 +339,13 @@ private struct EpisodeCardLabel: View {
     }
 
     private var titleColor: Color {
-        if isCurrent { return .siloOnSurface }
-        return isFocused ? .siloOnSurface : Color.siloOnSurface.opacity(0.92)
+        if isCurrent { return .kyroOnSurface }
+        return isFocused ? .kyroOnSurface : Color.kyroOnSurface.opacity(0.92)
     }
 
     private var still: some View {
         ZStack(alignment: .bottom) {
-            Color.siloSurfaceElevated
+            Color.kyroSurfaceElevated
                 .frame(width: cardWidth, height: stillHeight)
 
             AsyncImageView(

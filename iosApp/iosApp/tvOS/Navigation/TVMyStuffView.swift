@@ -80,7 +80,7 @@ struct TVMyStuffView: View {
             VStack(alignment: .leading, spacing: 44) {
                 Text("My Stuff")
                     .font(.system(size: 48, weight: .bold))
-                    .foregroundStyle(Color.siloOnSurface)
+                    .foregroundStyle(Color.kyroOnSurface)
                 sectionRow
                 if shelves.isEmpty {
                     status
@@ -145,8 +145,8 @@ struct TVMyStuffView: View {
     private func rail(_ shelf: Shelf) -> some View {
         VStack(alignment: .leading, spacing: 18) {
             Text(shelf.title)
-                .font(.siloHeadline)
-                .foregroundStyle(Color.siloOnSurface)
+                .font(.kyroHeadline)
+                .foregroundStyle(Color.kyroOnSurface)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 40) {
                     ForEach(shelf.items) { item in

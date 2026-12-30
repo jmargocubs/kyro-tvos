@@ -23,7 +23,7 @@ struct PhoneCastRail: View {
             .padding(.vertical, 4)
             .phoneMediaRailBounds()
         }
-        .contentMargins(.horizontal, SiloTheme.safePadding, for: .scrollContent)
+        .contentMargins(.horizontal, KyroLayout.safePadding, for: .scrollContent)
         .mediaRailScrolling()
         // Cards widen with the text; past AX2 one name would fill the screen.
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
@@ -47,14 +47,14 @@ private struct PhoneCastCard: View {
                 photo
                 VStack(spacing: 2) {
                     Text(member.name)
-                        .siloScaledFont(size: 12, weight: .semibold, relativeTo: .caption)
-                        .foregroundColor(.siloOnSurface)
+                        .kyroScaledFont(size: 12, weight: .semibold, relativeTo: .caption)
+                        .foregroundColor(.kyroOnSurface)
                         .lineLimit(2, reservesSpace: true)
                         .multilineTextAlignment(.center)
                     if let character = member.character, !character.isEmpty {
                         Text(character)
-                            .siloScaledFont(size: 11, relativeTo: .caption2)
-                            .foregroundColor(.siloSecondaryText)
+                            .kyroScaledFont(size: 11, relativeTo: .caption2)
+                            .foregroundColor(.kyroSecondaryText)
                             .lineLimit(1)
                             .multilineTextAlignment(.center)
                     }
@@ -68,13 +68,13 @@ private struct PhoneCastCard: View {
 
     private var photo: some View {
         ZStack {
-            Color.siloSurfaceElevated
+            Color.kyroSurfaceElevated
             if let url = member.photoUrl, !url.isEmpty {
                 AsyncImageView(url: url, contentMode: .fill)
             } else {
                 Image(systemName: "person.fill")
                     .font(.system(size: photoSize * 0.4))
-                    .foregroundColor(.siloSecondaryText)
+                    .foregroundColor(.kyroSecondaryText)
             }
         }
         .frame(width: photoSize, height: photoSize)

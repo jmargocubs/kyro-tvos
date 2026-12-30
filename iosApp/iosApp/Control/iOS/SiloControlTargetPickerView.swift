@@ -20,7 +20,7 @@ struct SiloControlTargetPickerView: View {
                     searchingState
                 }
             }
-            .siloSheetBackground()
+            .kyroSheetBackground()
             .statusColumnSheetWidth()
             .navigationTitle("Remote Control")
             .navigationBarTitleDisplayMode(.inline)
@@ -45,7 +45,7 @@ struct SiloControlTargetPickerView: View {
             ProgressView()
             Text("Searching for Kyro TVs…")
                 .font(.headline)
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -73,26 +73,26 @@ struct SiloControlTargetPickerView: View {
                 HStack(spacing: 12) {
                     Image(systemName: "tv")
                         .font(.title3)
-                        .foregroundStyle(Color.siloOnSurface)
+                        .foregroundStyle(Color.kyroOnSurface)
                         .frame(width: 38, height: 38)
-                        .background(Circle().fill(Color.siloChromeRestingFill))
+                        .background(Circle().fill(Color.kyroChromeRestingFill))
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text(target.name).font(.headline)
                         if request != nil, target.protocolVersion < 2 {
                             Text("Update Kyro on this TV to use your profile")
                                 .font(.subheadline)
-                                .foregroundStyle(Color.siloSecondaryText)
+                                .foregroundStyle(Color.kyroSecondaryText)
                         } else if target.isPlaying {
                             Text("Playing now")
                                 .font(.subheadline)
-                                .foregroundStyle(Color.siloPrimary)
+                                .foregroundStyle(Color.kyroPrimary)
                         } else if let serverName = target.serverName {
                             Text(target.targetsActiveServer
                                  ? serverName
                                  : "Will temporarily use your server")
                                 .font(.subheadline)
-                                .foregroundStyle(Color.siloSecondaryText)
+                                .foregroundStyle(Color.kyroSecondaryText)
                         }
                     }
 
@@ -106,7 +106,7 @@ struct SiloControlTargetPickerView: View {
             }
             .buttonStyle(.plain)
             .disabled(request != nil && target.protocolVersion < 2)
-            .listRowBackground(Color.siloSurface)
+            .listRowBackground(Color.kyroSurface)
         }
         .scrollContentBackground(.hidden)
     }

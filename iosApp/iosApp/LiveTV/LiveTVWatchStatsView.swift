@@ -18,7 +18,7 @@ struct LiveTVWatchStatsView: View {
                 if !stats.sections.isEmpty {
                     Text("Unavailable means the player does not measure that value for this stream's playback route. Values refresh once per second while this panel is visible.")
                         .font(.caption)
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 2)
                 }
@@ -36,12 +36,12 @@ struct LiveTVWatchStatsView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Circle()
-                    .fill(stats.isPlaying ? Color.green : Color.siloSecondaryText)
+                    .fill(stats.isPlaying ? Color.green : Color.kyroSecondaryText)
                     .frame(width: 8, height: 8)
                     .accessibilityHidden(true)
                 Text(stats.status)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.siloOnSurface)
+                    .foregroundStyle(Color.kyroOnSurface)
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel("Playback status, \(stats.status)")
@@ -54,7 +54,7 @@ struct LiveTVWatchStatsView: View {
             Text(section.title.uppercased())
                 .font(.caption2.weight(.bold))
                 .tracking(0.6)
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
                 .padding(.leading, 2)
             VStack(spacing: 0) {
                 ForEach(Array(section.rows.enumerated()), id: \.element.id) { index, row in
@@ -70,12 +70,12 @@ struct LiveTVWatchStatsView: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(row.label)
                 .font(.subheadline)
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
             Spacer(minLength: 8)
             Text(row.value ?? LiveTVWatchStats.unavailable)
                 .font(.subheadline.weight(row.value == nil ? .regular : .semibold))
                 .monospacedDigit()
-                .foregroundStyle(row.value == nil ? Color.siloSecondaryText.opacity(0.7) : Color.siloOnSurface)
+                .foregroundStyle(row.value == nil ? Color.kyroSecondaryText.opacity(0.7) : Color.kyroOnSurface)
                 .multilineTextAlignment(.trailing)
         }
         .padding(.horizontal, 12)
@@ -124,12 +124,12 @@ struct LiveTVQualityBadgeRow: View {
                 ForEach(badges) { badge in
                     Text(badge.text)
                         .font(.caption2.weight(.bold))
-                        .foregroundStyle(Color.siloOnSurface.opacity(0.85))
+                        .foregroundStyle(Color.kyroOnSurface.opacity(0.85))
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1)
                         .overlay(
                             RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                .strokeBorder(Color.siloOnSurface.opacity(0.35), lineWidth: 1))
+                                .strokeBorder(Color.kyroOnSurface.opacity(0.35), lineWidth: 1))
                         .fixedSize()
                 }
             }

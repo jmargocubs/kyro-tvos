@@ -19,7 +19,7 @@ struct WatchPartyInviteView: View {
                 .ignoresSafeArea()
             tvLayout
             #else
-            Color.siloBackground.ignoresSafeArea()
+            Color.kyroBackground.ignoresSafeArea()
             ScrollView { phoneLayout }
             #endif
         }
@@ -33,10 +33,10 @@ struct WatchPartyInviteView: View {
             WatchPartyEyebrow(text: "Invite friends")
             Text("Join with this code")
                 .font(.system(size: WatchPartyMetrics.heroTitle * 0.8, weight: .bold))
-                .foregroundStyle(Color.siloOnSurface)
+                .foregroundStyle(Color.kyroOnSurface)
             Text("Anyone with a profile on this Silo server can enter it from Watch Party.")
                 .font(.system(size: WatchPartyMetrics.body))
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
         }
     }
 
@@ -44,7 +44,7 @@ struct WatchPartyInviteView: View {
         Text(code)
             .font(.system(size: codeSize, weight: .bold, design: .monospaced))
             .tracking(codeSize * 0.2)
-            .foregroundStyle(Color.siloOnSurface)
+            .foregroundStyle(Color.kyroOnSurface)
             .padding(.leading, codeSize * 0.2)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
@@ -61,7 +61,7 @@ struct WatchPartyInviteView: View {
     private var scanHint: some View {
         Text("Or scan to open the invitation on a phone.")
             .font(.system(size: WatchPartyMetrics.caption))
-            .foregroundStyle(Color.siloSecondaryText)
+            .foregroundStyle(Color.kyroSecondaryText)
     }
 
     private var doneButton: some View {

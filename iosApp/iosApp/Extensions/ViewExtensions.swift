@@ -5,11 +5,11 @@ import SwiftUI
 /// The shared signed-in page canvas. On iOS it is a fixed, fully opaque
 /// charcoal wash with static tonal depth; it never samples page artwork.
 /// Other platforms retain their existing pure-black canvas.
-struct SiloPageBackdrop: View {
+struct KyroPageBackdrop: View {
     var body: some View {
         #if os(iOS)
         ZStack {
-            Color.siloPageCanvas
+            Color.kyroPageCanvas
 
             RadialGradient(
                 stops: [
@@ -36,12 +36,12 @@ struct SiloPageBackdrop: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         #elseif os(macOS)
-        Color.siloPageCanvas
+        Color.kyroPageCanvas
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         #else
-        Color.siloBackground
+        Color.kyroBackground
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -49,7 +49,7 @@ struct SiloPageBackdrop: View {
     }
 }
 
-enum SiloNavigationTitleDisplayMode {
+enum KyroNavigationTitleDisplayMode {
     case automatic
     case inline
     case large
@@ -57,27 +57,27 @@ enum SiloNavigationTitleDisplayMode {
 
 extension View {
     /// Apply the original pure-black Silo canvas.
-    func siloBackground() -> some View {
-        self.background(Color.siloBackground.ignoresSafeArea())
+    func kyroBackground() -> some View {
+        self.background(Color.kyroBackground.ignoresSafeArea())
     }
 
     /// Apply the fixed charcoal page canvas without changing semantic black
     /// ink used by controls, artwork masks, Settings, or media surfaces.
-    func siloPageBackground() -> some View {
+    func kyroPageBackground() -> some View {
         self.background {
-            SiloPageBackdrop()
+            KyroPageBackdrop()
         }
     }
 
     /// Let modern iOS sheets supply their adaptive material; retain the
     /// existing page canvas on older systems and other platforms.
     @ViewBuilder
-    func siloSheetBackground(legacyColor: Color? = nil) -> some View {
+    func kyroSheetBackground(legacyColor: Color? = nil) -> some View {
         let legacyBackdrop = Group {
             if let legacyColor {
                 legacyColor.ignoresSafeArea()
             } else {
-                SiloPageBackdrop()
+                KyroPageBackdrop()
             }
         }
         #if os(iOS)
@@ -92,7 +92,7 @@ extension View {
     }
 
     @ViewBuilder
-    func siloNavigationTitleDisplayMode(_ mode: SiloNavigationTitleDisplayMode) -> some View {
+    func kyroNavigationTitleDisplayMode(_ mode: KyroNavigationTitleDisplayMode) -> some View {
         #if os(tvOS) || os(macOS)
         self
         #else
@@ -108,7 +108,7 @@ extension View {
     }
 
     @ViewBuilder
-    func siloScrollContentBackgroundHidden() -> some View {
+    func kyroScrollContentBackgroundHidden() -> some View {
         #if os(tvOS)
         self
         #else
@@ -120,7 +120,7 @@ extension View {
     /// floating bar. iOS 18 keeps its legacy edge treatment; tvOS remains a
     /// no-op because it has no floating bars in the 10-foot UI.
     @ViewBuilder
-    func siloScrollEdgeEffect() -> some View {
+    func kyroScrollEdgeEffect() -> some View {
         #if os(tvOS)
         self
         #elseif os(iOS)
@@ -137,7 +137,7 @@ extension View {
     /// Keeps the native minimizing tab bar on iOS 26 while leaving the fixed
     /// iOS 18 tab bar unchanged.
     @ViewBuilder
-    func siloTabBarMinimizeOnScroll() -> some View {
+    func kyroTabBarMinimizeOnScroll() -> some View {
         #if os(iOS)
         if #available(iOS 26.0, *) {
             self.tabBarMinimizeBehavior(.onScrollDown)
@@ -150,7 +150,7 @@ extension View {
     }
 
     @ViewBuilder
-    func siloStatusBarHidden() -> some View {
+    func kyroStatusBarHidden() -> some View {
         #if os(tvOS) || os(macOS)
         self
         #else
@@ -159,7 +159,7 @@ extension View {
     }
 
     @ViewBuilder
-    func siloToolbarColorSchemeDark() -> some View {
+    func kyroToolbarColorSchemeDark() -> some View {
         #if os(tvOS) || os(macOS)
         self
         #else
@@ -168,7 +168,7 @@ extension View {
     }
 
     @ViewBuilder
-    func siloNavigationBarSurfaceBackground() -> some View {
+    func kyroNavigationBarSurfaceBackground() -> some View {
         #if os(tvOS) || os(macOS)
         self
         #else
@@ -176,14 +176,14 @@ extension View {
             self
         } else {
             self
-                .toolbarBackground(Color.siloSurface, for: .navigationBar)
+                .toolbarBackground(Color.kyroSurface, for: .navigationBar)
                 .toolbarBackground(.visible, for: .navigationBar)
         }
         #endif
     }
 
     @ViewBuilder
-    func siloNavigationBarBackgroundHidden() -> some View {
+    func kyroNavigationBarBackgroundHidden() -> some View {
         #if os(tvOS) || os(macOS)
         self
         #else
@@ -192,7 +192,7 @@ extension View {
     }
 
     @ViewBuilder
-    func siloSearchable(text: Binding<String>, prompt: String) -> some View {
+    func kyroSearchable(text: Binding<String>, prompt: String) -> some View {
         #if os(iOS)
         // Keep the navigation bar's back button and title visible while the
         // field is focused, and drop the search bar's Cancel button so the
@@ -210,7 +210,7 @@ extension View {
     }
 
     @ViewBuilder
-    func siloGroupedListStyle() -> some View {
+    func kyroGroupedListStyle() -> some View {
         #if os(tvOS)
         self.listStyle(.plain)
         #elseif os(macOS)
@@ -220,12 +220,12 @@ extension View {
         #endif
     }
 
-    func siloInputChrome(isFocused: Bool) -> some View {
+    func kyroInputChrome(isFocused: Bool) -> some View {
         self
             .background(SiloInputBackground(isFocused: isFocused))
             .scaleEffect(isFocused ? 1.02 : 1.0)
             .shadow(
-                color: isFocused ? Color.siloOnSurface.opacity(0.22) : .clear,
+                color: isFocused ? Color.kyroOnSurface.opacity(0.22) : .clear,
                 radius: isFocused ? 18 : 0,
                 y: 0
             )
@@ -236,7 +236,7 @@ extension View {
             #if os(tvOS)
             .focusEffectDisabled()
             #endif
-            .animation(SiloTheme.springAnimation, value: isFocused)
+            .animation(KyroLayout.springAnimation, value: isFocused)
     }
 }
 
@@ -245,19 +245,19 @@ private struct SiloInputBackground: View {
 
     var body: some View {
         // At-rest stroke bumped to 22% so the field boundary reads clearly
-        // against pure black auth canvases. `siloOutline` (12%) is
+        // against pure black auth canvases. `kyroOutline` (12%) is
         // tuned for dividers and was too faint here.
-        let strokeColor: Color = isFocused ? .siloOnSurface : Color.white.opacity(0.22)
+        let strokeColor: Color = isFocused ? .kyroOnSurface : Color.white.opacity(0.22)
         let strokeWidth: CGFloat = isFocused ? 3 : 1.5
         // Slightly elevated fill gives the field a visible silhouette on
         // pure-black backgrounds without washing it into the focus
         // platter when tvOS lights the field up.
-        let fillColor: Color = .siloSurfaceElevated
+        let fillColor: Color = .kyroSurfaceElevated
 
-        RoundedRectangle(cornerRadius: SiloTheme.cornerRadius)
+        RoundedRectangle(cornerRadius: KyroLayout.cornerRadius)
             .fill(fillColor)
             .overlay(
-                RoundedRectangle(cornerRadius: SiloTheme.cornerRadius)
+                RoundedRectangle(cornerRadius: KyroLayout.cornerRadius)
                     .stroke(strokeColor, lineWidth: strokeWidth)
             )
     }
@@ -268,7 +268,7 @@ extension View {
     ///
     /// `confirmationDialog` can anchor away from the user's thumb on phones,
     /// while a standard alert keeps the decision in the middle of the screen.
-    func siloResumePlaybackAlert(
+    func kyroResumePlaybackAlert(
         isPresented: Binding<Bool>,
         stoppedAt timestamp: String,
         onResume: @escaping () -> Void,
@@ -294,7 +294,7 @@ extension View {
 /// a dimmed white so focus can brighten it to solid white; on tvOS focus
 /// also adds a scale + glow so the button is distinguishable even when
 /// surrounded by other white-ish surfaces (e.g. focused text fields).
-struct SiloPrimaryButtonStyle: ButtonStyle {
+struct KyroPrimaryButtonStyle: ButtonStyle {
     var isLoading: Bool = false
 
     func makeBody(configuration: Configuration) -> some View {
@@ -312,21 +312,21 @@ private struct PrimaryButtonBody: View {
         HStack(spacing: 8) {
             if isLoading {
                 ProgressView()
-                    .tint(Color.siloBackground)
+                    .tint(Color.kyroBackground)
                     .scaleEffect(0.8)
             }
             configuration.label
         }
-        .font(.siloSubheadline)
-        .foregroundColor(Color.siloBackground)
+        .font(.kyroSubheadline)
+        .foregroundColor(Color.kyroBackground)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
         .padding(.horizontal, 18)
         .background(
             Capsule().fill(
-                isLoading ? Color.siloOnSurface.opacity(0.6)
-                : isFocused ? Color.siloOnSurface
-                : Color.siloOnSurface.opacity(0.72)
+                isLoading ? Color.kyroOnSurface.opacity(0.6)
+                : isFocused ? Color.kyroOnSurface
+                : Color.kyroOnSurface.opacity(0.72)
             )
         )
         .overlay(
@@ -347,7 +347,7 @@ private struct PrimaryButtonBody: View {
         }
         .scaleEffect(isFocused && !reduceMotion ? 1.055 : 1.0)
         .shadow(
-            color: isFocused ? Color.siloOnSurface.opacity(0.48) : .clear,
+            color: isFocused ? Color.kyroOnSurface.opacity(0.48) : .clear,
             radius: isFocused ? 24 : 0,
             y: isFocused ? 8 : 0
         )
@@ -355,13 +355,13 @@ private struct PrimaryButtonBody: View {
         #if os(tvOS)
         .focusEffectDisabled()
         #endif
-        .animation(.easeInOut(duration: SiloTheme.fastDuration), value: configuration.isPressed)
-        .animation(SiloTheme.springAnimation, value: isFocused)
+        .animation(.easeInOut(duration: KyroLayout.fastDuration), value: configuration.isPressed)
+        .animation(KyroLayout.springAnimation, value: isFocused)
     }
 }
 
 /// Secondary action button — outlined pill.
-struct SiloSecondaryButtonStyle: ButtonStyle {
+struct KyroSecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         SecondaryButtonBody(configuration: configuration)
     }
@@ -374,14 +374,14 @@ private struct SecondaryButtonBody: View {
 
     var body: some View {
         configuration.label
-            .font(.siloSubheadline)
-            .foregroundColor(isFocused ? .siloBackground : .siloOnSurface)
+            .font(.kyroSubheadline)
+            .foregroundColor(isFocused ? .kyroBackground : .kyroOnSurface)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .padding(.horizontal, 18)
             .background(
                 Capsule()
-                    .fill(isFocused ? Color.siloOnSurface.opacity(0.96) : Color.clear)
+                    .fill(isFocused ? Color.kyroOnSurface.opacity(0.96) : Color.clear)
             )
             .overlay(
                 Capsule().stroke(
@@ -391,7 +391,7 @@ private struct SecondaryButtonBody: View {
             )
             .scaleEffect(isFocused && !reduceMotion ? 1.045 : 1.0)
             .shadow(
-                color: isFocused ? Color.siloOnSurface.opacity(0.36) : .clear,
+                color: isFocused ? Color.kyroOnSurface.opacity(0.36) : .clear,
                 radius: isFocused ? 18 : 0,
                 y: isFocused ? 6 : 0
             )
@@ -399,8 +399,8 @@ private struct SecondaryButtonBody: View {
             #if os(tvOS)
             .focusEffectDisabled()
             #endif
-            .animation(.easeOut(duration: SiloTheme.fastDuration), value: configuration.isPressed)
-            .animation(SiloTheme.springAnimation, value: isFocused)
+            .animation(.easeOut(duration: KyroLayout.fastDuration), value: configuration.isPressed)
+            .animation(KyroLayout.springAnimation, value: isFocused)
     }
 }
 
@@ -411,31 +411,31 @@ extension View {
     /// established Silo style on iOS 18, and focus-reactive Silo
     /// chrome on tvOS.
     @ViewBuilder
-    func siloPrimaryButton(isLoading: Bool = false) -> some View {
+    func kyroPrimaryButton(isLoading: Bool = false) -> some View {
         #if os(tvOS)
-        self.buttonStyle(SiloPrimaryButtonStyle(isLoading: isLoading))
+        self.buttonStyle(KyroPrimaryButtonStyle(isLoading: isLoading))
         #elseif os(iOS)
         if #available(iOS 26.0, *) {
-            modernSiloPrimaryButton(isLoading: isLoading)
+            modernKyroPrimaryButton(isLoading: isLoading)
         } else {
-            self.buttonStyle(SiloPrimaryButtonStyle(isLoading: isLoading))
+            self.buttonStyle(KyroPrimaryButtonStyle(isLoading: isLoading))
         }
         #else
-        modernSiloPrimaryButton(isLoading: isLoading)
+        modernKyroPrimaryButton(isLoading: isLoading)
         #endif
     }
 
-    /// Secondary action button: native glass on iOS/macOS, `SiloSecondaryButtonStyle`
+    /// Secondary action button: native glass on iOS/macOS, `KyroSecondaryButtonStyle`
     /// on tvOS.
     @ViewBuilder
-    func siloSecondaryButton() -> some View {
+    func kyroSecondaryButton() -> some View {
         #if os(tvOS)
-        self.buttonStyle(SiloSecondaryButtonStyle())
+        self.buttonStyle(KyroSecondaryButtonStyle())
         #elseif os(iOS)
         if #available(iOS 26.0, *) {
             self.buttonStyle(.glass)
         } else {
-            self.buttonStyle(SiloSecondaryButtonStyle())
+            self.buttonStyle(KyroSecondaryButtonStyle())
         }
         #else
         self.buttonStyle(.glass)
@@ -443,19 +443,19 @@ extension View {
     }
 
     @available(iOS 26.0, macOS 26.0, *)
-    private func modernSiloPrimaryButton(isLoading: Bool) -> some View {
+    private func modernKyroPrimaryButton(isLoading: Bool) -> some View {
         // `.glassProminent` can't take the in-flight state, so surface it the
         // only way a modifier can: disable the button and overlay a spinner.
         self
             .buttonStyle(.glassProminent)
-            .tint(.siloOnSurface)
-            .foregroundStyle(Color.siloBackground)
+            .tint(.kyroOnSurface)
+            .foregroundStyle(Color.kyroBackground)
             .disabled(isLoading)
             .overlay {
                 if isLoading {
                     ProgressView()
                         .controlSize(.small)
-                        .tint(Color.siloBackground)
+                        .tint(Color.kyroBackground)
                 }
             }
     }
@@ -476,7 +476,7 @@ private struct SiloTextFieldBody<Label: View>: View {
 
     var body: some View {
         configuration
-            .font(.siloBody)
+            .font(.kyroBody)
             // tvOS renders an unavoidable bright-white focus platter under
             // any focused TextField (`.focusEffectDisabled()` doesn't
             // suppress it for text fields the way it does for Buttons).
@@ -486,15 +486,15 @@ private struct SiloTextFieldBody<Label: View>: View {
             .foregroundColor(textColor)
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
-            .siloInputChrome(isFocused: isFocused)
-            .tint(isFocused ? .siloBackground : .siloOnSurface)
+            .kyroInputChrome(isFocused: isFocused)
+            .tint(isFocused ? .kyroBackground : .kyroOnSurface)
     }
 
     private var textColor: Color {
         #if os(tvOS)
-        isFocused ? .siloBackground : .siloOnSurface
+        isFocused ? .kyroBackground : .kyroOnSurface
         #else
-        .siloOnSurface
+        .kyroOnSurface
         #endif
     }
 }

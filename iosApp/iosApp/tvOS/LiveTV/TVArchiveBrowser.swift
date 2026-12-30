@@ -51,10 +51,10 @@ struct TVArchiveBrowser: View {
         VStack(alignment: .leading, spacing: 26) {
             LiveTVChannelLogo(channel: channel, size: CGSize(width: 220, height: 120), placeholderStyle: .clear)
                 .padding(20)
-                .background(Color.siloSurfaceVariant, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .background(Color.kyroSurfaceVariant, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             VStack(alignment: .leading, spacing: 6) {
                 Text(channel.name).font(.system(size: 40, weight: .bold)).lineLimit(2)
-                Text("Earlier Programs").font(.siloBody).foregroundStyle(KyroTheme.textSecondary)
+                Text("Earlier Programs").font(.kyroBody).foregroundStyle(KyroTheme.textSecondary)
             }
             Button {
                 if isReplay { onReturnToLive() }
@@ -103,17 +103,17 @@ struct TVArchiveBrowser: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if days.isEmpty {
             VStack(spacing: 16) {
-                Text("No earlier programs").font(.siloHeadline)
+                Text("No earlier programs").font(.kyroHeadline)
                 Text(loadFailed ? "Your provider didn’t send this channel’s history. Try again in a few minutes."
                      : "Your provider hasn’t listed any for this channel.")
-                    .font(.siloBody).foregroundStyle(KyroTheme.textSecondary).multilineTextAlignment(.center)
+                    .font(.kyroBody).foregroundStyle(KyroTheme.textSecondary).multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 16) {
                     Text(notice ?? days.first { $0.id == selectedDay }?.title ?? "")
-                        .font(.siloHeadline)
+                        .font(.kyroHeadline)
                         .foregroundStyle(notice == nil ? .white : KyroTheme.accentInk)
                         .padding(.bottom, 8)
                     ForEach(entries) { entry in

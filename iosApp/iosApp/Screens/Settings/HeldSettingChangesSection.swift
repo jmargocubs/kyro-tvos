@@ -18,12 +18,12 @@ struct HeldSettingChangesSection: View {
             }
         } header: {
             Text("Not Saved")
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
         } footer: {
             Text(message)
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
         }
-        .listRowBackground(Color.siloGroupedCell)
+        .listRowBackground(Color.kyroGroupedCell)
     }
 }
 #endif

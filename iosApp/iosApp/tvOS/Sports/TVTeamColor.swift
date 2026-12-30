@@ -39,7 +39,7 @@ enum TVTeamColor {
     }
 
     static func solid(_ team: KyroSportsTeam) -> Color {
-        components(team.primaryColorHex).map(color) ?? Color.siloSurfaceElevated
+        components(team.primaryColorHex).map(color) ?? Color.kyroSurfaceElevated
     }
 
     private static func distance(_ a: Components, _ b: Components) -> Double {

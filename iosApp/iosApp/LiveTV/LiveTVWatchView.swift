@@ -273,7 +273,7 @@ struct LiveTVWatchView: View {
                     VStack(spacing: 8) {
                         Text(item.title)
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(tab == item ? LiveTVAccent.primaryText : Color.siloSecondaryText)
+                            .foregroundStyle(tab == item ? LiveTVAccent.primaryText : Color.kyroSecondaryText)
                         ZStack {
                             Capsule().fill(Color.clear).frame(height: 3)
                             if tab == item {
@@ -440,7 +440,7 @@ private struct LiveTVWatchDetailsView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(details.channelName)
                     .font(.title3.weight(.bold))
-                    .foregroundStyle(Color.siloOnSurface)
+                    .foregroundStyle(Color.kyroOnSurface)
                     .lineLimit(1)
                 HStack(spacing: 6) {
                     Text("LIVE")
@@ -452,7 +452,7 @@ private struct LiveTVWatchDetailsView: View {
                     if let category = details.channelCategory {
                         Text(category)
                             .font(.caption)
-                            .foregroundStyle(Color.siloSecondaryText)
+                            .foregroundStyle(Color.kyroSecondaryText)
                             .lineLimit(1)
                     }
                     LiveTVQualityBadgeRow(badges: qualityBadges)
@@ -465,7 +465,7 @@ private struct LiveTVWatchDetailsView: View {
             } label: {
                 Image(systemName: isFavorite ? "star.fill" : "star")
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(isFavorite ? LiveTVAccent.ember : Color.siloOnSurface)
+                    .foregroundStyle(isFavorite ? LiveTVAccent.ember : Color.kyroOnSurface)
                     .frame(width: 36, height: 36)
                     .background(LiveTVSurface.row, in: Circle())
                     .frame(width: 44, height: 44)
@@ -488,12 +488,12 @@ private struct LiveTVWatchDetailsView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(current.title)
                         .font(.title2.weight(.bold))
-                        .foregroundStyle(Color.siloOnSurface)
+                        .foregroundStyle(Color.kyroOnSurface)
                         .fixedSize(horizontal: false, vertical: true)
                     if let subtitle = current.subtitle {
                         Text(subtitle)
                             .font(.subheadline)
-                            .foregroundStyle(Color.siloSecondaryText)
+                            .foregroundStyle(Color.kyroSecondaryText)
                     }
                 }
                 progress(current, value: details.progress ?? 0, now: now)
@@ -503,17 +503,17 @@ private struct LiveTVWatchDetailsView: View {
                         ForEach(tags, id: \.self) { tag in
                             Text(tag)
                                 .font(.caption2.weight(.semibold))
-                                .foregroundStyle(Color.siloSecondaryText)
+                                .foregroundStyle(Color.kyroSecondaryText)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 4)
-                                .background(Color.siloSurfaceElevated, in: Capsule())
+                                .background(Color.kyroSurfaceElevated, in: Capsule())
                         }
                     }
                 }
                 if let summary = current.summary {
                     Text(summary)
                         .font(.subheadline)
-                        .foregroundStyle(Color.siloOnSurface.opacity(0.9))
+                        .foregroundStyle(Color.kyroOnSurface.opacity(0.9))
                         .lineLimit(isSummaryExpanded ? nil : 3)
                         .fixedSize(horizontal: false, vertical: true)
                         .onTapGesture { withAnimation(.snappy(duration: 0.2)) { isSummaryExpanded.toggle() } }
@@ -530,7 +530,7 @@ private struct LiveTVWatchDetailsView: View {
                   ? "Loading guide…" : "No guide information for this channel",
                   systemImage: "calendar.badge.exclamationmark")
                 .font(.subheadline)
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(LiveTVSurface.row, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -553,13 +553,13 @@ private struct LiveTVWatchDetailsView: View {
                 Text(current.start, format: .dateTime.hour().minute())
                 Spacer(minLength: 8)
                 Text(LiveTVWatchDetails.remainingText(end: current.end, now: now))
-                    .foregroundStyle(Color.siloOnSurface)
+                    .foregroundStyle(Color.kyroOnSurface)
                 Spacer(minLength: 8)
                 Text(current.end, format: .dateTime.hour().minute())
             }
             .font(.caption.weight(.medium))
             .monospacedDigit()
-            .foregroundStyle(Color.siloSecondaryText)
+            .foregroundStyle(Color.kyroSecondaryText)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Programme progress")
@@ -586,7 +586,7 @@ private struct LiveTVWatchDetailsView: View {
             Text("UP NEXT")
                 .font(.caption2.weight(.bold))
                 .tracking(0.6)
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
                 .padding(.leading, 2)
             VStack(spacing: 0) {
                 ForEach(Array(airings.enumerated()), id: \.element.id) { index, airing in
@@ -605,26 +605,26 @@ private struct LiveTVWatchDetailsView: View {
             Text(airing.start, format: .dateTime.hour().minute())
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
-                .foregroundStyle(isNext ? LiveTVAccent.primaryText : Color.siloOnSurface)
+                .foregroundStyle(isNext ? LiveTVAccent.primaryText : Color.kyroOnSurface)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
                 .frame(minWidth: CGFloat(LiveTVWatchDetails.upNextTimeColumnWidth), alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 Text(airing.title)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.siloOnSurface)
+                    .foregroundStyle(Color.kyroOnSurface)
                     .lineLimit(1)
                 if let subtitle = airing.subtitle {
                     Text(subtitle)
                         .font(.caption)
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                         .lineLimit(1)
                 }
                 Text(isNext
                      ? "\(LiveTVWatchDetails.startsInText(start: airing.start, now: now)) · \(LiveTVWatchDetails.durationText(start: airing.start, end: airing.end))"
                      : LiveTVWatchDetails.durationText(start: airing.start, end: airing.end))
                     .font(.caption)
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .foregroundStyle(Color.kyroSecondaryText)
             }
             Spacer(minLength: 0)
         }

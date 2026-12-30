@@ -14,18 +14,18 @@ struct EmptyStateView: View {
                 #else
                 .font(.system(size: 44))
                 #endif
-                .foregroundColor(.siloOnSurface.opacity(0.3))
+                .foregroundColor(.kyroOnSurface.opacity(0.3))
 
             Text(title)
-                .font(.siloSubheadline)
-                .foregroundColor(.siloOnSurface)
+                .font(.kyroSubheadline)
+                .foregroundColor(.kyroOnSurface)
 
             if let subtitle {
                 Text(subtitle)
-                    .font(.siloCaption)
-                    .foregroundColor(.siloSecondaryText)
+                    .font(.kyroCaption)
+                    .foregroundColor(.kyroSecondaryText)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, SiloTheme.largePadding)
+                    .padding(.horizontal, KyroLayout.largePadding)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -72,7 +72,7 @@ struct DownloadsSettingsView: View {
         Form {
             Section {
                 Toggle("Download over Wi-Fi only", isOn: $settings.wifiOnly)
-                    .tint(.siloSwitchOn)
+                    .tint(.kyroSwitchOn)
                 Picker("Simultaneous Downloads", selection: $settings.simultaneousDownloads) {
                     ForEach(DownloadSettings.simultaneousDownloadChoices, id: \.self) { count in
                         Text("\(count)").tag(count)
@@ -98,11 +98,11 @@ struct DownloadsSettingsView: View {
                     Text(qualityFooter)
                 }
             }
-            .listRowBackground(Color.siloGroupedCell)
+            .listRowBackground(Color.kyroGroupedCell)
 
             Section("Monitoring Defaults") {
                 Toggle("Delete after watching", isOn: $settings.defaultDeleteWatched)
-                    .tint(.siloSwitchOn)
+                    .tint(.kyroSwitchOn)
                 Stepper(
                     settings.defaultMaxStorageGB == 0
                         ? "Storage limit: Unlimited"
@@ -112,11 +112,11 @@ struct DownloadsSettingsView: View {
                     step: 5
                 )
             }
-            .listRowBackground(Color.siloGroupedCell)
+            .listRowBackground(Color.kyroGroupedCell)
 
             Section {
                 Toggle("Keep watched downloads", isOn: $settings.keepWatchedDownloads)
-                    .tint(.siloSwitchOn)
+                    .tint(.kyroSwitchOn)
             } header: {
                 Text("Cleanup")
             } footer: {
@@ -126,14 +126,14 @@ struct DownloadsSettingsView: View {
                 Text("When off, the Downloads tab suggests freeing up space by removing items you've finished watching.")
                 #endif
             }
-            .listRowBackground(Color.siloGroupedCell)
+            .listRowBackground(Color.kyroGroupedCell)
 
             Section("Storage") {
                 HStack {
                     Text("Used")
                     Spacer()
                     Text(DownloadFormatting.bytes(manager.totalBytesUsed))
-                        .foregroundColor(.siloSecondaryText)
+                        .foregroundColor(.kyroSecondaryText)
                 }
                 if manager.hasRecords {
                     Button(role: .destructive) {
@@ -143,7 +143,7 @@ struct DownloadsSettingsView: View {
                     }
                 }
             }
-            .listRowBackground(Color.siloGroupedCell)
+            .listRowBackground(Color.kyroGroupedCell)
 
             if !manager.otherDownloadStorage.isEmpty {
                 Section {
@@ -155,11 +155,11 @@ struct DownloadsSettingsView: View {
                                     .truncationMode(.middle)
                                 Text(detail(for: group))
                                     .font(.caption)
-                                    .foregroundColor(.siloSecondaryText)
+                                    .foregroundColor(.kyroSecondaryText)
                             }
                             Spacer()
                             Text(DownloadFormatting.bytes(group.bytes))
-                                .foregroundColor(.siloSecondaryText)
+                                .foregroundColor(.kyroSecondaryText)
                             Button("Remove", role: .destructive) {
                                 pendingOtherRemoval = group
                             }
@@ -171,7 +171,7 @@ struct DownloadsSettingsView: View {
                 } footer: {
                     Text("Saved for other servers, other profiles, or by other versions of \(AppBrand.name). It doesn't appear in Downloads for this profile.")
                 }
-                .listRowBackground(Color.siloGroupedCell)
+                .listRowBackground(Color.kyroGroupedCell)
             }
 
             if manager.heldProgressCount > 0 {
@@ -184,7 +184,7 @@ struct DownloadsSettingsView: View {
                 } footer: {
                     Text(heldProgressFooter)
                 }
-                .listRowBackground(Color.siloGroupedCell)
+                .listRowBackground(Color.kyroGroupedCell)
             }
         }
         .navigationTitle("Downloads")
@@ -199,7 +199,7 @@ struct DownloadsSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .settingsListChrome()
-        .siloToolbarColorSchemeDark()
+        .kyroToolbarColorSchemeDark()
         // Centered alert: a confirmation dialog anchors to the whole form
         // and appears at the top of the page.
         .alert(

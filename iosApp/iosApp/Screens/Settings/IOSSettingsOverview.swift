@@ -81,15 +81,15 @@ struct IOSSettingsOverview: View {
                     .listRowBackground(Color.clear)
             }
         }
-        .siloGroupedListStyle()
-        .siloScrollContentBackgroundHidden()
+        .kyroGroupedListStyle()
+        .kyroScrollContentBackgroundHidden()
         .scrollDismissesKeyboard(.interactively)
         .frame(maxWidth: 760)
         .frame(maxWidth: .infinity)
-        .background(Color.siloBackground.ignoresSafeArea())
+        .background(Color.kyroBackground.ignoresSafeArea())
         .navigationTitle("Settings")
-        .siloNavigationTitleDisplayMode(.large)
-        .siloToolbarColorSchemeDark()
+        .kyroNavigationTitleDisplayMode(.large)
+        .kyroToolbarColorSchemeDark()
         .onAppear(perform: navPrefs.refresh)
         .task { await accountSignIn.load() }
         .sheet(isPresented: $showsSignInTV) {

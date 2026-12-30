@@ -103,7 +103,7 @@ struct TVSettingsView: View {
             TVLiveTVProviderManagementView(service: .shared,
                                            profileID: viewModel.activeProfile?.id ?? AuthService.shared.profileId)
         }
-        .animation(.easeOut(duration: SiloTheme.fastDuration), value: showSignOutConfirm)
+        .animation(.easeOut(duration: KyroLayout.fastDuration), value: showSignOutConfirm)
         .onAppear {
             guard tvSettingsShouldResetFocusOnAppear(hasEnteredBefore: hasEnteredSettings) else { return }
             hasEnteredSettings = true
@@ -130,7 +130,7 @@ struct TVSettingsView: View {
             if case .category(let category) = focus {
                 preferredDetailFocus = initialDetailFocus(for: category)
                 if category != selectedCategory {
-                    withAnimation(.easeOut(duration: SiloTheme.normalDuration)) {
+                    withAnimation(.easeOut(duration: KyroLayout.normalDuration)) {
                         selectedCategory = category
                     }
                 }
@@ -213,7 +213,7 @@ struct TVSettingsView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .focusScope(settingsFocusScope)
-        .safeAreaPadding(.horizontal, SiloTheme.Skyline.safeAreaX)
+        .safeAreaPadding(.horizontal, KyroLayout.Skyline.safeAreaX)
         .safeAreaPadding(.top, 48)
         .safeAreaPadding(.bottom, 44)
     }
@@ -224,7 +224,7 @@ struct TVSettingsView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Settings")
                 .font(.system(size: 48, weight: .bold))
-                .foregroundStyle(Color.siloOnSurface)
+                .foregroundStyle(Color.kyroOnSurface)
                 .padding(.horizontal, 20)
                 .padding(.bottom, 20)
 
@@ -241,7 +241,7 @@ struct TVSettingsView: View {
 
             Text("\(AppBrand.name) \(Self.versionString)")
                 .font(.system(size: 23))
-                .foregroundColor(.siloSecondaryText.opacity(0.7))
+                .foregroundColor(.kyroSecondaryText.opacity(0.7))
                 .padding(.leading, 20)
                 .padding(.top, 10)
         }
@@ -437,13 +437,13 @@ struct TVSettingsView: View {
         preferredDetailFocus = .serverPrivacyPolicy
         railFocus = nil
         detailFocus = nil
-        withAnimation(.easeOut(duration: SiloTheme.fastDuration)) {
+        withAnimation(.easeOut(duration: KyroLayout.fastDuration)) {
             showPrivacyPolicy = true
         }
     }
 
     private func dismissPrivacyPolicy() {
-        withAnimation(.easeOut(duration: SiloTheme.fastDuration)) {
+        withAnimation(.easeOut(duration: KyroLayout.fastDuration)) {
             showPrivacyPolicy = false
         }
         preferredFocusOwner = .detail
@@ -456,13 +456,13 @@ struct TVSettingsView: View {
         preferredDetailFocus = .serverOpenSourceLicenses
         railFocus = nil
         detailFocus = nil
-        withAnimation(.easeOut(duration: SiloTheme.fastDuration)) {
+        withAnimation(.easeOut(duration: KyroLayout.fastDuration)) {
             showOpenSourceAcknowledgements = true
         }
     }
 
     private func dismissOpenSourceAcknowledgements() {
-        withAnimation(.easeOut(duration: SiloTheme.fastDuration)) {
+        withAnimation(.easeOut(duration: KyroLayout.fastDuration)) {
             showOpenSourceAcknowledgements = false
         }
         preferredFocusOwner = .detail
@@ -565,7 +565,7 @@ struct TVSettingsView: View {
                 .foregroundStyle(.white)
                 .frame(width: 72, height: 72)
                 .background(
-                    Color.siloIconTile,
+                    Color.kyroIconTile,
                     in: RoundedRectangle(cornerRadius: 18, style: .continuous)
                 )
                 .accessibilityHidden(true)
@@ -573,11 +573,11 @@ struct TVSettingsView: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(selectedCategory.title)
                     .font(.system(size: 42, weight: .bold))
-                    .foregroundStyle(Color.siloOnSurface)
+                    .foregroundStyle(Color.kyroOnSurface)
 
                 Text(selectedCategory.blurb)
                     .font(.system(size: 23))
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .foregroundStyle(Color.kyroSecondaryText)
             }
         }
         .padding(.horizontal, 24)

@@ -183,18 +183,18 @@ struct DeviceLinkApprovalView: View {
             case .signedOut(let server):
                 NavigationStack {
                     VStack(alignment: .leading, spacing: 16) {
-                        Text("Sign in to \(server.displayName)").font(.siloTitle)
+                        Text("Sign in to \(server.displayName)").font(.kyroTitle)
                         Text("The TV's code belongs to \(server.displayName), and this device isn't signed in to it. Sign in, then approve the TV.")
-                            .font(.siloBody)
+                            .font(.kyroBody)
                             .fixedSize(horizontal: false, vertical: true)
                         Button {
                             onSignIn(server, DeviceApprovalLink(server: server, code: link.code))
                         } label: {
-                            Text("Sign in").font(.siloHeadline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                            Text("Sign in").font(.kyroHeadline).frame(maxWidth: .infinity).padding(.vertical, 6)
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(.siloOnSurface)
-                        .foregroundStyle(Color.siloBackground)
+                        .tint(.kyroOnSurface)
+                        .foregroundStyle(Color.kyroBackground)
                         Spacer()
                     }
                     .padding(20)
@@ -203,18 +203,18 @@ struct DeviceLinkApprovalView: View {
             case .addServer(let url):
                 NavigationStack {
                     VStack(alignment: .leading, spacing: 16) {
-                        Text("Add this server?").font(.siloTitle)
+                        Text("Add this server?").font(.kyroTitle)
                         Text("The TV's code belongs to \(TVSignInPresentation.host(of: url)), which isn't on this device yet. Add it and sign in, then approve the TV.")
-                            .font(.siloBody)
+                            .font(.kyroBody)
                             .fixedSize(horizontal: false, vertical: true)
                         Button {
                             onAddServer(url)
                         } label: {
-                            Text("Add server").font(.siloHeadline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                            Text("Add server").font(.kyroHeadline).frame(maxWidth: .infinity).padding(.vertical, 6)
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(.siloOnSurface)
-                        .foregroundStyle(Color.siloBackground)
+                        .tint(.kyroOnSurface)
+                        .foregroundStyle(Color.kyroBackground)
                         Spacer()
                     }
                     .padding(20)
@@ -224,7 +224,7 @@ struct DeviceLinkApprovalView: View {
                 NavigationStack {
                     VStack(spacing: 14) {
                         Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 36)).foregroundStyle(.yellow)
-                        Text(message).font(.siloBody).multilineTextAlignment(.center)
+                        Text(message).font(.kyroBody).multilineTextAlignment(.center)
                     }
                     .padding(24)
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", action: onClose) } }

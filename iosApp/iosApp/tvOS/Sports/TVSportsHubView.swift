@@ -201,15 +201,15 @@ struct TVSportsHubView: View {
                                             .foregroundStyle(KyroTheme.accent)
                                         Text(item.event.title)
                                             .font(.system(size: 24, weight: .semibold))
-                                            .foregroundStyle(Color.siloOnSurface)
+                                            .foregroundStyle(Color.kyroOnSurface)
                                             .lineLimit(2)
                                         if let net = item.event.broadcast, !net.isEmpty {
-                                            Text(net).font(.system(size: 20)).foregroundStyle(Color.siloSecondaryText)
+                                            Text(net).font(.system(size: 20)).foregroundStyle(Color.kyroSecondaryText)
                                         }
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(20)
-                                    .background(Color.siloSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                    .background(Color.kyroSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                                     .tvReadableRowFocus()
                                 }
                             }
@@ -318,7 +318,7 @@ struct TVSportsHubView: View {
     }
 
     private func heading(_ title: String) -> some View {
-        Text(title).font(.siloHeadline).foregroundStyle(Color.siloOnSurface)
+        Text(title).font(.kyroHeadline).foregroundStyle(Color.kyroOnSurface)
     }
 
     private func section(_ title: String, shelf: Shelf, games: [KyroSportsGame]) -> some View {
@@ -413,7 +413,7 @@ struct TVSportsHubView: View {
                 .foregroundStyle(banner.isError ? KyroTheme.highlight : KyroTheme.accentInk)
             Text(banner.message)
                 .font(.system(size: 24, weight: .semibold))
-                .foregroundStyle(Color.siloOnSurface)
+                .foregroundStyle(Color.kyroOnSurface)
             Spacer()
             if banner.showsCancel {
                 Button("Cancel") { service.cancelSportsPlayback() }
@@ -427,7 +427,7 @@ struct TVSportsHubView: View {
             }
         }
         .padding(18)
-        .background(Color.siloSurface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Color.kyroSurface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .focusSection()
     }
 
@@ -467,7 +467,7 @@ struct TVSportsHubView: View {
         }
         .padding(30)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.siloSurface, in: RoundedRectangle(cornerRadius: SiloTheme.cornerRadius, style: .continuous))
+        .background(Color.kyroSurface, in: RoundedRectangle(cornerRadius: KyroLayout.cornerRadius, style: .continuous))
         .focusSection()
     }
 

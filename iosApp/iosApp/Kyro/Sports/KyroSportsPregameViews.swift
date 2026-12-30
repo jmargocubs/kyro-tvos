@@ -8,7 +8,7 @@ private extension View {
     func kyroPregameCard() -> some View {
         padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.siloSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+            .background(Color.kyroSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
     }
 }
 

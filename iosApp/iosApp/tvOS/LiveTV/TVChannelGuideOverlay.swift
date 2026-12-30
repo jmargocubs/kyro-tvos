@@ -133,7 +133,7 @@ struct TVChannelGuideOverlay: View {
             }
             .padding(.horizontal, 16)
             .frame(width: Self.nameWidth - Self.gap, height: Self.rowHeight)
-            .background(isSelectedRow ? KyroTheme.selectedFill : Color.siloSurface,
+            .background(isSelectedRow ? KyroTheme.selectedFill : Color.kyroSurface,
                         in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .padding(.trailing, Self.gap)
             programs(row: row, channel: channel, span: span)
@@ -186,7 +186,7 @@ struct TVChannelGuideOverlay: View {
         .foregroundStyle(isSelected ? TVKyroFocus.focusedInk : .white)
         .padding(.horizontal, 18)
         .frame(width: width, height: Self.rowHeight, alignment: .leading)
-        .background(isSelected ? Color.white : Color.siloSurfaceElevated,
+        .background(isSelected ? Color.white : Color.kyroSurfaceElevated,
                     in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .clipped()
     }

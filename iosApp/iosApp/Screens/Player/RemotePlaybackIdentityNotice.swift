@@ -29,33 +29,33 @@ struct RemotePlaybackIdentityNotice: View {
 
     var body: some View {
         Label {
-            VStack(alignment: .leading, spacing: SiloTheme.smallPadding) {
+            VStack(alignment: .leading, spacing: KyroLayout.smallPadding) {
                 Text("Playing as \(profileLabel)")
-                    .font(.siloSubheadline)
-                    .foregroundStyle(Color.siloOnSurface)
+                    .font(.kyroSubheadline)
+                    .foregroundStyle(Color.kyroOnSurface)
                     .lineLimit(1)
 
                 Text(sourceLabel)
-                    .font(.siloBody)
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .font(.kyroBody)
+                    .foregroundStyle(Color.kyroSecondaryText)
                     .lineLimit(1)
             }
         } icon: {
             Image(systemName: "iphone")
                 .font(.title3)
-                .foregroundStyle(Color.siloPrimary)
+                .foregroundStyle(Color.kyroPrimary)
                 .accessibilityHidden(true)
         }
-        .padding(.horizontal, SiloTheme.padding)
-        .padding(.vertical, SiloTheme.spacing)
+        .padding(.horizontal, KyroLayout.padding)
+        .padding(.vertical, KyroLayout.spacing)
         .frame(maxWidth: 720)
-        .siloPlayerGlass(
-            in: RoundedRectangle(cornerRadius: SiloTheme.cardCornerRadius),
-            tint: Color.siloPrimary.opacity(0.24)
+        .kyroPlayerGlass(
+            in: RoundedRectangle(cornerRadius: KyroLayout.cardCornerRadius),
+            tint: Color.kyroPrimary.opacity(0.24)
         )
         .shadow(color: .black.opacity(0.28), radius: 24, y: 12)
-        .padding(.horizontal, SiloTheme.safePadding)
-        .padding(.top, SiloTheme.safePadding)
+        .padding(.horizontal, KyroLayout.safePadding)
+        .padding(.top, KyroLayout.safePadding)
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Playing as \(profileLabel). \(sourceLabel).")

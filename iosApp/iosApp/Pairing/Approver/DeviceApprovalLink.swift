@@ -30,7 +30,7 @@ struct DeviceApprovalLink: Identifiable, Equatable, Sendable {
     /// ready for it (after adding the server, or signing in to it again).
     var url: URL? {
         var components = URLComponents()
-        components.scheme = SiloURLScheme.current
+        components.scheme = KyroURLScheme.current
         components.host = "device"
         components.queryItems = [
             serverId.map { URLQueryItem(name: "server", value: $0) },
@@ -41,7 +41,7 @@ struct DeviceApprovalLink: Identifiable, Equatable, Sendable {
     }
 
     init?(url: URL) {
-        guard SiloURLScheme.isAppURL(url), url.host?.lowercased() == "device",
+        guard KyroURLScheme.isAppURL(url), url.host?.lowercased() == "device",
               let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
         func value(_ name: String) -> String? {
             components.queryItems?.first { $0.name == name }?.value

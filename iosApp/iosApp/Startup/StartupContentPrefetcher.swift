@@ -718,7 +718,7 @@ enum StartupContentPrefetcher {
     /// uses: Skyline rows on tvOS, Home's rows or `SectionRow` elsewhere.
     private static func rowCardArtwork(for item: SectionItem, in section: ResolvedSection, onHome: Bool) -> CardArtwork? {
         #if os(tvOS)
-        return MediaRow.cardArtwork(for: item, layout: SectionRow.layout(for: section), cardWidth: SiloTheme.Skyline.densePosterCardWidth)
+        return MediaRow.cardArtwork(for: item, layout: SectionRow.layout(for: section), cardWidth: KyroLayout.Skyline.densePosterCardWidth)
         #else
         if onHome || section.isContinueWatchingSection {
             return HomeFeedRow.cardArtwork(for: item, in: section)

@@ -80,7 +80,7 @@ struct SiloControlArtworkBackground: View {
 
     var body: some View {
         ZStack {
-            Color.siloBackground
+            Color.kyroBackground
             if let urlString, !urlString.isEmpty {
                 AsyncImageView(url: urlString, contentMode: .fill, placeholderStyle: .clear)
                     .id(urlString)
@@ -88,7 +88,7 @@ struct SiloControlArtworkBackground: View {
                     .opacity(0.45)
                     .clipped()
             }
-            Color.siloBackground.opacity(0.55)
+            Color.kyroBackground.opacity(0.55)
         }
         .ignoresSafeArea()
     }

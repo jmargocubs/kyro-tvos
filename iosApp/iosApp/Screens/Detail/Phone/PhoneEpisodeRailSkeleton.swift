@@ -25,7 +25,7 @@ struct PhoneEpisodeRailSkeleton: View {
                     episodeCard(index: index)
                 }
             }
-            .padding(.horizontal, SiloTheme.safePadding)
+            .padding(.horizontal, KyroLayout.safePadding)
             .padding(.vertical, 4)
         }
         .scrollDisabled(true)

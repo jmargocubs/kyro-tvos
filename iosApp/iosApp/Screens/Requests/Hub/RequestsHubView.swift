@@ -27,19 +27,19 @@ private struct PhoneRequestsHubView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: SiloTheme.largePadding) {
+            VStack(alignment: .leading, spacing: KyroLayout.largePadding) {
                 content
             }
-            .padding(.horizontal, SiloTheme.padding)
-            .padding(.top, SiloTheme.smallPadding)
-            .padding(.bottom, SiloTheme.largePadding)
+            .padding(.horizontal, KyroLayout.padding)
+            .padding(.top, KyroLayout.smallPadding)
+            .padding(.bottom, KyroLayout.largePadding)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .siloPageBackground()
+        .kyroPageBackground()
         .navigationTitle("Requests")
-        .siloNavigationTitleDisplayMode(.large)
-        .siloToolbarColorSchemeDark()
-        .siloSearchable(text: $viewModel.query, prompt: "Search movies & series")
+        .kyroNavigationTitleDisplayMode(.large)
+        .kyroToolbarColorSchemeDark()
+        .kyroSearchable(text: $viewModel.query, prompt: "Search movies & series")
         .task {
             await viewModel.load()
         }
@@ -107,10 +107,10 @@ private struct PhoneRequestsHubView: View {
             )
             .padding(.top, 80)
         } else {
-            VStack(alignment: .leading, spacing: SiloTheme.padding) {
+            VStack(alignment: .leading, spacing: KyroLayout.padding) {
                 Text("\(viewModel.searchTotal) result\(viewModel.searchTotal == 1 ? "" : "s")")
-                    .font(.siloCaption)
-                    .foregroundColor(.siloSecondaryText)
+                    .font(.kyroCaption)
+                    .foregroundColor(.kyroSecondaryText)
                 searchGrid(placeholderCount: 0)
             }
         }
@@ -153,7 +153,7 @@ private struct PhoneRequestsHubView: View {
         // column count says nothing about the cell. Work the cell out the
         // way the grid does. Before the first measurement the fit is nil
         // and the card takes the cell's minimum width.
-        let minimumWidth = SiloTheme.posterCardWidth * uiCustomization.cardPresentation.posterSize.scale
+        let minimumWidth = KyroLayout.posterCardWidth * uiCustomization.cardPresentation.posterSize.scale
         return AdaptiveColumns.widthFittedPosters(
             containerWidth: gridWidth,
             minimumCardWidth: minimumWidth,
@@ -163,7 +163,7 @@ private struct PhoneRequestsHubView: View {
         #else
         // Before the first measurement, a standard poster: the uncapped fit
         // below would return its infinite maximum.
-        guard gridWidth > 0 else { return SiloTheme.posterCardWidth }
+        guard gridWidth > 0 else { return KyroLayout.posterCardWidth }
         if let fit = widePhonePosterFit { return fit.cardWidth }
         return AdaptiveColumns.fittedPosterWidth(
             containerWidth: gridWidth,
@@ -182,8 +182,8 @@ private struct PhoneRequestsHubView: View {
                     VStack(alignment: .leading, spacing: 7) {
                         RequestsSkeleton.block(
                             width: nil,
-                            height: searchCardWidth * (SiloTheme.posterCardHeight / SiloTheme.posterCardWidth),
-                            cornerRadius: SiloTheme.cornerRadius
+                            height: searchCardWidth * (KyroLayout.posterCardHeight / KyroLayout.posterCardWidth),
+                            cornerRadius: KyroLayout.cornerRadius
                         )
                         RequestsSkeleton.bar(width: searchCardWidth * 0.7, height: 10, opacity: 0.14)
                     }
@@ -236,7 +236,7 @@ private struct PhoneRequestsHubView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(title)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundColor(.siloOnSurface)
+                        .foregroundColor(.kyroOnSurface)
                     if !parts.isEmpty {
                         HStack(spacing: 12) {
                             ForEach(parts, id: \.1) { tint, text in
@@ -247,23 +247,23 @@ private struct PhoneRequestsHubView: View {
                             }
                         }
                         .font(.caption)
-                        .foregroundColor(.siloSecondaryText)
+                        .foregroundColor(.kyroSecondaryText)
                     }
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
-                    .foregroundColor(.siloSecondaryText)
+                    .foregroundColor(.kyroSecondaryText)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .background(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(Color.siloChromeRestingFill)
+                    .fill(Color.kyroChromeRestingFill)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(Color.siloChromeRestingBorder, lineWidth: 1)
+                    .stroke(Color.kyroChromeRestingBorder, lineWidth: 1)
             )
         }
         .buttonStyle(.plain)

@@ -321,7 +321,7 @@ struct TVKyroRowStyle: ButtonStyle {
                 .padding(.horizontal, 28)
                 .padding(.vertical, 14)
                 .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
-                .background(isFocused ? Color.white : (isSelected ? KyroTheme.selectedFill : Color.siloSurfaceVariant),
+                .background(isFocused ? Color.white : (isSelected ? KyroTheme.selectedFill : Color.kyroSurfaceVariant),
                             in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .scaleEffect(isFocused && !reduceMotion ? 1.02 : 1)
                 .shadow(color: .black.opacity(isFocused ? 0.45 : 0), radius: 16, y: 8)

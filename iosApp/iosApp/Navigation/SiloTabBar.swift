@@ -45,7 +45,7 @@ struct SiloTabBar<Item: Identifiable, Content: View>: View where Item.ID: Hashab
                 }
             }
         }
-        .siloTabBarMinimizeOnScroll()
+        .kyroTabBarMinimizeOnScroll()
     }
 
     #if os(iOS)
@@ -76,7 +76,7 @@ struct SiloTabBar<Item: Identifiable, Content: View>: View where Item.ID: Hashab
             }
             ForEach(items.dropFirst(index)) { item in itemTab(item, slot: slot.wrappedValue) }
         }
-        .siloTabBarMinimizeOnScroll()
+        .kyroTabBarMinimizeOnScroll()
         .onChange(of: selection) { _, _ in
             // The binding is derived from the same global store, so this is a
             // no-op adapter update after a media destination was selected.

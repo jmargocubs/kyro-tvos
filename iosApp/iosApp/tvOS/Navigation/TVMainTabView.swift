@@ -242,9 +242,9 @@ struct TVMainTabView: View {
                 .transition(.opacity)
             }
         }
-        .animation(.easeOut(duration: SiloTheme.fastDuration), value: showSignOutConfirm)
+        .animation(.easeOut(duration: KyroLayout.fastDuration), value: showSignOutConfirm)
         .ignoresSafeArea(edges: [.top, .horizontal])
-        .tint(.siloOnSurface)
+        .tint(.kyroOnSurface)
         .tvObserveFocus("Shell", value: selectedRoot)
         // Before any focus moves: the bar reads the heading of each update to
         // tell a user's move from a programmatic claim or engine repair.
@@ -456,7 +456,7 @@ struct TVMainTabView: View {
 
     private var rootContent: some View {
         ZStack(alignment: .top) {
-            Color.siloBackground
+            Color.kyroBackground
                 .ignoresSafeArea()
 
             Group {
@@ -682,11 +682,11 @@ struct TVMainTabView: View {
     private func panelIntrinsicWidth(for panel: TVTopMenuPanel) -> CGFloat {
         switch panel {
         case .profile, .root(.recommendations), .root(.libraryShortcut):
-            return SiloTheme.Skyline.dropdownWidth
+            return KyroLayout.Skyline.dropdownWidth
         case .root:
-            return SiloTheme.Skyline.dropdownWidth
-                + SiloTheme.Skyline.flyoutGap
-                + SiloTheme.Skyline.flyoutWidth
+            return KyroLayout.Skyline.dropdownWidth
+                + KyroLayout.Skyline.flyoutGap
+                + KyroLayout.Skyline.flyoutWidth
         }
     }
 
@@ -724,10 +724,10 @@ struct TVMainTabView: View {
 
         return panelBody(for: panel, isActive: isActive, isEligible: isEligible)
             .padding(.leading, leading)
-            .padding(.top, SiloTheme.Skyline.dropdownTopInset)
+            .padding(.top, KyroLayout.Skyline.dropdownTopInset)
             .opacity(isActive || (isCascade && isEligible) ? 1 : 0)
             .scaleEffect(
-                reduceMotion || isActive ? 1 : SiloTheme.Skyline.cascadeOpenScale,
+                reduceMotion || isActive ? 1 : KyroLayout.Skyline.cascadeOpenScale,
                 anchor: UnitPoint(x: anchorX, y: 0)
             )
             .allowsHitTesting(isActive)
@@ -737,7 +737,7 @@ struct TVMainTabView: View {
             .disabled(!participates)
             .accessibilityHidden(!isActive)
             .animation(
-                reduceMotion ? nil : .easeOut(duration: SiloTheme.Skyline.topMenuPanelOpenDuration),
+                reduceMotion ? nil : .easeOut(duration: KyroLayout.Skyline.topMenuPanelOpenDuration),
                 value: isActive
             )
             .onExitCommand { closePanel() }
@@ -752,8 +752,8 @@ struct TVMainTabView: View {
         anchors: [TVTopMenuPanel: Anchor<CGRect>],
         proxy: GeometryProxy
     ) -> CGFloat {
-        let safe = SiloTheme.Skyline.safeAreaX
-        let level1Width = SiloTheme.Skyline.dropdownWidth
+        let safe = KyroLayout.Skyline.safeAreaX
+        let level1Width = KyroLayout.Skyline.dropdownWidth
         let screenWidth = proxy.size.width
 
         switch panel {
@@ -779,8 +779,8 @@ struct TVMainTabView: View {
             // right; keep the whole thing on screen while preferring to
             // center level-1 under the tab.
             let totalWidth = level1Width
-                + SiloTheme.Skyline.flyoutGap
-                + SiloTheme.Skyline.flyoutWidth
+                + KyroLayout.Skyline.flyoutGap
+                + KyroLayout.Skyline.flyoutWidth
             let maxLeading = max(safe, screenWidth - safe - totalWidth)
             return min(max(centered, safe), maxLeading)
         }
@@ -796,7 +796,7 @@ struct TVMainTabView: View {
     ) -> CGFloat {
         guard let anchor = anchors[panel] else { return 0.5 }
         let rect = proxy[anchor]
-        let level1Width = SiloTheme.Skyline.dropdownWidth
+        let level1Width = KyroLayout.Skyline.dropdownWidth
         let originInPanel = rect.midX - leading
         return min(max(originInPanel / level1Width, 0), 1)
     }
@@ -939,7 +939,7 @@ struct TVMainTabView: View {
 
         panelEntersFocus = false
         panelHasFocus = false
-        withAnimation(reduceMotion ? nil : .easeOut(duration: SiloTheme.Skyline.cascadeScrimDuration)) {
+        withAnimation(reduceMotion ? nil : .easeOut(duration: KyroLayout.Skyline.cascadeScrimDuration)) {
             openPanel = panel
         }
     }
@@ -970,7 +970,7 @@ struct TVMainTabView: View {
         panelEntersFocus = true
         panelHasFocus = true
         panelFocusEntryGeneration += 1
-        withAnimation(reduceMotion ? nil : .easeOut(duration: SiloTheme.Skyline.cascadeScrimDuration)) {
+        withAnimation(reduceMotion ? nil : .easeOut(duration: KyroLayout.Skyline.cascadeScrimDuration)) {
             openPanel = panel
         }
     }
@@ -984,7 +984,7 @@ struct TVMainTabView: View {
             return
         }
         let wasFocused = panelEntersFocus
-        withAnimation(reduceMotion ? nil : .easeOut(duration: SiloTheme.Skyline.cascadeScrimDuration)) {
+        withAnimation(reduceMotion ? nil : .easeOut(duration: KyroLayout.Skyline.cascadeScrimDuration)) {
             openPanel = nil
         }
         panelEntersFocus = false
@@ -1027,7 +1027,7 @@ struct TVMainTabView: View {
             panelEntersFocus = true
             panelHasFocus = true
             if openPanel != panel {
-                withAnimation(reduceMotion ? nil : .easeOut(duration: SiloTheme.Skyline.cascadeScrimDuration)) {
+                withAnimation(reduceMotion ? nil : .easeOut(duration: KyroLayout.Skyline.cascadeScrimDuration)) {
                     openPanel = panel
                 }
             }
@@ -1038,7 +1038,7 @@ struct TVMainTabView: View {
 
     private func closePanelForContentHandoff() {
         guard openPanel != nil else { return }
-        withAnimation(reduceMotion ? nil : .easeOut(duration: SiloTheme.Skyline.cascadeScrimDuration)) {
+        withAnimation(reduceMotion ? nil : .easeOut(duration: KyroLayout.Skyline.cascadeScrimDuration)) {
             openPanel = nil
         }
         panelEntersFocus = false
@@ -1089,7 +1089,7 @@ struct TVMainTabView: View {
         // Tear down the panel first, then select the tab + hand focus to the
         // swapped-in content. Selecting the root bumps contentFocusRequest,
         // which the new page consumes as its entry generation.
-        withAnimation(reduceMotion ? nil : .easeOut(duration: SiloTheme.Skyline.cascadeScrimDuration)) {
+        withAnimation(reduceMotion ? nil : .easeOut(duration: KyroLayout.Skyline.cascadeScrimDuration)) {
             openPanel = nil
         }
         panelEntersFocus = false
@@ -1106,7 +1106,7 @@ struct TVMainTabView: View {
               library.id == libraryId else { return }
         shortcutPillSelections[libraryId] = pill ?? .recommended
 
-        withAnimation(reduceMotion ? nil : .easeOut(duration: SiloTheme.Skyline.cascadeScrimDuration)) {
+        withAnimation(reduceMotion ? nil : .easeOut(duration: KyroLayout.Skyline.cascadeScrimDuration)) {
             openPanel = nil
         }
         panelEntersFocus = false
@@ -1337,7 +1337,7 @@ struct TVMainTabView: View {
         // Tab content switches crossfade over 200 ms (§4.2); the outgoing
         // view never owns focus here because selection happens from the bar.
         // Reduce Motion snaps (the `.identity` transition + nil animation).
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: SiloTheme.normalDuration)) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: KyroLayout.normalDuration)) {
             selectedRoot = root
             personalRoot = nil
             openPanel = nil
@@ -1390,7 +1390,7 @@ struct TVMainTabView: View {
 
     private func returnFromPersonalRootInMenu() {
         contentHandoffGeneration += 1
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: SiloTheme.normalDuration)) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: KyroLayout.normalDuration)) {
             personalRoot = nil
         }
     }
@@ -1472,7 +1472,7 @@ struct TVMainTabView: View {
         router.popToRoot()
         barOwnsFocusOnPopToRoot = false
         markContentOwnsFocus()
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: SiloTheme.normalDuration)) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: KyroLayout.normalDuration)) {
             // Watchlist and Favorites live in My Stuff, so its tab is the one Back returns to.
             selectedRoot = .myStuff
             personalRoot = destination
@@ -1588,7 +1588,7 @@ struct TVMainTabView: View {
             TVServerSetupView(router: router)
         default:
             EmptyStateView(icon: "questionmark.circle", title: "Unknown", subtitle: nil)
-                .siloBackground()
+                .kyroBackground()
         }
     }
 }

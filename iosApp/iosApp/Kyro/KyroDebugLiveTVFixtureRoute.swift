@@ -201,7 +201,7 @@ private struct KyroDebugUnifiedShell: View {
                     Text("Media Detail")
                         .font(.title2.weight(.semibold))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(SiloPageBackdrop())
+                        .background(KyroPageBackdrop())
                         .navigationTitle("Media Detail")
                         .accessibilityIdentifier("kyroDebugMediaDetail")
                 }
@@ -271,7 +271,7 @@ private struct KyroDebugUnifiedMediaPage: View {
                 HStack {
                     Text(title)
                         .font(.largeTitle.weight(.bold))
-                        .foregroundStyle(Color.siloOnSurface)
+                        .foregroundStyle(Color.kyroOnSurface)
                     Spacer()
                     if shellHeader == nil { KyroMoreMenuButton() }
                 }
@@ -279,14 +279,14 @@ private struct KyroDebugUnifiedMediaPage: View {
                     .accessibilityIdentifier("kyroDebugPushMedia")
                 ForEach(0..<80, id: \.self) { row in
                     Text("\(title) row \(row)")
-                        .foregroundStyle(Color.siloOnSurface)
+                        .foregroundStyle(Color.kyroOnSurface)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .accessibilityIdentifier("kyroDebugMediaRow.\(row)")
                 }
             }
-            .padding(.horizontal, SiloTheme.padding)
+            .padding(.horizontal, KyroLayout.padding)
         }
-        .background(SiloPageBackdrop())
+        .background(KyroPageBackdrop())
         .rootPageNavigationBar()
         .accessibilityIdentifier("kyroDebugMediaPage.\(title)")
     }

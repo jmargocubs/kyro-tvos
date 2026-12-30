@@ -239,7 +239,7 @@ struct TVItemDetailLoadingView: View {
                     placeholder(
                         width: railCardSize.width,
                         height: railCardSize.height,
-                        cornerRadius: SiloTheme.cornerRadius
+                        cornerRadius: KyroLayout.cornerRadius
                     )
                 }
             }
@@ -261,7 +261,7 @@ struct TVItemDetailLoadingView: View {
                 audiobookIdentity
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, SiloTheme.safePadding)
+            .padding(.horizontal, KyroLayout.safePadding)
             .padding(.leading, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -288,20 +288,20 @@ struct TVItemDetailLoadingView: View {
                 placeholder(
                     width: 460,
                     height: 460,
-                    cornerRadius: SiloTheme.cornerRadius
+                    cornerRadius: KyroLayout.cornerRadius
                 )
             }
         }
         .frame(width: 460, height: 460)
         .clipShape(
             RoundedRectangle(
-                cornerRadius: SiloTheme.cornerRadius,
+                cornerRadius: KyroLayout.cornerRadius,
                 style: .continuous
             )
         )
         .overlay {
             RoundedRectangle(
-                cornerRadius: SiloTheme.cornerRadius,
+                cornerRadius: KyroLayout.cornerRadius,
                 style: .continuous
             )
             .stroke(Color.white.opacity(0.14), lineWidth: 1)

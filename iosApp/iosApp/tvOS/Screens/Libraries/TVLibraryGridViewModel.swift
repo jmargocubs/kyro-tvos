@@ -201,7 +201,7 @@ final class TVLibraryGridViewModel {
             guard let url = item.posterUrl, !url.isEmpty else { return nil }
             // `TVCatalogGrid` draws audiobook covers square.
             let aspect: MediaCardAspect = item.isAudiobook ? .square : .poster
-            return CardArtwork(url: url, pointSize: TVMediaCard.artworkSize(cardWidth: SiloTheme.posterCardWidth, aspect: aspect))
+            return CardArtwork(url: url, pointSize: TVMediaCard.artworkSize(cardWidth: KyroLayout.posterCardWidth, aspect: aspect))
         }
         let desiredByURL = Dictionary(desired.map { ($0.url, $0) }, uniquingKeysWith: { first, _ in first })
         let stale = prefetchedPosters.values.filter { desiredByURL[$0.url]?.pointSize != $0.pointSize }

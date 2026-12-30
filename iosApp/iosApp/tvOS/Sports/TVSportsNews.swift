@@ -77,7 +77,7 @@ struct TVSportsNewsCard: View {
             }
             .frame(height: 210)
             .frame(maxWidth: .infinity)
-            .background(Color.siloSurfaceElevated)
+            .background(Color.kyroSurfaceElevated)
             .clipped()
             VStack(alignment: .leading, spacing: 8) {
                 Text([item.league, item.publishedAt?.formatted(.relative(presentation: .named))]
@@ -91,10 +91,10 @@ struct TVSportsNewsCard: View {
         }
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.siloSurfaceVariant)
-        .clipShape(RoundedRectangle(cornerRadius: SiloTheme.cardCornerRadius, style: .continuous))
+        .background(Color.kyroSurfaceVariant)
+        .clipShape(RoundedRectangle(cornerRadius: KyroLayout.cardCornerRadius, style: .continuous))
         .accessibilityElement(children: .combine)
-        .tvReadableRowFocus(cornerRadius: SiloTheme.cardCornerRadius + 8)
+        .tvReadableRowFocus(cornerRadius: KyroLayout.cardCornerRadius + 8)
     }
 }
 #endif

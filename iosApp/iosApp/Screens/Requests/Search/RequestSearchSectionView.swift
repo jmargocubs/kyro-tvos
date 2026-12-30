@@ -15,15 +15,15 @@ struct RequestSearchSectionView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Image(systemName: "sparkles")
-                            .font(.siloCaption)
+                            .font(.kyroCaption)
                         Text("Available to request")
-                            .font(.siloHeadline)
+                            .font(.kyroHeadline)
                     }
-                    .foregroundColor(.siloOnSurface)
+                    .foregroundColor(.kyroOnSurface)
 
                     Text("Not in the library yet · tap to request")
-                        .font(.siloSmall)
-                        .foregroundColor(.siloSecondaryText)
+                        .font(.kyroSmall)
+                        .foregroundColor(.kyroSecondaryText)
                 }
 
                 RequestCardRail(items: viewModel.results) { result in

@@ -98,7 +98,7 @@ struct MediaCard: View {
     var aspect: MediaCardAspect = .poster
     /// Overrides the theme's default card width, before the poster-size
     /// preference scales it. Callers pass
-    /// `SiloTheme.Skyline.densePosterCardWidth` for Skyline's dense tvOS
+    /// `KyroLayout.Skyline.densePosterCardWidth` for Skyline's dense tvOS
     /// rows, or a width fitted to a grid's columns. The poster keeps its
     /// aspect ratio.
     var cardWidthOverride: CGFloat? = nil
@@ -132,11 +132,11 @@ struct MediaCard: View {
 
     /// The size a card draws its artwork at, at the current card-size setting.
     static func artworkSize(cardWidthOverride: CGFloat?, aspect: MediaCardAspect) -> CGSize {
-        let width = (cardWidthOverride ?? SiloTheme.posterCardWidth)
+        let width = (cardWidthOverride ?? KyroLayout.posterCardWidth)
             * UICustomizationPreferences.shared.cardPresentation.posterSize.scale
         switch aspect {
         case .poster:
-            return CGSize(width: width, height: width * (SiloTheme.posterCardHeight / SiloTheme.posterCardWidth))
+            return CGSize(width: width, height: width * (KyroLayout.posterCardHeight / KyroLayout.posterCardWidth))
         case .square:
             return CGSize(width: width, height: width)
         }
@@ -344,12 +344,12 @@ struct MediaCard: View {
                     Spacer()
                     ZStack {
                         Circle()
-                            .fill(Color.siloOnSurface)
+                            .fill(Color.kyroOnSurface)
                             .frame(width: checkBadgeSize, height: checkBadgeSize)
                             .shadow(color: .black.opacity(0.3), radius: 4)
                         Image(systemName: "checkmark")
                             .font(.system(size: checkIconSize, weight: .bold))
-                            .foregroundColor(Color.siloBackground)
+                            .foregroundColor(Color.kyroBackground)
                     }
                 }
                 .padding(checkBadgePadding)
@@ -363,7 +363,7 @@ struct MediaCard: View {
         .frame(width: cardWidth, height: cardHeight)
         // One mask for every layer, so overlays and the progress bar stay
         // inside the rounded corners.
-        .clipShape(RoundedRectangle(cornerRadius: SiloTheme.cornerRadius))
+        .clipShape(RoundedRectangle(cornerRadius: KyroLayout.cornerRadius))
     }
 
     private var isPlayed: Bool { personalState.isPlayed(userState) }
@@ -411,16 +411,16 @@ struct MediaCard: View {
 
     private func titleLabel(_ text: String) -> some View {
         Text(text)
-            .font(.siloCardTitle)
-            .foregroundColor(.siloOnSurface)
+            .font(.kyroCardTitle)
+            .foregroundColor(.kyroOnSurface)
     }
 
     @ViewBuilder
     private var yearText: some View {
         if let secondLine = subtitle ?? year.map(String.init) {
             Text(secondLine)
-                .font(.siloCardMetadata)
-                .foregroundColor(.siloSecondaryText)
+                .font(.kyroCardMetadata)
+                .foregroundColor(.kyroSecondaryText)
                 // One line, tail-truncated: an episode title must never wrap
                 // and push the row below it.
                 .lineLimit(1)
@@ -533,7 +533,7 @@ private struct FocusableMediaCard<Content: View>: View {
         let button = Button(action: action) {
             content()
         }
-        .buttonStyle(TVKyroCardFocusStyle(cornerRadius: SiloTheme.cornerRadius))
+        .buttonStyle(TVKyroCardFocusStyle(cornerRadius: KyroLayout.cornerRadius))
         .applyCardFocus(
             focusedItemId,
             itemId: itemId,
@@ -632,7 +632,7 @@ private struct TVMediaCardCaption: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.siloPosterTitle)
+                .font(.kyroPosterTitle)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .tvCardTitleFocus(isFocused: isFocused)
@@ -640,7 +640,7 @@ private struct TVMediaCardCaption: View {
 
             if showsMetadata, let secondLine {
                 Text(secondLine)
-                    .font(.siloPosterMetadata)
+                    .font(.kyroPosterMetadata)
                     .tvCardSubtitleFocus(isFocused: isFocused)
                     .lineLimit(1)
                     .truncationMode(.tail)

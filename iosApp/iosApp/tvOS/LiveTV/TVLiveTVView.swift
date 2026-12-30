@@ -809,7 +809,7 @@ struct TVLiveTVRootView: View {
             if let notice = service.errorMessage ?? service.catalogNotice ?? service.guideMessage {
                 Label(notice, systemImage: "info.circle")
                     .font(.system(size: 23, weight: .medium))
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .foregroundStyle(Color.kyroSecondaryText)
                     .lineLimit(2)
             }
 
@@ -896,7 +896,7 @@ struct TVLiveTVRootView: View {
             Text(title).font(.system(size: 34, weight: .bold))
             Text(message)
                 .font(.system(size: 23))
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 760)
             action()
@@ -1187,7 +1187,7 @@ struct TVLiveTVChannelCard: View {
                         }
                     }
             }
-            .buttonStyle(TVKyroCardFocusStyle(cornerRadius: SiloTheme.cornerRadius))
+            .buttonStyle(TVKyroCardFocusStyle(cornerRadius: KyroLayout.cornerRadius))
             .focused(focus, equals: target)
             .accessibilityLabel("Watch \(channel.name)")
             .accessibilityValue([program.current?.title, isFavorite ? "Favorite" : nil,
@@ -1209,7 +1209,7 @@ struct TVLiveTVChannelCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(channel.name)
                     .font(.system(size: 25, weight: .semibold))
-                    .foregroundStyle(Color.siloOnSurface)
+                    .foregroundStyle(Color.kyroOnSurface)
                     .lineLimit(2)
                 if hasCatchUp { TVCatchUpBadge() }
                 if let title = program.current?.title {
@@ -1570,13 +1570,13 @@ struct TVLiveTVGuideTimelineHeader: View {
         HStack(spacing: 0) {
             Text("Channel")
                 .font(.system(size: 23, weight: .bold))
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
                 .padding(.leading, 14)
                 .frame(width: metrics.channelWidth, alignment: .leading)
             ForEach(timeline.ticks) { tick in
                 Text(tick.date.formatted(date: .omitted, time: .shortened))
                     .font(.system(size: tick.isHour ? 21 : 18, weight: tick.isHour ? .bold : .medium))
-                    .foregroundStyle(tick.isHour ? Color.white : Color.siloSecondaryText)
+                    .foregroundStyle(tick.isHour ? Color.white : Color.kyroSecondaryText)
                     .lineLimit(1)
                     .padding(.leading, 8)
                     .frame(width: CGFloat(LiveTVGuideTimeline.slot / 60) * timeline.pointsPerMinute,
@@ -1618,14 +1618,14 @@ struct TVLiveTVGuideRow: View {
                         if isPlaying {
                             TVKyroPlayingBadge()
                         } else {
-                            Text(channel.category).font(.system(size: 23)).foregroundStyle(Color.siloSecondaryText).lineLimit(1)
+                            Text(channel.category).font(.system(size: 23)).foregroundStyle(Color.kyroSecondaryText).lineLimit(1)
                         }
                     }
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 14)
                 .frame(width: metrics.channelWidth - TVLiveTVGuideLayout.cellGap, height: rowHeight)
-                .background(Color.siloSurface, in: RoundedRectangle(cornerRadius: 14))
+                .background(Color.kyroSurface, in: RoundedRectangle(cornerRadius: 14))
             }
             .buttonStyle(TVKyroCardFocusStyle(cornerRadius: 14, ringIsInset: true))
             .focused(focus, equals: .channel(channel.id))
@@ -1644,7 +1644,7 @@ struct TVLiveTVGuideRow: View {
                 Button(action: onWatch) {
                     Text("No guide information · Watch channel")
                         .font(.system(size: 23, weight: .medium))
-                        .foregroundStyle(Color.siloSecondaryText)
+                        .foregroundStyle(Color.kyroSecondaryText)
                         .frame(width: min(520, max(0, metrics.programViewportWidth - 36)),
                                height: rowHeight - 8, alignment: .leading)
                         .padding(.horizontal, 18)
@@ -1668,7 +1668,7 @@ struct TVLiveTVGuideRow: View {
                                 .lineLimit(2)
                             Text("\(cell.program.start.formatted(date: .omitted, time: .shortened))–\(cell.program.end.formatted(date: .omitted, time: .shortened))")
                                 .font(.system(size: 23))
-                                .foregroundStyle(Color.siloSecondaryText)
+                                .foregroundStyle(Color.kyroSecondaryText)
                                 .lineLimit(1)
                         }
                         .padding(.horizontal, 15)
@@ -1727,9 +1727,9 @@ private struct TVLiveTVProgramDetail: View {
             Text(detail.program.title).font(.system(size: 42, weight: .bold))
             Text(detail.channel.name).font(.system(size: 24, weight: .semibold)).foregroundStyle(KyroTheme.accentInk)
             Text("\(detail.program.start.formatted(date: .omitted, time: .shortened))–\(detail.program.end.formatted(date: .omitted, time: .shortened))")
-                .font(.system(size: 23)).foregroundStyle(Color.siloSecondaryText)
+                .font(.system(size: 23)).foregroundStyle(Color.kyroSecondaryText)
             if let summary = detail.program.summary, !summary.isEmpty {
-                Text(summary).font(.system(size: 23)).foregroundStyle(Color.siloSecondaryText).lineLimit(8)
+                Text(summary).font(.system(size: 23)).foregroundStyle(Color.kyroSecondaryText).lineLimit(8)
             }
             HStack(spacing: 18) {
                 Button("Watch Channel", action: watch).buttonStyle(.borderedProminent)

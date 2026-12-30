@@ -5,11 +5,11 @@ extension View {
     /// material fallback used by iOS 18. This is the single place glass styling
     /// is configured so call sites keep the same tint and shape conventions.
     @ViewBuilder
-    func siloGlass(in shape: some Shape, tint: Color? = nil, interactive: Bool = false) -> some View {
+    func kyroGlass(in shape: some Shape, tint: Color? = nil, interactive: Bool = false) -> some View {
         #if os(iOS)
         if #available(iOS 26.0, *) {
             self.glassEffect(
-                siloGlassConfiguration(tint: tint, interactive: interactive),
+                kyroGlassConfiguration(tint: tint, interactive: interactive),
                 in: shape
             )
         } else {
@@ -17,7 +17,7 @@ extension View {
         }
         #else
         self.glassEffect(
-            siloGlassConfiguration(tint: tint, interactive: interactive),
+            kyroGlassConfiguration(tint: tint, interactive: interactive),
             in: shape
         )
         #endif
@@ -32,10 +32,10 @@ extension View {
     /// A12 iPhone XS) draw a non-sampling translucent fill instead;
     /// everything else gets standard Silo glass.
     @ViewBuilder
-    func siloPlayerGlass(in shape: some Shape, tint: Color? = nil, interactive: Bool = false) -> some View {
+    func kyroPlayerGlass(in shape: some Shape, tint: Color? = nil, interactive: Bool = false) -> some View {
         #if os(iOS)
         if #available(iOS 26.0, *) {
-            self.siloGlass(in: shape, tint: tint, interactive: interactive)
+            self.kyroGlass(in: shape, tint: tint, interactive: interactive)
         } else {
             // Avoid per-frame backdrop sampling over video on A12-era phones.
             // Layer the tint over the fill as glass would, so the white
@@ -51,14 +51,14 @@ extension View {
         if DevicePower.isLowPowerAppleTV {
             self.background(shape.fill(Color(white: 0.10).opacity(0.88)))
         } else {
-            self.siloGlass(in: shape, tint: tint, interactive: interactive)
+            self.kyroGlass(in: shape, tint: tint, interactive: interactive)
         }
         #endif
     }
 }
 
 @available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
-private func siloGlassConfiguration(tint: Color?, interactive: Bool) -> Glass {
+private func kyroGlassConfiguration(tint: Color?, interactive: Bool) -> Glass {
     var glass = Glass.regular
     if let tint { glass = glass.tint(tint) }
     if interactive { glass = glass.interactive() }

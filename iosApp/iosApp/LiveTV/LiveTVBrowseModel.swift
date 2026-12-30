@@ -594,7 +594,7 @@ struct LiveTVChannelBrowserScreen: View {
                 if !isPushed {
                     HStack {
                         Spacer()
-                        Text(browse.browserTitle).font(.headline).foregroundStyle(Color.siloOnSurface)
+                        Text(browse.browserTitle).font(.headline).foregroundStyle(Color.kyroOnSurface)
                     }
                 }
                 providerMenu
@@ -603,7 +603,7 @@ struct LiveTVChannelBrowserScreen: View {
             #if os(iOS)
             .listRowBackground(Color.clear)
             #else
-            .listRowBackground(Color.siloBackground)
+            .listRowBackground(Color.kyroBackground)
             #endif
             browserStatus
             if !service.providers.isEmpty {
@@ -616,7 +616,7 @@ struct LiveTVChannelBrowserScreen: View {
                             Spacer(minLength: 8)
                             Image(systemName: "chevron.up.chevron.down")
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(Color.siloSecondaryText)
+                                .foregroundStyle(Color.kyroSecondaryText)
                         }
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
@@ -710,7 +710,7 @@ struct LiveTVChannelBrowserScreen: View {
                     if !isPushed {
                         Text("Favorite Channels")
                             .font(.title2.weight(.bold))
-                            .foregroundStyle(Color.siloOnSurface)
+                            .foregroundStyle(Color.kyroOnSurface)
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityIdentifier("liveTVFavoritesTitle")
                     }
@@ -718,7 +718,7 @@ struct LiveTVChannelBrowserScreen: View {
                     if case .populated(let count) = favoritesState {
                         Text(count == 1 ? "1 channel" : "\(count) channels")
                             .font(.subheadline)
-                            .foregroundStyle(Color.siloSecondaryText)
+                            .foregroundStyle(Color.kyroSecondaryText)
                     }
                 }
                 #if os(iOS)
@@ -729,7 +729,7 @@ struct LiveTVChannelBrowserScreen: View {
             #if os(iOS)
             .listRowBackground(Color.clear)
             #else
-            .listRowBackground(Color.siloBackground)
+            .listRowBackground(Color.kyroBackground)
             #endif
             browserStatus
             switch favoritesState {
@@ -739,7 +739,7 @@ struct LiveTVChannelBrowserScreen: View {
                 Section {
                     HStack(spacing: 12) {
                         ProgressView()
-                        Text("Loading Favorites…").foregroundStyle(Color.siloSecondaryText)
+                        Text("Loading Favorites…").foregroundStyle(Color.kyroSecondaryText)
                     }
                     .listRowBackground(LiveTVSurface.row)
                 }
@@ -788,7 +788,7 @@ struct LiveTVChannelBrowserScreen: View {
             Section {
                 HStack(spacing: 12) {
                     ProgressView()
-                    Text("Loading channels…").foregroundStyle(Color.siloSecondaryText)
+                    Text("Loading channels…").foregroundStyle(Color.kyroSecondaryText)
                 }
                 .listRowBackground(LiveTVSurface.row)
             }
@@ -830,7 +830,7 @@ struct LiveTVChannelBrowserScreen: View {
         if !service.channels.isEmpty, let error = LiveTVHomeErrorPresentation.message(service.errorMessage) {
             Section {
                 Label(error, systemImage: "exclamationmark.circle")
-                    .font(.footnote).foregroundStyle(Color.siloErrorInk)
+                    .font(.footnote).foregroundStyle(Color.kyroErrorInk)
                     .listRowBackground(LiveTVSurface.row)
             }
         }
@@ -846,26 +846,26 @@ struct LiveTVChannelBrowserScreen: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(channel.name)
                             .font(.body.weight(.medium))
-                            .foregroundStyle(Color.siloOnSurface)
+                            .foregroundStyle(Color.kyroOnSurface)
                             .lineLimit(1)
                         if !service.isGuideStale {
                             let pair = service.programPair(for: channel)
                             if let current = pair.current {
                                 Text("Now · \(current.title)")
                                     .font(.caption)
-                                    .foregroundStyle(Color.siloSecondaryText)
+                                    .foregroundStyle(Color.kyroSecondaryText)
                                     .lineLimit(1)
                             }
                             if let next = pair.next {
                                 Text("Next · \(next.title)")
                                     .font(.caption2)
-                                    .foregroundStyle(Color.siloSecondaryText.opacity(0.8))
+                                    .foregroundStyle(Color.kyroSecondaryText.opacity(0.8))
                                     .lineLimit(1)
                             }
                         } else if service.guideMessage != nil || service.isGuideStale {
                             Text("Program guide unavailable")
                                 .font(.caption)
-                                .foregroundStyle(Color.siloSecondaryText)
+                                .foregroundStyle(Color.kyroSecondaryText)
                                 .lineLimit(1)
                         }
                     }
@@ -883,7 +883,7 @@ struct LiveTVChannelBrowserScreen: View {
                 service.toggleFavorite(channel)
             } label: {
                 Image(systemName: service.isFavorite(channel) ? "star.fill" : "star")
-                    .foregroundStyle(service.isFavorite(channel) ? LiveTVAccent.ember : Color.siloSecondaryText)
+                    .foregroundStyle(service.isFavorite(channel) ? LiveTVAccent.ember : Color.kyroSecondaryText)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }

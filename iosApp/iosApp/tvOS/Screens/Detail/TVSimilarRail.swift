@@ -97,8 +97,8 @@ struct TVSimilarRail: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: cardSpacing) {
                 ForEach(0..<4, id: \.self) { _ in
-                    RoundedRectangle(cornerRadius: SiloTheme.cornerRadius)
-                        .fill(Color.siloSurfaceElevated)
+                    RoundedRectangle(cornerRadius: KyroLayout.cornerRadius)
+                        .fill(Color.kyroSurfaceElevated)
                         .frame(
                             width: cardWidth,
                             height: cardWidth * 1.5

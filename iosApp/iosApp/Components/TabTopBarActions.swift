@@ -43,7 +43,7 @@ struct TabTopBarActions: View {
             // Holds the header row at its usual height so the page below
             // doesn't move up.
             Color.clear
-                .frame(width: 0, height: SiloTheme.topBarIconHitSize)
+                .frame(width: 0, height: KyroLayout.topBarIconHitSize)
                 .accessibilityHidden(true)
         }
         #endif
@@ -63,7 +63,7 @@ struct TabTopBarActions: View {
     private var actions: some View {
         // Icons spaced evenly. Order is fixed: Search, Remote (iOS), Profile.
         let layout = axis == .horizontal
-            ? AnyLayout(HStackLayout(spacing: SiloTheme.topBarIconSpacing))
+            ? AnyLayout(HStackLayout(spacing: KyroLayout.topBarIconSpacing))
             : AnyLayout(VStackLayout(spacing: 6))
         return layout {
             #if os(iOS)
@@ -113,8 +113,8 @@ private struct TopBarIconButton: View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundColor(.siloOnSurface)
-                .frame(width: SiloTheme.topBarIconHitSize, height: SiloTheme.topBarIconHitSize)
+                .foregroundColor(.kyroOnSurface)
+                .frame(width: KyroLayout.topBarIconHitSize, height: KyroLayout.topBarIconHitSize)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -146,7 +146,7 @@ struct ProfileAvatarMenu: View {
 
     private var avatarSize: CGFloat {
         #if os(macOS)
-        SiloTheme.macSidebarAvatarSize
+        KyroLayout.macSidebarAvatarSize
         #else
         30
         #endif
@@ -155,7 +155,7 @@ struct ProfileAvatarMenu: View {
     /// The default avatar fill is as dark as the Mac sidebar, so the row
     /// there uses the lighter tile grey to keep the circle visible.
     private var avatarFill: Color {
-        showsName ? .siloIconTile : .siloSurfaceVariant
+        showsName ? .kyroIconTile : .kyroSurfaceVariant
     }
 
     var body: some View {
@@ -218,7 +218,7 @@ struct ProfileAvatarMenu: View {
                 Label("Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
             }
         } label: {
-            HStack(spacing: SiloTheme.smallPadding) {
+            HStack(spacing: KyroLayout.smallPadding) {
                 ProfileAvatarView(
                     avatar: profile?.avatarEmoji,
                     imageUrl: profile?.avatarImageUrl,
@@ -227,13 +227,13 @@ struct ProfileAvatarMenu: View {
                     backgroundColor: avatarFill
                 )
                 .frame(
-                    width: showsName ? nil : SiloTheme.topBarIconHitSize,
-                    height: SiloTheme.topBarIconHitSize
+                    width: showsName ? nil : KyroLayout.topBarIconHitSize,
+                    height: KyroLayout.topBarIconHitSize
                 )
                 if showsName {
                     Text(profile?.name ?? "")
-                        .font(.siloHeadline)
-                        .foregroundStyle(Color.siloOnSurface)
+                        .font(.kyroHeadline)
+                        .foregroundStyle(Color.kyroOnSurface)
                         .lineLimit(1)
                     Spacer(minLength: 0)
                 }

@@ -13,7 +13,7 @@ struct StartupSplashView: View {
 
     var body: some View {
         ZStack {
-            Color.siloBackground.ignoresSafeArea()
+            Color.kyroBackground.ignoresSafeArea()
 
             GeometryReader { proxy in
                 let size = surfaceSize(in: proxy.size)

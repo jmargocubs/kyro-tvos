@@ -31,7 +31,7 @@ struct KyroSportsSupplementalStatisticsView: View {
             KyroSportsSourceNote(text: "Source: \(supplement.providerName). \(supplement.note)")
         }
         .padding(14)
-        .background(Color.siloSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+        .background(Color.kyroSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
         .accessibilityIdentifier("kyroSportsSupplementalStatistics")
     }
 
@@ -84,7 +84,7 @@ struct KyroTennisPlayerInfoCard: View {
             KyroSportsSourceNote(text: "Earlier results and rankings from \(info.providerName), not statistics from this match. Head to head counts the meetings it lists.")
         }
         .padding(14)
-        .background(Color.siloSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
+        .background(Color.kyroSurfaceElevated, in: RoundedRectangle(cornerRadius: 12))
         .accessibilityIdentifier("kyroTennisPlayerInfo")
     }
 

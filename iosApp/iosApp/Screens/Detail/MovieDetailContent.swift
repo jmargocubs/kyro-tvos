@@ -83,13 +83,13 @@ struct MovieDetailContent<BelowOverview: View>: View {
                         hero(pane: .overview)
                         belowOverview()
                     }
-                    .padding(.horizontal, SiloTheme.safePadding)
+                    .padding(.horizontal, KyroLayout.safePadding)
                     belowFold
                 }
                 .padding(.bottom, 40)
             }
         }
-        .siloResumePlaybackAlert(
+        .kyroResumePlaybackAlert(
             isPresented: Binding(
                 get: { pendingResumePosition != nil },
                 set: { if !$0 { pendingResumePosition = nil } }
@@ -291,7 +291,7 @@ struct MovieDetailContent<BelowOverview: View>: View {
             trailersSection
 
             detailsSection
-                .padding(.horizontal, SiloTheme.safePadding)
+                .padding(.horizontal, KyroLayout.safePadding)
 
             similarSection
         }
@@ -324,7 +324,7 @@ struct MovieDetailContent<BelowOverview: View>: View {
     private func castSection(cast: [CastMember]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             PhoneSectionHeader(title: "Cast & Crew")
-                .padding(.horizontal, SiloTheme.safePadding)
+                .padding(.horizontal, KyroLayout.safePadding)
             PhoneCastRail(cast: cast, onTap: onPersonTap)
         }
     }

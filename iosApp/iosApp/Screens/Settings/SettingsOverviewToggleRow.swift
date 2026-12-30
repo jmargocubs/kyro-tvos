@@ -13,10 +13,10 @@ struct SettingsOverviewToggleRow: View {
                 SettingsIconTile(systemImage: systemImage)
 
                 Text(title)
-                    .foregroundStyle(Color.siloOnSurface)
+                    .foregroundStyle(Color.kyroOnSurface)
             }
         }
-        .tint(.siloSwitchOn)
+        .tint(.kyroSwitchOn)
         .accessibilityLabel(title)
         .accessibilityHint(subtitle)
     }

@@ -250,9 +250,9 @@ struct SubtitleSearchMenu: View {
 
     private func scoreColor(_ score: Double) -> Color {
         switch SubtitleSearchScoreTier(score: score) {
-        case .good: return .siloSuccess
-        case .fair: return .siloWarning
-        case .poor: return .siloError
+        case .good: return .kyroSuccess
+        case .fair: return .kyroWarning
+        case .poor: return .kyroError
         }
     }
 
@@ -436,7 +436,7 @@ struct SubtitleSearchMenu: View {
         ForEach(warnings, id: \.self) { warning in
             Label(warning, systemImage: "exclamationmark.triangle")
                 .font(.system(size: 20))
-                .foregroundStyle(Color.siloWarning)
+                .foregroundStyle(Color.kyroWarning)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 4)
         }
@@ -622,7 +622,7 @@ struct SubtitleSearchMenu: View {
                 }
             }
             .navigationTitle(phase == .results ? "Results" : title)
-            .siloNavigationTitleDisplayMode(.inline)
+            .kyroNavigationTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     // Leaving is blocked while a download is in flight, as on
@@ -660,7 +660,7 @@ struct SubtitleSearchMenu: View {
                 Text(explainer)
             }
         }
-        .siloGroupedListStyle()
+        .kyroGroupedListStyle()
     }
 
     @ViewBuilder
@@ -693,7 +693,7 @@ struct SubtitleSearchMenu: View {
                     ForEach(warnings, id: \.self) { warning in
                         Label(warning, systemImage: "exclamationmark.triangle")
                             .font(.footnote)
-                            .foregroundStyle(Color.siloWarning)
+                            .foregroundStyle(Color.kyroWarning)
                     }
                 }
             }
@@ -711,7 +711,7 @@ struct SubtitleSearchMenu: View {
                 }
             }
         }
-        .siloGroupedListStyle()
+        .kyroGroupedListStyle()
     }
 
     @ViewBuilder
@@ -826,7 +826,7 @@ struct SubtitleLanguageChoices {
     @MainActor
     static func scroll(_ proxy: ScrollViewProxy, to target: String, animated: Bool) {
         if animated {
-            withAnimation(.easeOut(duration: SiloTheme.fastDuration)) {
+            withAnimation(.easeOut(duration: KyroLayout.fastDuration)) {
                 proxy.scrollTo(target, anchor: .center)
             }
         } else {

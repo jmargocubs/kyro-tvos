@@ -113,8 +113,8 @@ struct DownloadOptionsSheet: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .siloScrollContentBackgroundHidden()
-            .siloSheetBackground()
+            .kyroScrollContentBackgroundHidden()
+            .kyroSheetBackground()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -148,11 +148,11 @@ struct DownloadOptionsSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(.siloOnSurface)
+                .foregroundColor(.kyroOnSurface)
                 .lineLimit(2)
             Text(summaryDetail)
-                .font(.siloCaption)
-                .foregroundColor(.siloSecondaryText)
+                .font(.kyroCaption)
+                .foregroundColor(.kyroSecondaryText)
                 .lineLimit(3)
         }
         .padding(.vertical, 2)
@@ -393,7 +393,7 @@ struct DownloadOptionsSheet: View {
             Text(title)
             Spacer(minLength: 12)
             Text(detail)
-                .foregroundColor(.siloSecondaryText)
+                .foregroundColor(.kyroSecondaryText)
                 .multilineTextAlignment(.trailing)
         }
     }
@@ -410,12 +410,12 @@ struct DownloadOptionsSheet: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(.siloOnSurface)
+                        .foregroundColor(.kyroOnSurface)
                         .lineLimit(2)
                     if let detail, !detail.isEmpty {
                         Text(detail)
-                            .font(.siloCaption)
-                            .foregroundColor(.siloSecondaryText)
+                            .font(.kyroCaption)
+                            .foregroundColor(.kyroSecondaryText)
                             .lineLimit(2)
                     }
                 }
@@ -423,7 +423,7 @@ struct DownloadOptionsSheet: View {
                 if isSelected {
                     Image(systemName: "checkmark")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundColor(.siloOnSurface)
+                        .foregroundColor(.kyroOnSurface)
                 }
             }
             .padding(.vertical, 4)

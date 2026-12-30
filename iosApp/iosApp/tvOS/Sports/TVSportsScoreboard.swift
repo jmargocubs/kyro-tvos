@@ -93,7 +93,7 @@ struct TVSportsTeamGradient: View {
     var body: some View {
         let colors = TVTeamColor.pair(away: game.away.team, home: game.home.team)
         ZStack {
-            Color.siloSurface
+            Color.kyroSurface
             LinearGradient(stops: [.init(color: colors.away, location: 0), .init(color: colors.away.opacity(0.55), location: 0.22),
                                    .init(color: .clear, location: 0.5)], startPoint: .leading, endPoint: .trailing)
             LinearGradient(stops: [.init(color: colors.home, location: 0), .init(color: colors.home.opacity(0.55), location: 0.22),
@@ -136,7 +136,7 @@ struct TVSportsHero<Actions: View>: View {
         }
         .overlay {
             RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .strokeBorder(game.status.isLive ? KyroTheme.live.opacity(0.48) : Color.siloOutline)
+                .strokeBorder(game.status.isLive ? KyroTheme.live.opacity(0.48) : Color.kyroOutline)
         }
         .overlay(alignment: .topLeading) {
             Text([game.league.displayName, game.note].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " · "))

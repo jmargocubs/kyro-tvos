@@ -176,13 +176,13 @@ private struct TVLibraryBrowseLoadingView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            Color.siloBackground
+            Color.kyroBackground
 
             LinearGradient(
                 colors: [
-                    Color.siloSurfaceElevated.opacity(0.72),
-                    Color.siloBackground.opacity(0.88),
-                    Color.siloBackground,
+                    Color.kyroSurfaceElevated.opacity(0.72),
+                    Color.kyroBackground.opacity(0.88),
+                    Color.kyroBackground,
                 ],
                 startPoint: .topTrailing,
                 endPoint: .bottomLeading
@@ -193,7 +193,7 @@ private struct TVLibraryBrowseLoadingView: View {
                 Spacer(minLength: 24)
                 rowPlaceholder
             }
-            .padding(.horizontal, SiloTheme.Skyline.safeAreaX)
+            .padding(.horizontal, KyroLayout.Skyline.safeAreaX)
             .padding(.top, 188)
             .padding(.bottom, 34)
         }
@@ -229,7 +229,7 @@ private struct TVLibraryBrowseLoadingView: View {
 
                 Text("Loading \(libraryName)")
                     .font(.system(size: 23, weight: .medium))
-                    .foregroundStyle(Color.siloOnSurface.opacity(0.72))
+                    .foregroundStyle(Color.kyroOnSurface.opacity(0.72))
             }
             .padding(.top, 4)
         }

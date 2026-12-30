@@ -38,11 +38,11 @@ enum KyroShellHeader {
     /// The Home header's own metrics: the icon row's 44 pt with `smallPadding` below and
     /// `smallPadding` above (a little more beside the iPhone Duo's status column, as Home had it).
     static func runway(hasStatusColumn: Bool) -> CGFloat {
-        topInset(hasStatusColumn: hasStatusColumn) + SiloTheme.topBarIconHitSize + SiloTheme.smallPadding
+        topInset(hasStatusColumn: hasStatusColumn) + KyroLayout.topBarIconHitSize + KyroLayout.smallPadding
     }
 
     static func topInset(hasStatusColumn: Bool) -> CGFloat {
-        SiloTheme.smallPadding + (hasStatusColumn ? 6 : 0)
+        KyroLayout.smallPadding + (hasStatusColumn ? 6 : 0)
     }
 
     /// A page pushed from More carries `secondaryDestinationTitle` and keeps its own bar, whatever
@@ -113,7 +113,7 @@ struct KyroAppHeader: View {
         let state = scrollStates.state(for: destination)
         HStack(alignment: .center, spacing: 12) {
             AppWordmarkView(placement: .compactHeader)
-                .frame(height: SiloTheme.topBarIconHitSize)
+                .frame(height: KyroLayout.topBarIconHitSize)
                 .pageChromeBacking(
                     scrollState: state,
                     outset: EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16)
@@ -131,9 +131,9 @@ struct KyroAppHeader: View {
                 onSignOut: { router.signOutAndReset() }
             )
         }
-        .padding(.horizontal, SiloTheme.padding)
+        .padding(.horizontal, KyroLayout.padding)
         .padding(.top, KyroShellHeader.topInset(hasStatusColumn: statusColumn != nil))
-        .padding(.bottom, SiloTheme.smallPadding)
+        .padding(.bottom, KyroLayout.smallPadding)
         .background {
             if KyroShellHeader.headerDrawsGlass(for: destination) {
                 PageChromeGlass(scrollState: state)

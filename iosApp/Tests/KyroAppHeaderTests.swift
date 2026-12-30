@@ -68,7 +68,7 @@ final class KyroAppHeaderTests: XCTestCase {
     /// so moving the header to the shell moves nothing on Home.
     func testTheRunwayIsTheHeaderTheHomePageAlreadyHad() {
         XCTAssertEqual(KyroShellHeader.runway(hasStatusColumn: false),
-                       SiloTheme.topBarIconHitSize + SiloTheme.smallPadding * 2)
+                       KyroLayout.topBarIconHitSize + KyroLayout.smallPadding * 2)
         XCTAssertEqual(KyroShellHeader.runway(hasStatusColumn: false), 60)
         XCTAssertEqual(KyroShellHeader.runway(hasStatusColumn: true), 66, "a little more beside the Duo's status column")
     }

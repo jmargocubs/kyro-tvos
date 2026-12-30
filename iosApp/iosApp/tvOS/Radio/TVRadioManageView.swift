@@ -237,7 +237,7 @@ struct TVRadioManagePage: View {
 
     private func section<Content: View>(_ title: String, note: String? = nil, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text(title).font(.siloHeadline).foregroundStyle(Color.siloOnSurface)
+            Text(title).font(.kyroHeadline).foregroundStyle(Color.kyroOnSurface)
             if let note {
                 Text(note).font(.system(size: 22)).foregroundStyle(KyroTheme.textSecondary).frame(maxWidth: 1400, alignment: .leading)
             }

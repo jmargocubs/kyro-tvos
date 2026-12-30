@@ -903,7 +903,7 @@ struct LiveTVBasicControlsButton: View {
                     onPresentationChanged(presenting)
                 }
                 .frame(width: 44, height: 44)
-                .siloPlayerGlass(in: Circle(), interactive: true)
+                .kyroPlayerGlass(in: Circle(), interactive: true)
             }
             #endif
         }

@@ -27,9 +27,9 @@ struct HistoryView: View {
                 )
             }
         }
-        .siloPageBackground()
+        .kyroPageBackground()
         .navigationTitle("History")
-        .siloNavigationTitleDisplayMode(.large)
+        .kyroNavigationTitleDisplayMode(.large)
         .task {
             await viewModel.load(reset: true)
         }
@@ -40,10 +40,10 @@ struct HistoryView: View {
 
     private var gridContent: some View {
         ScrollView(.vertical, showsIndicators: false) {
-            VStack(alignment: .leading, spacing: SiloTheme.padding) {
+            VStack(alignment: .leading, spacing: KyroLayout.padding) {
                 Text(viewModel.countLabel)
-                    .font(.siloCaption)
-                    .foregroundColor(.siloSecondaryText)
+                    .font(.kyroCaption)
+                    .foregroundColor(.kyroSecondaryText)
 
                 CatalogGrid(
                     items: viewModel.items,
@@ -57,9 +57,9 @@ struct HistoryView: View {
                     }
                 )
             }
-            .padding(.horizontal, SiloTheme.padding)
-            .padding(.top, SiloTheme.smallPadding)
-            .padding(.bottom, SiloTheme.largePadding)
+            .padding(.horizontal, KyroLayout.padding)
+            .padding(.top, KyroLayout.smallPadding)
+            .padding(.bottom, KyroLayout.largePadding)
         }
     }
 }

@@ -236,7 +236,7 @@ struct FavoritesView: View {
                     }
                 }
             }
-            .padding(SiloTheme.padding)
+            .padding(KyroLayout.padding)
         }
         .reportsPageChromeScroll()
     }
@@ -290,7 +290,7 @@ struct FavoritesView: View {
                 #endif
             }
         }
-        .siloPageBackground()
+        .kyroPageBackground()
         .modifier(PersonalListNavigationChrome(title: showsNavigationTitle ? "Favorites" : nil))
         .task {
             await loadFavorites()
@@ -336,7 +336,7 @@ struct FavoritesView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            .padding(SiloTheme.padding)
+            .padding(KyroLayout.padding)
         }
         .reportsPageChromeScroll()
         #endif
@@ -354,7 +354,7 @@ struct FavoritesView: View {
                 if usesTVTopMenu {
                     Text("Favorites")
                         .font(.system(size: 64, weight: .bold))
-                        .foregroundStyle(Color.siloOnSurface)
+                        .foregroundStyle(Color.kyroOnSurface)
                 }
 
                 sectionSelector
@@ -375,9 +375,9 @@ struct FavoritesView: View {
                     .focusSection()
                 }
             }
-            .padding(.horizontal, SiloTheme.safePadding)
+            .padding(.horizontal, KyroLayout.safePadding)
             .padding(.top, usesTVTopMenu ? TVTopMenuLayout.contentTopInset : 20)
-            .padding(.bottom, SiloTheme.safePadding)
+            .padding(.bottom, KyroLayout.safePadding)
         }
         .modifier(TVMenuEntryScroll(request: focusRequest, isTopMenuFocused: isTopMenuFocused, onReady: applyFocusRequest))
     }
@@ -386,7 +386,7 @@ struct FavoritesView: View {
         HStack(spacing: 14) {
             ForEach(PersonalMediaSection.allCases) { section in
                 Button {
-                    withAnimation(.easeInOut(duration: SiloTheme.normalDuration)) {
+                    withAnimation(.easeInOut(duration: KyroLayout.normalDuration)) {
                         selectedSection = section
                     }
                 } label: {
@@ -408,15 +408,15 @@ struct FavoritesView: View {
         VStack(spacing: 16) {
             Image(systemName: selectedSection == .movies ? "film" : "tv")
                 .font(.system(size: 54, weight: .light))
-                .foregroundStyle(Color.siloOnSurface.opacity(0.34))
+                .foregroundStyle(Color.kyroOnSurface.opacity(0.34))
 
             Text("No favorite \(selectedSection.rawValue.lowercased())")
                 .font(.system(size: 30, weight: .semibold))
-                .foregroundStyle(Color.siloOnSurface)
+                .foregroundStyle(Color.kyroOnSurface)
 
             Text("Add favorites from any detail page and they will appear here.")
                 .font(.system(size: 22))
-                .foregroundStyle(Color.siloSecondaryText)
+                .foregroundStyle(Color.kyroSecondaryText)
         }
         .frame(maxWidth: .infinity, minHeight: 430)
     }
@@ -440,7 +440,7 @@ struct FavoritesView: View {
             cardWidthOverride: tvCardWidthOverride,
             onUserStateChanged: { state in
                 guard !state.isFavorite else { return }
-                withAnimation(.easeInOut(duration: SiloTheme.normalDuration)) {
+                withAnimation(.easeInOut(duration: KyroLayout.normalDuration)) {
                     items.removeAll { $0.contentId == item.contentId }
                 }
             }
@@ -450,7 +450,7 @@ struct FavoritesView: View {
     /// `MediaCard` applies the global size preference after this override;
     /// divide it out so the final eight-across grid stays at 176 points.
     private var tvCardWidthOverride: CGFloat {
-        SiloTheme.Skyline.densePosterCardWidth
+        KyroLayout.Skyline.densePosterCardWidth
             / uiCustomization.cardPresentation.posterSize.scale
     }
 
@@ -523,14 +523,14 @@ private struct FavoriteSectionPillBody: View {
         configuration.label
             .padding(.horizontal, 28)
             .padding(.vertical, 12)
-            .foregroundStyle(isFocused ? Color.siloBackground : Color.siloOnSurface)
+            .foregroundStyle(isFocused ? Color.kyroBackground : Color.kyroOnSurface)
             .background(
                 Capsule().fill(
                     isFocused
-                        ? Color.siloOnSurface
+                        ? Color.kyroOnSurface
                         : (isSelected
-                            ? Color.siloChromeSelectedFill
-                            : Color.siloChromeRestingFill)
+                            ? Color.kyroChromeSelectedFill
+                            : Color.kyroChromeRestingFill)
                 )
             )
             .overlay(
@@ -538,15 +538,15 @@ private struct FavoriteSectionPillBody: View {
                     isFocused
                         ? Color.clear
                         : (isSelected
-                            ? Color.siloChromeSelectedBorder
-                            : Color.siloChromeRestingBorder),
+                            ? Color.kyroChromeSelectedBorder
+                            : Color.kyroChromeRestingBorder),
                     lineWidth: 1
                 )
             )
             .scaleEffect(isFocused ? 1.04 : 1)
             .opacity(configuration.isPressed ? 0.82 : 1)
             .focusEffectDisabled()
-            .animation(.easeOut(duration: SiloTheme.fastDuration), value: isFocused)
+            .animation(.easeOut(duration: KyroLayout.fastDuration), value: isFocused)
     }
 }
 #endif

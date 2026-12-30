@@ -17,7 +17,7 @@ struct TVDiagnosticsConsentScreen: View {
                     .font(.system(size: 48, weight: .bold))
                 Text("Choose what \(AppBrand.name) should do when a crash, hang, or unclean shutdown report is available.")
                     .font(.system(size: 24))
-                    .foregroundStyle(Color.siloSecondaryText)
+                    .foregroundStyle(Color.kyroSecondaryText)
 
                 Button("Cancel", action: dismiss.callAsFunction)
                     .buttonStyle(TVSettingsPaneRowStyle())

@@ -647,7 +647,7 @@ final class TVFocusMarqueeModel {
     private(set) var enrichment: TVMarqueeEnrichment?
     /// Color washes behind the backdrop, sampled per displayed backdrop via
     /// HeroBackdropPalette.
-    private(set) var tints: HeroBackdropPalette.Tints = .flat(.siloBackground)
+    private(set) var tints: HeroBackdropPalette.Tints = .flat(.kyroBackground)
 
     /// Backdrop art for the root hero. Episodes need their detail-level series
     /// backdrop, and any item missing a section backdrop gets one chance to
@@ -736,7 +736,7 @@ final class TVFocusMarqueeModel {
         enrichment = nil
         enrichmentState = .notStarted
         displayedArtwork = nil
-        tints = .flat(.siloBackground)
+        tints = .flat(.kyroBackground)
         pendingNeighborBackdropURLs = []
         if wasActive { resume() }
     }
@@ -783,7 +783,7 @@ final class TVFocusMarqueeModel {
         }
         loadEnrichment(for: candidate, deferNetwork: true)
         backdropTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(SiloTheme.Skyline.marqueeRestDebounceMilliseconds))
+            try? await Task.sleep(for: .milliseconds(KyroLayout.Skyline.marqueeRestDebounceMilliseconds))
             guard !Task.isCancelled, let self,
                   self.isActive, let content = self.content,
                   content.id == candidate.id else { return }
@@ -892,7 +892,7 @@ final class TVFocusMarqueeModel {
         backdropHoldCapElapsed = false
         backdropHoldCapTask = Task { [weak self] in
             try? await Task.sleep(
-                for: .milliseconds(SiloTheme.Skyline.marqueeBackdropHoldCapMilliseconds)
+                for: .milliseconds(KyroLayout.Skyline.marqueeBackdropHoldCapMilliseconds)
             )
             guard !Task.isCancelled, let self, self.isBackdropDeferred else { return }
             self.backdropHoldCapElapsed = true
@@ -921,7 +921,7 @@ final class TVFocusMarqueeModel {
             sampleTintIfNeeded(for: artwork.url)
         } else if enrichmentState.permitsFallback {
             displayedArtwork = nil
-            tints = .flat(.siloBackground)
+            tints = .flat(.kyroBackground)
             tintTask?.cancel()
             lastSampledTintURL = nil
         }
@@ -948,7 +948,7 @@ final class TVFocusMarqueeModel {
 
     private static func waitForEnrichmentRest(_ deferred: Bool) async -> Bool {
         if deferred {
-            try? await Task.sleep(for: .milliseconds(SiloTheme.Skyline.marqueeRestDebounceMilliseconds))
+            try? await Task.sleep(for: .milliseconds(KyroLayout.Skyline.marqueeRestDebounceMilliseconds))
         }
         return !Task.isCancelled
     }
@@ -1178,22 +1178,22 @@ struct TVFocusMarquee: View {
 
         var bottomInset: CGFloat {
             switch self {
-            case .home: SiloTheme.Skyline.marqueeBottomInsetHome
-            case .library: SiloTheme.Skyline.marqueeBottomInsetLibrary
+            case .home: KyroLayout.Skyline.marqueeBottomInsetHome
+            case .library: KyroLayout.Skyline.marqueeBottomInsetLibrary
             }
         }
 
         var titleSize: CGFloat {
             switch self {
-            case .home: SiloTheme.Skyline.marqueeTitleSizeHome
-            case .library: SiloTheme.Skyline.marqueeTitleSizeLibrary
+            case .home: KyroLayout.Skyline.marqueeTitleSizeHome
+            case .library: KyroLayout.Skyline.marqueeTitleSizeLibrary
             }
         }
 
         var metaSize: CGFloat {
             switch self {
-            case .home: SiloTheme.Skyline.marqueeMetaSizeHome
-            case .library: SiloTheme.Skyline.marqueeMetaSizeLibrary
+            case .home: KyroLayout.Skyline.marqueeMetaSizeHome
+            case .library: KyroLayout.Skyline.marqueeMetaSizeLibrary
             }
         }
 
@@ -1201,8 +1201,8 @@ struct TVFocusMarquee: View {
         /// scale, so a logo never pushes the block past the row slot.
         var logoMaxHeight: CGFloat {
             switch self {
-            case .home: SiloTheme.Skyline.marqueeLogoMaxHeightHome
-            case .library: SiloTheme.Skyline.marqueeLogoMaxHeightLibrary
+            case .home: KyroLayout.Skyline.marqueeLogoMaxHeightHome
+            case .library: KyroLayout.Skyline.marqueeLogoMaxHeightLibrary
             }
         }
     }
@@ -1229,7 +1229,7 @@ struct TVFocusMarquee: View {
             maxHeight: .infinity,
             alignment: .bottomLeading
         )
-        .padding(.leading, SiloTheme.Skyline.safeAreaX)
+        .padding(.leading, KyroLayout.Skyline.safeAreaX)
         .padding(.bottom, scale.bottomInset)
         .ignoresSafeArea(edges: [.top, .horizontal])
         .allowsHitTesting(false)
@@ -1242,7 +1242,7 @@ struct TVFocusMarquee: View {
         .accessibilityAddTraits(.updatesFrequently)
         .task(id: content?.id) {
             guard content != nil, UIAccessibility.isVoiceOverRunning else { return }
-            try? await Task.sleep(for: .milliseconds(SiloTheme.Skyline.marqueeRestDebounceMilliseconds))
+            try? await Task.sleep(for: .milliseconds(KyroLayout.Skyline.marqueeRestDebounceMilliseconds))
             guard !Task.isCancelled else { return }
             announce()
         }
@@ -1345,11 +1345,11 @@ private struct TVMarqueeBlock: View {
 
             if let synopsis = content.synopsis, !synopsis.isEmpty {
                 Text(synopsis)
-                    .font(.system(size: SiloTheme.Skyline.marqueeSynopsisSize, weight: .regular))
+                    .font(.system(size: KyroLayout.Skyline.marqueeSynopsisSize, weight: .regular))
                     .lineSpacing(6)
                     .foregroundStyle(Color.white.opacity(0.88))
                     .lineLimit(synopsisLineLimit)
-                    .frame(maxWidth: SiloTheme.Skyline.marqueeSynopsisMaxWidth, alignment: .leading)
+                    .frame(maxWidth: KyroLayout.Skyline.marqueeSynopsisMaxWidth, alignment: .leading)
                     .opacity(content.translationStatus == .translating ? 0.5 : 1)
             }
 
@@ -1357,7 +1357,7 @@ private struct TVMarqueeBlock: View {
 
             badgeLine
         }
-        .frame(maxWidth: SiloTheme.Skyline.marqueeContentWidth, alignment: .leading)
+        .frame(maxWidth: KyroLayout.Skyline.marqueeContentWidth, alignment: .leading)
         // Re-run when the profile turns title art back on; turning it off
         // cancels a fetch in flight, and `shownLogo` hides any cached art.
         .task(id: TitleArtPreferences.shared.showsTitleArt) { await loadLogo() }
@@ -1371,7 +1371,7 @@ private struct TVMarqueeBlock: View {
                     progress: progress,
                     text: content.requestStatusText,
                     font: .system(size: 23, weight: .semibold),
-                    color: .siloOnSurface
+                    color: .kyroOnSurface
                 )
                 .fixedSize()
                 RequestStageTrack(progress: progress)
@@ -1401,7 +1401,7 @@ private struct TVMarqueeBlock: View {
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .frame(
-                    maxWidth: SiloTheme.Skyline.marqueeLogoMaxWidth,
+                    maxWidth: KyroLayout.Skyline.marqueeLogoMaxWidth,
                     maxHeight: scale.logoMaxHeight,
                     alignment: .leading
                 )
@@ -1438,7 +1438,7 @@ private struct TVMarqueeBlock: View {
             // natural width leaves only the stack spacing before the text.
             .frame(height: 34, alignment: .leading)
             .frame(
-                maxWidth: SiloTheme.Skyline.marqueeSynopsisMaxWidth,
+                maxWidth: KyroLayout.Skyline.marqueeSynopsisMaxWidth,
                 alignment: .leading
             )
         }
@@ -1467,7 +1467,7 @@ private struct TVMarqueeBlock: View {
             }
         }
         .font(.system(size: scale.metaSize, weight: .medium))
-        .foregroundStyle(Color.siloSecondaryText)
+        .foregroundStyle(Color.kyroSecondaryText)
         .lineLimit(1)
     }
 
@@ -1518,14 +1518,14 @@ private struct TVMarqueeBlock: View {
 
     private func badgeChip(_ label: String) -> some View {
         Text(label)
-            .font(.system(size: SiloTheme.Skyline.marqueeBadgeSize, weight: .semibold))
-            .tracking(SiloTheme.Skyline.marqueeBadgeSize * 0.08)
+            .font(.system(size: KyroLayout.Skyline.marqueeBadgeSize, weight: .semibold))
+            .tracking(KyroLayout.Skyline.marqueeBadgeSize * 0.08)
             .foregroundStyle(Color.white.opacity(0.92))
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(
                 RoundedRectangle(cornerRadius: 6)
-                    .fill(Color.siloChromeRestingFill)
+                    .fill(Color.kyroChromeRestingFill)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 6)

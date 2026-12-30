@@ -93,7 +93,7 @@ struct KyroLiveTVClassicNavigation<Screen: View>: View {
                 screen
             } else {
                 // The page the chosen screen draws, so a tab switch never flashes black.
-                SiloPageBackdrop()
+                KyroPageBackdrop()
             }
         }
         .tint(KyroTheme.shellTint)

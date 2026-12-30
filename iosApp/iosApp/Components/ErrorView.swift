@@ -21,23 +21,23 @@ struct ErrorView: View {
     @Environment(AppRouter.self) private var router
 
     var body: some View {
-        VStack(spacing: SiloTheme.padding) {
+        VStack(spacing: KyroLayout.padding) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 48))
-                .foregroundColor(.siloError)
+                .foregroundColor(.kyroError)
 
             Text(headline)
-                .font(.siloHeadline)
-                .foregroundColor(.siloOnSurface)
+                .font(.kyroHeadline)
+                .foregroundColor(.kyroOnSurface)
                 .multilineTextAlignment(.center)
 
             Text(state.message)
-                .font(.siloBody)
-                .foregroundColor(.siloSecondaryText)
+                .font(.kyroBody)
+                .foregroundColor(.kyroSecondaryText)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, SiloTheme.largePadding)
+                .padding(.horizontal, KyroLayout.largePadding)
 
-            VStack(spacing: SiloTheme.smallPadding) {
+            VStack(spacing: KyroLayout.smallPadding) {
                 if let primary = primaryAction {
                     primaryButton(primary)
                 }
@@ -48,13 +48,13 @@ struct ErrorView: View {
                         .padding(.top, 14)
                         #else
                         .buttonStyle(.plain)
-                        .foregroundColor(.siloSecondaryText)
-                        .font(.siloBody)
+                        .foregroundColor(.kyroSecondaryText)
+                        .font(.kyroBody)
                         .padding(.top, 4)
                         #endif
                 }
             }
-            .padding(.top, SiloTheme.smallPadding)
+            .padding(.top, KyroLayout.smallPadding)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -67,7 +67,7 @@ struct ErrorView: View {
             .modifier(TVErrorActionFocus(request: tvFocusRequest, isTopMenuFocused: tvIsTopMenuFocused))
         #else
         Button(action.title, action: action.run)
-            .siloPrimaryButton()
+            .kyroPrimaryButton()
             .frame(width: 200)
         #endif
     }
