@@ -56,6 +56,12 @@ protocol MediaServerClient: Actor {
     func nextCatalogPageDocument(_ continuation: APIv2CatalogContinuation) async throws -> CatalogListPage
     /// Library shelf document (`APIv2LibrarySectionsRead`).
     func librarySectionsDocument(libraryId: Int) async throws -> APIv2LibrarySectionsRead
+    /// Library Collections tab document.
+    func libraryCollectionsDocument(libraryId: Int) async throws -> LibraryCollectionsResponse
+    /// Personal collections list document.
+    func personalCollectionsDocument() async throws -> CollectionsResponse
+    /// All cards in a personal collection (paged catalog reads).
+    func collectionItemsDocument(collectionId: String) async throws -> CatalogResponse
 
     // MARK: Playback
 
@@ -192,6 +198,18 @@ actor UnsupportedMediaServerClient: MediaServerClient {
     }
 
     func librarySectionsDocument(libraryId: Int) async throws -> APIv2LibrarySectionsRead {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func libraryCollectionsDocument(libraryId: Int) async throws -> LibraryCollectionsResponse {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func personalCollectionsDocument() async throws -> CollectionsResponse {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func collectionItemsDocument(collectionId: String) async throws -> CatalogResponse {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 

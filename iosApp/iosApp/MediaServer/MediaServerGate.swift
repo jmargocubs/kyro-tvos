@@ -164,6 +164,24 @@ enum MediaServerGate {
         try await client.librarySectionsDocument(libraryId: libraryId)
     }
 
+    /// Transitional library Collections tab via clean-room transport.
+    @MainActor
+    static func libraryCollections(libraryId: Int) async throws -> LibraryCollectionsResponse {
+        try await client.libraryCollectionsDocument(libraryId: libraryId)
+    }
+
+    /// Transitional personal collections list via clean-room transport.
+    @MainActor
+    static func personalCollections() async throws -> CollectionsResponse {
+        try await client.personalCollectionsDocument()
+    }
+
+    /// Transitional personal collection cards via clean-room transport.
+    @MainActor
+    static func collectionItems(collectionId: String) async throws -> CatalogResponse {
+        try await client.collectionItemsDocument(collectionId: collectionId)
+    }
+
     // MARK: Playback
 
     @MainActor

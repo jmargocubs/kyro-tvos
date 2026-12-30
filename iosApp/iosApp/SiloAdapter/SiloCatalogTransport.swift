@@ -336,6 +336,57 @@ actor SiloCatalogTransport {
         return page
     }
 
+    // MARK: - Collections reads (library tab / personal list / personal items)
+
+    /// OpenAPI `GET /api/v2/library/{id}/collections` → `LibraryCollectionsResponse`.
+    func libraryCollectionsDocument(libraryId: Int) async throws -> LibraryCollectionsResponse {
+        let auth = try await captureAuth()
+        let id = String(libraryId)
+        let escaped = pathSegment(id)
+        let tab: APIv2LibraryCollectionTab = try await SiloWireHTTP.getArtworkDecoded(
+            "/api/v2/library/\(escaped)/collections",
+            session: try await session(requiresProfile: true)
+        )
+        guard tab.libraryId == id else {
+            throw APIv2Error.incompleteCatalogRead
+        }
+        try await requireCurrentOwner(auth)
+        return LibraryCollectionsResponse(tab)
+    }
+
+    /// OpenAPI `GET /api/v2/collections` → personal collections page document.
+    func personalCollectionsDocument() async throws -> CollectionsResponse {
+        let auth = try await captureAuth()
+        let list: APIv2PersonalCollections = try await SiloWireHTTP.getArtworkDecoded(
+            "/api/v2/collections",
+            session: try await session(requiresProfile: true)
+        )
+        guard list.page?.hasMore != true else {
+            throw APIv2Error.incompleteCollection
+        }
+        try await requireCurrentOwner(auth)
+        return CollectionsResponse(collections: list.items, groups: list.groups)
+    }
+
+    /// Personal collection cards via catalog pages (`source=user_collection`).
+    func collectionItemsDocument(collectionId: String) async throws -> CatalogResponse {
+        var query = APIv2CatalogQuery()
+        query.source = "user_collection"
+        query.collectionId = collectionId
+        query.artwork = await ImageSizeCapability.shared.requestQueryForImageRequest(.cards)
+        var page = try await catalogPageDocument(query)
+        var items = page.response.items
+        for pageNumber in 1...100 {
+            guard let continuation = page.continuation else {
+                return CatalogResponse(completeItems: items)
+            }
+            guard pageNumber < 100 else { throw APIv2Error.incompleteCollection }
+            page = try await nextCatalogPageDocument(continuation)
+            items.append(contentsOf: page.response.items)
+        }
+        throw APIv2Error.incompleteCollection
+    }
+
     // MARK: - Internals
 
     private func session(requiresProfile: Bool) async throws -> SiloWireSession {

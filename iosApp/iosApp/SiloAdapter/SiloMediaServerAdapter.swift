@@ -144,6 +144,18 @@ actor SiloMediaServerAdapter: MediaServerClient {
         try await catalog.librarySectionsDocument(libraryId: libraryId)
     }
 
+    func libraryCollectionsDocument(libraryId: Int) async throws -> LibraryCollectionsResponse {
+        try await catalog.libraryCollectionsDocument(libraryId: libraryId)
+    }
+
+    func personalCollectionsDocument() async throws -> CollectionsResponse {
+        try await catalog.personalCollectionsDocument()
+    }
+
+    func collectionItemsDocument(collectionId: String) async throws -> CatalogResponse {
+        try await catalog.collectionItemsDocument(collectionId: collectionId)
+    }
+
     func preparePlayback(_ request: KyroPlaybackRequest) async throws -> KyroPlaybackSession {
         let detail = try await catalog.watchDetail(id: request.itemID.rawValue)
         let mapped = SiloDomainMapping.watchDetail(from: detail)
