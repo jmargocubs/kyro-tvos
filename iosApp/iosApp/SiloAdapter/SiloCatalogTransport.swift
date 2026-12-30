@@ -568,10 +568,10 @@ actor SiloCatalogTransport {
             throw APIv2Error.incompleteCollection
         }
         try await requireCurrentOwner(auth)
+        // tvOS HouseholdProfileList has no maxProfiles (iOS-only field).
         return HouseholdProfileList(
             profiles: rows.map(\.asUserProfile),
-            requestsAllowedSupported: collection.requestsAllowedSupported == true,
-            maxProfiles: collection.maxProfiles
+            requestsAllowedSupported: collection.requestsAllowedSupported == true
         )
     }
 
