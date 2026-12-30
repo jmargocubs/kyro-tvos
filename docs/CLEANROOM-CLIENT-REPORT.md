@@ -17,6 +17,52 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 4 — personal lists + similar rails onto Kyro gate (delete cold APIv2)
+
+### Inventory (measured at HEAD `bff7e7cd`)
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **965** |
+| Total lines | **302,583** |
+| **silo_derived** | **862 files / 271,798 lines (89.8%)** |
+| **jon_original** | **103 files / 30,785 lines (10.2%)** |
+| Round 4 HEAD | `bff7e7cd` |
+| `Networking/` still Silo-derived | **102 files / 28,413 lines** (−2 files vs Round 3) |
+| Files with `MediaServerGate.silo` | **55** |
+| Files with literal `SiloAPI.shared` | (transitional; prefer `MediaServerGate.silo`) |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~90% of tvOS app Swift lines. Round 4 does **not** claim “not a fork” or
+license clearance. tvOS Favorites/Watchlist still render `BrowseItem` cards via
+a temporary `SiloDomainMapping.legacyBrowseCard` bridge; fetch is clean-room.
+
+### Clean-room slice landed
+
+Same Networking deletions as iOS (`SiloAPI` favorites/watchlist/similar,
+`APIv2Client.similarCards`, personal-list read helpers). TV Similar rail and
+TVMyStuff shelves call `MediaServerGate` Kyro APIs. Favorites/Watchlist load
+through the gate; card UI still uses `BrowseItem` until a later UI rewrite.
+
+### Build evidence (Round 4)
+
+| Check | Result |
+| --- | --- |
+| `xcodegen generate` | OK — `Kyro.xcodeproj` |
+| Unsigned tvOS | **PASS** — `scheme KyroTV` generic tvOS `CODE_SIGNING_ALLOWED=NO` → `** BUILD SUCCEEDED **` (log `/tmp/kyro-tvos-r4-personal-build2.log`) |
+| DerivedData cleanup | Removed Kyro tvOS `Build/Products` + `Intermediates.noindex` after verify |
+| Simulator / IPA / push / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Home / libraries / search / detail off `MediaServerGate.silo` onto Kyro domain.  
+2. Retire cold `SiloAPI` / `APIv2Catalog*` catalog code; drop `legacyBrowseCard`.  
+3. Auth / `TokenStore` / `HTTPClient` clean-room.  
+4. Playback + Live TV.  
+5. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 3 — derived inventory + first clean-room networking slice
 
 ### Inventory (measured)
