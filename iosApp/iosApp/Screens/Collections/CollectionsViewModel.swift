@@ -127,7 +127,7 @@ class CollectionsViewModel {
         error = nil
         async let support: Void = refreshGroupSupport()
         do {
-            let response: CollectionsResponse = try await api.collections()
+            let response: CollectionsResponse = try await MediaServerGate.personalCollections()
             ResponseCache.shared.set(response, for: CacheKey.collections)
             collections = response.collections ?? []
             groups = sortGroups(response.groups ?? [])

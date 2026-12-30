@@ -267,28 +267,7 @@ actor SiloAPI {
 
     // --- Libraries ---
 
-    /// The library's Collections tab. Personal collections in it belong to
-    /// the acting profile, so a tab read for one profile is never returned
-    /// once the session acts as another.
-    func libraryCollections(libraryId: Int) async throws -> LibraryCollectionsResponse {
-        let auth = try await detailReadAuth()
-        let tab = try await apiV2Client.libraryCollectionTab(libraryId: String(libraryId), auth: auth)
-        let response = LibraryCollectionsResponse(tab)
-        try await requireCurrentOwner(auth)
-        return response
-    }
-
-    // --- Collections (personal) ---
-
-    /// The acting profile's collections and the account's groups. A list read
-    /// for one profile is never returned once the session acts as another.
-    func collections() async throws -> CollectionsResponse {
-        let auth = try await detailReadAuth()
-        let list = try await apiV2Client.personalCollections(auth: auth)
-        let response = CollectionsResponse(collections: list.items, groups: list.groups)
-        try await requireCurrentOwner(auth)
-        return response
-    }
+    // --- Collections (personal mutations; reads via MediaServerGate) ---
 
     /// Whether the acting account's store supports collection groups.
     func collectionCapabilities() async throws -> APIv2CollectionCapabilities {
@@ -296,16 +275,6 @@ actor SiloAPI {
         let capabilities = try await apiV2Client.collectionCapabilities(auth: auth)
         try await requireCurrentOwner(auth)
         return capabilities
-    }
-
-    /// Every display card in a personal collection, read as catalog pages.
-    func collectionItems(collectionId: String) async throws -> CatalogResponse {
-        let auth = try await detailReadAuth()
-        let cards = try await apiV2Client.personalCollectionCards(
-            id: collectionId, artwork: await artworkQuery(.cards), auth: auth
-        )
-        try await requireCurrentOwner(auth)
-        return cards
     }
 
     /// `non_retryable`: dispatched once. A lost answer may still have created

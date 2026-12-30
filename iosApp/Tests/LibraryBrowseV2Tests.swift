@@ -2,9 +2,9 @@ import Foundation
 import XCTest
 @testable import Kyro
 
-/// Library sections via `APIv2Client` and Collections via `SiloAPI` on
-/// `/api/v2`. Both run on iOS and tvOS; the tvOS library landing page and
-/// collections grid render exactly these values.
+/// Library sections and Collections tab via `APIv2Client` on `/api/v2`.
+/// Both run on iOS and tvOS; the tvOS library landing page and collections
+/// grid render exactly these values. UI reads go through `MediaServerGate`.
 final class LibraryBrowseV2Tests: XCTestCase {
     private let sectionsJSON = #"{"sections":[{"id":"recent","section_type":"recently_added","title":"Recently Added","items":[{"content_id":"series:severance","type":"series","title":"Severance"}]}]}"#
 
@@ -88,7 +88,7 @@ final class LibraryBrowseV2Tests: XCTestCase {
 
     func testGroupedTabMapsKindsAndPlacesUngroupedBySortOrder() async throws {
         let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let (api, tokens) = try await client(stub: stub)
         let body = """
         {"library_id":"7",
          "collections":[\(curated("c1", title: "Franchise A", type: "smart"))],
@@ -104,7 +104,9 @@ final class LibraryBrowseV2Tests: XCTestCase {
         """
         stub.reply(path: "/api/v2/library/7/collections", 200, body)
 
-        let response = try await api.libraryCollections(libraryId: 7)
+        guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
+        let tab = try await api.apiV2Client.libraryCollectionTab(libraryId: "7", auth: auth)
+        let response = LibraryCollectionsResponse(tab)
 
         let request = try XCTUnwrap(stub.requests.last)
         XCTAssertEqual(request.method, "GET")
@@ -125,11 +127,13 @@ final class LibraryBrowseV2Tests: XCTestCase {
 
     func testTabWithoutGroupsShowsTheCuratedListAsOneSection() async throws {
         let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let (api, tokens) = try await client(stub: stub)
         stub.reply(path: "/api/v2/library/7/collections", 200,
             #"{"library_id":"7","collections":[\#(curated("c1", title: "Oscar Winners", type: "manual"))],"groups":[]}"#)
 
-        let response = try await api.libraryCollections(libraryId: 7)
+        guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
+        let tab = try await api.apiV2Client.libraryCollectionTab(libraryId: "7", auth: auth)
+        let response = LibraryCollectionsResponse(tab)
 
         XCTAssertTrue(response.sections.isEmpty)
         let sections = response.resolvedSections
@@ -141,11 +145,12 @@ final class LibraryBrowseV2Tests: XCTestCase {
 
     func testTabForAnotherLibraryIsRejected() async throws {
         let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let (api, tokens) = try await client(stub: stub)
         stub.reply(path: "/api/v2/library/7/collections", 200, #"{"library_id":"8","collections":[],"groups":[]}"#)
 
         do {
-            _ = try await api.libraryCollections(libraryId: 7)
+            guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
+            _ = try await api.apiV2Client.libraryCollectionTab(libraryId: "7", auth: auth)
             XCTFail("Another library's tab must not render under this one")
         } catch APIv2Error.incompleteCatalogRead {}
     }
@@ -156,7 +161,8 @@ final class LibraryBrowseV2Tests: XCTestCase {
         stub.reply(path: "/api/v2/library/7/collections", 200, #"{"library_id":"7","collections":[],"groups":[]}"#)
         stub.hold()
 
-        let pending = Task { try await api.libraryCollections(libraryId: 7) }
+        guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
+        let pending = Task { try await api.apiV2Client.libraryCollectionTab(libraryId: "7", auth: auth) }
         await stub.waitUntilHeld()
         await tokens.setProfileId("profile-two")
         stub.release()

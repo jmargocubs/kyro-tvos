@@ -1415,8 +1415,8 @@ struct LibraryCollection: Codable, Identifiable, Hashable {
     }
 }
 
-/// Runtime-synthesized response from `SiloAPI.libraryCollections`, mapped
-/// from the v2 `APIv2LibraryCollectionTab` at the API boundary.
+/// Runtime-synthesized response from `MediaServerGate.libraryCollections`,
+/// mapped from the v2 `APIv2LibraryCollectionTab` at the API boundary.
 struct LibraryCollectionsResponse {
     let collections: [LibraryCollection]
     /// Ordered render sections. Empty when the server has no groups

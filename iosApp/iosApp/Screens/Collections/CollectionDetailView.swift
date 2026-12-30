@@ -83,7 +83,7 @@ struct CollectionDetailView: View {
         }
         error = nil
         do {
-            let response = try await MediaServerGate.silo.collectionItems(collectionId: collectionId)
+            let response = try await MediaServerGate.collectionItems(collectionId: collectionId)
             ResponseCache.shared.set(response, for: cacheKey)
             items = response.items
         } catch let err {
