@@ -1062,6 +1062,7 @@
 		479319B78407F2A2FC3AF875 /* CalendarDayShelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17B3ACE92E5198B94DAE39E4 /* CalendarDayShelf.swift */; };
 		479B6F9CF5C23440A50BA21D /* LiveTVPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE176D53CD671C206A10D676 /* LiveTVPresentation.swift */; };
 		47D65259817E541666BCCE1B /* QRCodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5832175FCA0E566AB3FFC02 /* QRCodeView.swift */; };
+		47E77864A22345EDB3344B78 /* BoxSetModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25086BD01F0339E8326C5979 /* BoxSetModels.swift */; };
 		47F89107618FE7F723409387 /* SearchCapabilityScopeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD738DBA2183F01A90EF7C88 /* SearchCapabilityScopeTests.swift */; };
 		47FEDFBE751CF0047ACF2716 /* PlaybackTimelineMapperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37D2920C740505C86A0D99D6 /* PlaybackTimelineMapperTests.swift */; };
 		4831027767C8834EB0C07BE1 /* KyroSportsPlayerBoxScoreSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = C293FC6CF4D9AE7A472B4C50 /* KyroSportsPlayerBoxScoreSelection.swift */; };
@@ -1582,6 +1583,7 @@
 		6ACB586FBAF0D986AE2D974A /* MediaStateMenuItems.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD407AC1D222F48662946BB0 /* MediaStateMenuItems.swift */; };
 		6ACE850CAEFE7C9DD9D9F313 /* BrowseViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08C6AA11B5DF33C98BB33088 /* BrowseViewModel.swift */; };
 		6B00C9A6021D88DF5F0ED3F8 /* playback_progress_applied.json in Resources */ = {isa = PBXBuildFile; fileRef = 7EDA955BC481DAD1512F1F14 /* playback_progress_applied.json */; };
+		6B10B107C669086075E698EB /* BoxSetModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25086BD01F0339E8326C5979 /* BoxSetModels.swift */; };
 		6B13D663D61ACEFC9CC3B7A4 /* LiveTVGuideLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C724EF01C736F334CEEFEEB /* LiveTVGuideLayout.swift */; };
 		6B1863C2B17E5A36A539154B /* CalendarFilterBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5DCAA44B7DA9D0BB5B70FA1 /* CalendarFilterBar.swift */; };
 		6B231B7B467EB43A4835F84E /* TVEPGArtworkHintStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 053A222AA698E7F3CE074DE0 /* TVEPGArtworkHintStore.swift */; };
@@ -2399,6 +2401,7 @@
 		A4EEB49F5AD7C343500777AE /* SeriesEpisodeWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2269A3D85496558F5B9D1354 /* SeriesEpisodeWindow.swift */; };
 		A512731C7DCD8EB15018E2BF /* SiloControlArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2FDBA08D1425EB69E3A2727 /* SiloControlArtwork.swift */; };
 		A51426B9FA30754F4EB49502 /* QRCodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5832175FCA0E566AB3FFC02 /* QRCodeView.swift */; };
+		A5164CAC1898D59332B77C47 /* BoxSetModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25086BD01F0339E8326C5979 /* BoxSetModels.swift */; };
 		A5194F32ECBC93B345EF9FFD /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4C70088E09EAD127E31E6F5F /* WidgetKit.framework */; };
 		A519B5D70850ACA940F77E00 /* AppleDeviceIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC6E9E9FBE6889374C59D06C /* AppleDeviceIdentity.swift */; };
 		A529CCDB3FE59AA61F2FE326 /* DiagnosticsReportDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FC267552895C08291B43897 /* DiagnosticsReportDetailView.swift */; };
@@ -4050,6 +4053,7 @@
 		24D4E91C4211083E97649D0C /* SubtitleOpacityControlsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubtitleOpacityControlsTests.swift; sourceTree = "<group>"; };
 		24E35C336163A75367889F16 /* KyroTennisMatchContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KyroTennisMatchContext.swift; sourceTree = "<group>"; };
 		24FF21BD1B2BE5BC61A9BA72 /* KyroTVTopShelf.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = KyroTVTopShelf.xcconfig; sourceTree = "<group>"; };
+		25086BD01F0339E8326C5979 /* BoxSetModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoxSetModels.swift; sourceTree = "<group>"; };
 		25115E618F9A5ACF650CA239 /* LiveTVChannelSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTVChannelSnapshotTests.swift; sourceTree = "<group>"; };
 		2580F405FE585C56EDEE5225 /* TVProviderManagementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVProviderManagementView.swift; sourceTree = "<group>"; };
 		25E80EC461BD2E22B8880FD6 /* SiloControlPhonePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiloControlPhonePolicy.swift; sourceTree = "<group>"; };
@@ -5645,6 +5649,7 @@
 				45FE8230233AECEF59B9CD97 /* AIModels.swift */,
 				6D36033DC006CC6B27FCB1A7 /* ArtworkSurface.swift */,
 				09F631A2696EE039557497F4 /* AuthTokenModels.swift */,
+				25086BD01F0339E8326C5979 /* BoxSetModels.swift */,
 				418C96CCD4F2DB4D9F521796 /* ConnectionMonitor.swift */,
 				F553F77C18A7D29EF14D43D9 /* CurrentProfileStore.swift */,
 				9E76D63BACBF84F9E0A866C6 /* DeviceLoginModels.swift */,
@@ -9919,6 +9924,7 @@
 				7DC95F073A2263A76A97F84F /* BandwidthProbeScheduler.swift in Sources */,
 				C9501AD67FE6B116F10FCC1C /* BonjourSelfHeal.swift in Sources */,
 				E71B0ACA5A0CEE64173A4826 /* BookDetailPresentation.swift in Sources */,
+				47E77864A22345EDB3344B78 /* BoxSetModels.swift in Sources */,
 				95F2F95F18BDC6F1C175C719 /* BreadcrumbJournal.swift in Sources */,
 				05DE4B28526C8EC23BEB09C6 /* BrowseEmptyReason.swift in Sources */,
 				A938174EEA97D9A4A994FB96 /* BrowsePrefsStore.swift in Sources */,
@@ -10634,6 +10640,7 @@
 				09FFC9B646C30C0AEC300200 /* BandwidthProbeScheduler.swift in Sources */,
 				A1AFC0AEAD9E8805A72444C4 /* BonjourSelfHeal.swift in Sources */,
 				4996C3AAB7E74A1070EBFDB3 /* BookDetailPresentation.swift in Sources */,
+				A5164CAC1898D59332B77C47 /* BoxSetModels.swift in Sources */,
 				20E66CDFF8A39BF363A27506 /* BreadcrumbJournal.swift in Sources */,
 				C3E5DE07BFF6D18BBA44D31C /* BrowseEmptyReason.swift in Sources */,
 				DB823BCAECC7CE60753DAC04 /* BrowsePrefsStore.swift in Sources */,
@@ -11590,6 +11597,7 @@
 				594021017DCFBAFCF7C711CE /* BandwidthProbeScheduler.swift in Sources */,
 				4B5339BA4998591707DA6FCF /* BonjourSelfHeal.swift in Sources */,
 				98CC5A7A65D6EB8D746B80D0 /* BookDetailPresentation.swift in Sources */,
+				6B10B107C669086075E698EB /* BoxSetModels.swift in Sources */,
 				E45A326F2FD7A0D1C8D1F60E /* BreadcrumbJournal.swift in Sources */,
 				326E9598631773C96AD47F35 /* BrowseEmptyReason.swift in Sources */,
 				FC77FFA614BA5353D8EADC0A /* BrowsePrefsStore.swift in Sources */,
