@@ -115,7 +115,16 @@ enum SiloWireHTTP {
         query: [String: String] = [:],
         session: SiloWireSession
     ) async throws -> T {
-        try await request(method: "GET", path: path, query: query, body: nil as Data?, session: session)
+        try await request(method: "GET", path: path, queryItems: dictionaryQuery(query), body: nil as Data?, session: session)
+    }
+
+    /// `GET` with repeated query names (settings `keys` / `library_ids` / `series_ids`).
+    static func get<T: Decodable>(
+        _ path: String,
+        queryItems: [URLQueryItem],
+        session: SiloWireSession
+    ) async throws -> T {
+        try await request(method: "GET", path: path, queryItems: queryItems, body: nil as Data?, session: session)
     }
 
     /// `GET` that decodes a Home/library `SectionsResponse` with artwork
@@ -142,7 +151,7 @@ enum SiloWireHTTP {
         session: SiloWireSession
     ) async throws -> T {
         let (data, responseURL) = try await requestData(
-            method: "GET", path: path, query: query, body: nil, session: session
+            method: "GET", path: path, queryItems: dictionaryQuery(query), body: nil, session: session
         )
         do {
             return try sectionsDecoder(artworkServerURL: responseURL).decode(T.self, from: data)
@@ -160,7 +169,7 @@ enum SiloWireHTTP {
     ) async throws -> T {
         let payload = try encoder.encode(body)
         let (data, responseURL) = try await requestData(
-            method: "POST", path: path, query: query, body: payload, session: session
+            method: "POST", path: path, queryItems: dictionaryQuery(query), body: payload, session: session
         )
         do {
             return try sectionsDecoder(artworkServerURL: responseURL).decode(T.self, from: data)
@@ -178,7 +187,22 @@ enum SiloWireHTTP {
         body: Data? = nil,
         session: SiloWireSession
     ) async throws -> (Data, URL?) {
-        try await requestData(method: method, path: path, query: query, body: body, session: session)
+        try await requestData(
+            method: method, path: path, queryItems: dictionaryQuery(query), body: body, session: session
+        )
+    }
+
+    /// Decode setting values / receipts with verbatim object keys (no snake_case).
+    static func decodeSettingsWire<T: Decodable>(_ type: T.Type, data: Data) throws -> T {
+        do {
+            return try SettingsWireCoding.makeDecoder().decode(T.self, from: data)
+        } catch {
+            throw SiloWireHTTPError.decoding(error)
+        }
+    }
+
+    static func encodeSettingsWire<Body: Encodable>(_ body: Body) throws -> Data {
+        try SettingsWireCoding.makeEncoder().encode(body)
     }
 
     static func decodeArtwork<T: Decodable>(_ type: T.Type, data: Data, responseURL: URL?) throws -> T {
@@ -237,10 +261,25 @@ enum SiloWireHTTP {
         query: [String: String] = [:],
         session: SiloWireSession
     ) async throws -> SiloWireHTTPRawResponse {
+        try await exchange(
+            method: method, path: path, body: body, ifMatch: ifMatch,
+            queryItems: dictionaryQuery(query), session: session
+        )
+    }
+
+    /// Exchange with repeated query names.
+    static func exchange(
+        method: String,
+        path: String,
+        body: Data? = nil,
+        ifMatch: String? = nil,
+        queryItems: [URLQueryItem],
+        session: SiloWireSession
+    ) async throws -> SiloWireHTTPRawResponse {
         var headers: [String: String] = [:]
         if let ifMatch { headers["If-Match"] = ifMatch }
         return try await perform(
-            method: method, path: path, query: query, body: body,
+            method: method, path: path, queryItems: queryItems, body: body,
             extraHeaders: headers, session: session, acceptAnyStatus: true
         )
     }
@@ -279,7 +318,7 @@ enum SiloWireHTTP {
         session: SiloWireSession
     ) async throws {
         _ = try await perform(
-            method: method, path: path, query: query, body: body,
+            method: method, path: path, queryItems: dictionaryQuery(query), body: body,
             extraHeaders: [:], session: session, acceptAnyStatus: false
         )
     }
@@ -287,12 +326,12 @@ enum SiloWireHTTP {
     private static func request<T: Decodable>(
         method: String,
         path: String,
-        query: [String: String],
+        queryItems: [URLQueryItem],
         body: Data?,
         session: SiloWireSession
     ) async throws -> T {
         let (data, _) = try await requestData(
-            method: method, path: path, query: query, body: body, session: session
+            method: method, path: path, queryItems: queryItems, body: body, session: session
         )
         do {
             return try decoder.decode(T.self, from: data)
@@ -304,12 +343,12 @@ enum SiloWireHTTP {
     private static func requestData(
         method: String,
         path: String,
-        query: [String: String],
+        queryItems: [URLQueryItem],
         body: Data?,
         session: SiloWireSession
     ) async throws -> (Data, URL?) {
         let raw = try await perform(
-            method: method, path: path, query: query, body: body,
+            method: method, path: path, queryItems: queryItems, body: body,
             extraHeaders: [:], session: session, acceptAnyStatus: false
         )
         return (raw.data, raw.url)
@@ -318,13 +357,13 @@ enum SiloWireHTTP {
     private static func perform(
         method: String,
         path: String,
-        query: [String: String],
+        queryItems: [URLQueryItem],
         body: Data?,
         extraHeaders: [String: String],
         session: SiloWireSession,
         acceptAnyStatus: Bool
     ) async throws -> SiloWireHTTPRawResponse {
-        let url = try makeURL(serverURL: session.serverURL, path: path, query: query)
+        let url = try makeURL(serverURL: session.serverURL, path: path, queryItems: queryItems)
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("Bearer \(session.accessToken)", forHTTPHeaderField: "Authorization")
@@ -340,6 +379,9 @@ enum SiloWireHTTP {
         if let profileToken = session.profileToken, !profileToken.isEmpty {
             request.setValue(profileToken, forHTTPHeaderField: "X-Profile-Token")
         }
+        // Device / client family headers required for profile_device settings
+        // and matching the public OpenAPI client contract.
+        AppleDeviceIdentity.current.applyHeaders(to: &request)
         for (name, value) in extraHeaders {
             request.setValue(value, forHTTPHeaderField: name)
         }
@@ -371,15 +413,19 @@ enum SiloWireHTTP {
         )
     }
 
-    private static func makeURL(serverURL: String, path: String, query: [String: String]) throws -> URL {
+    private static func dictionaryQuery(_ query: [String: String]) -> [URLQueryItem] {
+        query
+            .sorted { $0.key < $1.key }
+            .map { URLQueryItem(name: $0.key, value: $0.value) }
+    }
+
+    private static func makeURL(serverURL: String, path: String, queryItems: [URLQueryItem]) throws -> URL {
         let trimmed = serverURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard var components = URLComponents(string: trimmed + path) else {
             throw SiloWireHTTPError.invalidURL(trimmed + path)
         }
-        if !query.isEmpty {
-            components.queryItems = query
-                .sorted { $0.key < $1.key }
-                .map { URLQueryItem(name: $0.key, value: $0.value) }
+        if !queryItems.isEmpty {
+            components.queryItems = queryItems
         }
         guard let url = components.url else {
             throw SiloWireHTTPError.invalidURL(trimmed + path)

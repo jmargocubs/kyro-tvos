@@ -1229,6 +1229,293 @@ actor SiloCatalogTransport {
         try await requireCurrentOwner(auth)
     }
 
+    // MARK: - Settings (`/api/v2/settings*`)
+
+    /// Contract capabilities; typed result (upgrade / unavailable / failed).
+    func getContractCapabilities(
+        requestIdentity: HTTPRequestIdentity? = nil
+    ) async -> SettingsCapabilitiesResult {
+        do {
+            let auth = try await captureAuth()
+            try requireSettingsIdentity(requestIdentity, matches: profileIdentity(auth))
+            let wire = try await session(requiresProfile: false)
+            let raw = try await SiloWireHTTP.exchange(
+                method: "GET",
+                path: "/api/v2/settings/contract/capabilities",
+                session: wire
+            )
+            try throwSettingsStatusIfNeeded(raw)
+            let capabilities = try SiloWireHTTP.decodeArtwork(
+                APIv2SettingsContractCapabilities.self, data: raw.data, responseURL: raw.url
+            )
+            try await requireCurrentOwner(auth)
+            if capabilities.isAvailable {
+                return capabilities.predatesMinimumRevision ? .serverUpgradeRequired : .available(capabilities)
+            }
+            return capabilities.state == "unsupported" ? .serverUpgradeRequired : .unavailable
+        } catch {
+            let mapped = SettingsAPIError.from(error)
+            return mapped == .serverUpgradeRequired ? .serverUpgradeRequired : .failed(mapped)
+        }
+    }
+
+    /// Server-wide card overlay config (profile optional).
+    func overlayConfig(requestIdentity: HTTPRequestIdentity? = nil) async throws -> APIv2OverlayConfig {
+        let auth = try await captureAuth()
+        try requireSettingsIdentity(requestIdentity, matches: profileIdentity(auth))
+        let wire = try await session(requiresProfile: false)
+        let raw = try await SiloWireHTTP.exchange(
+            method: "GET",
+            path: "/api/v2/settings/overlay-config",
+            session: wire
+        )
+        try throwSettingsStatusIfNeeded(raw)
+        let config = try SiloWireHTTP.decodeArtwork(
+            APIv2OverlayConfig.self, data: raw.data, responseURL: raw.url
+        )
+        try await requireCurrentOwner(auth)
+        return config
+    }
+
+    /// Effective settings for the acting profile (profile required).
+    func getEffectiveValues(
+        keys: [SettingKey] = [],
+        libraryIds: [Int] = [],
+        seriesIds: [String] = [],
+        requestIdentity: HTTPRequestIdentity? = nil
+    ) async throws -> EffectiveSettingValuesResponse {
+        do {
+            let auth = try await captureAuth()
+            var profile = requestIdentity?.profileId
+            if profile?.isEmpty ?? true {
+                profile = auth.profileId
+            }
+            guard let profile, !profile.isEmpty else {
+                throw SettingsAPIError.profileRequired
+            }
+            try requireSettingsIdentity(requestIdentity, matches: profileIdentity(auth, profile: profile))
+            if profile != auth.profileId { throw HTTPError.requestIdentityChanged }
+
+            var items: [URLQueryItem] = keys.map { URLQueryItem(name: "keys", value: $0.rawValue) }
+            items += libraryIds.map { URLQueryItem(name: "library_ids", value: String($0)) }
+            items += seriesIds.map { URLQueryItem(name: "series_ids", value: $0) }
+
+            let wire = try await session(requiresProfile: true)
+            let raw = try await SiloWireHTTP.exchange(
+                method: "GET",
+                path: "/api/v2/settings/values/effective",
+                queryItems: items,
+                session: wire
+            )
+            try throwSettingsStatusIfNeeded(raw)
+            let decoded = try SiloWireHTTP.decodeSettingsWire(
+                EffectiveSettingValuesResponse.self, data: raw.data
+            )
+            guard decoded.settings.allSatisfy({ $0.profileId == nil || $0.profileId == profile }) else {
+                throw SettingsAPIError.transport(description: "The server resolved settings for another profile.")
+            }
+            guard Set(decoded.settings.map(\.key)).count == decoded.settings.count else {
+                throw SettingsAPIError.transport(description: "The server resolved the same setting twice.")
+            }
+            guard !decoded.predatesMinimumRevision, decoded.servesAll(keys) else {
+                throw SettingsAPIError.serverUpgradeRequired
+            }
+            try await requireCurrentOwner(auth)
+            return decoded
+        } catch {
+            throw SettingsAPIError.from(error)
+        }
+    }
+
+    @discardableResult
+    func putValue(
+        key: SettingKey,
+        scope: SettingScopeIdentity,
+        value: SettingJSONValue,
+        profileId: String? = nil,
+        requestIdentity: HTTPRequestIdentity? = nil
+    ) async throws -> StoredSettingValue {
+        do {
+            let profile = try await writeProfile(explicit: profileId ?? requestIdentity?.profileId)
+            let auth = try await mutationAuth()
+            guard auth.profileId == profile else { throw HTTPError.requestIdentityChanged }
+            try requireSettingsIdentity(requestIdentity, matches: profileIdentity(auth, profile: profile))
+
+            let body = try SiloWireHTTP.encodeSettingsWire(SettingValueWriteRequest(value: value))
+            let wire = try await session(requiresProfile: true)
+            let raw = try await SiloWireHTTP.exchange(
+                method: "PUT",
+                path: try settingValuePath(key),
+                body: body,
+                query: scope.queryItems,
+                session: wire
+            )
+            try throwSettingsStatusIfNeeded(raw, expected: 200)
+            let receipt = try settingReceipt(raw, key: key, scope: scope, profileID: profile)
+            try await requireCurrentOwner(auth)
+            return receipt
+        } catch {
+            throw SettingsAPIError.from(error, key: key.rawValue, scope: scope.scope)
+        }
+    }
+
+    @discardableResult
+    func putNavigationShortcutItem(
+        _ item: PrimaryMenuItem,
+        present: Bool,
+        profileId: String? = nil,
+        requestIdentity: HTTPRequestIdentity? = nil
+    ) async throws -> StoredSettingValue {
+        guard item.isContractValid else {
+            throw SettingsAPIError.invalidValue(message: "Shortcut item is invalid.")
+        }
+        if case .builtin = item {
+            throw SettingsAPIError.invalidValue(message: "Built-in destinations cannot be shortcuts.")
+        }
+        do {
+            let profile = try await writeProfile(explicit: profileId ?? requestIdentity?.profileId)
+            let auth = try await mutationAuth()
+            guard auth.profileId == profile else { throw HTTPError.requestIdentityChanged }
+            try requireSettingsIdentity(requestIdentity, matches: profileIdentity(auth, profile: profile))
+
+            let body = try SiloWireHTTP.encodeSettingsWire(
+                NavigationShortcutMutation(item: item, present: present)
+            )
+            let wire = try await session(requiresProfile: true)
+            let raw = try await SiloWireHTTP.exchange(
+                method: "PUT",
+                path: "\(try settingValuePath(.navShortcuts))/item",
+                body: body,
+                session: wire
+            )
+            try throwSettingsStatusIfNeeded(raw, expected: 200)
+            let receipt = try settingReceipt(raw, key: .navShortcuts, scope: .profile, profileID: profile)
+            try await requireCurrentOwner(auth)
+            return receipt
+        } catch {
+            throw SettingsAPIError.from(error, key: SettingKey.navShortcuts.rawValue, scope: .profile)
+        }
+    }
+
+    func deleteValue(
+        key: SettingKey,
+        scope: SettingScopeIdentity,
+        profileId: String? = nil,
+        requestIdentity: HTTPRequestIdentity? = nil
+    ) async throws {
+        do {
+            let profile = try await writeProfile(explicit: profileId ?? requestIdentity?.profileId)
+            let auth = try await mutationAuth()
+            guard auth.profileId == profile else { throw HTTPError.requestIdentityChanged }
+            try requireSettingsIdentity(requestIdentity, matches: profileIdentity(auth, profile: profile))
+
+            let wire = try await session(requiresProfile: true)
+            let raw = try await SiloWireHTTP.exchange(
+                method: "DELETE",
+                path: try settingValuePath(key),
+                query: scope.queryItems,
+                session: wire
+            )
+            if raw.statusCode == 404 {
+                throw SettingsAPIError.noValueAtScope
+            }
+            try throwSettingsStatusIfNeeded(raw, expected: 204)
+            try await requireCurrentOwner(auth)
+        } catch {
+            throw SettingsAPIError.from(error, key: key.rawValue, scope: scope.scope)
+        }
+    }
+
+    // MARK: - Requests (`/api/v2/requests*`)
+
+    func requestsStatus() async throws -> RequestsFeatureStatus {
+        try await requestsCall("GET", path: "/api/v2/requests/status", expected: 200)
+    }
+
+    func requestsSearch(
+        query: String,
+        mediaType: RequestMediaType = .all,
+        page: Int = 1
+    ) async throws -> RequestMediaPage {
+        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw APIv2RequestsError.emptySearchQuery
+        }
+        let type: String
+        switch mediaType {
+        case .movie, .series, .all: type = mediaType.rawValue
+        case .unknown: throw APIv2RequestsError.unsupportedMediaType
+        }
+        return try await requestsCall(
+            "GET",
+            path: "/api/v2/requests/search",
+            query: ["q": query, "media_type": type, "page": String(max(page, 1))],
+            expected: 200
+        )
+    }
+
+    func requestsDiscover() async throws -> RequestDiscoverLayout {
+        let collection: APIv2DiscoverSectionCollection = try await requestsCall(
+            "GET", path: "/api/v2/requests/discover", expected: 200
+        )
+        return RequestDiscoverLayout(sections: collection.items, rowOrder: collection.rowOrder ?? [])
+    }
+
+    func requestsDiscoverRow(key: String, page: Int) async throws -> RequestDiscoverySection {
+        let escaped = pathSegment(key)
+        return try await requestsCall(
+            "GET",
+            path: "/api/v2/requests/discover/rows/\(escaped)",
+            query: ["page": String(max(page, 1))],
+            expected: 200
+        )
+    }
+
+    func requestsDetail(mediaType: RequestMediaType, tmdbId: Int) async throws -> RequestMediaDetail {
+        let type = try requestableMediaType(mediaType)
+        return try await requestsCall(
+            "GET", path: "/api/v2/requests/detail/\(type)/\(tmdbId)", expected: 200
+        )
+    }
+
+    func createRequest(_ input: CreateRequestInput) async throws -> MediaRequest {
+        _ = try requestableMediaType(input.mediaType)
+        let body = try encodeRequestsBody(input)
+        return try await requestsCall(
+            "POST", path: "/api/v2/requests", body: body, expected: 201, mutation: true
+        )
+    }
+
+    func myRequests() async throws -> [MediaRequest] {
+        try await requestList(path: "/api/v2/requests/mine", maxPages: 100)
+    }
+
+    func cancelRequest(id: String, reason: String? = nil) async throws -> MediaRequest {
+        let path = "/api/v2/requests/\(pathSegment(id))/cancel"
+        let body = try encodeRequestsBody(CancelRequestBody(reason: reason))
+        return try await requestsCall(
+            "POST", path: path, body: body, expected: 200, mutation: true
+        )
+    }
+
+    func removeFailedRequest(id: String) async throws {
+        let path = "/api/v2/requests/\(pathSegment(id))"
+        _ = try await requestsSend("DELETE", path: path, expected: 204, mutation: true)
+    }
+
+    func followRequestMedia(mediaType: RequestMediaType, tmdbId: Int) async throws -> RequestState {
+        let type = try requestableMediaType(mediaType)
+        return try await requestsCall(
+            "PUT", path: "/api/v2/requests/follows/\(type)/\(tmdbId)", expected: 200
+        )
+    }
+
+    func unfollowRequestMedia(mediaType: RequestMediaType, tmdbId: Int) async throws {
+        let type = try requestableMediaType(mediaType)
+        _ = try await requestsSend(
+            "DELETE", path: "/api/v2/requests/follows/\(type)/\(tmdbId)", expected: 204
+        )
+    }
+
     // MARK: - Internals
 
     private func session(
@@ -1276,6 +1563,192 @@ actor SiloCatalogTransport {
 
     private func pathSegment(_ raw: String) -> String {
         CatalogPathSegment.encode(raw) ?? raw.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? raw
+    }
+
+    // MARK: Settings helpers
+
+    private func writeProfile(explicit profileId: String?) async throws -> String {
+        var resolved = profileId?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if resolved == nil || resolved?.isEmpty == true {
+            resolved = await tokens.getProfileId()
+        }
+        guard let profile = resolved, !profile.isEmpty else {
+            throw SettingsAPIError.profileRequired
+        }
+        return profile
+    }
+
+    private func profileIdentity(
+        _ auth: CapturedOrdinaryRequestAuth,
+        profile: String? = nil
+    ) -> HTTPRequestIdentity? {
+        guard let profile = profile ?? auth.profileId, !profile.isEmpty else { return nil }
+        return HTTPRequestIdentity(
+            serverId: auth.account.serverId,
+            serverURL: auth.account.serverURL,
+            profileId: profile,
+            clientFamily: AppleDeviceIdentity.current.clientFamily
+        )
+    }
+
+    private func requireSettingsIdentity(
+        _ expected: HTTPRequestIdentity?,
+        matches identity: HTTPRequestIdentity?
+    ) throws {
+        guard let expected else { return }
+        let normalizedExpected = HTTPRequestIdentity(
+            serverId: expected.serverId,
+            serverURL: ServerRegistry.normalize(url: expected.serverURL),
+            profileId: expected.profileId,
+            clientFamily: expected.clientFamily
+        )
+        if normalizedExpected != identity { throw HTTPError.requestIdentityChanged }
+    }
+
+    private func throwSettingsStatusIfNeeded(
+        _ raw: SiloWireHTTPRawResponse,
+        expected: Int? = 200
+    ) throws {
+        if let expected, raw.statusCode == expected { return }
+        if expected == nil, (200..<300).contains(raw.statusCode) { return }
+        let body = String(data: raw.data, encoding: .utf8)
+        if raw.statusCode == 404, APIv2Probe.isLegacyNotFound(body: body) {
+            throw APIv2Error.serverUpdateRequired
+        }
+        throw SiloWireHTTP.mapStatusFailure(raw)
+    }
+
+    private func settingValuePath(_ key: SettingKey) throws -> String {
+        guard let segment = CatalogPathSegment.encode(key.rawValue) else {
+            throw SettingsAPIError.unknownSetting(key: key.rawValue)
+        }
+        return "/api/v2/settings/values/\(segment)"
+    }
+
+    private func settingReceipt(
+        _ response: SiloWireHTTPRawResponse,
+        key: SettingKey,
+        scope: SettingScopeIdentity,
+        profileID: String
+    ) throws -> StoredSettingValue {
+        guard response.statusCode == 200 else { throw APIv2Error.httpStatus(response.statusCode) }
+        let receipt = try SiloWireHTTP.decodeSettingsWire(StoredSettingValue.self, data: response.data)
+        let device = AppleDeviceIdentity.current
+        var libraryID: String?
+        var seriesID: String?
+        switch scope {
+        case .profileLibrary(let id): libraryID = String(id)
+        case .profileSeries(let id): seriesID = id
+        case .account, .profile, .profileClient, .profileDevice: break
+        }
+        guard receipt.key == key.rawValue,
+              receipt.scope == scope.scope,
+              receipt.revision > 0,
+              receipt.profileId == (scope == .account ? nil : profileID),
+              receipt.deviceId == (scope == .profileDevice ? device.id : nil),
+              receipt.clientFamily == (scope == .profileClient ? device.clientFamily : nil),
+              receipt.libraryId == libraryID,
+              receipt.seriesId == seriesID else {
+            throw APIv2Error.unexpectedSettingReceipt
+        }
+        return receipt
+    }
+
+    // MARK: Requests helpers
+
+    private func requestsCall<T: Decodable>(
+        _ method: String,
+        path: String,
+        query: [String: String] = [:],
+        body: Data? = nil,
+        expected: Int,
+        mutation: Bool = false
+    ) async throws -> T {
+        let response = try await requestsSend(
+            method, path: path, query: query, body: body, expected: expected, mutation: mutation
+        )
+        return try SiloWireHTTP.decodeArtwork(T.self, data: response.data, responseURL: response.url)
+    }
+
+    private func requestsSend(
+        _ method: String,
+        path: String,
+        query: [String: String] = [:],
+        body: Data? = nil,
+        expected: Int,
+        mutation: Bool = false
+    ) async throws -> SiloWireHTTPRawResponse {
+        let auth: CapturedOrdinaryRequestAuth
+        do {
+            auth = mutation ? try await mutationAuth() : try await captureAuth()
+        } catch {
+            if mutation, error is APIv2OwnerChangedBeforeDispatch {
+                throw APIv2RequestsError.outcomeUnknownOwnerChanged
+            }
+            throw error
+        }
+        guard let profile = auth.profileId, !profile.isEmpty else {
+            throw HTTPError.requestIdentityChanged
+        }
+        let wire = try await session(requiresProfile: true)
+        let raw: SiloWireHTTPRawResponse
+        do {
+            raw = try await SiloWireHTTP.exchange(
+                method: method, path: path, body: body, query: query, session: wire
+            )
+        } catch {
+            if mutation { throw APIv2RequestsError.outcomeUnknownOwnerChanged }
+            throw error
+        }
+        do {
+            try await requireCurrentOwner(auth)
+        } catch {
+            if mutation { throw APIv2RequestsError.outcomeUnknownOwnerChanged }
+            throw error
+        }
+        guard raw.statusCode == expected else { throw SiloWireHTTP.mapStatusFailure(raw) }
+        return raw
+    }
+
+    private func requestList(path: String, maxPages: Int) async throws -> [MediaRequest] {
+        let auth = try await captureAuth()
+        guard let profile = auth.profileId, !profile.isEmpty else {
+            throw HTTPError.requestIdentityChanged
+        }
+        var records: [MediaRequest] = []
+        var cursor: String?
+        var seen: Set<String> = []
+        for _ in 0..<maxPages {
+            var query = ["limit": "50"]
+            if let cursor { query["cursor"] = cursor }
+            let wire = try await session(requiresProfile: true)
+            let raw = try await SiloWireHTTP.exchange(
+                method: "GET", path: path, query: query, session: wire
+            )
+            guard raw.statusCode == 200 else { throw SiloWireHTTP.mapStatusFailure(raw) }
+            try await requireCurrentOwner(auth)
+            let response = try SiloWireHTTP.decodeArtwork(
+                APIv2RequestsPage.self, data: raw.data, responseURL: raw.url
+            )
+            records.append(contentsOf: response.items)
+            guard let page = response.page, page.hasMore else { return records }
+            guard let next = page.nextCursor, !next.isEmpty, seen.insert(next).inserted else {
+                throw APIv2Error.incompleteRequestList
+            }
+            cursor = next
+        }
+        throw APIv2Error.incompleteRequestList
+    }
+
+    private func requestableMediaType(_ type: RequestMediaType) throws -> String {
+        switch type {
+        case .movie, .series: return type.rawValue
+        case .all, .unknown: throw APIv2RequestsError.unsupportedMediaType
+        }
+    }
+
+    private func encodeRequestsBody<Body: Encodable>(_ body: Body) throws -> Data {
+        try SiloWireHTTP.encodeSnakeCaseBody(body)
     }
 
     private func imageRequestQuery(
