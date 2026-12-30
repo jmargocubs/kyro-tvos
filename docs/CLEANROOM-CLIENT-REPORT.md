@@ -17,6 +17,56 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 6 — browse / item detail / catalog paging / seasons / watch onto Kyro gate
+
+### Inventory (measured at HEAD `08eb696c`)
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **965** |
+| Total lines | **303,125** |
+| **silo_derived** | **862 files / 271,712 lines (89.6%)** |
+| **jon_original** | **103 files / 31,413 lines (10.4%)** |
+| Round 6 HEAD | `08eb696c` |
+| `Networking/` still Silo-derived | **102 files / 28,296 lines** |
+| Files with `MediaServerGate.silo` | **40** (−15 vs Round 5) |
+| Literal `MediaServerGate.silo.` call sites | **~109** |
+| Files with literal `SiloAPI.shared` | **3** |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~90% of tvOS app Swift lines. Round 6 does **not** claim “not a fork” or
+license clearance. Browse/Detail still use transitional `ItemDetail` /
+`CatalogListPage` documents; fetch is clean-room transport.
+
+### Clean-room slice landed
+
+Mirrored iOS Round 6: catalog paging, item detail, seasons/episodes, library
+sections, and watch detail via `MediaServerGate` + `SiloCatalogTransport`.
+**Deleted** `SiloAPI.catalogPage` / `nextCatalogPage` / `itemDetail` / `seasons`
+/ `episodes` / `watchDetail` / `librarySections`. tvOS keeps simplified
+home/library section documents without iOS-only `SectionRowLimit`.
+`HTTPRequestIdentity` on tvOS has no `localAccountId` (platform difference).
+
+### Build evidence (Round 6)
+
+| Check | Result |
+| --- | --- |
+| `xcodegen generate` | OK — `Kyro.xcodeproj` |
+| Unsigned tvOS | **PASS** — `scheme KyroTV` generic tvOS `CODE_SIGNING_ALLOWED=NO` → `** BUILD SUCCEEDED **` (log `/tmp/kyro-tvos-r6-catalog-build2.log`) |
+| DerivedData cleanup | Attempted; host policy blocked `rm -rf` this session — reclaim manually if disk is tight |
+| Simulator / IPA / push / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Retire transitional `ItemDetail` / `CatalogListPage` / `legacyBrowseCard` /
+   `SectionsResponse` when UI is Kyro-native; shrink cold `APIv2Catalog*`.  
+2. Collections tab if still on `.silo`.  
+3. Auth / `TokenStore` / `HTTPClient` clean-room.  
+4. Playback + Live TV.  
+5. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 5 — home / libraries / search onto Kyro gate (delete SiloAPI home+libraries)
 
 ### Inventory (measured at HEAD `e8ab2f4f`)
