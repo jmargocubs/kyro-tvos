@@ -80,8 +80,6 @@ struct KyroApp: App {
     }
 }
 
-/// Migration alias for the former `@main` type name.
-
 #if os(iOS) || os(tvOS)
 /// Launch and lifecycle breadcrumbs (category `.lifecycle`) written to the
 /// breadcrumb journal, which survives the process, so a launch that dies leaves

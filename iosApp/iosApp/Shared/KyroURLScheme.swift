@@ -12,8 +12,8 @@ import Foundation
 /// Activities), so those schemes stay accepted as aliases when
 /// ``AppEdition/inheritsLegacyData`` is true.
 ///
-/// Prefer ``KyroURLScheme`` at new call sites. ``SiloURLScheme`` remains a
-/// typealias so existing references compile during the standalone migration.
+/// Prefer ``KyroURLScheme`` at new call sites. Legacy `silo://` remains accepted
+/// on read when ``AppEdition/inheritsLegacyData`` is true.
 enum KyroURLScheme {
     static let current = AppEdition.current.urlScheme
     static let legacy = "silo"
