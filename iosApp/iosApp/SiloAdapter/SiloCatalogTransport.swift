@@ -634,8 +634,9 @@ actor SiloCatalogTransport {
             requestsAllowed: requestsAllowed
         )
         let body = try SiloWireHTTP.encodeSnakeCaseBody(wireBody)
-        // Account-scoped create: omit profile ID like list (OpenAPI household).
-        let wire = try await session(requiresProfile: false, clearProfileID: true)
+        // Match APIv2Client.createHouseholdProfile: namesProfile defaults true
+        // (send active profile when present; empty X-Profile-Id only when none).
+        let wire = try await session(requiresProfile: false)
         let raw = try await SiloWireHTTP.collectionExchange(
             method: "POST",
             path: "/api/v2/profiles",

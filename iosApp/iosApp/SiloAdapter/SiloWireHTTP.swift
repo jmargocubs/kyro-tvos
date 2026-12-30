@@ -328,10 +328,14 @@ enum SiloWireHTTP {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("Bearer \(session.accessToken)", forHTTPHeaderField: "Authorization")
+        // Always send X-Profile-Id (empty when none / cleared), matching
+        // APIv2Client householdResponse identity == nil → header "".
         if session.clearProfileID {
             request.setValue("", forHTTPHeaderField: "X-Profile-Id")
         } else if let profileID = session.profileID, !profileID.isEmpty {
             request.setValue(profileID, forHTTPHeaderField: "X-Profile-Id")
+        } else {
+            request.setValue("", forHTTPHeaderField: "X-Profile-Id")
         }
         if let profileToken = session.profileToken, !profileToken.isEmpty {
             request.setValue(profileToken, forHTTPHeaderField: "X-Profile-Token")
