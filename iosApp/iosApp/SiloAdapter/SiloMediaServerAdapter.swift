@@ -3,12 +3,11 @@ import Foundation
 // Silo Adapter — production MediaServerClient for Silo Server.
 // LICENSE: AGPL-3.0-or-later still applies to remaining Silo-derived Networking/
 // (SiloAPI, APIv2*) used by transitional UI via MediaServerGate.silo.
-// Catalog/session/personal-list/similar methods use SiloCatalogTransport
-// (clean-room `/api/v2`).
+// Catalog/session/settings/requests use SiloCatalogTransport (clean-room `/api/v2`).
 
 /// Production ``MediaServerClient`` for Silo Server.
 ///
-/// Catalog and session reads go through ``SiloCatalogTransport`` (OpenAPI-based).
+/// Catalog, settings, and requests go through ``SiloCatalogTransport`` (OpenAPI).
 /// Call sites that still need Silo-specific surfaces may use ``MediaServerGate/silo``
 /// while those capabilities remain on the legacy ``SiloAPI`` facade.
 actor SiloMediaServerAdapter: MediaServerClient {
@@ -357,6 +356,118 @@ actor SiloMediaServerAdapter: MediaServerClient {
 
     func watchTrickplay(contentId: String, fileId: Int) async throws -> ServerTrickplay {
         try await catalog.watchTrickplay(contentId: contentId, fileId: fileId)
+    }
+
+    func getContractCapabilities(
+        requestIdentity: HTTPRequestIdentity?
+    ) async -> SettingsCapabilitiesResult {
+        await catalog.getContractCapabilities(requestIdentity: requestIdentity)
+    }
+
+    func overlayConfig(requestIdentity: HTTPRequestIdentity?) async throws -> APIv2OverlayConfig {
+        try await catalog.overlayConfig(requestIdentity: requestIdentity)
+    }
+
+    func getEffectiveValues(
+        keys: [SettingKey],
+        libraryIds: [Int],
+        seriesIds: [String],
+        requestIdentity: HTTPRequestIdentity?
+    ) async throws -> EffectiveSettingValuesResponse {
+        try await catalog.getEffectiveValues(
+            keys: keys,
+            libraryIds: libraryIds,
+            seriesIds: seriesIds,
+            requestIdentity: requestIdentity
+        )
+    }
+
+    func putValue(
+        key: SettingKey,
+        scope: SettingScopeIdentity,
+        value: SettingJSONValue,
+        profileId: String?,
+        requestIdentity: HTTPRequestIdentity?
+    ) async throws -> StoredSettingValue {
+        try await catalog.putValue(
+            key: key,
+            scope: scope,
+            value: value,
+            profileId: profileId,
+            requestIdentity: requestIdentity
+        )
+    }
+
+    func putNavigationShortcutItem(
+        _ item: PrimaryMenuItem,
+        present: Bool,
+        profileId: String?,
+        requestIdentity: HTTPRequestIdentity?
+    ) async throws -> StoredSettingValue {
+        try await catalog.putNavigationShortcutItem(
+            item,
+            present: present,
+            profileId: profileId,
+            requestIdentity: requestIdentity
+        )
+    }
+
+    func deleteValue(
+        key: SettingKey,
+        scope: SettingScopeIdentity,
+        profileId: String?,
+        requestIdentity: HTTPRequestIdentity?
+    ) async throws {
+        try await catalog.deleteValue(
+            key: key,
+            scope: scope,
+            profileId: profileId,
+            requestIdentity: requestIdentity
+        )
+    }
+
+    func requestsStatus() async throws -> RequestsFeatureStatus {
+        try await catalog.requestsStatus()
+    }
+
+    func requestsSearch(query: String, mediaType: RequestMediaType, page: Int) async throws -> RequestMediaPage {
+        try await catalog.requestsSearch(query: query, mediaType: mediaType, page: page)
+    }
+
+    func requestsDiscover() async throws -> RequestDiscoverLayout {
+        try await catalog.requestsDiscover()
+    }
+
+    func requestsDiscoverRow(key: String, page: Int) async throws -> RequestDiscoverySection {
+        try await catalog.requestsDiscoverRow(key: key, page: page)
+    }
+
+    func requestsDetail(mediaType: RequestMediaType, tmdbId: Int) async throws -> RequestMediaDetail {
+        try await catalog.requestsDetail(mediaType: mediaType, tmdbId: tmdbId)
+    }
+
+    func createRequest(_ input: CreateRequestInput) async throws -> MediaRequest {
+        try await catalog.createRequest(input)
+    }
+
+    func myRequests() async throws -> [MediaRequest] {
+        try await catalog.myRequests()
+    }
+
+    func cancelRequest(id: String, reason: String?) async throws -> MediaRequest {
+        try await catalog.cancelRequest(id: id, reason: reason)
+    }
+
+    func removeFailedRequest(id: String) async throws {
+        try await catalog.removeFailedRequest(id: id)
+    }
+
+    func followRequestMedia(mediaType: RequestMediaType, tmdbId: Int) async throws -> RequestState {
+        try await catalog.followRequestMedia(mediaType: mediaType, tmdbId: tmdbId)
+    }
+
+    func unfollowRequestMedia(mediaType: RequestMediaType, tmdbId: Int) async throws {
+        try await catalog.unfollowRequestMedia(mediaType: mediaType, tmdbId: tmdbId)
     }
 
     func dismissContinueWatching(itemID: KyroItemID, progressUpdatedAt: String) async throws {

@@ -136,6 +136,52 @@ protocol MediaServerClient: Actor {
     func watchDetailDocument(contentId: String, libraryId: Int?) async throws -> WatchDetail
     func watchTrickplay(contentId: String, fileId: Int) async throws -> ServerTrickplay
 
+    // MARK: Settings
+
+    func getContractCapabilities(
+        requestIdentity: HTTPRequestIdentity?
+    ) async -> SettingsCapabilitiesResult
+    func overlayConfig(requestIdentity: HTTPRequestIdentity?) async throws -> APIv2OverlayConfig
+    func getEffectiveValues(
+        keys: [SettingKey],
+        libraryIds: [Int],
+        seriesIds: [String],
+        requestIdentity: HTTPRequestIdentity?
+    ) async throws -> EffectiveSettingValuesResponse
+    func putValue(
+        key: SettingKey,
+        scope: SettingScopeIdentity,
+        value: SettingJSONValue,
+        profileId: String?,
+        requestIdentity: HTTPRequestIdentity?
+    ) async throws -> StoredSettingValue
+    func putNavigationShortcutItem(
+        _ item: PrimaryMenuItem,
+        present: Bool,
+        profileId: String?,
+        requestIdentity: HTTPRequestIdentity?
+    ) async throws -> StoredSettingValue
+    func deleteValue(
+        key: SettingKey,
+        scope: SettingScopeIdentity,
+        profileId: String?,
+        requestIdentity: HTTPRequestIdentity?
+    ) async throws
+
+    // MARK: Requests
+
+    func requestsStatus() async throws -> RequestsFeatureStatus
+    func requestsSearch(query: String, mediaType: RequestMediaType, page: Int) async throws -> RequestMediaPage
+    func requestsDiscover() async throws -> RequestDiscoverLayout
+    func requestsDiscoverRow(key: String, page: Int) async throws -> RequestDiscoverySection
+    func requestsDetail(mediaType: RequestMediaType, tmdbId: Int) async throws -> RequestMediaDetail
+    func createRequest(_ input: CreateRequestInput) async throws -> MediaRequest
+    func myRequests() async throws -> [MediaRequest]
+    func cancelRequest(id: String, reason: String?) async throws -> MediaRequest
+    func removeFailedRequest(id: String) async throws
+    func followRequestMedia(mediaType: RequestMediaType, tmdbId: Int) async throws -> RequestState
+    func unfollowRequestMedia(mediaType: RequestMediaType, tmdbId: Int) async throws
+
     // MARK: Progress / personal state
 
     func dismissContinueWatching(itemID: KyroItemID, progressUpdatedAt: String) async throws
@@ -468,6 +514,98 @@ actor UnsupportedMediaServerClient: MediaServerClient {
     }
 
     func watchTrickplay(contentId: String, fileId: Int) async throws -> ServerTrickplay {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+
+    func getContractCapabilities(
+        requestIdentity: HTTPRequestIdentity?
+    ) async -> SettingsCapabilitiesResult {
+        .failed(.transport(description: "unsupported server"))
+    }
+
+    func overlayConfig(requestIdentity: HTTPRequestIdentity?) async throws -> APIv2OverlayConfig {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func getEffectiveValues(
+        keys: [SettingKey],
+        libraryIds: [Int],
+        seriesIds: [String],
+        requestIdentity: HTTPRequestIdentity?
+    ) async throws -> EffectiveSettingValuesResponse {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func putValue(
+        key: SettingKey,
+        scope: SettingScopeIdentity,
+        value: SettingJSONValue,
+        profileId: String?,
+        requestIdentity: HTTPRequestIdentity?
+    ) async throws -> StoredSettingValue {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func putNavigationShortcutItem(
+        _ item: PrimaryMenuItem,
+        present: Bool,
+        profileId: String?,
+        requestIdentity: HTTPRequestIdentity?
+    ) async throws -> StoredSettingValue {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func deleteValue(
+        key: SettingKey,
+        scope: SettingScopeIdentity,
+        profileId: String?,
+        requestIdentity: HTTPRequestIdentity?
+    ) async throws {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func requestsStatus() async throws -> RequestsFeatureStatus {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func requestsSearch(query: String, mediaType: RequestMediaType, page: Int) async throws -> RequestMediaPage {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func requestsDiscover() async throws -> RequestDiscoverLayout {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func requestsDiscoverRow(key: String, page: Int) async throws -> RequestDiscoverySection {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func requestsDetail(mediaType: RequestMediaType, tmdbId: Int) async throws -> RequestMediaDetail {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func createRequest(_ input: CreateRequestInput) async throws -> MediaRequest {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func myRequests() async throws -> [MediaRequest] {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func cancelRequest(id: String, reason: String?) async throws -> MediaRequest {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func removeFailedRequest(id: String) async throws {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func followRequestMedia(mediaType: RequestMediaType, tmdbId: Int) async throws -> RequestState {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func unfollowRequestMedia(mediaType: RequestMediaType, tmdbId: Int) async throws {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 

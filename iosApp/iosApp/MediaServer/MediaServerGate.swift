@@ -4,8 +4,8 @@ import Foundation
 /// importing Silo adapter details at every call site.
 enum MediaServerGate {
     /// Transitional Silo wire facade for screens that still need APIv2 DTOs,
-    /// Live TV, downloads, requests, or peer-control. Prefer typed methods
-    /// below when a Kyro domain shape exists.
+    /// Live TV, downloads, auth/playback, or peer-control. Prefer typed
+    /// methods below (settings/requests are on the gate).
     ///
     /// Nonisolated so background actors can reach it the same way they
     /// previously reached ``SiloAPI/shared``.
@@ -455,6 +455,180 @@ enum MediaServerGate {
     @MainActor
     static func watchTrickplay(contentId: String, fileId: Int) async throws -> ServerTrickplay {
         try await client.watchTrickplay(contentId: contentId, fileId: fileId)
+    }
+
+    // MARK: Settings
+
+    @MainActor
+    static func getContractCapabilities(
+        requestIdentity: HTTPRequestIdentity? = nil
+    ) async -> SettingsCapabilitiesResult {
+        await client.getContractCapabilities(requestIdentity: requestIdentity)
+    }
+
+    @MainActor
+    static func overlayConfig(requestIdentity: HTTPRequestIdentity? = nil) async throws -> APIv2OverlayConfig {
+        try await client.overlayConfig(requestIdentity: requestIdentity)
+    }
+
+    @MainActor
+    static func getEffectiveValues(
+        keys: [SettingKey] = [],
+        libraryIds: [Int] = [],
+        seriesIds: [String] = [],
+        requestIdentity: HTTPRequestIdentity? = nil
+    ) async throws -> EffectiveSettingValuesResponse {
+        try await client.getEffectiveValues(
+            keys: keys,
+            libraryIds: libraryIds,
+            seriesIds: seriesIds,
+            requestIdentity: requestIdentity
+        )
+    }
+
+    @MainActor
+    @discardableResult
+    static func putValue(
+        key: SettingKey,
+        scope: SettingScopeIdentity,
+        value: SettingJSONValue,
+        profileId: String? = nil,
+        requestIdentity: HTTPRequestIdentity? = nil
+    ) async throws -> StoredSettingValue {
+        try await client.putValue(
+            key: key,
+            scope: scope,
+            value: value,
+            profileId: profileId,
+            requestIdentity: requestIdentity
+        )
+    }
+
+    @MainActor
+    @discardableResult
+    static func putNavigationShortcutItem(
+        _ item: PrimaryMenuItem,
+        present: Bool,
+        profileId: String? = nil,
+        requestIdentity: HTTPRequestIdentity? = nil
+    ) async throws -> StoredSettingValue {
+        try await client.putNavigationShortcutItem(
+            item,
+            present: present,
+            profileId: profileId,
+            requestIdentity: requestIdentity
+        )
+    }
+
+    @MainActor
+    static func deleteValue(
+        key: SettingKey,
+        scope: SettingScopeIdentity,
+        profileId: String? = nil,
+        requestIdentity: HTTPRequestIdentity? = nil
+    ) async throws {
+        try await client.deleteValue(
+            key: key,
+            scope: scope,
+            profileId: profileId,
+            requestIdentity: requestIdentity
+        )
+    }
+
+    // MARK: Requests
+
+    @MainActor
+    static func requestsStatus() async throws -> RequestsFeatureStatus {
+        try await client.requestsStatus()
+    }
+
+    @MainActor
+    static func requestsSearch(
+        query: String,
+        mediaType: RequestMediaType = .all,
+        page: Int = 1
+    ) async throws -> RequestMediaPage {
+        try await reprobingWhenRequestsAreOff {
+            try await client.requestsSearch(query: query, mediaType: mediaType, page: page)
+        }
+    }
+
+    @MainActor
+    static func requestsDiscover() async throws -> RequestDiscoverLayout {
+        try await reprobingWhenRequestsAreOff {
+            try await client.requestsDiscover()
+        }
+    }
+
+    @MainActor
+    static func requestsDiscoverRow(key: String, page: Int) async throws -> RequestDiscoverySection {
+        try await reprobingWhenRequestsAreOff {
+            try await client.requestsDiscoverRow(key: key, page: page)
+        }
+    }
+
+    @MainActor
+    static func requestsDetail(mediaType: RequestMediaType, tmdbId: Int) async throws -> RequestMediaDetail {
+        try await reprobingWhenRequestsAreOff {
+            try await client.requestsDetail(mediaType: mediaType, tmdbId: tmdbId)
+        }
+    }
+
+    @MainActor
+    static func createRequest(_ input: CreateRequestInput) async throws -> MediaRequest {
+        try await reprobingWhenRequestsAreOff {
+            try await client.createRequest(input)
+        }
+    }
+
+    @MainActor
+    static func myRequests() async throws -> [MediaRequest] {
+        try await reprobingWhenRequestsAreOff {
+            try await client.myRequests()
+        }
+    }
+
+    @MainActor
+    static func cancelRequest(id: String, reason: String? = nil) async throws -> MediaRequest {
+        try await reprobingWhenRequestsAreOff {
+            try await client.cancelRequest(id: id, reason: reason)
+        }
+    }
+
+    @MainActor
+    static func removeFailedRequest(id: String) async throws {
+        try await reprobingWhenRequestsAreOff {
+            try await client.removeFailedRequest(id: id)
+        }
+    }
+
+    @MainActor
+    static func followRequestMedia(mediaType: RequestMediaType, tmdbId: Int) async throws -> RequestState {
+        try await reprobingWhenRequestsAreOff {
+            try await client.followRequestMedia(mediaType: mediaType, tmdbId: tmdbId)
+        }
+    }
+
+    @MainActor
+    static func unfollowRequestMedia(mediaType: RequestMediaType, tmdbId: Int) async throws {
+        try await reprobingWhenRequestsAreOff {
+            try await client.unfollowRequestMedia(mediaType: mediaType, tmdbId: tmdbId)
+        }
+    }
+
+    /// A requests call refused because the capability is off or the account
+    /// is blocked means the cached flag may be stale: re-probe so entry
+    /// points hide and an open Requests screen closes.
+    @MainActor
+    private static func reprobingWhenRequestsAreOff<T>(_ call: () async throws -> T) async throws -> T {
+        do {
+            return try await call()
+        } catch {
+            if RequestsFeatureStore.shouldReprobe(after: error) {
+                Task { @MainActor in await RequestsFeatureStore.shared.refresh() }
+            }
+            throw error
+        }
     }
 
     // MARK: Progress / personal
