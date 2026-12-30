@@ -5,19 +5,31 @@ This folder holds **Silo Server–specific** client code for Kyro X.
 ## Origin and license
 
 Kyro X’s Apple clients were derived from Silo Apple (`Silo-Server/silo-apple`).
-Code that still implements Silo’s HTTP, Bonjour, and LAN contracts remains
-**Silo-derived** under the repository’s AGPL-3.0-or-later license (and the App
-Store exception in `APPSTORE-EXCEPTION.md`). Attribution and license notices
-required by that license **must be retained**.
+Code that still implements Silo’s HTTP via legacy `Networking/SiloAPI` +
+`APIv2*` remains **Silo-derived** under AGPL-3.0-or-later (+ App Store
+exception). Attribution and license notices **must be retained** until those
+files are replaced.
 
 Renaming types or moving files into this folder does **not** erase
-derivative-work history. A clean-room rewrite of these adapters (from Silo API
-*behavior*, without copying upstream implementation) is the only path to code
-that is not Silo-derived.
+derivative-work history.
+
+## Clean-room catalog slice (Round 3)
+
+| File | Role |
+| --- | --- |
+| `SiloWireModels.swift` | Decoder/encoder shapes for published OpenAPI fields |
+| `SiloWireHTTP.swift` | Minimal URLSession `/api/v2` helper (not `HTTPClient`) |
+| `SiloCatalogTransport.swift` | Catalog/session reads against OpenAPI routes |
+| `SiloDomainMapping.swift` | Wire → `KyroMedia*` mapping |
+| `SiloMediaServerAdapter.swift` | `MediaServerClient` using the transport above |
+
+`SiloMediaServerAdapter` catalog methods **do not** call `SiloAPI` /
+`APIv2Client`. Transitional UI still reaches legacy Silo networking through
+`MediaServerGate.silo` → `SiloAPI.shared`.
 
 ## What belongs here
 
-- Mapping between Silo `/api/v2` DTOs (`APIv2*`) and Kyro domain models
+- Mapping between Silo `/api/v2` wire JSON and Kyro domain models
 - Silo Bonjour service types (`_silo._tcp`, `_silopair._tcp`, `_silocast._tcp`)
 - Silo peer-control framing (`SiloControl*`, `SiloFrame`) when relocated
 - Any unavoidable Silo product assumptions
@@ -28,13 +40,3 @@ that is not Silo-derived.
 - Kyro-owned `MediaServerClient` protocol and domain models
   (`iosApp/iosApp/MediaServer/`)
 - Jon’s Kyro feature tree (`iosApp/iosApp/Kyro/`)
-
-## Current layout
-
-| File | Role |
-| --- | --- |
-| `SiloMediaServerAdapter.swift` | `MediaServerClient` adapter over `SiloAPI` |
-| `SiloDomainMapping.swift` | APIv2 / legacy model → Kyro domain mapping |
-
-Broader Silo networking still lives under `Networking/` (`SiloAPI.swift`,
-`APIv2/`, …) until those files are relocated here in later slices.
