@@ -220,6 +220,14 @@ struct KyroHomeRow: Identifiable, Hashable, Sendable, Codable {
     var items: [KyroMediaItem]
 }
 
+/// One page of catalog/search results with an opaque continuation cursor.
+struct KyroCatalogPage: Hashable, Sendable {
+    var items: [KyroMediaItem]
+    var cursor: String?
+    var total: Int?
+    var totalExact: Bool
+}
+
 struct KyroAuthSession: Hashable, Sendable, Codable {
     var serverURL: String
     var serverKind: MediaServerKind

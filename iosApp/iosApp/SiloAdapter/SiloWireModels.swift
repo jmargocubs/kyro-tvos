@@ -21,6 +21,14 @@ struct SiloWireUserLibrary: Decodable, Sendable {
     let id: String
     let name: String
     let type: String
+    let sortOrder: Int?
+    let posterUrl: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, type
+        case sortOrder = "sort_order"
+        case posterUrl = "poster_url"
+    }
 }
 
 struct SiloWireUserLibraryPage: Decodable, Sendable {
@@ -103,12 +111,17 @@ struct SiloWireCatalogItem: Decodable, Sendable {
     let userData: SiloWireWatchRollup?
     let seasonNumber: Int?
     let episodeNumber: Int?
+    let seriesId: String?
     let tagline: String?
+    let positionSeconds: Double?
+    let durationSeconds: Double?
+    let progressUpdatedAt: String?
 
     enum CodingKeys: String, CodingKey {
         case contentId = "content_id"
         case type, title, year, overview, runtime, genres, tagline
         case seriesTitle = "series_title"
+        case seriesId = "series_id"
         case posterUrl = "poster_url"
         case backdropUrl = "backdrop_url"
         case stillUrl = "still_url"
@@ -123,6 +136,9 @@ struct SiloWireCatalogItem: Decodable, Sendable {
         case userData = "user_data"
         case seasonNumber = "season_number"
         case episodeNumber = "episode_number"
+        case positionSeconds = "position_seconds"
+        case durationSeconds = "duration_seconds"
+        case progressUpdatedAt = "progress_updated_at"
     }
 }
 
@@ -146,11 +162,43 @@ struct SiloWirePageInfo: Decodable, Sendable {
 struct SiloWireHomeSection: Decodable, Sendable {
     let id: String
     let title: String
+    let sectionType: String?
+    let featured: Bool?
+    let itemLimit: Int?
+    let totalCount: Int?
+    let isCustom: Bool?
+    let customized: Bool?
+    let titleKey: String?
+    let titleArgs: [String: String]?
     let items: [SiloWireCatalogItem]
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, featured, items
+        case sectionType = "section_type"
+        case itemLimit = "item_limit"
+        case totalCount = "total_count"
+        case isCustom = "is_custom"
+        case customized
+        case titleKey = "title_key"
+        case titleArgs = "title_args"
+    }
 }
 
 struct SiloWireHomeSectionsResponse: Decodable, Sendable {
     let sections: [SiloWireHomeSection]
+}
+
+/// Cursor page for `POST /api/v2/catalog/query` search results.
+struct SiloWireCatalogSearchPage: Decodable, Sendable {
+    let items: [SiloWireCatalogItem]
+    let total: Int?
+    let totalExact: Bool?
+    let page: SiloWirePageInfo?
+
+    enum CodingKeys: String, CodingKey {
+        case items, total, page
+        case totalExact = "total_exact"
+    }
 }
 
 // MARK: - Detail / seasons / episodes / watch

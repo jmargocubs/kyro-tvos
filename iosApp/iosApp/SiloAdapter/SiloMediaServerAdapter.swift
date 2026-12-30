@@ -56,9 +56,18 @@ actor SiloMediaServerAdapter: MediaServerClient {
         return sections.map(SiloDomainMapping.homeRow(from:))
     }
 
+    func homeSectionsDocument() async throws -> SectionsResponse {
+        try await catalog.homeSectionsDocument()
+    }
+
     func libraries() async throws -> [KyroLibrary] {
         let rows = try await catalog.userLibraries()
         return rows.map(SiloDomainMapping.library(from:))
+    }
+
+    func librariesDocument() async throws -> LibrariesResponse {
+        let rows = try await catalog.userLibraries()
+        return try SiloDomainMapping.librariesResponse(from: rows)
     }
 
     func item(id: KyroItemID) async throws -> KyroMediaItem {
@@ -69,6 +78,17 @@ actor SiloMediaServerAdapter: MediaServerClient {
     func search(query: String, limit: Int) async throws -> [KyroMediaItem] {
         let items = try await catalog.search(query: query, limit: limit)
         return items.map(SiloDomainMapping.item(from:))
+    }
+
+    func searchPage(query: String, type: String?, limit: Int, cursor: String?) async throws -> KyroCatalogPage {
+        let page = try await catalog.searchPage(query: query, type: type, limit: limit, cursor: cursor)
+        let mapped = SiloDomainMapping.searchPage(from: page)
+        return KyroCatalogPage(
+            items: mapped.items,
+            cursor: mapped.cursor,
+            total: mapped.total,
+            totalExact: mapped.totalExact
+        )
     }
 
     func similarItems(id: KyroItemID, limit: Int) async throws -> [KyroMediaItem] {

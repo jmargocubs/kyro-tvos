@@ -1402,7 +1402,7 @@ struct ContentView: View {
         didAttemptDebugAutoPlay = true
 
         do {
-            let home = try await MediaServerGate.silo.homeSections()
+            let home = try await MediaServerGate.homeSections()
             guard let contentId = home.sections.lazy
                 .compactMap({ $0.items.first?.contentId })
                 .first else {
@@ -1497,45 +1497,46 @@ struct ContentView: View {
         }
     }
     private func resolveDebugSearchContentId(query: String) async throws -> String {
-        let response = try await MediaServerGate.silo.catalogPage(.search(query, type: nil, limit: 20)).response
+        let page = try await MediaServerGate.searchPage(query: query, type: nil, limit: 20)
+        let items = page.items
 
         let normalizedQuery = query.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        let preferredItem = response.items.first { item in
-            item.type == "series" &&
+        let preferredItem = items.first { item in
+            item.kind == .series &&
             item.title.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current) == normalizedQuery
-        } ?? response.items.first { item in
+        } ?? items.first { item in
             item.title.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current) == normalizedQuery
-        } ?? response.items.first
+        } ?? items.first
 
         guard let preferredItem else {
             throw DebugAutoPlayError.noSearchResults(query: query)
         }
 
-        if preferredItem.type == "series" {
-            let seasons = try await MediaServerGate.silo.seasons(seriesId: preferredItem.contentId)
-            guard let firstSeason = seasons.seasons.sorted(by: { $0.seasonNumber < $1.seasonNumber }).first else {
+        if preferredItem.kind == .series {
+            let seasons = try await MediaServerGate.seasons(seriesID: preferredItem.id.rawValue)
+            guard let firstSeason = seasons.sorted(by: { $0.seasonNumber < $1.seasonNumber }).first else {
                 throw DebugAutoPlayError.noPlayableEpisode(seriesTitle: preferredItem.title)
             }
 
-            let episodes = try await MediaServerGate.silo.episodes(
-                seriesId: preferredItem.contentId,
+            let episodes = try await MediaServerGate.episodes(
+                seriesID: preferredItem.id.rawValue,
                 seasonNumber: firstSeason.seasonNumber
             )
-            guard let firstEpisode = episodes.episodes
-                .sorted(by: { $0.episodeNumber < $1.episodeNumber })
+            guard let firstEpisode = episodes
+                .sorted(by: { ($0.episodeNumber ?? 0) < ($1.episodeNumber ?? 0) })
                 .first else {
                 throw DebugAutoPlayError.noPlayableEpisode(seriesTitle: preferredItem.title)
             }
 
             print(
                 "[DebugPlaySearch] Resolved '\(query)' to series=\(preferredItem.title) " +
-                "season=\(firstSeason.seasonNumber) episode=\(firstEpisode.episodeNumber) contentId=\(firstEpisode.contentId)"
+                "season=\(firstSeason.seasonNumber) episode=\(firstEpisode.episodeNumber ?? 0) contentId=\(firstEpisode.id.rawValue)"
             )
-            return firstEpisode.contentId
+            return firstEpisode.id.rawValue
         }
 
-        print("[DebugPlaySearch] Resolved '\(query)' to \(preferredItem.type) contentId=\(preferredItem.contentId)")
-        return preferredItem.contentId
+        print("[DebugPlaySearch] Resolved '\(query)' to \(preferredItem.mediaTypeKey) contentId=\(preferredItem.id.rawValue)")
+        return preferredItem.id.rawValue
     }
     #endif
 

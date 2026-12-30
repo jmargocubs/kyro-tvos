@@ -683,7 +683,7 @@ struct CreateProfileView: View {
         }
         defer { isRetryingLibraries = false }
         do {
-            libraries = try await MediaServerGate.silo.libraries().libraries
+            libraries = try await MediaServerGate.librariesList().libraries
             libraryLoad = .loaded
         } catch {
             libraryLoad = .failed(ErrorState(error).message)

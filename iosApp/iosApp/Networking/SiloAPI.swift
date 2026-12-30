@@ -97,13 +97,6 @@ actor SiloAPI {
 
     // --- Home / sections ---
 
-    /// The acting profile's Home rows. The read carries the owner it was
-    /// fetched for so a caller can refuse to apply it after a switch.
-    func homeSections() async throws -> APIv2HomeSectionsRead {
-        let auth = try await detailReadAuth()
-        return try await apiV2Client.homeSections(artwork: await artworkQuery(.home), auth: auth)
-    }
-
     /// True while `auth` still names the active server, account and profile.
     func isCurrentOwner(_ auth: CapturedOrdinaryRequestAuth) async -> Bool {
         await tokenStore.currentOrdinaryRequestAuth(matchingIdentityOf: auth) != nil
@@ -375,14 +368,6 @@ actor SiloAPI {
     }
 
     // --- Libraries ---
-
-    /// `GET /api/v2/user/libraries`. The rows keep their numeric app IDs; a
-    /// row whose ID is not a canonical positive integer fails the whole read
-    /// rather than disappearing from the list.
-    func libraries() async throws -> LibrariesResponse {
-        let rows = try await apiV2Client.userLibraries()
-        return LibrariesResponse(libraries: try rows.map(Library.init(v2:)))
-    }
 
     /// The library's Collections tab. Personal collections in it belong to
     /// the acting profile, so a tab read for one profile is never returned

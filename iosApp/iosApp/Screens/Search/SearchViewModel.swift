@@ -115,8 +115,11 @@ class SearchViewModel {
         category: "Search"
     )
     /// Where the next page of the current results starts; `nil` after the
-    /// last page. A new search replaces it.
-    private var continuation: APIv2CatalogContinuation?
+    /// last page. A new search replaces it. Opaque cursor from clean-room
+    /// `MediaServerGate.searchPage`.
+    private var continuation: String?
+    /// Media type used for the in-flight / last title search (needed to page).
+    private var continuationType: String?
     /// Bumped by every new search so a load-more for the previous results
     /// cannot append to (or hand its continuation to) the new ones.
     private var generation = 0
@@ -214,28 +217,35 @@ class SearchViewModel {
         error = nil
 
         do {
-            let page: CatalogListPage
+            let mediaType: String?
+            let page: KyroCatalogPage
             if let nextPage {
-                page = try await api.nextCatalogPage(nextPage)
+                mediaType = continuationType
+                page = try await MediaServerGate.searchPage(
+                    query: trimmed, type: mediaType, limit: pageSize, cursor: nextPage
+                )
             } else {
-                let mediaType = try await mediaScope()
+                mediaType = try await mediaScope()
                 guard !Task.isCancelled, myGeneration == generation else { return }
                 startPeopleSearch(for: trimmed, mediaScope: mediaType, generation: myGeneration)
-                page = try await api.catalogPage(.search(trimmed, type: mediaType, limit: pageSize))
+                page = try await MediaServerGate.searchPage(
+                    query: trimmed, type: mediaType, limit: pageSize, cursor: nil
+                )
+                continuationType = mediaType
             }
             guard !Task.isCancelled, myGeneration == generation else { return }
-            let response = page.response
+            let cards = page.items.map(SiloDomainMapping.legacyBrowseCard(from:))
 
-            if reset || page.startsOver {
-                results = response.items
+            if reset {
+                results = cards
             } else {
                 let existingIds = Set(results.map(\.contentId))
-                results.append(contentsOf: response.items.filter { !existingIds.contains($0.contentId) })
+                results.append(contentsOf: cards.filter { !existingIds.contains($0.contentId) })
             }
 
-            continuation = page.continuation
-            total = response.total ?? results.count
-            hasMore = page.continuation != nil
+            continuation = page.cursor
+            total = page.total ?? results.count
+            hasMore = page.cursor != nil
             hasSearched = true
         } catch let err {
             guard !Task.isCancelled, myGeneration == generation else { return }
@@ -246,7 +256,9 @@ class SearchViewModel {
                 total = 0
                 hasMore = false
                 continuation = nil
+                continuationType = nil
                 hasSearched = true
+
             }
         }
         isSearching = false
@@ -331,5 +343,6 @@ class SearchViewModel {
         hasMore = false
         total = 0
         continuation = nil
+        continuationType = nil
     }
 }

@@ -3261,11 +3261,11 @@ class PlayerViewModel {
             }
 
             do {
-                let read = try await MediaServerGate.silo.homeSections()
-                let isCurrentOwner = await MediaServerGate.silo.isCurrentOwner(read.auth)
+                let profileID = await MediaServerGate.currentProfileID()
+                let response = try await MediaServerGate.homeSections()
+                let isCurrentOwner = await MediaServerGate.currentProfileID() == profileID
                 guard !Task.isCancelled, !self.isDisposed else { return }
                 guard isCurrentOwner else { throw HTTPError.requestIdentityChanged }
-                let response = read.response
                 let items = await self.resolveOnDeckItems(from: response, currentDetail: detail)
                 // A newer load cancels this task; its items would become that
                 // load's Up Next pick.

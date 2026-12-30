@@ -24,7 +24,7 @@ enum StartupContentPrefetcher {
     private static let browsePageSize = 60
 
     private static let profiles = SharedFetch<[UserProfile]>()
-    private static let homeSections = SharedFetch<APIv2HomeSectionsRead>()
+    private static let homeSections = SharedFetch<SectionsResponse>()
     private static let recommendations = SharedFetch<SectionsResponse>()
     /// Most screens read the library list as they appear; reuse a result this
     /// fresh instead of repeating the request at launch.
@@ -138,13 +138,13 @@ enum StartupContentPrefetcher {
         #if os(iOS) || os(tvOS)
         let probe = PrefetchProbe.begin("home_sections", isOriginator: !homeSections.isInFlight)
         #endif
-        let task = homeSections.join { try await MediaServerGate.silo.homeSections() }
+        let task = homeSections.join { try await MediaServerGate.homeSections() }
         let writeToken = homeSections.writeToken
         do {
-            let read = try await task.value
+            let response = try await task.value
             // The rows belong to the profile they were fetched for. Never
             // cache or show them once the session acts as someone else.
-            let isCurrentOwner = await MediaServerGate.silo.isCurrentOwner(read.auth)
+            let isCurrentOwner = await MediaServerGate.currentProfileID() == requestProfileID
             try validateProfileScopedGeneration(profileGeneration)
             try validateHomeSectionsGeneration(homeGeneration)
             guard isCurrentOwner else { throw HTTPError.requestIdentityChanged }
@@ -152,9 +152,9 @@ enum StartupContentPrefetcher {
             #if os(iOS) || os(tvOS)
             probe.finish(error: nil)
             #endif
-            ResponseCache.shared.set(read.response, for: CacheKey.homeSections, fetchedAt: writeToken)
-            prefetchHomeArtwork(for: read.response)
-            return read.response
+            ResponseCache.shared.set(response, for: CacheKey.homeSections, fetchedAt: writeToken)
+            prefetchHomeArtwork(for: response)
+            return response
         } catch {
             homeSections.finish(task, value: nil)
             // Emitted before the recovery call: `recoverFromInvalidProfile`
@@ -177,8 +177,13 @@ enum StartupContentPrefetcher {
         // v2 names a locked profile without a valid X-Profile-Token this way.
         // A missing profile is a plain `not_found`, which v2 does not tell
         // apart from any other missing resource.
-        guard case .problem(let problem) = error as? APIv2Error else { return false }
-        return problem.identifier == "profile_verification_required"
+        if case .problem(let problem) = error as? APIv2Error {
+            return problem.identifier == "profile_verification_required"
+        }
+        if case .badStatus(let code, let body) = error as? SiloWireHTTPError {
+            return code == 403 && body.contains("profile_verification_required")
+        }
+        return false
     }
 
     #if os(iOS) || os(tvOS)
@@ -190,6 +195,7 @@ enum StartupContentPrefetcher {
     /// called from `PrefetchProbe.finish`.
     nonisolated static func prefetchFailureReason(_ error: Error) -> String {
         if indicatesCancellation(error) { return "cancelled" }
+        if indicatesInvalidProfile(error) { return "invalid_profile" }
         if let apiError = error as? APIv2Error {
             if indicatesInvalidProfile(apiError) { return "invalid_profile" }
             switch apiError {
@@ -201,6 +207,18 @@ enum StartupContentPrefetcher {
                 return statusReason(statusCode)
             default:
                 return "decode_failed"
+            }
+        }
+        if let wireError = error as? SiloWireHTTPError {
+            switch wireError {
+            case .badStatus(let code, _):
+                return statusReason(code)
+            case .decoding:
+                return "decode_failed"
+            case .transport:
+                return "network"
+            case .missingServerURL, .missingAccessToken, .invalidURL:
+                return "other"
             }
         }
         // v2 reads decode their 2xx bodies outside `mapErrors`, so a
@@ -346,7 +364,7 @@ enum StartupContentPrefetcher {
         #endif
         let task = userLibraries.join {
             async let hidden = HiddenLibraryPreference.hiddenLibraryIds()
-            let response = try await MediaServerGate.silo.libraries()
+            let response = try await MediaServerGate.librariesList()
             return LibrariesResponse(
                 libraries: HiddenLibraryPreference.visibleLibraries(response.libraries, hiding: await hidden)
             )

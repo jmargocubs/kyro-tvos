@@ -60,6 +60,18 @@ actor SiloCatalogTransport {
         return response.sections
     }
 
+    /// Full Home document (OpenAPI `/api/v2/home/sections`) with artwork
+    /// sizing. Used by Home UI until rows are `KyroHomeRow`-native.
+    func homeSectionsDocument() async throws -> SectionsResponse {
+        let wireSession = try await session(requiresProfile: true)
+        let query = await ImageSizeCapability.shared.requestQueryForImageRequest(.home)
+        return try await SiloWireHTTP.getSectionsResponse(
+            "/api/v2/home/sections",
+            query: query,
+            session: wireSession
+        )
+    }
+
     func catalogItem(id: String) async throws -> SiloWireCatalogItemDetail {
         let escaped = pathSegment(id)
         return try await SiloWireHTTP.get(
@@ -69,13 +81,21 @@ actor SiloCatalogTransport {
     }
 
     func search(query: String, limit: Int) async throws -> [SiloWireCatalogItem] {
-        let body = SiloWireCatalogQueryBody(q: query, limit: limit)
-        let page: SiloWireCatalogItemPage = try await SiloWireHTTP.postJSON(
+        try await searchPage(query: query, type: nil, limit: limit, cursor: nil).items
+    }
+
+    func searchPage(
+        query: String,
+        type: String?,
+        limit: Int,
+        cursor: String?
+    ) async throws -> SiloWireCatalogSearchPage {
+        let body = SiloWireCatalogQueryBody(q: query, limit: limit, type: type, cursor: cursor)
+        return try await SiloWireHTTP.postJSON(
             "/api/v2/catalog/query",
             body: body,
             session: try await session(requiresProfile: true)
         )
-        return page.items
     }
 
     func similarItems(id: String, limit: Int) async throws -> [SiloWireCatalogItem] {

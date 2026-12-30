@@ -24,12 +24,23 @@ final class HomeSectionsAPITests: XCTestCase {
         return try XCTUnwrap(object as? [String: String])
     }
 
+
+    /// Temporary stand-in for deleted `SiloAPI.homeSections` in legacy API tests.
+    private func readHomeSections(_ api: SiloAPI, tokens: TokenStore) async throws -> APIv2HomeSectionsRead {
+        guard let auth = await tokens.captureOrdinaryRequestAuth() else {
+            throw HTTPError.requestIdentityChanged
+        }
+        let artwork = await api.artworkQuery(.home)
+        let read = try await api.apiV2Client.homeSections(artwork: artwork, auth: auth)
+        return APIv2HomeSectionsRead(auth: read.auth, response: read.response)
+    }
+
     func testSectionsReadAsTheActingProfileAndStayOwnedByIt() async throws {
         let stub = APIv2TestStub()
         let (api, tokens) = try await client(stub: stub)
         stub.reply(path: "/api/v2/home/sections", 200, sectionsJSON)
 
-        let read = try await api.homeSections()
+        let read = try await readHomeSections(api, tokens: tokens)
 
         XCTAssertEqual(stub.requests.count, 1)
         let request = try XCTUnwrap(stub.requests.first)
@@ -50,12 +61,12 @@ final class HomeSectionsAPITests: XCTestCase {
 
     func testSectionsSurfaceProblemsInsteadOfAnEmptyHome() async throws {
         let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let (api, tokens) = try await client(stub: stub)
         stub.reply(path: "/api/v2/home/sections", 403,
             #"{"type":"https://siloserver.org/docs/api/v2/problems/profile_verification_required","title":"Profile verification required","status":403,"detail":"Verify the profile."}"#)
 
         do {
-            _ = try await api.homeSections()
+            _ = try await readHomeSections(api, tokens: tokens)
             XCTFail("A problem response must not become an empty Home")
         } catch {
             XCTAssertTrue(StartupContentPrefetcher.indicatesInvalidProfile(error))
@@ -65,11 +76,11 @@ final class HomeSectionsAPITests: XCTestCase {
 
     func testMalformedSectionsBodyIsReportedAsADecodeFailure() async throws {
         let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
+        let (api, tokens) = try await client(stub: stub)
         stub.reply(path: "/api/v2/home/sections", 200, #"{"sections":{}}"#)
 
         do {
-            _ = try await api.homeSections()
+            _ = try await readHomeSections(api, tokens: tokens)
             XCTFail("A malformed body must not become an empty Home")
         } catch {
             XCTAssertEqual(StartupContentPrefetcher.prefetchFailureReason(error), "decode_failed")

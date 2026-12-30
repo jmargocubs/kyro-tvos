@@ -32,9 +32,14 @@ protocol MediaServerClient: Actor {
     // MARK: Library / browse / search
 
     func homeRows() async throws -> [KyroHomeRow]
+    /// Transitional Home document for screens still on `SectionsResponse`.
+    func homeSectionsDocument() async throws -> SectionsResponse
     func libraries() async throws -> [KyroLibrary]
+    /// Transitional library list for screens still on `LibrariesResponse`.
+    func librariesDocument() async throws -> LibrariesResponse
     func item(id: KyroItemID) async throws -> KyroMediaItem
     func search(query: String, limit: Int) async throws -> [KyroMediaItem]
+    func searchPage(query: String, type: String?, limit: Int, cursor: String?) async throws -> KyroCatalogPage
     func similarItems(id: KyroItemID, limit: Int) async throws -> [KyroMediaItem]
     func favoriteItems() async throws -> [KyroMediaItem]
     func watchlistItems() async throws -> [KyroMediaItem]
@@ -109,7 +114,15 @@ actor UnsupportedMediaServerClient: MediaServerClient {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
+    func homeSectionsDocument() async throws -> SectionsResponse {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
     func libraries() async throws -> [KyroLibrary] {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func librariesDocument() async throws -> LibrariesResponse {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
@@ -118,6 +131,10 @@ actor UnsupportedMediaServerClient: MediaServerClient {
     }
 
     func search(query: String, limit: Int) async throws -> [KyroMediaItem] {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func searchPage(query: String, type: String?, limit: Int, cursor: String?) async throws -> KyroCatalogPage {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 

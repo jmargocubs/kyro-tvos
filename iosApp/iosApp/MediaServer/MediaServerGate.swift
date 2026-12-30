@@ -53,9 +53,21 @@ enum MediaServerGate {
         try await client.homeRows()
     }
 
+    /// Transitional Home document (`SectionsResponse`) via clean-room transport.
+    @MainActor
+    static func homeSections() async throws -> SectionsResponse {
+        try await client.homeSectionsDocument()
+    }
+
     @MainActor
     static func libraries() async throws -> [KyroLibrary] {
         try await client.libraries()
+    }
+
+    /// Transitional library list (`LibrariesResponse`) via clean-room transport.
+    @MainActor
+    static func librariesList() async throws -> LibrariesResponse {
+        try await client.librariesDocument()
     }
 
     @MainActor
@@ -71,6 +83,16 @@ enum MediaServerGate {
     @MainActor
     static func search(query: String, limit: Int = 40) async throws -> [KyroMediaItem] {
         try await client.search(query: query, limit: limit)
+    }
+
+    @MainActor
+    static func searchPage(
+        query: String,
+        type: String? = nil,
+        limit: Int = 40,
+        cursor: String? = nil
+    ) async throws -> KyroCatalogPage {
+        try await client.searchPage(query: query, type: type, limit: limit, cursor: cursor)
     }
 
     @MainActor
