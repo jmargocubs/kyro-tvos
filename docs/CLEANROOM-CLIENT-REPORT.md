@@ -23,10 +23,11 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 | Metric | Value |
 | --- | ---: |
-| Swift files under `iosApp/iosApp` | **~967** (after Round 3 adds) |
-| Total lines | **~302.7k** |
-| **silo_derived** | **~864 files / ~271.9k lines (~90.1%)** |
-| **jon_original** | **~103 files / ~30.9k lines (~9.9%)** |
+| Swift files under `iosApp/iosApp` | **967** |
+| Total lines | **302,433** |
+| **silo_derived** | **864 files / 271,856 lines (89.9%)** |
+| **jon_original** | **103 files / 30,577 lines (10.1%)** |
+| Round 3 HEAD | `54b33397` |
 | `Networking/` still Silo-derived | **104 files / 28,542 lines** |
 | Jon `Kyro/` tree | **92 files / 28,989 lines** |
 | Files with `MediaServerGate.silo` | **58** |
