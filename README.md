@@ -65,9 +65,9 @@ open Silo.xcodeproj
 ```
 
 > **Migration note:** the generated project and schemes are still named `Silo` /
-> `KyroTV` / `KyroMac` (Swift module continuity). User-facing display name,
-> bundle IDs, and URL scheme are already Kyro (`com.cubbiestream.kyro*`,
-> `kyro://`). Renaming targets is a later phase — see the plan.
+> `KyroTV` / `KyroMac` (Swift module continuity). User-facing display name is
+> **Kyro X**; bundle IDs and URL scheme remain `com.cubbiestream.kyro*` /
+> `kyro://`. Renaming targets is a later phase — see the plan.
 
 Build without local signing:
 

@@ -25,7 +25,7 @@ the tree.
 | App Group | `group.com.cubbiestream.kyro` | Top Shelf, shared state |
 | Keychain group | `com.cubbiestream.kyro.shared` | Auth tokens |
 | URL scheme | `kyro` (`AppEdition`, Info.plist) | Legacy `silo` / `continuum` aliases still accepted where `inheritsLegacyData` |
-| CFBundleDisplayName | `Kyro` | iOS hard-coded; tvOS via `SILO_TV_DISPLAY_NAME` |
+| CFBundleDisplayName | `Kyro X` | iOS hard-coded; tvOS via `SILO_TV_DISPLAY_NAME` (Jon 2026-12-30) |
 | Kyro feature tree | `iosApp/iosApp/Kyro/` | Intro, sports, radio, shell, brand assets |
 | iPhone wordmark | `KyroBrand` / C3 halo | Already non-Silo |
 
@@ -86,14 +86,15 @@ describe the Silo API version, not the app.
 | Field | Value |
 | --- | --- |
 | Product | **Kyro X** |
-| Short UI name | **Kyro** (Springboard / Top Shelf label; fits icon captions) |
+| Short UI / SpringBoard / Top Shelf | **Kyro X** (Jon correction 2026-12-30) |
 | Bundle IDs | Keep `com.cubbiestream.kyro*` |
 | URL scheme | Keep `kyro` |
 | Server relationship | First-party client for **Silo Server**; architecture allows other adapters later |
 | Upstream | Derived from Silo Apple (`Silo-Server/silo-apple`); credit in README |
 
-Decision for Jon: whether Springboard should say **Kyro** or **Kyro X**. This
-plan keeps **Kyro** on the icon and **Kyro X** in docs/product copy.
+SpringBoard / Top Shelf / `AppBrand.name` / `CFBundleDisplayName` are all
+**Kyro X**. Internal target, module, and `PRODUCT_NAME` values may stay
+`Kyro` / `KyroTV`.
 
 ---
 

@@ -29,8 +29,9 @@ release automation lives in `fastlane/`. Standalone identity plan:
 `docs/STANDALONE-APP-PLAN.md`.
 
 XcodeGen project/target names may still say `Silo` / `KyroTV` during migration;
-user-facing display name, bundle IDs, and URL scheme are Kyro. Do not rename
-targets without a dedicated build-verified pass.
+user-facing display name is **Kyro X**; bundle IDs and URL scheme remain
+`com.cubbiestream.kyro*` / `kyro`. Do not rename targets without a dedicated
+build-verified pass.
 
 ## Server workspace context
 

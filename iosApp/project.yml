@@ -110,8 +110,9 @@ targets:
         # existing module references keep compiling during the rename.
         PRODUCT_MODULE_NAME: Kyro
         INFOPLIST_FILE: iosApp/Info.plist
-        # Kyro's iPhone icon lives in Kyro/KyroBrand.xcassets; the Silo
-        # AppIcon set stays in place for the macOS target.
+        # Kyro X iPhone icon (KyroXAppIcon). Legacy KyroAppIcon.appiconset
+        # is unused; see Kyro/KyroBrand.xcassets/README.md. Silo AppIcon
+        # remains for the macOS target.
         ASSETCATALOG_COMPILER_APPICON_NAME: KyroXAppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1,2"
@@ -204,6 +205,7 @@ targets:
         KYRO_FOCUS_DIAGNOSTICS_103: KYRO_FOCUS_DIAGNOSTICS
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) $(KYRO_FOCUS_DIAGNOSTICS_$(CURRENT_PROJECT_VERSION))"
         INFOPLIST_FILE: iosApp/tvOS-Info.plist
+        # Kyro X TV SpringBoard icon (Assets.xcassets/TVAppIcon.brandassets).
         ASSETCATALOG_COMPILER_APPICON_NAME: TVAppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: "NO"

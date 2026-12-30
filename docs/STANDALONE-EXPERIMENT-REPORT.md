@@ -59,7 +59,7 @@ Full plan: [`STANDALONE-APP-PLAN.md`](STANDALONE-APP-PLAN.md).
 | Decision | Choice |
 | --- | --- |
 | Product name | **Kyro X** |
-| Icon / short UI name | **Kyro** (fits Springboard; open question if Jon wants “Kyro X” there) |
+| Icon / short UI / SpringBoard name | **Kyro X** (Jon correction 2026-12-30) |
 | Bundle IDs / keychain / app group | **Keep** — changing them orphans installs |
 | Architecture | App shell → **`MediaServerClient`** → Silo adapter (`SiloAPI`) → HTTP |
 | Upstream | Prefer **deliberate divergence** for product code; keep APIv2 wire close |
@@ -85,7 +85,7 @@ Full plan: [`STANDALONE-APP-PLAN.md`](STANDALONE-APP-PLAN.md).
 
 | File | Change |
 | --- | --- |
-| `Components/AppBrand.swift` | `name = "Kyro"` on all platforms; add `productName = "Kyro X"`; wordmark uses Kyro assets on iOS/tvOS/macOS |
+| `Components/AppBrand.swift` | `name` / `productName` = `"Kyro X"`; wordmark uses Kyro X assets on iOS/tvOS/macOS |
 | `Components/SiloWordmarkView.swift` | Documented as **referential Silo Server** artwork only |
 | `DesignSystem/Marquee/MarqueeLayout.swift` | TV first-run header → `TVKyroWordmarkView` |
 | `DesignSystem/Marquee/MarqueeTV.swift` | Setup app-icon illustration → `KyroXWordmark` |
@@ -148,15 +148,15 @@ unsigned compile would confirm. `AppWordmarkView` on tvOS depends on
 4. Rename app-owned leftovers: Info.plist `SiloKeychainAccessGroup` → Kyro
    (dual-read), xcconfig file/var names `SILO_*` → `KYRO_*`.
 5. **Separate PR:** XcodeGen project/target/module rename + CI/SweetPad/fastlane.
-6. Decide upstream strategy (diverge vs wire-sync) and whether Springboard
-   should say **Kyro** or **Kyro X**.
+6. Decide upstream strategy (diverge vs wire-sync). SpringBoard display name
+   is **Kyro X** (Jon 2026-12-30).
 7. Optional: theme token rename (`SiloPrimary` → …) as its own visual pass.
 
 ---
 
 ## Open questions for Jon
 
-1. Springboard display name: keep **Kyro** or switch to **Kyro X**?
+1. ~~Springboard display name: keep **Kyro** or switch to **Kyro X**?~~ → **Kyro X** (2026-12-30).
 2. Is deliberate divergence from `silo-apple` OK, or do you want ongoing rebase?
 3. When (if ever) to burn a build-heavy target rename to `Kyro` / `KyroTV`?
 4. Should Kyro X ever connect to non-Silo servers in v1, or is the protocol
