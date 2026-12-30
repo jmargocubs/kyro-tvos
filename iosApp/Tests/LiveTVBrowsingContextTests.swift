@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class LiveTVBrowsingContextTests: XCTestCase {
     private let provider = UUID(uuidString: "11111111-1111-4111-8111-111111111111")!

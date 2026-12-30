@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 64: ATP match statistics (TennisMyLife data files), tournament news tier, and theScore
 /// player context. CSV rows are copied from the real files fetched 2026-11-12; theScore JSON is a

@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class AppEditionTests: XCTestCase {
     /// Existing installs depend on these exact names; a change signs people out.

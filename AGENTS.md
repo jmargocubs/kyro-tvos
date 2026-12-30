@@ -28,7 +28,7 @@ resources in `iosApp/Resources/`, and generated Xcode structure in
 release automation lives in `fastlane/`. Standalone identity plan:
 `docs/STANDALONE-APP-PLAN.md`.
 
-XcodeGen project/target names may still say `Silo` / `SiloTV` during migration;
+XcodeGen project/target names may still say `Silo` / `KyroTV` during migration;
 user-facing display name, bundle IDs, and URL scheme are Kyro. Do not rename
 targets without a dedicated build-verified pass.
 
@@ -48,8 +48,8 @@ identity (see `TRADEMARK.md`).
 - Use the `mac-builder` skill's local simulator helper for iOS/tvOS build, boot,
   install, launch, and verification. Reuse the task's established simulator and
   preserve signing and keychain entitlements for authenticated runs.
-- Use scheme `SiloTV` with a tvOS simulator destination for tvOS builds.
-- Use scheme `SiloMac` with `platform=macOS` for macOS builds.
+- Use scheme `KyroTV` with a tvOS simulator destination for tvOS builds.
+- Use scheme `KyroMac` with `platform=macOS` for macOS builds.
 
 Follow `mac-builder` host routing for local and remote builds. Simulator boot and
 reasonable build recovery are part of an authorized run; ask only for an ambiguous

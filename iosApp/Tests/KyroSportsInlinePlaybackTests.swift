@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 46: a tapped live event plays in Sports Hub's inline player over the one Live TV session.
 /// Expanding, collapsing, Picture in Picture, Other Streams and event switches all move that same

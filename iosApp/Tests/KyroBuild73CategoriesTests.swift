@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 73: the full-page Live TV Categories browser. Covers the one-pass category directory
 /// (counts, artwork, favorites), search and empty results, unusual names, provider changes, and

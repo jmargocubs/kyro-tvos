@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class DiagnosticsBundleBuilderTests: XCTestCase {
     func testExactTokenScrubReplacesLiveTokensInTextualData() throws {

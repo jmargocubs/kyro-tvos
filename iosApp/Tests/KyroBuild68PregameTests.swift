@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 68 pregame mode: what an upcoming event's ESPN summary becomes (records, form, meetings,
 /// standings, leaders, injuries and season figures kept apart from the game's box score), the

@@ -137,6 +137,6 @@ the TV. Until then, treat LAN access as the trust boundary.
 
 Protocol negotiation, v2 message round-trips, and `RemotePlaybackClock`
 interpolation/optimistic math live in `iosApp/Tests/SiloControlTests.swift` and
-run through the `SiloTests` target.
+run through the `KyroTests` target.
 End-to-end behavior is verified with two simulators sharing the host network
 (see the `companion-pairing-sim-test` notes for the Bonjour/TLS sim-to-sim setup).

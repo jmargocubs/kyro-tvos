@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Independent Swift reference check required by the shared settings contract.
 /// This checks agreement with the server's resolution rules, not an algorithm

@@ -1,7 +1,7 @@
 #if os(tvOS)
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// A provider received through phone pairing is saved by the same path as a typed one.
 @MainActor

@@ -1,6 +1,6 @@
 import SwiftUI
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class OverlayPresetTests: XCTestCase {
     func testAccentBackgroundsPreserveStraightAlphaSRGBRecipes() {

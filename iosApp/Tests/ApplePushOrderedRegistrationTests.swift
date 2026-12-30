@@ -1,7 +1,7 @@
 #if os(iOS)
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Ordered Apple push registration on `POST /api/v2/devices/push/apple`:
 /// the installation key and generation headers, the journal's allocation and

@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class ProfileLaunchPolicyTests: XCTestCase {
     private let serverID = "server-a"

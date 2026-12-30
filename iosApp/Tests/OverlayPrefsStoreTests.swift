@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Card-overlay prefs come only from the canonical settings contract. A
 /// server without it gets the update message, never the retired string

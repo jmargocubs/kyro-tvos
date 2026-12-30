@@ -1,6 +1,6 @@
 import XCTest
 import Foundation
-@testable import Silo
+@testable import Kyro
 
 /// Covers the one-shot removal of downloads saved by earlier versions and
 /// the store's refusal to overwrite a file it could not load.

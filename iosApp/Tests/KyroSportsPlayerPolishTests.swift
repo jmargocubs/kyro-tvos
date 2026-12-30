@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Sports Hub player polish: the strip beneath the inline player, Other Streams' order, and the
 /// internal Sports Match Report staying out of the normal interface.

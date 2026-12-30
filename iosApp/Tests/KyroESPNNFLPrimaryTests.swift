@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Verifies that live-shaped ESPN NFL payloads decode and that ESPN is the
 /// primary NFL source with Sleeper as the cold-start fallback.

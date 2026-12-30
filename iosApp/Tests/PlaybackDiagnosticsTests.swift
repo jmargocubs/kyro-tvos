@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class PlaybackDiagnosticsTests: XCTestCase {
     private func makeStore(_ label: String = #function) -> (PlaybackDiagnosticsStore, UserDefaults) {

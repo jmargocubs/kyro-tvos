@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Dashboard policy: featured event, default and visible modes, empty states,
 /// schedule windows, ordering, and mode stability across refreshes.

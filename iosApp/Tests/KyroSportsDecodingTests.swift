@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Fixtures are trimmed copies of live `api.sleeper.app` responses captured
 /// 2026-11-06 (see `Fixtures/Sleeper/SOURCE`). They exist to lock the decoder

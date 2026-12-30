@@ -123,7 +123,7 @@ jobs:
       SILO_RELEASE_GATE: ${{ inputs.release_gate && 'true' || 'false' }}
       SILO_PULL_REQUEST_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
       SILO_SPM_CACHE_SAVE_OWNER: >-
-        ${{ contains(fromJSON(needs.select.outputs.matrix).include.*.scheme, 'SiloMac') && 'SiloMac' ||
+        ${{ contains(fromJSON(needs.select.outputs.matrix).include.*.scheme, 'KyroMac') && 'KyroMac' ||
             fromJSON(needs.select.outputs.matrix).include[0].scheme }}
       SILO_SOURCE_PACKAGES_PATH: ${{ github.workspace }}/source/.ci-cache/packages
       SILO_DERIVED_DATA: ${{ (inputs.baseline_ref || inputs.benchmark_variant == 'baseline') && '/tmp/silo-derived' || format('{0}/source/.ci-cache/derived/{1}', github.workspace, matrix.scheme) }}
@@ -381,7 +381,7 @@ jobs:
             -destination-timeout 60 \
             -test-timeouts-enabled YES -maximum-test-execution-time-allowance 60 \
             -collect-test-diagnostics never \
-            -only-testing:SiloTests/PlayerSurfaceLayoutTests/testPlayingPreviewExpandsWithoutReplacingItemOrLosingItsLayer \
+            -only-testing:KyroTests/PlayerSurfaceLayoutTests/testPlayingPreviewExpandsWithoutReplacingItemOrLosingItsLayer \
             -resultBundlePath /tmp/preview-recording.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
           kill -INT "$recorder_pid"
           wait "$recorder_pid"

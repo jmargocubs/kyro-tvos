@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Behaviour tests for the player's settings sync: the debounce window, the
 /// bounded retry of a key's latest value and the hold after it (owner decision

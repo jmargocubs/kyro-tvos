@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 63: TheSportsDB supplement. Fixtures are trimmed copies of real responses captured on
 /// 2026-11-08/12 (eventsday.php?d=2026-11-08&l=4328 and lookupeventstats.php?id=2494090).

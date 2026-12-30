@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 38: event-named IPTV channels, DAZN-style listings, auto-play eligibility and
 /// broadcaster separation, on top of the Build 37 matcher rules.

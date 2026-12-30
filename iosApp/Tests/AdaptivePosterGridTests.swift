@@ -1,6 +1,6 @@
 import SwiftUI
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class AdaptivePosterGridTests: XCTestCase {
     private let minimum = AdaptiveColumns.tabletMinimumPosterWidth

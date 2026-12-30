@@ -1,7 +1,7 @@
 import XCTest
 import CryptoKit
 #if !PAIRING_STANDALONE
-@testable import Silo
+@testable import Kyro
 #endif
 
 /// Phone-to-TV Live TV pairing: token lifetime, replay prevention, attempt limits, encryption,

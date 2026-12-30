@@ -9,7 +9,7 @@ No playback, source selection, channel filtering, PiP, layout, focus target,
 focus preference, navigation guard, delay, or restoration rule is intentionally changed.
 
 The inspector is compiled under `DEBUG || KYRO_FOCUS_DIAGNOSTICS`. On this
-diagnostic branch the `SiloTV` target in `iosApp/project.yml` uses a build-number
+diagnostic branch the `KyroTV` target in `iosApp/project.yml` uses a build-number
 lookup: `KYRO_FOCUS_DIAGNOSTICS_101`, `_102` and `_103` are defined.
 Cloud unsigned IPA stamps of build 101, 102 or 103 therefore enable the inspector in
 Release; other Release build numbers do not opt in. Never reuse those diagnostic

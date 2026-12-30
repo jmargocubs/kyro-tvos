@@ -104,9 +104,9 @@ xcodebuild test \
 Simulator tests use ad-hoc signing so Keychain-dependent tests have an application
 identity; they do not require a distribution certificate.
 
-The `SiloTests` bundle belongs to the `Silo` scheme; there are currently no
-separate tvOS or macOS test bundles. Use `SiloTV` with a tvOS simulator for tvOS
-builds and `SiloMac` with `platform=macOS` for macOS builds. Exercise visible
+The `KyroTests` bundle belongs to the `Silo` scheme; there are currently no
+separate tvOS or macOS test bundles. Use `KyroTV` with a tvOS simulator for tvOS
+builds and `KyroMac` with `platform=macOS` for macOS builds. Exercise visible
 changes in each affected app.
 
 ## Show visible changes

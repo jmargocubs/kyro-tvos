@@ -3,7 +3,7 @@ import Foundation
 import Network
 import XCTest
 #if !KYRO_STANDALONE_TESTS
-@testable import Silo
+@testable import Kyro
 #endif
 
 /// How a live channel's bytes reach the player. The relay tests use real sockets on the loopback

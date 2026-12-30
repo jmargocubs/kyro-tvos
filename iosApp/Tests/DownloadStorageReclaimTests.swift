@@ -1,6 +1,6 @@
 import XCTest
 import Foundation
-@testable import Silo
+@testable import Kyro
 
 /// Covers reclaiming download storage no store tracks: when a store load
 /// allows the sweep, which directories in the loaded scope it removes, and

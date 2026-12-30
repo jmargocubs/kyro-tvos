@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// The channel browser (Favorites View All, a category, Search) is a pushed screen under the
 /// unified shell, so the system's edge swipe can pop it. These tests cover the one-flag state

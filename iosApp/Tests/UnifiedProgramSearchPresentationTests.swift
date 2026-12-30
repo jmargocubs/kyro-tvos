@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// How TV program results read in Search: sections, live/upcoming from the clock, local times,
 /// spoken labels and source-specific empty states.

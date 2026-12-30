@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 import zlib
 
 final class HostedDiagnosticsAPITests: XCTestCase {

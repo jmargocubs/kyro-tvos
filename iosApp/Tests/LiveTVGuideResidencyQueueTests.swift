@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 61: guide listings load newest request first, and a full queue drops its oldest request.
 final class LiveTVGuideResidencyQueueTests: XCTestCase {

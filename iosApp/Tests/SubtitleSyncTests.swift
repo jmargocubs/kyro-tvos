@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Server subtitle sync on the player: the status line, when a timing change
 /// makes the player fetch a track's cues again, the sync card, the realtime

@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Search "All" (audiobooks hidden) asks the server whether it supports the
 /// `video_with_episodes` scope before the first title search. Only an answer

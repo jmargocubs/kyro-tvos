@@ -1,7 +1,7 @@
 #if os(iOS) || os(tvOS)
 import AppIntents
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Siri's in-app search reaches Search through a `kyro://search` link, so a
 /// term has to survive the URL round trip unchanged.

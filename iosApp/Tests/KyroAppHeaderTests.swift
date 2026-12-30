@@ -1,6 +1,6 @@
 import SwiftUI
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Stage 1: one Kyro header, drawn by the shell, shared by the five global destinations.
 @MainActor

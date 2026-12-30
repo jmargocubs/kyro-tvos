@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Kyro's unified navigation prototype: where the Live TV tab goes, when it
 /// can be shown, and how Picture in Picture returns without a Live TV screen.

@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 60: the whole Stats/News path on real ESPN responses, from the scoreboard event the hub
 /// shows through the detail client and store to what the Stats and News tabs read.

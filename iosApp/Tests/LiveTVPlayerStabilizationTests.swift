@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Live TV stabilization: the watch screen's Guide tab opens on the pushed guide's browsing state
 /// and reveals the playing channel; full-screen covers survive a retune instead of being replaced;

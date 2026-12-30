@@ -38,7 +38,7 @@ is a separate, deliberate migration — not part of “become standalone.”
 | Surface | Examples | Risk |
 | --- | --- | --- |
 | Docs / README | “Silo Apple”, Silo TestFlight link as if it were Kyro’s | Low — fix first |
-| XcodeGen project / targets | `name: Silo`, `PRODUCT_NAME: Silo` / `SiloTV` / `SiloMac` | High — Swift module names, schemes, CI, `@testable import` |
+| XcodeGen project / targets | `name: Silo`, `PRODUCT_NAME: Silo` / `KyroTV` / `KyroMac` | High — Swift module names, schemes, CI, `@testable import` |
 | Signing file names / xcconfig vars | `Silo.xcconfig`, `SILO_TV_BUNDLE_ID`, … | Medium — rename is mechanical but touches generate + Local.xcconfig habits |
 | Info.plist custom keys | `SiloKeychainAccessGroup`, `SiloBuildChannel`, `SiloSourceURL` | Medium — readers in SharedStorage / diagnostics |
 | App wordmark on tvOS/macOS paths | `AppWordmarkView` → `SiloWordmarkView`; Marquee `SiloMark` | Low/Medium — user-visible brand leak |
@@ -71,7 +71,7 @@ describe the Silo API version, not the app.
 - **TRADEMARK.md:** Silo Media L.L.C. marks. Code freedom ≠ brand license.
   A standalone Kyro X **must**:
   - use its own name/logo as product identity;
-  - **not** ship as “Silo”, “SiloTV”, “Silo Client”, etc.;
+  - **not** ship as “Silo”, “KyroTV”, “Silo Client”, etc.;
   - remove or stop using Silo logo/wordmark **as Kyro’s own brand**;
   - may keep unmodified Silo marks only for truthful referential UI
     (“Connect to Silo”, server-type badge);
@@ -133,7 +133,7 @@ Silo adapter. Migrate call sites gradually; do not wrap every method on day one.
   TestFlight-as-ours.
 - Stop using Silo wordmark/mark as the app’s own chrome on paths we touch.
 - Introduce `MediaServerClient` and document the seam.
-- Leave Xcode target/module names as `Silo`/`SiloTV` until a dedicated rename
+- Leave Xcode target/module names as `Silo`/`KyroTV` until a dedicated rename
   PR with `xcodegen` + unsigned compile verification.
 
 ### Phase 1 — Branding completion

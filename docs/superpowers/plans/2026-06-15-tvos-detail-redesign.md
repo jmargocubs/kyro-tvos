@@ -15,10 +15,10 @@
 **Read before starting any task.**
 
 - **Design language:** Skyline — OLED black, monochrome chrome, white-at-opacity. Squared-control radius = `SiloTheme.smallCornerRadius` (8 pt). Spec: `docs/superpowers/specs/2026-06-15-tvos-detail-redesign-design.md`. Mockups: `docs/tvos-detail-mockups/`.
-- **TDD reconciliation (important):** `CLAUDE.md` says *do not add tests for UI changes* — only focused tests for critical/high-risk shared logic. So **only Task 3 (edition grouping) is test-first.** Every other task is **build-and-verify**: make the change, build `SiloTV`, then visually confirm in the tvOS Simulator (`admin` / `water1234` per the SiloTV debugging notes).
+- **TDD reconciliation (important):** `CLAUDE.md` says *do not add tests for UI changes* — only focused tests for critical/high-risk shared logic. So **only Task 3 (edition grouping) is test-first.** Every other task is **build-and-verify**: make the change, build `KyroTV`, then visually confirm in the tvOS Simulator (`admin` / `water1234` per the KyroTV debugging notes).
 - **Build gate (run after every task, must succeed):**
   ```bash
-  cd iosApp && xcodebuild build -project Silo.xcodeproj -scheme SiloTV \
+  cd iosApp && xcodebuild build -project Silo.xcodeproj -scheme KyroTV \
     -destination 'generic/platform=tvOS Simulator' CODE_SIGNING_ALLOWED=NO 2>&1 | tail -20
   ```
   Expected: `** BUILD SUCCEEDED **`.
@@ -26,7 +26,7 @@
   ```bash
   cd iosApp && xcodegen generate
   ```
-- **Logic-test harness caveat:** `iosApp/Tests/DetailVersionSelectionTests.swift` is a standalone `@main` precondition runner; it is **not** wired into `project.yml` or any in-repo CI script. Add Task 3's cases there (matching the existing pattern) and run them via the team's existing harness process. The authoritative per-task gate remains the `SiloTV` build above.
+- **Logic-test harness caveat:** `iosApp/Tests/DetailVersionSelectionTests.swift` is a standalone `@main` precondition runner; it is **not** wired into `project.yml` or any in-repo CI script. Add Task 3's cases there (matching the existing pattern) and run them via the team's existing harness process. The authoritative per-task gate remains the `KyroTV` build above.
 - **Commit** at the end of each task. End every commit message with the trailer:
   ```
   Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
@@ -1010,7 +1010,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
     }
 ```
 
-- [ ] **Step 4: Build gate.** If `TVPillButtonStyle` is not visible from this file's module scope, confirm it is in the same target (it is — both build into `SiloTV`). Expected: `** BUILD SUCCEEDED **`.
+- [ ] **Step 4: Build gate.** If `TVPillButtonStyle` is not visible from this file's module scope, confirm it is in the same target (it is — both build into `KyroTV`). Expected: `** BUILD SUCCEEDED **`.
 
 - [ ] **Step 5: Visually verify:** an audiobook with multiple narrations shows the squared Narration selector; chapter rows are squared.
 

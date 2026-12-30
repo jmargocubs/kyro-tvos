@@ -1,6 +1,6 @@
 #if os(tvOS)
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 @MainActor
 final class KyroTVVisibilityTests: XCTestCase {

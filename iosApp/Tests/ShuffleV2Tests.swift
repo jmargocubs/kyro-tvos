@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Shuffle on the v2 wire: each operation's path, body, and success status,
 /// the problem statuses callers act on, and the capability gate.

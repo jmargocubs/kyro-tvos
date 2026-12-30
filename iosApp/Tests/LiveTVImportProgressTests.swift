@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class LiveTVImportProgressTests: XCTestCase {
     private let providerID = UUID(uuidString: "CA6D98E8-A020-42E0-B104-76D05C620DAA")!

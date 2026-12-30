@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class MyRequestsBucketTests: XCTestCase {
     private func record(

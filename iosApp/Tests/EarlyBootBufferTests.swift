@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Coverage for the early-boot staging buffer: startup breadcrumbs emitted
 /// before the diagnostics consent context resolves are held in memory, and

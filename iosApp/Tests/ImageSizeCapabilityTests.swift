@@ -1,6 +1,6 @@
 //
 //  ImageSizeCapabilityTests.swift
-//  SiloTests
+//  KyroTests
 //
 //  Decoding + query-injection tests for image-size selection. The payload
 //  is the vendored server fixture for `GET /api/v2/images/capabilities`,
@@ -15,7 +15,7 @@
 
 import XCTest
 import Foundation
-@testable import Silo
+@testable import Kyro
 
 final class ImageSizeCapabilityTests: XCTestCase {
 

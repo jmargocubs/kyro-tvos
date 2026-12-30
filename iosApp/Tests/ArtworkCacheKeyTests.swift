@@ -1,6 +1,6 @@
 import XCTest
 import Nuke
-@testable import Silo
+@testable import Kyro
 
 final class ArtworkCacheKeyTests: XCTestCase {
     private let revisioned = "https://silo.test/api/v2/artwork/items/42/poster/w500.3f9a1c.webp"

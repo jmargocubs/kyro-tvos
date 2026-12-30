@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 68.1: automatic Picture in Picture from a Live TV player.
 ///

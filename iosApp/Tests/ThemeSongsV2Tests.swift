@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Local theme music over API v2 (`docs/catalog-api.md`, "Local theme songs,
 /// V2" in silo-server), decoded from the vendored server fixtures.

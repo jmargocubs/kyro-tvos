@@ -155,7 +155,7 @@ Implemented tvOS-only in `iosApp/iosApp/tvOS/Sports/TVSportsIntelligenceEngine.s
 - **Broadcaster-Only Manual Tie-Breaking:** Penalizing `"backup"`/`"studio"`/`"alt"`/`"alternate"`
   variants in `TVSportsIntelligenceEngine.evaluate` lifted integrated Top-1 accuracy on the 48 live
   held-out events from `47/48 (97.9%)` to **`48/48 (100.0%)`** (`0/16` false autoplay).
-- **Generic tvOS Release Compile:** `xcodebuild -project iosApp/Silo.xcodeproj -scheme SiloTV -destination generic/platform=tvOS -configuration Release CODE_SIGNING_ALLOWED=NO -jobs 2 build`
+- **Generic tvOS Release Compile:** `xcodebuild -project iosApp/Silo.xcodeproj -scheme KyroTV -destination generic/platform=tvOS -configuration Release CODE_SIGNING_ALLOWED=NO -jobs 2 build`
   succeeded (`** BUILD SUCCEEDED **`, exit 0, 6m19s) covering all Engine 2.0 batches including
   `TVSportsExtendedSchedule.swift`.
 

@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// The personal-collections screen on v2: group controls follow the groups
 /// capability (a failed read is retryable, not "unsupported"), and an edit

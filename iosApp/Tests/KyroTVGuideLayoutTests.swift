@@ -2,7 +2,7 @@
 import SwiftUI
 import UIKit
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 98: TV Guide geometry. The pure tests pin the shared coordinate system; the rendered tests
 /// draw the real toolbar, timeline header, grid and rows (the components `TVLiveTVGuideView`

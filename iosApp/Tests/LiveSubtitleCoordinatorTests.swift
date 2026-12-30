@@ -1,6 +1,6 @@
 //
 //  LiveSubtitleCoordinatorTests.swift
-//  SiloTests
+//  KyroTests
 //
 //  State-machine tests for `LiveSubtitleCoordinator` driven entirely through
 //  fake `LivePlaybackControls` + `LiveSubtitleSink` seams and a manually-fired
@@ -25,7 +25,7 @@
 
 import XCTest
 import Foundation
-@testable import Silo
+@testable import Kyro
 
 @MainActor
 final class LiveSubtitleCoordinatorTests: XCTestCase {

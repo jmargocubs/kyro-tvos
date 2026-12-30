@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 50: every move between the portrait watch screen, full screen, Sports Hub's inline
 /// player and Picture in Picture keeps one stream, returns to the screen it left, and never lets

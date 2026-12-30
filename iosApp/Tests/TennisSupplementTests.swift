@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 63: WTA match statistics and tennis player headlines. Fixtures are trimmed copies of real
 /// responses captured 2026-11-12 (WTA Finals Indian Wells, tournament 808; ESPN event 382-2026).

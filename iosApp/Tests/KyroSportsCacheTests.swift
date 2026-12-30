@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Cache behaviour for the Sleeper client: freshness short-circuits, ETag
 /// revalidation, `304` handling, and stale fallback. A controllable clock and a

@@ -3,7 +3,7 @@ import SwiftUI
 import WidgetKit
 
 @main
-struct SiloDownloadsActivityBundle: WidgetBundle {
+struct KyroDownloadsActivityBundle: WidgetBundle {
     var body: some Widget {
         DownloadsLiveActivity()
     }

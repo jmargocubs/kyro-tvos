@@ -1,7 +1,7 @@
 import Foundation
 import SQLite3
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// The optional SQLite guide store: it must return exactly what the in-memory `EPGIndex` returns,
 /// survive bad files and failed imports, and stay off unless the internal flag is set.

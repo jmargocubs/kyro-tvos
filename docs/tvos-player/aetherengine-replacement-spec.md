@@ -554,7 +554,7 @@ Delete or replace all of the following before the first installable candidate:
 - custom-engine fixture runners and debug toggles
 - `AudioPlayerEngine`'s AVPlayer implementation
 - old engine/proxy/loopback/FFmpeg implementation tests
-- every SiloTests bridging-header and FFmpeg dependency plus Libav-importing
+- every KyroTests bridging-header and FFmpeg dependency plus Libav-importing
   test fixture
 
 Behavioral fixture intent is retained by replacing implementation tests with

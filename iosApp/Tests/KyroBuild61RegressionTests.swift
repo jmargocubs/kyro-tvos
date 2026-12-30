@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 61 regressions that need app types the Mac-hosted harness cannot compile.
 @MainActor

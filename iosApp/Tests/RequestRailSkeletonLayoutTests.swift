@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 @MainActor
 final class RequestRailSkeletonLayoutTests: XCTestCase {

@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class KyroSportsEventDetailTests: XCTestCase {
     private final class DetailTransport: ESPNTransport, @unchecked Sendable {

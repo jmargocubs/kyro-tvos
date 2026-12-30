@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// A v1-only server and a server that refuses this app version must read as
 /// "update", on every surface that explains a failed server call, and must

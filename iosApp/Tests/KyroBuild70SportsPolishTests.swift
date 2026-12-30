@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 70: the Stats tab's two-team player box scores, Other Streams' opening height, and the
 /// rotation ledger that left UIKit animations off after a full-screen Picture in Picture test.

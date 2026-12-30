@@ -259,7 +259,7 @@ exposure below for v1.
 - **tvOS Info.plist:** same `NSLocalNetworkUsageDescription` + `NSBonjourServices`
   (tvOS also enforces local-network privacy for advertising).
 - Update `iosApp/project.yml` for any new source folders; regenerate with
-  `xcodegen generate`. New shared files compile into both `Silo` (iOS) and `SiloTV`.
+  `xcodegen generate`. New shared files compile into both `Silo` (iOS) and `KyroTV`.
 
 ## 9. Testing (per CLAUDE.md — critical/high-risk logic only, not UI)
 

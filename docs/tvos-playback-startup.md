@@ -2,7 +2,7 @@
 
 ## Scope & Guardrails
 
-- **Target:** tvOS only (`SiloTV`). Zero iOS behavior changes; all edits in shared files (`LiveTVModels.swift`, `LiveTVService.swift`) are `#if os(tvOS)` gated, and `LiveTVStreamRelay.swift` is already `#if os(tvOS) || KYRO_STANDALONE_TESTS`.
+- **Target:** tvOS only (`KyroTV`). Zero iOS behavior changes; all edits in shared files (`LiveTVModels.swift`, `LiveTVService.swift`) are `#if os(tvOS)` gated, and `LiveTVStreamRelay.swift` is already `#if os(tvOS) || KYRO_STANDALONE_TESTS`.
 - **Preserved release:** Build 17 (`1.0.0/17`, commit `4711e920`, SHA-256 `030d410102b63ab543df512193167c5155f5e81bd0020070afa8d33ada54b2df`) remains live on Nullsign with Builds 16/15/14/13 retained for rollback.
 - **Hard constraints honored:**
   - Zero parallel video prefetch.

@@ -27,11 +27,11 @@ CLAUDE.md: *"Do not add tests for small changes or UI changes unless requested. 
 ```bash
 cd iosApp && xcodegen generate   # only after adding/removing files
 cd iosApp && xcodebuild build -project Silo.xcodeproj -scheme Silo   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' CODE_SIGNING_ALLOWED=NO
-cd iosApp && xcodebuild build -project Silo.xcodeproj -scheme SiloTV -destination 'platform=tvOS Simulator,name=Apple TV 4K (3rd generation)' CODE_SIGNING_ALLOWED=NO
+cd iosApp && xcodebuild build -project Silo.xcodeproj -scheme KyroTV -destination 'platform=tvOS Simulator,name=Apple TV 4K (3rd generation)' CODE_SIGNING_ALLOWED=NO
 ```
 **Test command:**
 ```bash
-cd iosApp && xcodebuild test -project Silo.xcodeproj -scheme Silo   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:SiloTests/SiloCastTests CODE_SIGNING_ALLOWED=NO
+cd iosApp && xcodebuild test -project Silo.xcodeproj -scheme Silo   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:KyroTests/SiloCastTests CODE_SIGNING_ALLOWED=NO
 ```
 (If the test target is named differently, mirror the existing target under `iosApp/Tests/`; create `SiloCastTests.swift` there.)
 
@@ -219,7 +219,7 @@ Create `iosApp/Tests/SiloCastTests.swift`:
 
 ```swift
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class SiloCastTests: XCTestCase {
     private func roundTrip(_ message: SiloCastMessage) throws -> SiloCastMessage {

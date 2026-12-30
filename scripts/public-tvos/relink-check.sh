@@ -21,12 +21,12 @@ printf '%s\n' '@_cdecl("kyro_public_relink_probe") public func kyroPublicRelinkP
 # shellcheck disable=SC2016
 yq -i 'del(.packages.AetherEngine.revision, .packages.AetherEngine.url)
   | .packages.AetherEngine.path = "../../AetherEngine"
-  | .targets.SiloTV.settings.base.OTHER_LDFLAGS = "$(inherited) -Wl,-u,_kyro_public_relink_probe"' \
+  | .targets.KyroTV.settings.base.OTHER_LDFLAGS = "$(inherited) -Wl,-u,_kyro_public_relink_probe"' \
   "$scratch/app/iosApp/project.yml"
 KYRO_LOCAL_ENGINE=1 bash "$scratch/app/scripts/build-tvos.sh" "CONFIGURATION_BUILD_DIR=$scratch/products"
 test "$before" = "$(immutable_pins)"
-xcrun nm -gU "$scratch/products/SiloTV.app/SiloTV" | awk '
+xcrun nm -gU "$scratch/products/KyroTV.app/KyroTV" | awk '
   $NF == "_kyro_public_relink_probe" { found=1 }
   END { exit !found }
 '
-echo "Verified replacement AetherEngine symbol in $scratch/products/SiloTV.app/SiloTV"
+echo "Verified replacement AetherEngine symbol in $scratch/products/KyroTV.app/KyroTV"

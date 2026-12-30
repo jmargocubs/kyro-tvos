@@ -1,6 +1,6 @@
 #if os(tvOS)
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 98: the Live TV page's focus topology and Back hierarchy. The view applies these rules as
 /// native region defaults and one Back handler; these tests pin the rules themselves. They cannot

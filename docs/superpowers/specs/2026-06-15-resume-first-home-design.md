@@ -152,7 +152,7 @@ removal. Optional, low-cost coverage if desired:
 - A view-model-level assertion that the empty state is reported only when not loading and
   with no error.
 
-Manual verification: build and run iOS (`Silo` scheme), iPad, and macOS (`SiloMac` scheme);
+Manual verification: build and run iOS (`Silo` scheme), iPad, and macOS (`KyroMac` scheme);
 confirm Home and a library's Recommended tab lead with Continue Watching, no hero, no
 clipping under the header/chrome, and a graceful empty state on a server with no content.
 

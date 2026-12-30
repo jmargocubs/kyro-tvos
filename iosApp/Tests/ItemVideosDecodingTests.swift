@@ -1,6 +1,6 @@
 //
 //  ItemVideosDecodingTests.swift
-//  SiloTests
+//  KyroTests
 //
 //  Decoding contract for the trailers payload: `videos[]` / `extras[]` on
 //  item detail and the `POST /api/v2/catalog/items/{id}/trailers/refresh`
@@ -13,7 +13,7 @@
 
 import XCTest
 import Foundation
-@testable import Silo
+@testable import Kyro
 
 final class ItemVideosDecodingTests: XCTestCase {
 

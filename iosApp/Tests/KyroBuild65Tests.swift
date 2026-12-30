@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 65: the Picture in Picture start/stop state that outlives one AVKit callback, the tennis
 /// lookups that Event Details now shows, and the on-device lifecycle journal.

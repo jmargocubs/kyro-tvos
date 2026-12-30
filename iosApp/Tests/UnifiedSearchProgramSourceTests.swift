@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// The coordinator's third source, TV programs: shared debounce, independent states, identity
 /// (provider, catalog revision, guide generation) checks, cancellation and tap-time resolution.

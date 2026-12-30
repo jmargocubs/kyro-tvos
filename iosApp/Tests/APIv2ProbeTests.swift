@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// The v2 contract probe against the shared stub: only a valid info document
 /// is `.v2`, only the legacy listener's plain 404 is `.updateServer`, and

@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// The speed test's arithmetic, replayed against the vendored vectors'
 /// `probe_cases` (see `Fixtures/BufferingQuality/SOURCE`). Web and Android

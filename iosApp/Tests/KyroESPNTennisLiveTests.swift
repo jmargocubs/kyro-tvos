@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 37 regressions from real ESPN tennis scoreboards, captured
 /// 2026-11-07 (`dates=20261108`) and 2026-09-06 (US Open). The fixtures keep

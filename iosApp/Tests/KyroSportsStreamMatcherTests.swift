@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class KyroSportsStreamMatcherTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)

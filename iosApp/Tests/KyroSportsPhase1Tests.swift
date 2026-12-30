@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// tvOS redesign Phase 1: the confirmed Sports Hub faults.
 final class KyroSportsPhase1Tests: XCTestCase {

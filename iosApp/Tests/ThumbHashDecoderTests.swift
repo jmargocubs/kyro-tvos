@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class ThumbHashDecoderTests: XCTestCase {
     // Canonical vectors from go.n16f.net/thumbhash v1.1.0, the encoder used

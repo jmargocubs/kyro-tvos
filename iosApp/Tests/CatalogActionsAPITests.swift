@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Calendar weeks, catalog facets and trailer refreshes through the `SiloAPI`
 /// facade on `/api/v2`.

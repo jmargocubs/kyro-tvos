@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Subtitle wire models and the v2 provider-search, stored-subtitle and
 /// download calls: opaque string identity on the wire, exact statuses, the

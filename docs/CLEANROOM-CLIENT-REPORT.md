@@ -52,7 +52,7 @@ is classified below; leftover-to-fix identity chrome was driven down.
 - `AppleDeviceIdentity.clientName` → `Kyro` / `Kyro Apple TV` / …
 - `@main` type `KyroApp` (`typealias SiloApp = KyroApp`)
 - Info.plist dual keys: `KyroKeychainAccessGroup`, `KyroBuildChannel`, `KyroSourceURL` (+ legacy `Silo*` readers)
-- `PRODUCT_NAME`: `Kyro` / `KyroTV` with `PRODUCT_MODULE_NAME`: `Silo` / `SiloTV` (imports unchanged)
+- `PRODUCT_NAME`: `Kyro` / `KyroTV` with `PRODUCT_MODULE_NAME`: `Silo` / `KyroTV` (imports unchanged)
 - Bundle IDs / app group / keychain group **unchanged** (`com.cubbiestream.kyro*`) — intentional for install continuity
 
 ### Clean-room client core
@@ -89,7 +89,7 @@ is classified below; leftover-to-fix identity chrome was driven down.
 4. **Playback orchestration** (`Screens/Player/*`, Aether bridges) — Silo playback URLs/sessions; map through `preparePlayback`.
 5. **Models.swift / wire DTOs** — replace UI dependence on `BrowseItem`/`ItemDetail` with `KyroMediaItem` gradually.
 6. **Theme token names** (`SiloPrimary`, `.siloOnSurface`) — cosmetic rename pass.
-7. **XcodeGen target names** `Silo`/`SiloTV` → `Kyro`/`KyroTV` + fix `@testable import` / schemes / CI (build-heavy).
+7. **XcodeGen target names** `Silo`/`KyroTV` → `Kyro`/`KyroTV` + fix `@testable import` / schemes / CI (build-heavy).
 
 ### Feature preservation
 
@@ -102,7 +102,7 @@ All Jon/Kyro feature trees under `Kyro/`, Live TV, Sports, Radio, pairing, downl
 | Check | Result |
 | --- | --- |
 | `cd iosApp && xcodegen generate` | **OK** — wrote `Silo.xcodeproj` |
-| Unsigned compile | **PASS** — `xcodebuild -scheme SiloTV -destination 'generic/platform=tvOS' -jobs 2 CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES build` → `** BUILD SUCCEEDED **`; product `KyroTV.app` (module still `SiloTV`) |
+| Unsigned compile | **PASS** — `xcodebuild -scheme KyroTV -destination 'generic/platform=tvOS' -jobs 2 CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES build` → `** BUILD SUCCEEDED **`; product `KyroTV.app` (module still `KyroTV`) |
 | Simulator | **Not run** (resource policy) |
 | Push / PR / deploy | **Not done** (hard constraint) |
 

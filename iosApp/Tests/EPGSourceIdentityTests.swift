@@ -1,7 +1,7 @@
 import CryptoKit
 import Security
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class EPGSourceIdentityTests: XCTestCase {
     private let fixedKey = Data(0..<32)

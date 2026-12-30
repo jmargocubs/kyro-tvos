@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Home rows and dismissals through the `SiloAPI` facade on `/api/v2`.
 final class HomeSectionsAPITests: XCTestCase {

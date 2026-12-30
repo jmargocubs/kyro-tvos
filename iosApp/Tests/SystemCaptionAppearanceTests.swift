@@ -1,7 +1,7 @@
 import MediaAccessibility
 import XCTest
 
-@testable import Silo
+@testable import Kyro
 
 /// Mapping tests for the Media Accessibility → SubtitleAppearance bridge.
 /// The snapshot struct is exercised directly so tests never depend on the

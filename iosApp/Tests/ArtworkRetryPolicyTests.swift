@@ -1,6 +1,6 @@
 import XCTest
 import Nuke
-@testable import Silo
+@testable import Kyro
 
 final class ArtworkRetryPolicyTests: XCTestCase {
     func testTransportFailuresBackOffThenStop() {

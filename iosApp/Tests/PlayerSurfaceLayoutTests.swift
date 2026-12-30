@@ -3,7 +3,7 @@ import AVFoundation
 import Combine
 import SwiftUI
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 @MainActor
 final class PlayerSurfaceLayoutTests: XCTestCase {

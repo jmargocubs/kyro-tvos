@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class MediaLogRedactorTests: XCTestCase {
     /// Every line the leak audit found, plus the cases already pinned below.

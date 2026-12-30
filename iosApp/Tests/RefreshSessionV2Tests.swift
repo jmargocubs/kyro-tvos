@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Token refresh runs on `POST /api/v2/auth/refresh` for both the ordinary
 /// and the captured-identity (scoped) request paths. Only a rejected

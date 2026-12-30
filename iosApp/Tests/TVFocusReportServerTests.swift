@@ -1,6 +1,6 @@
 #if os(tvOS) && (DEBUG || KYRO_FOCUS_DIAGNOSTICS)
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Exercises the actual Network.framework listener with URLSession rather than testing only
 /// JSON encoding. This catches Safari-facing request/response and attachment regressions.

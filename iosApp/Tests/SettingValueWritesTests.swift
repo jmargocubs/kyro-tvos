@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// The v2 settings value writes on the wire: request shape without mutation
 /// ids, the exact success status and receipt checks, the owner fence, and how

@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 60: the watch screen's channel list reveals the playing row by point, and memoizes each
 /// row's guide values for the current guide and minute.

@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 39: the shared stream row used by the stream picker and Other Streams.
 @MainActor

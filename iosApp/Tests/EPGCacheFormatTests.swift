@@ -1,7 +1,7 @@
 import Compression
 import CryptoKit
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class EPGCacheFormatTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_800_000_000.25)

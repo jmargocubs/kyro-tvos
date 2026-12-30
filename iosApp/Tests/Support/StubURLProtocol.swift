@@ -1,7 +1,7 @@
 import Foundation
 
-// The one URLProtocol stub for every networking test in SiloTests and
-// SiloTVTests. Do not write another private `URLProtocol` subclass; express
+// The one URLProtocol stub for every networking test in KyroTests and
+// KyroTVTests. Do not write another private `URLProtocol` subclass; express
 // the scenario as routes on a `StubURLProtocol.Handler`.
 //
 // Usage

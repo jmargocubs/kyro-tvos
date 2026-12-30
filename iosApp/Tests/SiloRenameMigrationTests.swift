@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Covers moving stored state from its pre-rename `continuum` names.
 final class SiloRenameMigrationTests: XCTestCase {

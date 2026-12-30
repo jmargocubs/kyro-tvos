@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// The trusted-origin rule that decides whether the Silo bearer travels with a
 /// subtitle sidecar. Implicit ports are the interesting case: an explicit `:443`

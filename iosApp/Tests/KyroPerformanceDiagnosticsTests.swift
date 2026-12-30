@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 61: the performance report separates time away from the app from real stalls, and
 /// carries its own numbers for the Guide and for buffering.

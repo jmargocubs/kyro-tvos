@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Catalog lists (browse, search, history, person credits, collection items)
 /// through the `SiloAPI` funnel on `/api/v2/catalog`: the first page's

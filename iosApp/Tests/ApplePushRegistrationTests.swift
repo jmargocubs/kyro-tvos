@@ -1,7 +1,7 @@
 import Foundation
 import UserNotifications
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class ApplePushRegistrationTests: XCTestCase {
     func testTokenHexEncodesToLowercasePaddedHex() {

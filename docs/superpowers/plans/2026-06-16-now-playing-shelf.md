@@ -383,7 +383,7 @@ Expected: `** BUILD SUCCEEDED **`.
 Run (macOS):
 
 ```bash
-cd iosApp && xcodebuild build -project Silo.xcodeproj -scheme SiloMac -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO 2>&1 | tail -5
+cd iosApp && xcodebuild build -project Silo.xcodeproj -scheme KyroMac -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO 2>&1 | tail -5
 ```
 
 Expected: `** BUILD SUCCEEDED **`.
@@ -415,7 +415,7 @@ xcrun simctl install booted "$(cd iosApp && xcodebuild -project Silo.xcodeproj -
 xcrun simctl launch booted com.silo.app 2>/dev/null || xcrun simctl launch booted "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' iosApp/Info.plist 2>/dev/null)"
 ```
 
-> If the bundle id lookup is unclear, find it with `grep -i bundleIdentifier iosApp/project.yml` or read it from the build settings (`PRODUCT_BUNDLE_IDENTIFIER`). Sign-in for the dev server is admin / water1234 (see the SiloTV simulator-debugging memory).
+> If the bundle id lookup is unclear, find it with `grep -i bundleIdentifier iosApp/project.yml` or read it from the build settings (`PRODUCT_BUNDLE_IDENTIFIER`). Sign-in for the dev server is admin / water1234 (see the KyroTV simulator-debugging memory).
 
 - [ ] **Step 2: Trigger an active session and confirm placement**
 

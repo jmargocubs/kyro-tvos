@@ -29,7 +29,7 @@ Kyro X was already halfway to a standalone **Apple identity** and still deeply a
 
 **Still Silo-fork identity (mostly deferred):**
 
-- XcodeGen `name: Silo`, targets/modules `Silo` / `SiloTV` / `SiloMac`
+- XcodeGen `name: Silo`, targets/modules `Silo` / `KyroTV` / `KyroMac`
 - Signing filenames / xcconfig vars still `Silo*` / `SILO_*` (values are Kyro)
 - README presented as “Silo Apple” + official Silo TestFlight link
 - App chrome on some tvOS/macOS paths still used `SiloWordmark` / `SiloMark`
@@ -139,7 +139,7 @@ unsigned compile would confirm. `AppWordmarkView` on tvOS depends on
 
 ## Remaining work (prioritized)
 
-1. **Build-verify** this slice (unsigned `Silo` / `SiloTV` schemes) on a machine
+1. **Build-verify** this slice (unsigned `Silo` / `KyroTV` schemes) on a machine
    that can afford it.
 2. Finish branding: scan remaining `SiloWordmarkView` / `SiloMark` call sites;
    keep only referential ones; update `CONTRIBUTING.md`.

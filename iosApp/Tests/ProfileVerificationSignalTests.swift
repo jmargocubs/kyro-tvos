@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// A 403 `profile_verification_required` from any request sends the user back
 /// to profile selection, not only the Home prefetch. `HTTPClient` posts

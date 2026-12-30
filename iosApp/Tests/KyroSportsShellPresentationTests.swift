@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 38: Sports Hub plays over itself on the shell presenter. Before, a Picture in Picture
 /// hand-off for a shell player fell back to the list presenter and asked for a Live TV screen,

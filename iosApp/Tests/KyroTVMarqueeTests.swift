@@ -1,6 +1,6 @@
 #if os(tvOS)
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Rules behind the Marquee redesign's pages, independent of any view.
 @MainActor

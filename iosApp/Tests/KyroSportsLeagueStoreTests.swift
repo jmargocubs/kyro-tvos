@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Phase S5: the store's per-league state, routing, caching, cancellation and
 /// persistence, plus league-specific windowing through the shared dashboard.

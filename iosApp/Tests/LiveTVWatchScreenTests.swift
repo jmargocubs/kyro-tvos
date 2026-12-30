@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// The iPhone portrait watch screen opened from the guide. It is a layout over the one Live TV
 /// session: expanding to full screen, switching channels from its guide and Picture in Picture

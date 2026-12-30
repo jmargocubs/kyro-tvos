@@ -6,7 +6,7 @@ import AppKit
 /// ``PlanSummaryJournal/quitWait`` for the summaries on their way. One that
 /// doesn't make it is kept on the device and sent at the next launch.
 @MainActor
-final class SiloMacAppDelegate: NSObject, NSApplicationDelegate {
+final class KyroMacAppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         NotificationCenter.default.post(name: PlanSummaryJournal.appWillQuit, object: nil)
         let journal = PlanSummaryJournal.shared

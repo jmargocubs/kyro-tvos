@@ -198,7 +198,7 @@ Set project, scheme, and destination once per session so later calls take no arg
 Use `session_show_defaults` before the first build in a session, `list_sims` / `list_devices` to
 find IDs. Do not hardcode simulator UUIDs — they change when runtimes are reinstalled.
 
-Schemes: `Silo` (iOS), `SiloTV` (tvOS), `SiloMac` (macOS).
+Schemes: `Silo` (iOS), `KyroTV` (tvOS), `KyroMac` (macOS).
 
 ## Build and test recipes
 
@@ -211,7 +211,7 @@ Use the MCP tools; they parse errors and return structured results.
 | Build iOS | `build_sim` |
 | Build and run | `build_run_sim` |
 | Run unit tests | `test_sim` |
-| tvOS | same tools, `{"scheme": "SiloTV", "simulatorId": "<tvos-sim>"}` |
+| tvOS | same tools, `{"scheme": "KyroTV", "simulatorId": "<tvos-sim>"}` |
 | macOS | `build_macos` / `test_macos`, destination `platform=macOS` |
 | Screenshot / UI tree | `screenshot`, `snapshot_ui` |
 | Tap / type / swipe | `tap`, `type_text`, `swipe`, `button` |
@@ -231,12 +231,12 @@ Fastest way to confirm a platform still builds, and it sidesteps the keychain en
 
 ```bash
 ssh mac-builder 'cd ~/silo-apple-deploy/iosApp && \
-  xcodebuild build -project Silo.xcodeproj -scheme SiloTV \
+  xcodebuild build -project Silo.xcodeproj -scheme KyroTV \
   -destination "generic/platform=tvOS" CODE_SIGNING_ALLOWED=NO 2>&1 \
   | grep -E "error:|BUILD (SUCCEEDED|FAILED)"'
 ```
 
-Swap `-scheme SiloMac -destination "platform=macOS"` for the Mac app.
+Swap `-scheme KyroMac -destination "platform=macOS"` for the Mac app.
 
 Treat the output above as **compile-only**. Do not install or launch it for authenticated UI
 testing. Use `build_run_sim` or normal simulator `xcodebuild` without
@@ -395,7 +395,7 @@ buried under thousands of lines of Swift toolchain noise.
 | `~/silo-build-ios`, `~/silo-build-tvos` | Stable derived-data paths |
 | `~/Library/Developer/XcodeBuildMCP/workspaces/*/logs/` | Full build logs |
 | `/opt/homebrew/bin/xcodebuildmcp`, `/opt/homebrew/bin/xcodegen` | Tooling (absolute paths — Homebrew is not on the non-interactive `PATH`) |
-| `Silo` / `SiloTV` / `SiloMac` | iOS / tvOS / macOS schemes |
+| `Silo` / `KyroTV` / `KyroMac` | iOS / tvOS / macOS schemes |
 | `org.siloserver.silo` | Default bundle ID (override in `Local.xcconfig`) |
 
 ## Extending this to another Mac or another project

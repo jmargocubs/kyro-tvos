@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 44 corrections: a repeated network broadcast cannot fill the initial list, accepted
 /// matches beyond it stay discoverable, and short weak aliases cannot exhaust the guide budget.

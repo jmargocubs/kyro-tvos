@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Network identity sign-in ("Continue as …" through a network provider
 /// such as Tailscale): discovery of the provider, the sign-in request on the

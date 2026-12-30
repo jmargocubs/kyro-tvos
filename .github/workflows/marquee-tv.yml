@@ -44,7 +44,7 @@ jobs:
                   "keychain-access-groups": ["$(AppIdentifierPrefix)com.cubbiestream.kyro.tvos.marquee.shared"],
               }
           PY
-          xcodebuild archive -project Silo.xcodeproj -scheme SiloTV -configuration Release \
+          xcodebuild archive -project Silo.xcodeproj -scheme KyroTV -configuration Release \
             -destination 'generic/platform=tvOS' -archivePath "$RUNNER_TEMP/MarqueeTV.xcarchive" \
             -jobs 2 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= \
             "MARKETING_VERSION=$version" "CURRENT_PROJECT_VERSION=$build" \
@@ -58,10 +58,10 @@ jobs:
           grep -F '** ARCHIVE SUCCEEDED **' "$RUNNER_TEMP/marquee-build.log"
           cd ..
           mkdir -p "$RUNNER_TEMP/package/Payload" dist
-          ditto "$RUNNER_TEMP/MarqueeTV.xcarchive/Products/Applications/SiloTV.app" \
-            "$RUNNER_TEMP/package/Payload/SiloTV.app"
-          app="$RUNNER_TEMP/package/Payload/SiloTV.app"
-          for binary in "$app/SiloTV" "$app/PlugIns/SiloTVTopShelf.appex/SiloTVTopShelf"; do
+          ditto "$RUNNER_TEMP/MarqueeTV.xcarchive/Products/Applications/KyroTV.app" \
+            "$RUNNER_TEMP/package/Payload/KyroTV.app"
+          app="$RUNNER_TEMP/package/Payload/KyroTV.app"
+          for binary in "$app/KyroTV" "$app/PlugIns/KyroTVTopShelf.appex/KyroTVTopShelf"; do
             test "$(lipo -archs "$binary")" = arm64
             if codesign -d "$binary" >/dev/null 2>&1; then exit 1; fi
           done

@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 private enum ESPNFixtureSupport {
     static func data(_ name: String, bundleClass: AnyClass) throws -> Data {

@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Library sections and the Collections tab through the `SiloAPI` facade on
 /// `/api/v2`. Both run on iOS and tvOS; the tvOS library landing page and

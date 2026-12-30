@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// The conformance suite for the intro-skip pill.
 ///

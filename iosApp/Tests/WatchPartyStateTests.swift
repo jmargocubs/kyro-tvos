@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class WatchPartyStateTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_790_024_000)

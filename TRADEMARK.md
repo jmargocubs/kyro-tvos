@@ -17,7 +17,7 @@ not registered:
 
 - the names **Silo** and **Silo Server**
 - the **Silo logo** and **wordmark**
-- Silo **product and component names**, including **SiloRemote**, **SiloMac**,
+- Silo **product and component names**, including **SiloRemote**, **KyroMac**,
   and other "Silo…" names
 - confusingly similar variations of the above
 
@@ -61,12 +61,12 @@ tagline or description: "Bramble — a Silo client for Android TV," "Trakt sync
 plugin for Silo." That is referential use and needs no permission.
 
 Official products use "Silo" alone, **Silo Server**, or "Silo" joined to a
-product word (**SiloRemote**, **SiloMac**). Those patterns are reserved and
+product word (**SiloRemote**, **KyroMac**). Those patterns are reserved and
 need written permission:
 
 - "Silo" on its own, or as the first word of a product name, including
   generic descriptors used as the name such as "Silo Client" or "Silo Player"
-- "Silo[word]" names such as SiloTV or SiloPlay, which read as official apps
+- "Silo[word]" names such as KyroTV or SiloPlay, which read as official apps
 - "[word]Silo" names such as OpenSilo or MySilo, which read as the project
 - misspellings and look-alikes such as Sylo or Si1o
 
@@ -88,7 +88,7 @@ as official. Describing your project as "a Silo client" is fine; naming it
   **Silo Server**.
 - Repositories, packages, and command-line binaries: lowercase `silo`
   (`silo-server`). App bundles and product names keep the display form
-  (`Silo`, `SiloTV`).
+  (`Silo`, `KyroTV`).
 - Paths and config directories: follow the platform convention
   (`/var/lib/silo`, `~/Library/Application Support/Silo`).
 - Never SILO, SiLo, or a typeset "Silo" in place of the supplied wordmark.

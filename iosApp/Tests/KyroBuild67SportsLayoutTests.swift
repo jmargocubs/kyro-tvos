@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 67 Sports Hub refinement: Live Now's layout around the pinned player, the strip that keeps
 /// its height while a stream connects, schedule-card period columns, tennis set emphasis and the

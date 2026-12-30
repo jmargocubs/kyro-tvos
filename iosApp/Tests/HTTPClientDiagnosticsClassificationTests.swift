@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// The classification layer that stands between `HTTPClient` and the
 /// diagnostics ring: path hardening, decode-failure rendering, and the

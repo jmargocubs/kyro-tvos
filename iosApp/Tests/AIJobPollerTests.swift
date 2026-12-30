@@ -1,6 +1,6 @@
 //
 //  AIJobPollerTests.swift
-//  SiloTests
+//  KyroTests
 //
 //  Behavioral tests for `AIJobPoller` using an injected fake `fetch` closure
 //  (no live `SiloAI`, no network): terminal-state stop on each terminal
@@ -9,7 +9,7 @@
 
 import XCTest
 import Foundation
-@testable import Silo
+@testable import Kyro
 
 final class AIJobPollerTests: XCTestCase {
 

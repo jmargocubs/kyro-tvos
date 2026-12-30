@@ -1,6 +1,6 @@
 #if os(tvOS)
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Apple TV Sports Hub: navigation, feed rules, data mapping, playback banner, focus restoration
 /// and refresh policy. Stream matching and one-session playback coordination are covered by the

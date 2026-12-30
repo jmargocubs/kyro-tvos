@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Bounded recovery of live channels: one other transport for a start that got no answer, and a
 /// limited number of fresh connections for a channel that stops while playing.

@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// `HTTPClient` asserts in DEBUG builds that every Silo server request is a
 /// `/api/v2` operation or the retained health probe. These cases pin the

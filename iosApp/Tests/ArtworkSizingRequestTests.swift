@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Each image-bearing read through `SiloAPI` asks for the widths of the
 /// screen that draws it, against the vendored capability fixture (a server

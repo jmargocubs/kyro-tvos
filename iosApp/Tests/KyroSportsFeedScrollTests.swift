@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 61: the Sports Feed returns exactly where it was left when Game, Stats or News covered it,
 /// and the first load of a day says "loading" rather than "not loaded yet, try again".

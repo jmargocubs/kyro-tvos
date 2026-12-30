@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Which unclean previous runs become an abnormal-exit report. A reboot, an
 /// app update, or a debugger session ends a run without saying anything about

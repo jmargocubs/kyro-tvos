@@ -2,7 +2,7 @@
 import SwiftUI
 import UIKit
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 99: edge-to-edge page geometry.
 ///

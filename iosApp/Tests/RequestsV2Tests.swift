@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Media requests on `/api/v2/requests`: wire shapes, exact statuses,
 /// profile scoping, bounded cursor paging, problem copy, and the

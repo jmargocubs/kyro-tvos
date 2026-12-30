@@ -205,7 +205,7 @@ is unchanged.
   `cd iosApp && xcodegen generate`.**
 - `iosApp/iosApp/Screens/Home/HomeView.swift` — only if the button restyle needs
   a call-site tweak (likely none).
-- No other files. Verified build target: `SiloTV` is unaffected; iOS builds via
+- No other files. Verified build target: `KyroTV` is unaffected; iOS builds via
   scheme `Silo`.
 
 ## 14. Non-goals

@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// The hub store's user-visible states: what it renders while loading, after a
 /// failure, when offline, provider fallback and bounded weekly score windows.

@@ -2,7 +2,7 @@
 import Foundation
 import Observation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 60 regressions that need the app's iOS types (the watch screen's quality monitor and the
 /// Sports Hub inline header).

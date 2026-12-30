@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 71.1: the category picker's row projection, the Stats tab's Team | Player selector state,
 /// and the pinned player's compact channel label.

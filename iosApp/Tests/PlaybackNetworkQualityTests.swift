@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Which quality pair playback asks for on the current connection, and the
 /// replan that follows a connection change.

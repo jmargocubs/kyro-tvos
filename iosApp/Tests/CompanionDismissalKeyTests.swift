@@ -1,6 +1,6 @@
 import XCTest
 import Foundation
-@testable import Silo
+@testable import Kyro
 
 final class CompanionDismissalKeyTests: XCTestCase {
     func testSameSidStaysDismissed() {

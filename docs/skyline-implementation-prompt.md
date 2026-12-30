@@ -161,8 +161,8 @@ The codebase already encodes several tvOS lessons — preserve them:
 
 1. `cd iosApp && xcodegen generate`
 2. Build all three:
-   - `xcodebuild build -project Silo.xcodeproj -scheme SiloTV -destination 'platform=tvOS Simulator,name=Apple TV' CODE_SIGNING_ALLOWED=NO`
-   - same for scheme `Silo` (iPhone 17 Pro sim) and `SiloMac` (`platform=macOS`)
+   - `xcodebuild build -project Silo.xcodeproj -scheme KyroTV -destination 'platform=tvOS Simulator,name=Apple TV' CODE_SIGNING_ALLOWED=NO`
+   - same for scheme `Silo` (iPhone 17 Pro sim) and `KyroMac` (`platform=macOS`)
 3. Run the tvOS simulator and walk the focus map with the remote/arrow keys:
    - cold start → Home, focus on the **first Continue Watching card**, marquee
      previewing it (eyebrow `CONTINUE WATCHING`), no carousel/dots/buttons

@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Tests for the two things C2c moved onto the canonical settings contract:
 /// the shared quality presets (`playback.preferred_quality` +

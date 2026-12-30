@@ -1,6 +1,6 @@
 import Foundation
 import Security
-@testable import Silo
+@testable import Kyro
 
 /// A fingerprint key store held in memory, so tests never touch the simulator's real Keychain item.
 final class EPGInMemoryKeyStore: EPGFingerprintKeyStoring, @unchecked Sendable {

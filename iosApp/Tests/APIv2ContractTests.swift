@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Decodes every vendored API v2 fixture with the production decoder and
 /// checks the members the app consumes, the deliberate null/absence

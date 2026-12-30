@@ -1,7 +1,7 @@
 #if KYRO_INTERNAL_EPG_STORAGE_TOGGLE
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// INTERNAL TEST builds only: the Sports Match Report is bounded, explains every outcome and
 /// never carries stream or provider addresses, credentials or raw channel IDs.

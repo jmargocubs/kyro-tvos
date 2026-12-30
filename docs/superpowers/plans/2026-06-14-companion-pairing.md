@@ -4,7 +4,7 @@
 
 **Goal:** Let the Silo iOS app discover a waiting Apple TV on the LAN, push the server address(es), and approve the TV's sign-in so the user types no URL or password on the remote.
 
-**Architecture:** A new `iosApp/iosApp/Pairing/` module compiled into both the `Silo` (iOS) and `SiloTV` (tvOS) targets, platform-guarded with `#if os(...)`. Shared `PairingProtocol` (wire messages) + `PairingFrame` (length-prefixed JSON codec) + `PairingSession` (NWConnection wrapper). The TV (Receiver) advertises a Bonjour `_silopair._tcp` service via `NWListener`; the phone (Companion) discovers it via `NWBrowser`, opens a TLS `NWConnection`, and runs a per-server handshake. All token minting stays on the Silo server via its existing `device/{start,poll,approve}` + `GET /auth/device` endpoints, reached through a new URLSession-based `PairingDeviceAPI` that targets an explicit server URL (the app's shared `HTTPClient` only ever talks to the single active server, so pairing must not use it). Servers persist on the TV **only after** a successful sign-in.
+**Architecture:** A new `iosApp/iosApp/Pairing/` module compiled into both the `Silo` (iOS) and `KyroTV` (tvOS) targets, platform-guarded with `#if os(...)`. Shared `PairingProtocol` (wire messages) + `PairingFrame` (length-prefixed JSON codec) + `PairingSession` (NWConnection wrapper). The TV (Receiver) advertises a Bonjour `_silopair._tcp` service via `NWListener`; the phone (Companion) discovers it via `NWBrowser`, opens a TLS `NWConnection`, and runs a per-server handshake. All token minting stays on the Silo server via its existing `device/{start,poll,approve}` + `GET /auth/device` endpoints, reached through a new URLSession-based `PairingDeviceAPI` that targets an explicit server URL (the app's shared `HTTPClient` only ever talks to the single active server, so pairing must not use it). Servers persist on the TV **only after** a successful sign-in.
 
 **Tech Stack:** Swift 6, SwiftUI, `@Observable`/`@MainActor` view models, the Network framework (`NWListener`/`NWBrowser`/`NWConnection`), `URLSession`, XcodeGen (`project.yml`).
 
@@ -607,7 +607,7 @@ Run:
 ```bash
 cd iosApp && xcodegen generate
 xcodebuild build -project Silo.xcodeproj -scheme Silo -destination 'platform=iOS Simulator,name=iPhone 17 Pro' CODE_SIGNING_ALLOWED=NO 2>&1 | tail -3
-xcodebuild build -project Silo.xcodeproj -scheme SiloTV -destination 'platform=tvOS Simulator,name=Apple TV 4K (3rd generation)' CODE_SIGNING_ALLOWED=NO 2>&1 | tail -3
+xcodebuild build -project Silo.xcodeproj -scheme KyroTV -destination 'platform=tvOS Simulator,name=Apple TV 4K (3rd generation)' CODE_SIGNING_ALLOWED=NO 2>&1 | tail -3
 ```
 Expected: `** BUILD SUCCEEDED **` for both. (If the tvOS simulator name differs, list with `xcrun simctl list devicetypes | grep TV` and substitute.)
 
@@ -942,7 +942,7 @@ final class ReceiverPairingCoordinator {
 
 Run:
 ```bash
-cd iosApp && xcodegen generate && xcodebuild build -project Silo.xcodeproj -scheme SiloTV -destination 'platform=tvOS Simulator,name=Apple TV 4K (3rd generation)' CODE_SIGNING_ALLOWED=NO 2>&1 | tail -3
+cd iosApp && xcodegen generate && xcodebuild build -project Silo.xcodeproj -scheme KyroTV -destination 'platform=tvOS Simulator,name=Apple TV 4K (3rd generation)' CODE_SIGNING_ALLOWED=NO 2>&1 | tail -3
 ```
 Expected: `** BUILD SUCCEEDED **`
 
@@ -1110,7 +1110,7 @@ In `iosApp/iosApp/Screens/Auth/TVServerSetupView.swift`, add a way to reach `TVP
 
 - [ ] **Step 4: Build the tvOS target**
 
-Run the SiloTV `xcodebuild build` command from Task 8 Step 2. Expected: `** BUILD SUCCEEDED **`.
+Run the KyroTV `xcodebuild build` command from Task 8 Step 2. Expected: `** BUILD SUCCEEDED **`.
 
 - [ ] **Step 5: Commit**
 
@@ -1601,7 +1601,7 @@ There is no automated harness for the stateful flow; verify on real devices/simu
 
 - [ ] **Step 1: Install both apps**
 
-Build & run `Silo` on an iPhone (or iOS simulator) and `SiloTV` on an Apple TV (or tvOS simulator) on the **same Wi-Fi**. Sign the iPhone into at least one Silo server (two, to exercise multi-server).
+Build & run `Silo` on an iPhone (or iOS simulator) and `KyroTV` on an Apple TV (or tvOS simulator) on the **same Wi-Fi**. Sign the iPhone into at least one Silo server (two, to exercise multi-server).
 
 - [ ] **Step 2: Happy path (single server)**
   - On the Apple TV, open onboarding → "Set up with iPhone".

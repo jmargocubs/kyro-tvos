@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Settings > About legal notices: the build's source link and the bundled
 /// license texts behind Open Source Licenses.

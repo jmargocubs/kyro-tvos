@@ -1,7 +1,7 @@
 import Foundation
 import CryptoKit
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 38: the 40,000-channel catalog (import, identity, persistence, search and event
 /// matching) and the shared-guide-ID event channels Build 37 dropped on import.

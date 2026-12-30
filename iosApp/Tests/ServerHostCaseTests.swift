@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// A server typed or pasted with a mixed-case host is the same server.
 @MainActor

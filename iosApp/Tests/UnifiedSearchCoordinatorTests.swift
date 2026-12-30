@@ -1,7 +1,7 @@
 import Foundation
 import CryptoKit
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 @MainActor
 final class UnifiedSearchCoordinatorTests: XCTestCase {

@@ -6,7 +6,7 @@ import Foundation
 import Nuke
 import Security
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// The local route (`LocalRoute`, `LocalRouteTrust`, `LocalRouteController`):
 /// which requests move to the server's LAN address, what proves that address

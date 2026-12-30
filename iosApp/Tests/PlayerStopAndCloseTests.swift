@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// The TV's remote receiver stops a title with `stopAndClose()` when a phone
 /// takes over. A title started from a tvOS detail page is a pushed route that

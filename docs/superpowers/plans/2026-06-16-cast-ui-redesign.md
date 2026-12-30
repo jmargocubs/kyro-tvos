@@ -32,7 +32,7 @@ The artwork resolver is low-risk network/cache glue (not critical/high-risk shar
   cd iosApp && xcodegen generate
   ```
 - **`Silo.xcodeproj` is gitignored** (XcodeGen output) — never `git add` it. Commit only the Swift/doc files.
-- **Every new file under `Cast/iOS/` MUST be wrapped in `#if os(iOS) … #endif`** — the tvOS (`SiloTV`) target also globs `iosApp/` and will otherwise try to compile iOS-only types.
+- **Every new file under `Cast/iOS/` MUST be wrapped in `#if os(iOS) … #endif`** — the tvOS (`KyroTV`) target also globs `iosApp/` and will otherwise try to compile iOS-only types.
 - **Monochrome chrome** (spec §3): no chromatic accent. White (`siloOnSurface`) fills, black (`siloBackground`) glyph on the play button; artwork is the only color.
 
 ## File structure (decomposition)
@@ -843,7 +843,7 @@ Expected: `** BUILD SUCCEEDED **`.
 - [ ] **Step 2: tvOS build is unaffected**
 
 ```bash
-cd iosApp && xcodebuild build -project Silo.xcodeproj -scheme SiloTV \
+cd iosApp && xcodebuild build -project Silo.xcodeproj -scheme KyroTV \
   -destination 'platform=tvOS Simulator,name=Apple TV' CODE_SIGNING_ALLOWED=NO
 ```
 Expected: `** BUILD SUCCEEDED **`. (All new files are `#if os(iOS)`-guarded, so tvOS compiles them to nothing.)

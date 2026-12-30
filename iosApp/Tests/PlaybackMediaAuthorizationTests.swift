@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class PlaybackMediaAuthorizationTests: XCTestCase {
     func testSubtitleScopeKeepsArtifactsAndFontsOnTheOriginalAPISession() throws {

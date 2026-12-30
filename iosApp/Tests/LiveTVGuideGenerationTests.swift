@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// `LiveTVService` advances a provider's guide generation for every guide index it installs,
 /// replaces or removes, and leaves other providers alone.

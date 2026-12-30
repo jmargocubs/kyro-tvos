@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Counts overlapping transport calls so tests can prove the concurrency cap.
 private final class ConcurrencyProbeTransport: ESPNTransport, @unchecked Sendable {

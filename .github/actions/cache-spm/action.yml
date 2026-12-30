@@ -114,7 +114,7 @@ runs:
               "$CACHE_SOURCE_SHA" =~ ^[0-9a-f]{40}$ && "$CACHE_SOURCE_SHA" != 0000000000000000000000000000000000000000 &&
               "$CACHE_SOURCE_DIRTY" == false &&
               ( "$CACHE_MODE" == dependencies || "$CACHE_MODE" == derived_data ) &&
-              ( "$CACHE_SCHEME" == Silo || "$CACHE_SCHEME" == SiloTV || "$CACHE_SCHEME" == SiloMac ) &&
+              ( "$CACHE_SCHEME" == Silo || "$CACHE_SCHEME" == KyroTV || "$CACHE_SCHEME" == KyroMac ) &&
               "$CACHE_TOOLCHAIN_KEY" == 5e23d2022187a1fa502ad4a6 &&
               "$LOCK_KEY" == 40e3e0fbe264adac749a1f7db3f91a311e67f6419eeecad6bd4d88c07efd9410 &&
               "$PROJECT_SPEC_KEY" == b698ee86dc410c8ada9251778a655f5428b2ea663ccfc8ba1291f180aa472eca ]]; then

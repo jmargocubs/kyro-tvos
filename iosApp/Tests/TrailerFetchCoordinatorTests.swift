@@ -1,6 +1,6 @@
 //
 //  TrailerFetchCoordinatorTests.swift
-//  SiloTests
+//  KyroTests
 //
 //  State-machine tests for `TrailerFetchCoordinator` driven entirely by
 //  scripted closures (the `AIJobPollerTests` approach): no `SiloAPI`,
@@ -14,7 +14,7 @@
 
 import XCTest
 import Foundation
-@testable import Silo
+@testable import Kyro
 
 @MainActor
 final class TrailerFetchCoordinatorTests: XCTestCase {

@@ -1,6 +1,6 @@
 import AetherEngine
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// A dropped source connection is not a stall while the player still plays
 /// from its read-ahead buffer.

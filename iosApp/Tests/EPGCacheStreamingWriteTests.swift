@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// The streamed v2 writer behind `EPGCacheStore.saveV2`: exact output, binding, replacement, eviction,
 /// generation invalidation and failures before promotion, which preserve the previous guide/state

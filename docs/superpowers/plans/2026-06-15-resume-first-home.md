@@ -19,8 +19,8 @@ This change is UI removal in a codebase whose `CLAUDE.md` says **not** to add te
 **Build commands (memorize):**
 
 - iOS: `cd iosApp && xcodebuild build -project Silo.xcodeproj -scheme Silo -destination 'platform=iOS Simulator,name=iPhone 17 Pro' CODE_SIGNING_ALLOWED=NO`
-- macOS: `cd iosApp && xcodebuild build -project Silo.xcodeproj -scheme SiloMac -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO`
-- tvOS: `cd iosApp && xcodebuild build -project Silo.xcodeproj -scheme SiloTV -destination 'platform=tvOS Simulator,name=Apple TV' CODE_SIGNING_ALLOWED=NO`
+- macOS: `cd iosApp && xcodebuild build -project Silo.xcodeproj -scheme KyroMac -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO`
+- tvOS: `cd iosApp && xcodebuild build -project Silo.xcodeproj -scheme KyroTV -destination 'platform=tvOS Simulator,name=Apple TV' CODE_SIGNING_ALLOWED=NO`
 
 If a simulator name is unavailable, list with `xcrun simctl list devices available` and substitute. `Silo.xcodeproj/` is gitignored, so regeneration never shows up in `git status`.
 
@@ -404,12 +404,12 @@ Expected: `** BUILD SUCCEEDED **`.
 
 - [ ] **Step 5: Build macOS**
 
-Run: `cd iosApp && xcodebuild build -project Silo.xcodeproj -scheme SiloMac -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO`
+Run: `cd iosApp && xcodebuild build -project Silo.xcodeproj -scheme KyroMac -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO`
 Expected: `** BUILD SUCCEEDED **`.
 
 - [ ] **Step 6: Build tvOS (regression guard)**
 
-Run: `cd iosApp && xcodebuild build -project Silo.xcodeproj -scheme SiloTV -destination 'platform=tvOS Simulator,name=Apple TV' CODE_SIGNING_ALLOWED=NO`
+Run: `cd iosApp && xcodebuild build -project Silo.xcodeproj -scheme KyroTV -destination 'platform=tvOS Simulator,name=Apple TV' CODE_SIGNING_ALLOWED=NO`
 Expected: `** BUILD SUCCEEDED **`. (tvOS never referenced `FeaturedCarousel`; this confirms the deletion didn't disturb the shared Home/prefetch code.)
 
 - [ ] **Step 7: Commit**
@@ -440,7 +440,7 @@ If a profile with no Continue Watching / empty library is available, confirm Hom
 
 - [ ] **Step 4: iPad + macOS spot check**
 
-Run the `Silo` scheme on an iPad simulator and the `SiloMac` scheme; confirm Home and the library Recommended tab render resume-first rows with no carousel and no layout breakage.
+Run the `Silo` scheme on an iPad simulator and the `KyroMac` scheme; confirm Home and the library Recommended tab render resume-first rows with no carousel and no layout breakage.
 
 ---
 

@@ -1,6 +1,6 @@
 #if os(tvOS)
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 103: a stopped, backgrounded or relaunched capture must stay exportable,
 /// and a fresh capture must never destroy the one it replaces.

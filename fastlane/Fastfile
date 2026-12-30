@@ -154,7 +154,7 @@ end
 SIDELOAD_CHANNEL_XCARG = "SILO_BUILD_CHANNEL=sideload ".freeze
 
 # Turns off the user-independent keychain for the unsigned tvOS sideload lane.
-# SiloTV.xcconfig and SiloTVTopShelf.xcconfig default SILO_USER_INDEPENDENT_KEYCHAIN
+# KyroTV.xcconfig and KyroTVTopShelf.xcconfig default SILO_USER_INDEPENDENT_KEYCHAIN
 # to YES for builds that carry the user-management entitlement
 # (runs-as-current-user-with-user-independent-keychain). The sideload archive
 # has no entitlements, and re-signers generally cannot grant that one, so the
@@ -311,20 +311,20 @@ TESTFLIGHT_PLATFORMS = {
     output_name:           "Silo.ipa",
     targets: {
       "Silo"                    => "org.siloserver.silo",
-      "SiloNotificationService" => "org.siloserver.silo.NotificationService",
-      "SiloDownloadsActivity"   => "org.siloserver.silo.DownloadsActivity",
+      "KyroNotificationService" => "org.siloserver.silo.NotificationService",
+      "KyroDownloadsActivity"   => "org.siloserver.silo.DownloadsActivity",
     }.freeze,
   }.freeze,
   tvos: {
     match_platform:        "tvos",
     build_number_platform: "appletvos",
-    scheme:                "SiloTV",
+    scheme:                "KyroTV",
     destination:           "generic/platform=tvOS",
     output_directory:      "build/tvos",
-    output_name:           "SiloTV.ipa",
+    output_name:           "KyroTV.ipa",
     targets: {
-      "SiloTV"         => "org.siloserver.silo",
-      "SiloTVTopShelf" => "org.siloserver.silo.topshelf",
+      "KyroTV"         => "org.siloserver.silo",
+      "KyroTVTopShelf" => "org.siloserver.silo.topshelf",
     }.freeze,
   }.freeze,
 }.freeze
@@ -759,17 +759,17 @@ platform :ios do
 
   desc "Build an unsigned tvOS IPA for third-party signing / sideloading (no upload)"
   lane :ipa_tvos_unsigned do
-    ios_app_dir  = prepare_xcode_project(scheme: "SiloTV")
+    ios_app_dir  = prepare_xcode_project(scheme: "KyroTV")
     output_dir   = File.expand_path("../build/tvos-unsigned", __dir__)
-    archive_path = "#{output_dir}/SiloTV.xcarchive"
+    archive_path = "#{output_dir}/KyroTV.xcarchive"
 
-    # The embedded Top Shelf extension is archived as part of SiloTV.app, so no
+    # The embedded Top Shelf extension is archived as part of KyroTV.app, so no
     # per-target signing handling is needed here. Re-signers that cannot sign the
     # extension (e.g. free accounts) can strip it before sideloading.
     xcodebuild(
       archive:      true,
       project:      "#{ios_app_dir}/Silo.xcodeproj",
-      scheme:       "SiloTV",
+      scheme:       "KyroTV",
       destination:  "generic/platform=tvOS",
       archive_path: archive_path,
       xcargs:       "#{locked_package_xcargs}-showBuildTimingSummary " \
@@ -784,9 +784,9 @@ platform :ios do
 
     package_unsigned_ipa(
       archive_path: archive_path,
-      app_name:     "SiloTV",
+      app_name:     "KyroTV",
       output_dir:   output_dir,
-      output_ipa:   "SiloTV-unsigned.ipa"
+      output_ipa:   "KyroTV-unsigned.ipa"
     )
   end
 

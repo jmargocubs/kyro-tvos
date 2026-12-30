@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// One-tap Sports Hub playback: automatic attempts, bounded fallback, cancellation, the single
 /// session rule and Other Streams switching.

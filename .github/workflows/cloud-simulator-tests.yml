@@ -55,7 +55,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          xcodebuild -resolvePackageDependencies -project iosApp/Silo.xcodeproj -scheme SiloTV \
+          xcodebuild -resolvePackageDependencies -project iosApp/Silo.xcodeproj -scheme KyroTV \
             -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile \
             2>&1 | tee "$RUNNER_TEMP/tvos-packages.log"
       - name: Verify diagnostic flag gating in project settings
@@ -79,7 +79,7 @@ jobs:
 
           show_conditions() {
             local build="$1"
-            xcodebuild -project iosApp/Silo.xcodeproj -scheme SiloTV \
+            xcodebuild -project iosApp/Silo.xcodeproj -scheme KyroTV \
               -configuration Release -showBuildSettings \
               "CURRENT_PROJECT_VERSION=${build}" \
               2>/dev/null | awk -F' = ' '/SWIFT_ACTIVE_COMPILATION_CONDITIONS/ {print $2; exit}'
@@ -120,7 +120,7 @@ jobs:
           set -euo pipefail
           diag_build="${DIAG_BUILD:?DIAG_BUILD was not set by the gating step}"
           echo "Compiling authorized diagnostic Release build ${diag_build}"
-          xcodebuild build -project iosApp/Silo.xcodeproj -scheme SiloTV \
+          xcodebuild build -project iosApp/Silo.xcodeproj -scheme KyroTV \
             -destination 'generic/platform=tvOS' \
             -configuration Release \
             -derivedDataPath "$RUNNER_TEMP/kyro-derived-diag" \
@@ -161,7 +161,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          xcodebuild -resolvePackageDependencies -project iosApp/Silo.xcodeproj -scheme SiloTV \
+          xcodebuild -resolvePackageDependencies -project iosApp/Silo.xcodeproj -scheme KyroTV \
             -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile \
             2>&1 | tee "$RUNNER_TEMP/tvos-packages.log"
       - name: Prepare Apple TV 4K simulator
@@ -170,14 +170,14 @@ jobs:
         run: |
           set -euo pipefail
           xcrun simctl list runtimes --json > "$RUNNER_TEMP/runtimes.json"
-          simulator=$(python3 scripts/ci/apple-build-metadata.py --test-simulator SiloTV --runtimes "$RUNNER_TEMP/runtimes.json")
+          simulator=$(python3 scripts/ci/apple-build-metadata.py --test-simulator KyroTV --runtimes "$RUNNER_TEMP/runtimes.json")
           runtime=$(jq -r .runtime <<< "$simulator")
           device=$(jq -r .device_type <<< "$simulator")
           if [ -z "$runtime" ]; then
             sdk_version=$(xcrun --sdk appletvsimulator --show-sdk-version)
             xcodebuild -downloadPlatform tvOS -buildVersion "$sdk_version"
             xcrun simctl list runtimes --json > "$RUNNER_TEMP/runtimes.json"
-            simulator=$(python3 scripts/ci/apple-build-metadata.py --test-simulator SiloTV --runtimes "$RUNNER_TEMP/runtimes.json")
+            simulator=$(python3 scripts/ci/apple-build-metadata.py --test-simulator KyroTV --runtimes "$RUNNER_TEMP/runtimes.json")
             runtime=$(jq -r .runtime <<< "$simulator")
             device=$(jq -r .device_type <<< "$simulator")
           fi
@@ -193,7 +193,7 @@ jobs:
           set -euo pipefail
           # Keep DerivedData under RUNNER_TEMP so build-for-testing products stay
           # on the compatible path used by the following test-without-building step.
-          xcodebuild build-for-testing -project iosApp/Silo.xcodeproj -scheme SiloTV \
+          xcodebuild build-for-testing -project iosApp/Silo.xcodeproj -scheme KyroTV \
             -destination "platform=tvOS Simulator,id=$TVOS_SIMULATOR_ID" \
             -derivedDataPath "$RUNNER_TEMP/kyro-derived" \
             -jobs 2 -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile \
@@ -205,11 +205,11 @@ jobs:
           set -euo pipefail
           # All four TVFocusReportServerTests methods (authenticated download,
           # invalid auth, empty capture, expired session).
-          xcodebuild test-without-building -project iosApp/Silo.xcodeproj -scheme SiloTV \
+          xcodebuild test-without-building -project iosApp/Silo.xcodeproj -scheme KyroTV \
             -destination "platform=tvOS Simulator,id=$TVOS_SIMULATOR_ID" \
             -derivedDataPath "$RUNNER_TEMP/kyro-derived" \
             -jobs 2 -parallel-testing-enabled NO -collect-test-diagnostics never \
-            -only-testing:SiloTVTests/TVFocusReportServerTests \
+            -only-testing:KyroTVTests/TVFocusReportServerTests \
             -resultBundlePath "$RUNNER_TEMP/tvos-focus.xcresult" \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
             2>&1 | tee "$RUNNER_TEMP/tvos-tests.log"
@@ -280,7 +280,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          xcodebuild -resolvePackageDependencies -project iosApp/Silo.xcodeproj -scheme SiloTV \
+          xcodebuild -resolvePackageDependencies -project iosApp/Silo.xcodeproj -scheme KyroTV \
             -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile \
             2>&1 | tee "$RUNNER_TEMP/tvos-packages.log"
       - name: Prepare Apple TV 4K simulator
@@ -288,14 +288,14 @@ jobs:
         run: |
           set -euo pipefail
           xcrun simctl list runtimes --json > "$RUNNER_TEMP/runtimes.json"
-          simulator=$(python3 scripts/ci/apple-build-metadata.py --test-simulator SiloTV --runtimes "$RUNNER_TEMP/runtimes.json")
+          simulator=$(python3 scripts/ci/apple-build-metadata.py --test-simulator KyroTV --runtimes "$RUNNER_TEMP/runtimes.json")
           runtime=$(jq -r .runtime <<< "$simulator")
           device=$(jq -r .device_type <<< "$simulator")
           if [ -z "$runtime" ]; then
             sdk_version=$(xcrun --sdk appletvsimulator --show-sdk-version)
             xcodebuild -downloadPlatform tvOS -buildVersion "$sdk_version"
             xcrun simctl list runtimes --json > "$RUNNER_TEMP/runtimes.json"
-            simulator=$(python3 scripts/ci/apple-build-metadata.py --test-simulator SiloTV --runtimes "$RUNNER_TEMP/runtimes.json")
+            simulator=$(python3 scripts/ci/apple-build-metadata.py --test-simulator KyroTV --runtimes "$RUNNER_TEMP/runtimes.json")
             runtime=$(jq -r .runtime <<< "$simulator")
             device=$(jq -r .device_type <<< "$simulator")
           fi
@@ -309,7 +309,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          xcodebuild build-for-testing -project iosApp/Silo.xcodeproj -scheme SiloTV \
+          xcodebuild build-for-testing -project iosApp/Silo.xcodeproj -scheme KyroTV \
             -destination "platform=tvOS Simulator,id=$TVOS_SIMULATOR_ID" \
             -derivedDataPath "$RUNNER_TEMP/kyro-derived" \
             -jobs 2 -disableAutomaticPackageResolution -onlyUsePackageVersionsFromResolvedFile \
@@ -333,9 +333,9 @@ jobs:
             )
             selectors=()
             for test in "${focused[@]}"; do
-              selectors+=("-only-testing:SiloTVUITests/KyroTVRemoteFocusUITests/$test")
+              selectors+=("-only-testing:KyroTVUITests/KyroTVRemoteFocusUITests/$test")
             done
-            xcodebuild test-without-building -project iosApp/Silo.xcodeproj -scheme SiloTV \
+            xcodebuild test-without-building -project iosApp/Silo.xcodeproj -scheme KyroTV \
               -destination "platform=tvOS Simulator,id=$TVOS_SIMULATOR_ID" \
               -derivedDataPath "$RUNNER_TEMP/kyro-derived" -jobs 2 -parallel-testing-enabled NO \
               "${selectors[@]}" -resultBundlePath "$RUNNER_TEMP/tvos-focused.xcresult" \
@@ -343,61 +343,61 @@ jobs:
           fi
           if [ "$SUITE" = "sports-actions" ]; then
             tests=(
-              SiloTVUITests/KyroTVRemoteFocusUITests/testSportsFilterSelectionsActAndKeepFocus
-              SiloTVUITests/KyroTVRemoteFocusUITests/testSportsChipRowsMoveOneChipAtATimeAndStopAtTheirEnds
-              SiloTVUITests/KyroTVRemoteFocusUITests/testSportsUpReachesTheTopMenuWithoutAPageHandler
+              KyroTVUITests/KyroTVRemoteFocusUITests/testSportsFilterSelectionsActAndKeepFocus
+              KyroTVUITests/KyroTVRemoteFocusUITests/testSportsChipRowsMoveOneChipAtATimeAndStopAtTheirEnds
+              KyroTVUITests/KyroTVRemoteFocusUITests/testSportsUpReachesTheTopMenuWithoutAPageHandler
             )
           elif [ "$SUITE" = "navigation-dropdown" ]; then
             tests=(
-              SiloTVUITests/KyroTVRemoteFocusUITests/testShellMoviesAndSeriesDropdownSelectionsReturnToTheirOwnTabs
-              SiloTVUITests/KyroTVRemoteFocusUITests/testShellClosedDropdownsDoNotBlockOtherTabs
-              SiloTVUITests/KyroTVRemoteFocusUITests/testShellEveryTabIsReachableAcrossTheRealBar
+              KyroTVUITests/KyroTVRemoteFocusUITests/testShellMoviesAndSeriesDropdownSelectionsReturnToTheirOwnTabs
+              KyroTVUITests/KyroTVRemoteFocusUITests/testShellClosedDropdownsDoNotBlockOtherTabs
+              KyroTVUITests/KyroTVRemoteFocusUITests/testShellEveryTabIsReachableAcrossTheRealBar
             )
           elif [ "$SUITE" = "navigation-repair" ]; then
             tests=(
-              SiloTVUITests/KyroTVRemoteFocusUITests/testSettingsRailWalksAndPaneEntersAndReturns
-              SiloTVUITests/KyroTVRemoteFocusUITests/testSettingsSelectorOpensChoosesAndReturnsToItsRow
-              SiloTVUITests/KyroTVRemoteFocusUITests/testSettingsPlaybackToggleFlipsOnSelect
-              SiloTVUITests/KyroTVRemoteFocusUITests/testShellMoviesAndSeriesDropdownSelectionsReturnToTheirOwnTabs
-              SiloTVUITests/KyroTVRemoteFocusUITests/testShellSearchAndSettingsOpenFromTheBarAndBackReturns
-              SiloTVUITests/KyroTVRemoteFocusUITests/testShellSwitchingTabsEntersContentAndReturnsToTheActiveTab
+              KyroTVUITests/KyroTVRemoteFocusUITests/testSettingsRailWalksAndPaneEntersAndReturns
+              KyroTVUITests/KyroTVRemoteFocusUITests/testSettingsSelectorOpensChoosesAndReturnsToItsRow
+              KyroTVUITests/KyroTVRemoteFocusUITests/testSettingsPlaybackToggleFlipsOnSelect
+              KyroTVUITests/KyroTVRemoteFocusUITests/testShellMoviesAndSeriesDropdownSelectionsReturnToTheirOwnTabs
+              KyroTVUITests/KyroTVRemoteFocusUITests/testShellSearchAndSettingsOpenFromTheBarAndBackReturns
+              KyroTVUITests/KyroTVRemoteFocusUITests/testShellSwitchingTabsEntersContentAndReturnsToTheActiveTab
             )
           elif [ "$SUITE" = "tvos-ui" ] || [ "$SUITE" = "navigation-recovery" ]; then
-            tests=(SiloTVUITests/KyroTVRemoteFocusUITests)
+            tests=(KyroTVUITests/KyroTVRemoteFocusUITests)
           else
             tests=(
-              SiloTVTests/KyroTVFocusTests
-              SiloTVTests/KyroTVVisibilityTests
-              SiloTVTests/KyroTVLiveTVBrowseFocusTests
-              SiloTVTests/KyroTVGuideLayoutTests
-              SiloTVTests/KyroTVEdgeToEdgeLayoutTests
-              SiloTVUITests/KyroTVRemoteFocusUITests
-              SiloTVTests/KyroTVLiveTVTests
-              SiloTVTests/LiveTVImportProgressTests
-              SiloTVTests/XtreamVODTests
-              SiloTVTests/XtreamVODRefreshTests
-              SiloTVTests/XtreamVODLargeCatalogTests
-              SiloTVTests/TVVideoSourceTests
-              SiloTVTests/KyroTVFoundationTests
-              SiloTVTests/LibraryVideoScopeTests
-              SiloTVTests/KyroTVPairingTransferTests
-              SiloTVTests/LiveTVChannelSnapshotTests/testImportProgressCompletesOnlyAfterGuideAndCountsAcceptedChannels
-              SiloTVTests/LiveTVChannelSnapshotTests/testNetworkFailureAndRetryPreservePreviousChannels
-              SiloTVTests/LiveTVChannelSnapshotTests/testXtreamImportCountsDecodedStreamRecords
-              SiloTVTests/LiveTVChannelSnapshotTests/testCancellationStopsHeldDownloadAndAllowsRetry
-              SiloTVTests/LiveTVChannelSnapshotTests/testOversizedDownloadFailsWithoutReplacingWorkingProvider
-              SiloTVTests/LiveTVChannelSnapshotTests/testTransferCapStopsUnknownLengthResponse
-              SiloTVTests/LiveTVCatalogCapacityTests/test40kImportKeepsEveryChannelBelowTheNewCap
-              SiloTVTests/LiveTVCatalogCapacityTests/test60kAnd100kCountsAndCap
-              SiloTVTests/LiveTVCatalogBenchmarkTests/test100kHostedBenchmark
-              SiloTVTests/TVMenuEntryFocusStateTests
-              SiloTVTests/LiveTVCatalogCapacityTests/test40kSearchAndEventMatching
+              KyroTVTests/KyroTVFocusTests
+              KyroTVTests/KyroTVVisibilityTests
+              KyroTVTests/KyroTVLiveTVBrowseFocusTests
+              KyroTVTests/KyroTVGuideLayoutTests
+              KyroTVTests/KyroTVEdgeToEdgeLayoutTests
+              KyroTVUITests/KyroTVRemoteFocusUITests
+              KyroTVTests/KyroTVLiveTVTests
+              KyroTVTests/LiveTVImportProgressTests
+              KyroTVTests/XtreamVODTests
+              KyroTVTests/XtreamVODRefreshTests
+              KyroTVTests/XtreamVODLargeCatalogTests
+              KyroTVTests/TVVideoSourceTests
+              KyroTVTests/KyroTVFoundationTests
+              KyroTVTests/LibraryVideoScopeTests
+              KyroTVTests/KyroTVPairingTransferTests
+              KyroTVTests/LiveTVChannelSnapshotTests/testImportProgressCompletesOnlyAfterGuideAndCountsAcceptedChannels
+              KyroTVTests/LiveTVChannelSnapshotTests/testNetworkFailureAndRetryPreservePreviousChannels
+              KyroTVTests/LiveTVChannelSnapshotTests/testXtreamImportCountsDecodedStreamRecords
+              KyroTVTests/LiveTVChannelSnapshotTests/testCancellationStopsHeldDownloadAndAllowsRetry
+              KyroTVTests/LiveTVChannelSnapshotTests/testOversizedDownloadFailsWithoutReplacingWorkingProvider
+              KyroTVTests/LiveTVChannelSnapshotTests/testTransferCapStopsUnknownLengthResponse
+              KyroTVTests/LiveTVCatalogCapacityTests/test40kImportKeepsEveryChannelBelowTheNewCap
+              KyroTVTests/LiveTVCatalogCapacityTests/test60kAnd100kCountsAndCap
+              KyroTVTests/LiveTVCatalogBenchmarkTests/test100kHostedBenchmark
+              KyroTVTests/TVMenuEntryFocusStateTests
+              KyroTVTests/LiveTVCatalogCapacityTests/test40kSearchAndEventMatching
             )
           fi
           only=()
           for test in "${tests[@]}"; do only+=("-only-testing:$test"); done
           echo "Suite: $SUITE (${#tests[@]} selections)"
-          xcodebuild test-without-building -project iosApp/Silo.xcodeproj -scheme SiloTV \
+          xcodebuild test-without-building -project iosApp/Silo.xcodeproj -scheme KyroTV \
             -destination "platform=tvOS Simulator,id=$TVOS_SIMULATOR_ID" \
             -derivedDataPath "$RUNNER_TEMP/kyro-derived" \
             -jobs 2 -parallel-testing-enabled NO -collect-test-diagnostics never \
@@ -415,12 +415,12 @@ jobs:
           xcrun simctl boot "$TVOS_SIMULATOR_ID" 2>/dev/null || true
           xcrun simctl bootstatus "$TVOS_SIMULATOR_ID" -b
           xcrun simctl install "$TVOS_SIMULATOR_ID" \
-            "$RUNNER_TEMP/kyro-derived/Build/Products/Debug-appletvsimulator/SiloTV.app"
+            "$RUNNER_TEMP/kyro-derived/Build/Products/Debug-appletvsimulator/KyroTV.app"
           xcrun simctl launch "$TVOS_SIMULATOR_ID" com.cubbiestream.kyro.tvos \
             > "$RUNNER_TEMP/tvos-launch.log" 2>&1
           xcrun simctl io "$TVOS_SIMULATOR_ID" screenshot "$RUNNER_TEMP/tvos-screen.png"
           xcrun simctl spawn "$TVOS_SIMULATOR_ID" log show --last 2m \
-            --predicate 'process == "SiloTV"' --style compact 2>&1 \
+            --predicate 'process == "KyroTV"' --style compact 2>&1 \
             | tail -n 2000 > "$RUNNER_TEMP/tvos-app.log"
           xcrun simctl list devices > "$RUNNER_TEMP/simulators.txt"
       - name: Export rendered guide screenshots

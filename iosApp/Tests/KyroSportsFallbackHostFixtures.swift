@@ -1,6 +1,6 @@
 #if KYRO_SMART_STREAM_HOST_CHECKS
 // Minimal app-boundary types so the standalone runner can exercise the real Sports coordinator
-// without linking the tvOS engine or guide backends. SiloTVTests use the full production types.
+// without linking the tvOS engine or guide backends. KyroTVTests use the full production types.
 import Foundation
 
 struct LiveTVChannel: Equatable, Sendable {

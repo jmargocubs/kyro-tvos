@@ -3,7 +3,7 @@ import XCTest
 #if !os(tvOS)
 import AuthenticationServices
 #endif
-@testable import Silo
+@testable import Kyro
 
 /// External sign-in in the apps: provider discovery and the password-form
 /// rule, the native OAuth handshake (PKCE, state and server checks, error

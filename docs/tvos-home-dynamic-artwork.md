@@ -220,7 +220,7 @@ in-memory index plus `.epgcache`).
   TMDB candidate of the named type.
 - **Cache scope:** programme-artwork cache keys include server and profile.
 - **Tests:** `scripts/run-program-identity-host-checks.sh` covers the resolver and the
-  sidecar against real files (43 checks). `SiloTVTests` compiles again (two host-only
+  sidecar against real files (43 checks). `KyroTVTests` compiles again (two host-only
   `@main` files needed compile guards); it has not been executed, which needs a simulator
   or device.
 - **Focus-path cost** (Mac host, -O, not device timings): resolve over 28 candidates

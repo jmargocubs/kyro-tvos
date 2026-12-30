@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class LiveTVHomeLayoutTests: XCTestCase {
     private func channel(_ name: String, provider: UUID, category: String = "News",

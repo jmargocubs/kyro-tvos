@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Server branding read before sign-in.
 final class ServerBrandingTests: XCTestCase {

@@ -65,7 +65,7 @@ open Silo.xcodeproj
 ```
 
 > **Migration note:** the generated project and schemes are still named `Silo` /
-> `SiloTV` / `SiloMac` (Swift module continuity). User-facing display name,
+> `KyroTV` / `KyroMac` (Swift module continuity). User-facing display name,
 > bundle IDs, and URL scheme are already Kyro (`com.cubbiestream.kyro*`,
 > `kyro://`). Renaming targets is a later phase — see the plan.
 
@@ -81,13 +81,13 @@ xcodebuild build \
 
 xcodebuild build \
   -project Silo.xcodeproj \
-  -scheme SiloTV \
+  -scheme KyroTV \
   -destination 'platform=tvOS Simulator,name=Apple TV 4K (3rd generation)' \
   CODE_SIGN_IDENTITY='' CODE_SIGNING_ALLOWED=NO
 
 xcodebuild build \
   -project Silo.xcodeproj \
-  -scheme SiloMac \
+  -scheme KyroMac \
   -destination 'platform=macOS' \
   CODE_SIGN_IDENTITY='' CODE_SIGNING_ALLOWED=NO
 ```

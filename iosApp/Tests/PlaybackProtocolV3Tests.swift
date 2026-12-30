@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Minimal cross-task observation point for the cancellation-shield tests.
 actor PlaybackTestActorBox<Value: Sendable> {

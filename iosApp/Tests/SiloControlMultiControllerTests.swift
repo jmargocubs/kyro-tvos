@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Several controllers on one TV: the receiver's pure rules and the wire
 /// additions that carry them. Every addition is optional, so older peers

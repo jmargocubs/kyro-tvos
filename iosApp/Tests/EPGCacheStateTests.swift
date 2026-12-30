@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 import Security
 
 final class EPGCacheStateTests: XCTestCase {

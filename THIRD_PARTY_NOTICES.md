@@ -122,7 +122,7 @@ exact-revision links satisfy the source pointer as they stand.
 
 Historical binary inventory (FFmpegBuild 3.0.0): a tvOS Simulator debug build,
 inspected on 2026-09-04, embedded exactly the nine `Aether`-prefixed frameworks
-in the table under `SiloTV.app/Frameworks/`. Its `AetherLibavcodec` configure
+in the table under `KyroTV.app/Frameworks/`. Its `AetherLibavcodec` configure
 string contained `--enable-shared` without `--enable-gpl`, `--enable-version3`, or
 nonfree enablement, and the app binary exported no `avcodec_`/`avformat_`
 symbols of its own. These observations describe that older debug artifact;

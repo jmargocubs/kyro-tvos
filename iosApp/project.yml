@@ -1,4 +1,4 @@
-name: Silo
+name: Kyro
 options:
   bundleIdPrefix: com.cubbiestream.kyro
   deploymentTarget:
@@ -11,7 +11,7 @@ options:
 settings:
   configs:
     Debug:
-      # Required for `@testable import Silo` in SiloTests; Xcode's Debug
+      # Required for `@testable import Kyro` in KyroTests; Xcode's Debug
       # template sets these defaults but XcodeGen does not.
       ENABLE_TESTABILITY: "YES"
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG"
@@ -75,7 +75,7 @@ packages:
     from: "13.2.0"
 
 targets:
-  Silo:
+  Kyro:
     templates: [ShippableProduct]
     type: application
     platform: iOS
@@ -96,19 +96,19 @@ targets:
       - path: ../APPSTORE-EXCEPTION.md
         buildPhase: resources
     # PRODUCT_BUNDLE_IDENTIFIER and CODE_SIGN_ENTITLEMENTS live in
-    # Signing/Silo.xcconfig so local contributors can override
+    # Signing/Kyro.xcconfig so local contributors can override
     # them via Signing/Local.xcconfig without dirtying this file.
     # Target-level `settings` entries win over xcconfig, so they MUST
     # NOT be set below.
     configFiles:
-      Debug: Signing/Silo.xcconfig
-      Release: Signing/Silo.xcconfig
+      Debug: Signing/Kyro.xcconfig
+      Release: Signing/Kyro.xcconfig
     settings:
       base:
         PRODUCT_NAME: Kyro
-        # Keep the Swift module as Silo so `@testable import Silo` and
+        # Keep the Swift module as Silo so `@testable import Kyro` and
         # existing module references keep compiling during the rename.
-        PRODUCT_MODULE_NAME: Silo
+        PRODUCT_MODULE_NAME: Kyro
         INFOPLIST_FILE: iosApp/Info.plist
         # Kyro's iPhone icon lives in Kyro/KyroBrand.xcassets; the Silo
         # AppIcon set stays in place for the macOS target.
@@ -136,15 +136,15 @@ targets:
         product: Nuke
       - package: Nuke
         product: NukeUI
-      - target: SiloNotificationService
+      - target: KyroNotificationService
         embed: true
-      - target: SiloDownloadsActivity
+      - target: KyroDownloadsActivity
         embed: true
 
   # NOTE: tvOS-specific source files live under iosApp/tvOS/. They are guarded
   # by #if os(tvOS) so they compile out on the iOS target even though the
   # directory is included in both targets' source tree.
-  SiloTV:
+  KyroTV:
     templates: [ShippableProduct]
     type: application
     platform: tvOS
@@ -186,17 +186,17 @@ targets:
       - path: ../APPSTORE-EXCEPTION.md
         buildPhase: resources
     # PRODUCT_BUNDLE_IDENTIFIER and CODE_SIGN_ENTITLEMENTS live in
-    # Signing/SiloTV.xcconfig so local contributors can override
+    # Signing/KyroTV.xcconfig so local contributors can override
     # them via Signing/Local.xcconfig without dirtying this file.
     # Target-level `settings` entries win over xcconfig, so they MUST
     # NOT be set below.
     configFiles:
-      Debug: Signing/SiloTV.xcconfig
-      Release: Signing/SiloTV.xcconfig
+      Debug: Signing/KyroTV.xcconfig
+      Release: Signing/KyroTV.xcconfig
     settings:
       base:
         PRODUCT_NAME: KyroTV
-        PRODUCT_MODULE_NAME: SiloTV
+        PRODUCT_MODULE_NAME: KyroTV
         # Only the explicitly numbered diagnostic archive opts in. Other Release
         # build numbers expand to an empty value; Debug remains independently gated.
         KYRO_FOCUS_DIAGNOSTICS_101: KYRO_FOCUS_DIAGNOSTICS
@@ -221,10 +221,10 @@ targets:
         product: Nuke
       - package: Nuke
         product: NukeUI
-      - target: SiloTVTopShelf
+      - target: KyroTVTopShelf
         embed: true
 
-  SiloMac:
+  KyroMac:
     templates: [ShippableProduct]
     type: application
     platform: macOS
@@ -252,12 +252,12 @@ targets:
       - path: ../APPSTORE-EXCEPTION.md
         buildPhase: resources
     configFiles:
-      Debug: Signing/SiloMac.xcconfig
-      Release: Signing/SiloMac.xcconfig
+      Debug: Signing/KyroMac.xcconfig
+      Release: Signing/KyroMac.xcconfig
     settings:
       base:
         PRODUCT_NAME: Kyro
-        PRODUCT_MODULE_NAME: Silo
+        PRODUCT_MODULE_NAME: Kyro
         INFOPLIST_FILE: macOS-Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -281,7 +281,7 @@ targets:
   # focused. Shares auth state with the host app via an App Group +
   # shared Keychain access group. Compiles `iosApp/Shared/` for the
   # SharedStorage helpers used on both sides.
-  SiloTVTopShelf:
+  KyroTVTopShelf:
     templates: [ShippableProduct]
     type: app-extension
     platform: tvOS
@@ -291,16 +291,16 @@ targets:
         excludes:
           - "Diagnostics/**"
     # PRODUCT_BUNDLE_IDENTIFIER and CODE_SIGN_ENTITLEMENTS live in
-    # Signing/SiloTVTopShelf.xcconfig so local contributors can
+    # Signing/KyroTVTopShelf.xcconfig so local contributors can
     # override them via Signing/Local.xcconfig without dirtying this
     # file. Target-level `settings` entries win over xcconfig, so they
     # MUST NOT be set below.
     configFiles:
-      Debug: Signing/SiloTVTopShelf.xcconfig
-      Release: Signing/SiloTVTopShelf.xcconfig
+      Debug: Signing/KyroTVTopShelf.xcconfig
+      Release: Signing/KyroTVTopShelf.xcconfig
     settings:
       base:
-        PRODUCT_NAME: SiloTVTopShelf
+        PRODUCT_NAME: KyroTVTopShelf
         INFOPLIST_FILE: TopShelf/Info.plist
         SDKROOT: appletvos
         SUPPORTED_PLATFORMS: "appletvos appletvsimulator"
@@ -311,7 +311,7 @@ targets:
   # fetching compact display metadata directly from the user's Silo server.
   # Shares active server/profile/token state via the App Group + shared
   # Keychain access group, but does not link the main app's AuthService.
-  SiloNotificationService:
+  KyroNotificationService:
     templates: [ShippableProduct]
     type: app-extension
     platform: iOS
@@ -323,11 +323,11 @@ targets:
       - path: iosApp/Shared/AppEdition.swift
       - path: iosApp/Shared/SharedStorage.swift
     configFiles:
-      Debug: Signing/SiloNotificationService.xcconfig
-      Release: Signing/SiloNotificationService.xcconfig
+      Debug: Signing/KyroNotificationService.xcconfig
+      Release: Signing/KyroNotificationService.xcconfig
     settings:
       base:
-        PRODUCT_NAME: SiloNotificationService
+        PRODUCT_NAME: KyroNotificationService
         INFOPLIST_FILE: NotificationService/Info.plist
         SDKROOT: iphoneos
         SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
@@ -340,7 +340,7 @@ targets:
   # and pushes content states through ActivityKit; this target only renders
   # them, so it compiles just the shared attributes schema and needs no
   # entitlements or shared storage.
-  SiloDownloadsActivity:
+  KyroDownloadsActivity:
     templates: [ShippableProduct]
     type: app-extension
     platform: iOS
@@ -348,11 +348,11 @@ targets:
       - path: DownloadsActivity
       - path: iosApp/Downloads/DownloadActivityAttributes.swift
     configFiles:
-      Debug: Signing/SiloDownloadsActivity.xcconfig
-      Release: Signing/SiloDownloadsActivity.xcconfig
+      Debug: Signing/KyroDownloadsActivity.xcconfig
+      Release: Signing/KyroDownloadsActivity.xcconfig
     settings:
       base:
-        PRODUCT_NAME: SiloDownloadsActivity
+        PRODUCT_NAME: KyroDownloadsActivity
         INFOPLIST_FILE: DownloadsActivity/Info.plist
         TARGETED_DEVICE_FAMILY: "1,2"
         SDKROOT: iphoneos
@@ -362,9 +362,9 @@ targets:
       - sdk: SwiftUI.framework
 
   # Unit-test bundle for the iOS Silo app. Hosts the XCTest cases under
-  # Tests/ and loads the Silo.app binary so `@testable import Silo` can
+  # Tests/ and loads the Silo.app binary so `@testable import Kyro` can
   # reach the app's internal types (policies, codecs, formatting helpers).
-  SiloTests:
+  KyroTests:
     type: bundle.unit-test
     platform: iOS
     sources:
@@ -405,10 +405,10 @@ targets:
       - path: Tests/Fixtures/ASS/alternate.ass
         buildPhase: none
     dependencies:
-      - target: Silo
+      - target: Kyro
     settings:
       base:
-        PRODUCT_NAME: SiloTests
+        PRODUCT_NAME: KyroTests
         GENERATE_INFOPLIST_FILE: "YES"
         # Without an explicit SDKROOT the generated test config resolves
         # BUILT_PRODUCTS_DIR without a platform suffix, so TEST_HOST points
@@ -427,7 +427,7 @@ targets:
     sources:
       - path: UITests
     dependencies:
-      - target: Silo
+      - target: Kyro
     settings:
       base:
         PRODUCT_NAME: KyroIntroUITests
@@ -436,11 +436,11 @@ targets:
         SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
         TEST_TARGET_NAME: Silo
 
-  # Unit-test bundle for the tvOS SiloTV app. Same Tests/ tree as SiloTests
+  # Unit-test bundle for the tvOS KyroTV app. Same Tests/ tree as KyroTests
   # minus the files that reference iOS-only declarations (each exclusion says
   # which). Everything else compiles against the tvOS module, so the
   # `#if os(tvOS)` branches in shared code and tests become real coverage.
-  SiloTVTests:
+  KyroTVTests:
     type: bundle.unit-test
     platform: tvOS
     sources:
@@ -464,7 +464,7 @@ targets:
           - "SiloControlTests.swift"
           # OnboardingTourViewModel / OnboardingTourAPI are declared under #if !os(tvOS).
           - "OnboardingInvitationTests.swift"
-          # Phase 3: SiloTV compiles the Sports data layer, so its provider, store, matcher and
+          # Phase 3: KyroTV compiles the Sports data layer, so its provider, store, matcher and
           # playback-coordinator tests run on tvOS. These stay out: their subjects are iPhone
           # SwiftUI screens (hub, inline player, feed scroll, shell, Live Now cards, previews).
           - "KyroSportsS6ScheduleTests.swift"
@@ -491,7 +491,7 @@ targets:
           - "LiveTVFoundationTests.swift"
           # AutoDownloadRules / AutoDownloadSchedule are declared under #if !os(tvOS).
           - "AutoDownloadStatusTests.swift"
-          # Same non-fixture files as SiloTests, re-added below with no phase.
+          # Same non-fixture files as KyroTests, re-added below with no phase.
           - "Fixtures/ASS/README.md"
           - "Fixtures/ASS/generate-font.py"
           - "Fixtures/ASS/alternate.ass"
@@ -514,54 +514,54 @@ targets:
       - path: Tests/Fixtures/ASS/alternate.ass
         buildPhase: none
     dependencies:
-      - target: SiloTV
+      - target: KyroTV
     settings:
       base:
-        PRODUCT_NAME: SiloTVTests
+        PRODUCT_NAME: KyroTVTests
         GENERATE_INFOPLIST_FILE: "YES"
-        # Same reason as SiloTests: an explicit SDKROOT is what gives
+        # Same reason as KyroTests: an explicit SDKROOT is what gives
         # BUILT_PRODUCTS_DIR its platform suffix so TEST_HOST resolves.
         SDKROOT: appletvos
         SUPPORTED_PLATFORMS: "appletvos appletvsimulator"
         BUNDLE_LOADER: "$(TEST_HOST)"
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/KyroTV.app/KyroTV"
-        # Every shared test file says `@testable import Silo`, but the tvOS
-        # app's Swift module is `SiloTV` (its PRODUCT_NAME, which must stay
+        # Every shared test file says `@testable import Kyro`, but the tvOS
+        # app's Swift module is `KyroTV` (its PRODUCT_NAME, which must stay
         # for TestFlight continuity). Module aliasing resolves `Silo` to
-        # `SiloTV` for this test bundle only; the app target, its symbol
+        # `KyroTV` for this test bundle only; the app target, its symbol
         # mangling, and its Info.plist are untouched.
-        OTHER_SWIFT_FLAGS: "$(inherited) -module-alias Silo=SiloTV"
+        OTHER_SWIFT_FLAGS: "$(inherited) -module-alias Kyro=KyroTV"
 
   # Siri Remote focus tests for tvOS (Build 100). XCUIRemote presses drive the real
   # focus engine on the hosted Apple TV simulator over the Debug-only focus harness
   # (`-kyroTVFocusHarness`, tvOS/Debug/TVFocusHarness.swift). Offline fixtures only.
-  SiloTVUITests:
+  KyroTVUITests:
     type: bundle.ui-testing
     platform: tvOS
     sources:
       - path: TVUITests
     dependencies:
-      - target: SiloTV
+      - target: KyroTV
     settings:
       base:
-        PRODUCT_NAME: SiloTVUITests
+        PRODUCT_NAME: KyroTVUITests
         GENERATE_INFOPLIST_FILE: "YES"
         SDKROOT: appletvos
         SUPPORTED_PLATFORMS: "appletvos appletvsimulator"
-        TEST_TARGET_NAME: SiloTV
+        TEST_TARGET_NAME: KyroTV
 
 schemes:
-  Silo:
+  Kyro:
     build:
       targets:
-        Silo: all
-        SiloTests: [test]
+        Kyro: all
+        KyroTests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
-        - SiloTests
+        - KyroTests
     archive:
       config: Release
     analyze:
@@ -571,16 +571,16 @@ schemes:
   KyroIntroUITests:
     build:
       targets:
-        Silo: all
+        Kyro: all
         KyroIntroUITests: [test]
     test:
       config: Debug
       targets:
         - KyroIntroUITests
-  SiloNoDebugger:
+  KyroNoDebugger:
     build:
       targets:
-        Silo: all
+        Kyro: all
     run:
       config: Debug
       debugEnabled: false
@@ -592,29 +592,29 @@ schemes:
       config: Debug
     profile:
       config: Release
-  SiloTV:
+  KyroTV:
     build:
       targets:
-        SiloTV: all
-        SiloTVTests: [test]
-        SiloTVUITests: [test]
+        KyroTV: all
+        KyroTVTests: [test]
+        KyroTVUITests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
-        - SiloTVTests
-        - SiloTVUITests
+        - KyroTVTests
+        - KyroTVUITests
     archive:
       config: Release
     analyze:
       config: Debug
     profile:
       config: Release
-  SiloMac:
+  KyroMac:
     build:
       targets:
-        SiloMac: all
+        KyroMac: all
     run:
       config: Debug
     test:

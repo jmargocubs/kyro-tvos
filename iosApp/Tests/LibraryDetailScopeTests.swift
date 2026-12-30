@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class LibraryDetailScopeTests: XCTestCase {
     private let detailJSON = #"{"content_id":"movie","type":"movie","title":"Movie","status":"available","genres":[],"keywords":[],"cast":[],"crew":[],"versions":[],"subtitles":[]}"#

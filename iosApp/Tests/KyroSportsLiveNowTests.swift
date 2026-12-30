@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Build 39 Live Now: eligibility, strong versus generic evidence, no playback during population,
 /// caching, invalidation, cancellation, bounded concurrency and 40,000-channel cost.

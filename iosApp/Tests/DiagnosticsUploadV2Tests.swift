@@ -1,7 +1,7 @@
 #if os(iOS) || os(tvOS)
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 private let reportsPath = "/api/v2/diagnostics/reports"
 private let uploadsPath = "/api/v2/diagnostics/reports/uploads"

@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class LiveTVWatchStatsTests: XCTestCase {
     private func value(_ stats: LiveTVWatchStats, _ section: String, _ label: String) -> String?? {

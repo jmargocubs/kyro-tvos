@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// The `SiloAPI` profile and user-library calls on `/api/v2`: the wire shape
 /// each one sends, the status it accepts, and what the new-profile form

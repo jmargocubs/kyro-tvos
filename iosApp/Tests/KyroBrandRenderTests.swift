@@ -2,7 +2,7 @@
 import SwiftUI
 import UIKit
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Renders the splash and introduction pages at small, standard and large
 /// iPhone sizes for visual review of clipping and placement. Skipped unless

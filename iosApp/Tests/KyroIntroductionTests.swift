@@ -1,7 +1,7 @@
 #if os(iOS)
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// The introduction appears once, only to a new iPhone install, and never
 /// stands in front of an existing user's session.

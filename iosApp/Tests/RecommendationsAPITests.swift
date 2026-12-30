@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Similar cards and Discover rows through the `SiloAPI` facade on `/api/v2`.
 final class RecommendationsAPITests: XCTestCase {

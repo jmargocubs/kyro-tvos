@@ -37,8 +37,8 @@ Swift packages. The subtitle library sources listed below are already included.
      -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
    ```
 
-   Use scheme `SiloTV` and `generic/platform=tvOS Simulator` for tvOS, or
-   scheme `SiloMac` and `platform=macOS` for macOS. For a physical device,
+   Use scheme `KyroTV` and `generic/platform=tvOS Simulator` for tvOS, or
+   scheme `KyroMac` and `platform=macOS` for macOS. For a physical device,
    configure your own signing using `Signing/Local.xcconfig.sample` and the
    repository build instructions.
 

@@ -2,7 +2,7 @@ import Foundation
 import Nuke
 import SwiftUI
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class ArtworkURLTests: XCTestCase {
     private let signedPath = "/api/v2/artwork/posters/a%2Fb%20c%252F.jpg?exp=123&sig=a%2Bb%2Fc%3D&key=1&key=2"

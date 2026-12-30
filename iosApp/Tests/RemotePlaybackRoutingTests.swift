@@ -1,6 +1,6 @@
 #if os(iOS)
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Every streaming play on iOS funnels through `AppRouter.presentPlayer`,
 /// where one interceptor decides between the engaged TV and the local

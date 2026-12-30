@@ -1,6 +1,6 @@
 #if os(tvOS)
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class KyroTVFoundationTests: XCTestCase {
     func testPhaseTwoMenuExposesReadyKyroDestinations() {

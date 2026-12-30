@@ -1,5 +1,5 @@
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Emission-time path templating for the `network.path` attribute.
 ///

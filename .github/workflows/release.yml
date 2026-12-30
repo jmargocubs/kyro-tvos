@@ -398,7 +398,7 @@ jobs:
 
       - name: Record archive cache inputs
         id: metadata
-        run: python3 scripts/ci/apple-build-metadata.py --root . --device-scheme SiloTV-device --outputs
+        run: python3 scripts/ci/apple-build-metadata.py --root . --device-scheme KyroTV-device --outputs
 
       - name: Install XcodeGen (pinned, checksum-verified)
         uses: ./.github/actions/install-xcodegen
@@ -420,7 +420,7 @@ jobs:
           lock-key: ${{ steps.metadata.outputs.lock_sha256 }}
           project-key: ${{ steps.metadata.outputs.build_config_sha256 }}-xcodegen2.43.0
           source-sha: ${{ steps.metadata.outputs.source_sha }}
-          scheme: SiloTV-device
+          scheme: KyroTV-device
 
       - name: Build and upload tvOS to TestFlight
         run: bundle exec fastlane ios beta_tvos
@@ -461,7 +461,7 @@ jobs:
           lock-key: ${{ steps.metadata.outputs.lock_sha256 }}
           project-key: ${{ steps.metadata.outputs.build_config_sha256 }}-xcodegen2.43.0
           source-sha: ${{ steps.metadata.outputs.source_sha }}
-          scheme: SiloTV-device
+          scheme: KyroTV-device
           save-cache: 'true'
           save-dependencies: 'true'
           spm-cache-hit: ${{ steps.cache.outputs.spm-cache-hit }}

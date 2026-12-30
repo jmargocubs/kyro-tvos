@@ -1,6 +1,6 @@
 #if os(tvOS)
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Phase 3A: Siri Remote focus rules for the TV Guide and the Providers screen, and the Kyro
 /// focus treatment. These are the rules the views call; the views add only the focus bindings.

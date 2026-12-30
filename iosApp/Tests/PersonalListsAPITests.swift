@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Favorites and watchlist screens read the whole list from
 /// `/api/v2/favorites` and `/api/v2/watchlist` by cursor, with no item cap.

@@ -1,7 +1,7 @@
 import Compression
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class LiveTVEPGTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_767_268_800)  // 2026-01-01T12:00:00Z

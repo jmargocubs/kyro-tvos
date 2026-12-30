@@ -1,6 +1,6 @@
 import SwiftUI
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 @MainActor
 private final class SettingsMemorySecretStore: LiveTVSecretStore {

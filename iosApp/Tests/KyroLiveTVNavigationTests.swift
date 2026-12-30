@@ -1,7 +1,7 @@
 #if os(iOS)
 import CoreGraphics
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 final class KyroLiveTVNavigationTests: XCTestCase {
     /// Live TV content areas (inside the navigation bar and home indicator) on

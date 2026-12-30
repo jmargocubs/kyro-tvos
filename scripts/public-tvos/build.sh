@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../iosApp"
 xcodegen generate
-command=(xcodebuild build -project Silo.xcodeproj -scheme SiloTV -configuration Release)
+command=(xcodebuild build -project Silo.xcodeproj -scheme KyroTV -configuration Release)
 if [[ ${KYRO_LOCAL_ENGINE:-0} != 1 ]]; then
   command+=(-onlyUsePackageVersionsFromResolvedFile)
 fi

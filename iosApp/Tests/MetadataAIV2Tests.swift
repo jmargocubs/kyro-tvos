@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Metadata AI on v2: the profile-scoped capability read and the on-view
 /// description translation, including the owner the translation runs for.

@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Public and account-scoped auth operations on the v2 wire: no bearer on
 /// public paths, no refresh replay of a single-dispatch auth mutation, and

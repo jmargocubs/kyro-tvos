@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Silo
+@testable import Kyro
 
 /// Program search over a SQLite-backed guide: the same matches, ranking and limits as the in-memory
 /// `EPGProgramSearchIndex`, read from disk without loading the guide, cancellable, and published by
