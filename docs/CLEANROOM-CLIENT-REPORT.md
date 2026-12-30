@@ -17,6 +17,59 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 8 — collection mutations onto Kyro gate (+ Kyro X wordmark)
+
+### Inventory (measured at HEAD `64676526`)
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **965** |
+| Total lines | **303,562** |
+| **silo_derived** | **862 files / 271,633 lines (89.5%)** |
+| **jon_original** | **103 files / 31,929 lines (10.5%)** |
+| Round 8 HEAD | `64676526` (transport platform fix after `db96ad7f` / `b37f95b2`) |
+| `Networking/` still Silo-derived | **102 files / 28,219 lines** |
+| Files with `MediaServerGate.silo` | **41** |
+| Literal `MediaServerGate.silo.` call sites | **~106** |
+| Files with literal `SiloAPI.shared` | **3** |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~90% of tvOS app Swift lines. Round 8 does **not** claim “not a fork” or
+license clearance. Collection mutations use clean-room transport; cold
+`APIv2Client+Collections` remains for wire tests. Branding (KyroXWordmark /
+usage strings / splash a11y) is **not** counted as clean-room ownership
+progress.
+
+### Clean-room slice landed
+
+Mirrored iOS Round 8: capabilities, create/delete/move, group editors via
+`MediaServerGate` + `SiloCatalogTransport` / `SiloWireHTTP.collectionExchange`.
+**Deleted** SiloAPI collection mutation wrappers. `CollectionsViewModel` no
+longer takes `SiloAPI`. Branding: `KyroBrand.wordmarkImageName` →
+`KyroXWordmark`; splash a11y **Loading Kyro X**; local-network usage strings
+**Kyro X**. Built unsigned `KyroTV.app` `CFBundleDisplayName` verified
+**Kyro X** (`CFBundleName` remains `KyroTV`).
+
+### Build evidence (Round 8)
+
+| Check | Result |
+| --- | --- |
+| `xcodegen generate` | OK — `Kyro.xcodeproj` |
+| Unsigned tvOS | **PASS** — `scheme KyroTV` generic tvOS `CODE_SIGNING_ALLOWED=NO` → `** BUILD SUCCEEDED **` (log `/tmp/kyro-tvos-r8-collections-mut-build3.log`) |
+| DerivedData cleanup | Host policy blocks `rm -rf` this session — reclaim manually (~26 GiB free after builds) |
+| Simulator / IPA / push / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Retire transitional `ItemDetail` / `CatalogListPage` / `legacyBrowseCard` /
+   `SectionsResponse` when UI is Kyro-native; shrink cold `APIv2Catalog*` /
+   `APIv2Client+Collections`.
+2. Auth / `TokenStore` / `HTTPClient` clean-room.
+3. Playback + Live TV.
+4. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 7 — collections reads onto Kyro gate (+ Kyro X branding)
 
 ### Inventory (measured at HEAD `b74baa4f`)
