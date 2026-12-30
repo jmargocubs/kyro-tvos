@@ -43,7 +43,7 @@ final class KyroSportsMatchReportStore {
 extension KyroSportsMatchReport: Transferable {
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .json) { report in try report.jsonData() }
-            .suggestedFileName("Kyro-Sports-Match-Report.json")
+            .suggestedFileName("Kyro-X-Sports-Match-Report.json")
     }
 }
 
@@ -76,7 +76,7 @@ struct KyroSportsMatchReportSection: View {
                 }
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(KyroTheme.textSecondary)
-                ShareLink(item: report, preview: SharePreview("Kyro Sports Match Report")) {
+                ShareLink(item: report, preview: SharePreview("Kyro X Sports Match Report")) {
                     Label("Export Report", systemImage: "square.and.arrow.up")
                 }
                 .accessibilityIdentifier("kyroSportsMatchReportExport")

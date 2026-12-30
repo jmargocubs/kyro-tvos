@@ -677,11 +677,11 @@ struct LiveTVSettingsView: View {
             Section("Diagnostics") {
                 Toggle("Performance overlay", isOn: $performanceOverlayEnabled)
                     .accessibilityIdentifier("kyroPerformanceOverlayToggle")
-                Text("Shows frame pacing, main-thread stalls and guide update counts in a corner of the screen. Tap the overlay to copy a report; press and hold to reset it. Takes effect after force-quitting and reopening Kyro. Leave it off for normal use.")
+                Text("Shows frame pacing, main-thread stalls and guide update counts in a corner of the screen. Tap the overlay to copy a report; press and hold to reset it. Takes effect after force-quitting and reopening Kyro X. Leave it off for normal use.")
                     .font(.footnote)
                     .foregroundStyle(Color.kyroSecondaryText)
                 if performanceOverlayEnabled != KyroPerformanceDiagnostics.isEnabled {
-                    Text("Restart Kyro to apply.")
+                    Text("Restart Kyro X to apply.")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(LiveTVAccent.primaryText)
                 }
@@ -700,7 +700,7 @@ struct LiveTVSettingsView: View {
 #if KYRO_INTERNAL_EPG_STORAGE_TOGGLE
             Section("INTERNAL TEST — EPG Storage") {
                 Toggle("Use experimental SQLite guide", isOn: $sqliteStorageEnabled)
-                Text("Currently active: \(service.activeEPGStorageMode == .sqlite ? "SQLite" : "Existing in-memory backend"). Changes apply after force-quitting and reopening Kyro. This control is included only in the owner’s experimental test build.")
+                Text("Currently active: \(service.activeEPGStorageMode == .sqlite ? "SQLite" : "Existing in-memory backend"). Changes apply after force-quitting and reopening Kyro X. This control is included only in the owner’s experimental test build.")
                     .font(.footnote)
                     .foregroundStyle(Color.kyroSecondaryText)
                 if sqliteStorageEnabled != (service.activeEPGStorageMode == .sqlite) {

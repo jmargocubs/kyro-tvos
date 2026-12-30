@@ -649,7 +649,7 @@ struct KyroSportsStreamDiscovery: Identifiable {
         if tried > 0 {
             return tried == 1
                 ? "The best stream for this game didn't start. Choose another or search your channels."
-                : "Kyro tried \(tried) streams for this game and none started. Choose another or search your channels."
+                : "Kyro X tried \(tried) streams for this game and none started. Choose another or search your channels."
         }
         if !KyroSportsPlaybackPolicy.allowsAutomaticPlayback(game, now: now) {
             return "This game isn't live, so nothing was played."
@@ -828,7 +828,7 @@ private struct KyroSportsStreamMatchSheet: View {
         } header: {
             Text("Search channels")
         } footer: {
-            Text("Search matches channel names only. “Played” means a stream started; Kyro can't check what it shows.")
+            Text("Search matches channel names only. “Played” means a stream started; Kyro X can't check what it shows.")
         }
     }
 }

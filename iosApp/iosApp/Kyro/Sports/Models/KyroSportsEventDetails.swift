@@ -142,7 +142,7 @@ enum KyroSportsEventDetailError: Error, Equatable, Sendable {
         case .unsupportedLeague:
             "Detailed box scores are not available for this sport yet."
         case .eventNotMatched:
-            "Kyro could not safely match details to this event."
+            "Kyro X could not safely match details to this event."
         case .unavailable:
             "Event details are unavailable right now."
         case .refused:

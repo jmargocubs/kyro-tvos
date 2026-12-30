@@ -9,8 +9,8 @@ import AppIntents
 /// intent in the app's foreground process.
 struct SearchInSiloIntent: ShowInAppSearchResultsIntent {
     #if os(iOS)
-    static let title: LocalizedStringResource = "Search Kyro"
-    static let description = IntentDescription("Opens Search in Kyro with your search term.")
+    static let title: LocalizedStringResource = "Search Kyro X"
+    static let description = IntentDescription("Opens Search in Kyro X with your search term.")
     #else
     static let title: LocalizedStringResource = "Search Silo"
     static let description = IntentDescription("Opens Search in Silo with your search term.")

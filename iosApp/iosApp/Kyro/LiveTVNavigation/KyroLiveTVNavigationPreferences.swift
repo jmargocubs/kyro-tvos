@@ -19,7 +19,7 @@ enum KyroLiveTVNavigationStyle: String, Codable, CaseIterable, Identifiable, Sen
 
     var summary: String {
         switch self {
-        case .classic: "The same tab bar as the rest of Kyro, along the bottom."
+        case .classic: "The same tab bar as the rest of Kyro X, along the bottom."
         case .glassDock: "A glass bar that opens along the edge it sits on."
         case .thumbFan: "A glass orb whose destinations fan out in an arc."
         }

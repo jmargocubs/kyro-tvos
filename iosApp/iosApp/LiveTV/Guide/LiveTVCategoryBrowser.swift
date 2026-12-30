@@ -335,7 +335,7 @@ final class LiveTVNavigationDiagnostics {
         lines.append("\(sequence) \(line)")
         if lines.count > 150 { lines.removeFirst(lines.count - 150) }
     }
-    var export: String { (["Kyro Categories navigation trace (names and provider identities omitted)"] + lines).joined(separator: "\n") }
+    var export: String { (["Kyro X Categories navigation trace (names and provider identities omitted)"] + lines).joined(separator: "\n") }
 }
 
 struct LiveTVNavigationDiagnosticsView: View {

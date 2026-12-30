@@ -48,7 +48,7 @@ struct KyroCinematicSplashView: View {
         }
         .ignoresSafeArea()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Loading Kyro")
+        .accessibilityLabel("Loading Kyro X")
         .task { await play() }
     }
 

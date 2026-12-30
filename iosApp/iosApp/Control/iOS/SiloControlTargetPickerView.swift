@@ -43,7 +43,7 @@ struct SiloControlTargetPickerView: View {
     private var searchingState: some View {
         VStack(spacing: 16) {
             ProgressView()
-            Text("Searching for Kyro TVs…")
+            Text("Searching for Kyro X TVs…")
                 .font(.headline)
                 .foregroundStyle(Color.kyroSecondaryText)
         }
@@ -52,7 +52,7 @@ struct SiloControlTargetPickerView: View {
 
     private var emptyState: some View {
         ContentUnavailableView(
-            "No Kyro TVs Found",
+            "No Kyro X TVs Found",
             systemImage: "tv",
             description: Text("Foreground Apple TVs on this server appear here.")
         )
@@ -80,7 +80,7 @@ struct SiloControlTargetPickerView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(target.name).font(.headline)
                         if request != nil, target.protocolVersion < 2 {
-                            Text("Update Kyro on this TV to use your profile")
+                            Text("Update Kyro X on this TV to use your profile")
                                 .font(.subheadline)
                                 .foregroundStyle(Color.kyroSecondaryText)
                         } else if target.isPlaying {

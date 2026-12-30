@@ -56,7 +56,7 @@ struct TVLiveTVPairingView: View {
             failureView(failure)
         case .unavailable:
             message(title: "Pairing is unavailable",
-                    detail: "Kyro could not start a local pairing session. Check that this Apple TV is on your home network and that Local Network access is allowed for Kyro.",
+                    detail: "Kyro X could not start a local pairing session. Check that this Apple TV is on your home network and that Local Network access is allowed for Kyro X.",
                     symbol: "wifi.exclamationmark", showsDone: true, canRetry: true)
         case .idle, .starting, .waitingForPhone, .phoneConnected:
             pairing

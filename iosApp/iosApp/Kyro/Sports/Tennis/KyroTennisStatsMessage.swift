@@ -23,7 +23,7 @@ struct KyroTennisStatsMessage: Equatable {
             return nil
         case .providerUnavailable:
             return .init(title: "Statistics sources unavailable",
-                         detail: "The statistics sources could not be reached. Kyro tries again in about 10 minutes.")
+                         detail: "The statistics sources could not be reached. Kyro X tries again in about 10 minutes.")
         case .ambiguousMatch:
             return .init(title: "Match statistics not shown",
                          detail: "A record was found but could not be tied to this exact match, so no statistics are shown.")

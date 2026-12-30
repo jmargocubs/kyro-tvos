@@ -12,7 +12,7 @@ enum KyroRadioPlaybackError: Equatable, Sendable {
 
     var message: String {
         switch self {
-        case .unsupportedFormat: "This station uses a stream format Kyro can’t play."
+        case .unsupportedFormat: "This station uses a stream format Kyro X can’t play."
         case .noStream: "This station has no playable stream address."
         case .streamFailed: "Couldn’t connect to this station. Check your connection, then try again."
         case .streamMissing: "The station’s stream could not be found. Refresh the Radio source or try the station’s website."

@@ -345,7 +345,7 @@ struct LiveTVBrandWordmark: View {
         .fixedSize()
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Kyro Live")
+        .accessibilityLabel("Kyro X Live")
         .accessibilityAddTraits(.isHeader)
     }
 }

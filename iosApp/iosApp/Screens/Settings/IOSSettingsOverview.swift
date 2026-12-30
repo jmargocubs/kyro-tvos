@@ -271,7 +271,7 @@ struct IOSSettingsOverview: View {
                 } label: {
                     SettingsOverviewRow(
                         title: "Replay Introduction",
-                        subtitle: "See Kyro's three-screen introduction again",
+                        subtitle: "See Kyro X's three-screen introduction again",
                         systemImage: "sparkles.rectangle.stack.fill",
                         showsChevron: true
                     )
@@ -282,7 +282,7 @@ struct IOSSettingsOverview: View {
 
             SettingsOverviewRow(
                 title: "Version",
-                subtitle: "Installed Kyro app version",
+                subtitle: "Installed Kyro X app version",
                 systemImage: "info.circle.fill",
                 value: SettingsViewModel.versionString
             )
@@ -301,7 +301,7 @@ struct IOSSettingsOverview: View {
             } label: {
                 SettingsOverviewRow(
                     title: "Acknowledgements",
-                    subtitle: "Services Kyro uses, and open source licenses",
+                    subtitle: "Services Kyro X uses, and open source licenses",
                     systemImage: "curlybraces"
                 )
             }

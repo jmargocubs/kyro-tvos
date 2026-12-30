@@ -286,8 +286,8 @@ extension TVLiveStreamFacts {
         self.engine = switch route {
         case .none: nil
         case .remoteHLS: "Apple TV"
-        case .loopbackHLS: "Apple TV · Kyro"
-        case .software: "Kyro Decoder"
+        case .loopbackHLS: "Apple TV · Kyro X"
+        case .software: "Kyro X Decoder"
         case .audioOnly: "Audio Only"
         }
         if let telemetry {

@@ -306,7 +306,7 @@ final class KyroPerformanceStats {
         overall.seconds = active
         let guideTally = tally(guide, openedAt: guideSince, now: now)
         let bufferingTally = tally(whileBuffering, openedAt: bufferingSince, now: now)
-        var lines = [String(format: "Kyro performance report, %.0f s window, %.0f s active", elapsed, active),
+        var lines = [String(format: "Kyro X performance report, %.0f s window, %.0f s active", elapsed, active),
                      String(format: "Inactive (not measured): %d times, %.0f s", pauses, elapsed - active),
                      "All active time: \(overall.summary)"]
         lines.append(guideTally.seconds > 0 ? "Guide on screen: \(guideTally.summary)"

@@ -121,7 +121,7 @@ struct TVLetterboxdPage: View {
             VStack(alignment: .leading, spacing: 28) {
                 TVLetterboxdAttribution()
                 TVRadioPageHeader(title: member.map { "@\($0)" } ?? "Friends on Letterboxd",
-                                  subtitle: "From public Letterboxd activity feeds. Nothing is posted from Kyro.")
+                                  subtitle: "From public Letterboxd activity feeds. Nothing is posted from Kyro X.")
                 controls
             }
             .padding(.horizontal, TVScreenLayout.pageHorizontalInset)
@@ -172,7 +172,7 @@ struct TVLetterboxdPage: View {
         let entries = entries
         if !store.isInUse {
             TVRadioStatus(symbol: "person.2", title: "Choose whose activity to show",
-                          message: "Add Letterboxd usernames in Manage. Kyro reads their public activity feeds; there is no sign-in.",
+                          message: "Add Letterboxd usernames in Manage. Kyro X reads their public activity feeds; there is no sign-in.",
                           action: ("Manage", { router.navigate(to: .kyroTV(.letterboxdManage)) }))
         } else if entries.isEmpty, store.isRefreshing {
             TVRadioStatus(symbol: "film", title: "Loading activity…", isLoading: true)
@@ -271,7 +271,7 @@ struct TVLetterboxdEntryView: View {
                 ProgressView().padding(.trailing, 8)
                 Text("Checking your library…").font(.system(size: 24)).foregroundStyle(KyroTheme.textSecondary)
             case .library(let id):
-                Button { open(.itemDetail(contentId: id)) } label: { Label("Open in Kyro", systemImage: "play.rectangle") }
+                Button { open(.itemDetail(contentId: id)) } label: { Label("Open in Kyro X", systemImage: "play.rectangle") }
                     .buttonStyle(TVKyroActionStyle(isPrimary: true))
                     .focused($focus, equals: "open")
             case .requestable:
@@ -360,7 +360,7 @@ struct TVLetterboxdManagePage: View {
             VStack(alignment: .leading, spacing: 40) {
                 TVLetterboxdAttribution()
                 TVRadioPageHeader(title: "Following on Letterboxd",
-                                  subtitle: "Kyro reads public Letterboxd activity feeds for the usernames you add. There is no sign-in, nothing is posted, and the usernames stay on this Apple TV for this profile.")
+                                  subtitle: "Kyro X reads public Letterboxd activity feeds for the usernames you add. There is no sign-in, nothing is posted, and the usernames stay on this Apple TV for this profile.")
                 if store.scope.isTransient {
                     TVRadioStatus(symbol: "person.crop.circle.badge.exclamationmark", title: "Sign in to a Silo profile first",
                                   message: "Letterboxd choices are kept per profile.")
@@ -617,7 +617,7 @@ struct TVLetterboxdFriendsContent: View {
             .focusSection()
             if !store.isInUse {
                 TVRadioStatus(symbol: "person.2", title: "Follow friends on Letterboxd",
-                              message: "Add Letterboxd usernames to see the films they log. Kyro reads public activity feeds; there is no sign-in.",
+                              message: "Add Letterboxd usernames to see the films they log. Kyro X reads public activity feeds; there is no sign-in.",
                               action: ("Set Up", { router.navigate(to: .kyroTV(.letterboxdManage)) }))
             } else {
                 let films = LetterboxdFilmSummary.summarize(store.activity).prefix(60)

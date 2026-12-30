@@ -132,7 +132,7 @@ struct TVGeneralSettingsPane: View {
             TVSettingsFooter("Start with Balanced, Compact, Cinema, or Artwork Only, then fine-tune size and captions. These choices sync with other TV-family devices on this profile.")
 
             TVSettingsSectionHeader("Top menu")
-            TVSettingsFooter("Home, Movies, Series, Live TV, and Sports form the Kyro TV foundation. Search and Settings stay fixed.")
+            TVSettingsFooter("Home, Movies, Series, Live TV, and Sports form the Kyro X TV foundation. Search and Settings stay fixed.")
 
             if let message = preferences.syncErrorMessage,
                message != preferences.capabilityMessage,

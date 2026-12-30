@@ -222,7 +222,7 @@ struct KyroSportsStreamSectionsView: View {
                     Text("Nothing shows these channels carry this game.")
                 } else if section.kind == .moreMatches {
                     Text(showsEvidence
-                         ? "Each row shows its evidence, as above. Kyro doesn't try these automatically."
+                         ? "Each row shows its evidence, as above. Kyro X doesn't try these automatically."
                          : "Additional matches are not tried automatically.")
                 }
             }

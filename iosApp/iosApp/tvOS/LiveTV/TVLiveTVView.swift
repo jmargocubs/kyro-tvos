@@ -615,7 +615,7 @@ struct TVLiveTVRootView: View {
             )
         } else if service.channels.isEmpty, service.isLoading {
             statusPage(symbol: "arrow.trianglehead.2.clockwise.rotate.90", title: "Loading channels",
-                       message: "Kyro is securely connecting to \(service.selectedProvider?.name ?? "your provider").")
+                       message: "Kyro X is securely connecting to \(service.selectedProvider?.name ?? "your provider").")
         } else if service.channels.isEmpty, let error = service.errorMessage {
             statusPage(symbol: "exclamationmark.triangle.fill", title: "Couldn’t load channels", message: error,
                        buttonTitle: "Retry", action: { Task { await service.refreshSelectedProvider() } })

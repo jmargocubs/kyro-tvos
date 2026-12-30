@@ -265,8 +265,8 @@ struct KyroSportsWatchingContent: View {
                 emptyTitle: "No related headlines found",
                 emptySymbol: "newspaper",
                 emptyDetail: isTennis
-                    ? "Kyro did not find a current ESPN headline tagged to either player."
-                    : "Kyro did not find a current headline tagged to either team in this event."
+                    ? "Kyro X did not find a current ESPN headline tagged to either player."
+                    : "Kyro X did not find a current headline tagged to either team in this event."
             )
         }
     }

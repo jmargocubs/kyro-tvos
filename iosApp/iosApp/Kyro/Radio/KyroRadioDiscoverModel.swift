@@ -131,7 +131,7 @@ final class KyroRadioDiscoverModel {
 
     static func message(for error: Error) -> String {
         switch error as? KyroRadioBrowserError {
-        case .badResponse?: "Radio Browser sent a response Kyro couldn’t read. Try again in a moment."
+        case .badResponse?: "Radio Browser sent a response Kyro X couldn’t read. Try again in a moment."
         default: "Couldn’t reach Radio Browser. Check your connection and try again."
         }
     }

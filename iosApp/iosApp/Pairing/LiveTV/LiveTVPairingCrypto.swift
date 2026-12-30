@@ -171,7 +171,7 @@ enum LiveTVPairingFailure: String, Error, Codable, Equatable, Sendable {
         case .invalidMessage, .decryptionFailed: "The pairing message could not be verified."
         case .tooManyAttempts: "Too many failed attempts. Start again on your Apple TV."
         case .invalidProvider: "The provider details were not valid."
-        case .unsupportedVersion: "Update Kyro on both devices to pair."
+        case .unsupportedVersion: "Update Kyro X on both devices to pair."
         case .unreachable: "Could not reach the Apple TV on this network."
         }
     }

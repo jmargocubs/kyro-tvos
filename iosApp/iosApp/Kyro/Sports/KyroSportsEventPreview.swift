@@ -200,7 +200,7 @@ struct KyroSportsEventPreview: View {
                 pregameNote("ESPN has not published records or standings for this event yet.")
             } else if case .failed(let error) = detailStore.phase {
                 pregameNote(error == .eventNotMatched
-                            ? "Kyro could not safely match ESPN's records to this event, so none are shown."
+                            ? "Kyro X could not safely match ESPN's records to this event, so none are shown."
                             : "Records and standings could not be loaded. Pull down on Stats or News to try again.")
             } else if KyroSportsEventDetailsLayout.loadsPregame(league: game.league, status: game.status,
                                                                 isSingles: game.isSingles) {

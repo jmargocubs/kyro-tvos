@@ -83,14 +83,14 @@ struct KyroUnifiedNavigationTestSection: View {
             Toggle("Live TV as a Tab", isOn: isEnabled)
                 .accessibilityIdentifier("kyroUnifiedNavigationToggle")
             if isEnabled.wrappedValue != KyroUnifiedNavigation.isActive && UIDevice.current.userInterfaceIdiom == .phone {
-                Label("Close and reopen Kyro to apply.", systemImage: "arrow.clockwise")
+                Label("Close and reopen Kyro X to apply.", systemImage: "arrow.clockwise")
                     .font(.footnote)
                     .foregroundStyle(KyroTheme.accentInk)
             }
         } header: {
             Text("Testing")
         } footer: {
-            Text("Test build only. Turn off to use the earlier navigation on iPhone, where Live TV opens over the Media Server tabs. Takes effect the next time Kyro opens.")
+            Text("Test build only. Turn off to use the earlier navigation on iPhone, where Live TV opens over the Media Server tabs. Takes effect the next time Kyro X opens.")
         }
     }
 }
