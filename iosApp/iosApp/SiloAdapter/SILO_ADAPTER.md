@@ -27,7 +27,8 @@ derivative-work history.
 `APIv2Client`. Favorites, watchlist, similar, Home sections, library lists,
 title search, Browse catalog paging, ItemDetail, seasons/episodes, library
 sections, watch detail, library Collections tab, personal collections list,
-personal collection items, and personal collection mutations/capabilities
+personal collection items, personal collection mutations/capabilities,
+household profile list/verify/create/update, and catalog person reads
 call `MediaServerGate` (clean-room transport; transitional DTO documents
 until UI is Kyro-native). Other transitional UI still reaches legacy Silo
 networking through `MediaServerGate.silo` → `SiloAPI.shared` (playback,

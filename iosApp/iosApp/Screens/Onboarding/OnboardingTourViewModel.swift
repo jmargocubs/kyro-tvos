@@ -34,6 +34,10 @@ extension SiloAPI: OnboardingTourAPI {
     nonisolated func currentAccountId() async throws -> String {
         try await apiV2Client.currentUser().id
     }
+
+    nonisolated func updateProfile(profileId: String, body: UpdateProfileBody) async throws {
+        try await MediaServerGate.updateProfile(profileId: profileId, body: body)
+    }
 }
 
 private enum OnboardingTourError: LocalizedError {

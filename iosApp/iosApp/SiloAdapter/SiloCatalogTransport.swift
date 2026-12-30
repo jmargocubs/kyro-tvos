@@ -548,10 +548,163 @@ actor SiloCatalogTransport {
         )
     }
 
+    // MARK: - Household profiles (OpenAPI /api/v2/profiles)
+
+    /// `GET /api/v2/profiles` — account-scoped; clears `X-Profile-Id`.
+    func householdProfileList() async throws -> HouseholdProfileList {
+        let auth = try await captureAuth()
+        let wire = try await session(requiresProfile: false, clearProfileID: true)
+        let raw = try await SiloWireHTTP.collectionExchange(
+            method: "GET",
+            path: "/api/v2/profiles",
+            expectedStatus: 200,
+            session: wire
+        )
+        let collection = try SiloWireHTTP.decodeArtwork(
+            APIv2ProfileCollection.self, data: raw.data, responseURL: raw.url
+        )
+        let rows = try collection.completeItems()
+        guard Set(rows.map(\.id)).count == rows.count else {
+            throw APIv2Error.incompleteCollection
+        }
+        try await requireCurrentOwner(auth)
+        return HouseholdProfileList(
+            profiles: rows.map(\.asUserProfile),
+            requestsAllowedSupported: collection.requestsAllowedSupported == true,
+            maxProfiles: collection.maxProfiles
+        )
+    }
+
+    func listProfiles() async throws -> [UserProfile] {
+        try await householdProfileList().profiles
+    }
+
+    /// `POST /api/v2/profiles/{id}/verify-pin`. Wrong PIN is 200 `valid:false`;
+    /// lockout is 429 with `Retry-After`.
+    func verifyProfileSelection(profileId: String, pin: String?) async throws -> String? {
+        guard let pin, !pin.isEmpty else { return nil }
+        let auth = try await captureAuth()
+        let body = try SiloWireHTTP.encodeSnakeCaseBody(VerifyPinRequest(pin: pin))
+        let path = "/api/v2/profiles/\(pathSegment(profileId))/verify-pin"
+        let wire = try await session(requiresProfile: false)
+        let raw = try await SiloWireHTTP.exchange(
+            method: "POST", path: path, body: body, session: wire
+        )
+        if raw.statusCode == 429 {
+            throw ProfileTransitionError.pinLockedOut(
+                retryAfter: raw.header("Retry-After").flatMap(TimeInterval.init)
+            )
+        }
+        guard raw.statusCode == 200 else {
+            throw SiloWireHTTP.mapStatusFailure(raw)
+        }
+        let response = try SiloWireHTTP.decodeArtwork(
+            VerifyPinResponse.self, data: raw.data, responseURL: raw.url
+        )
+        try await requireCurrentOwner(auth)
+        guard response.valid else {
+            throw ProfileTransitionError.incorrectPIN
+        }
+        return response.profileToken
+    }
+
+    /// `POST /api/v2/profiles` → `201` (non-retryable).
+    func createProfile(
+        name: String,
+        avatarEmoji: String?,
+        pin: String?,
+        isChild: Bool,
+        maxContentRating: String? = nil,
+        libraryRestrictionsEnabled: Bool = false,
+        allowedLibraryIds: [Int] = [],
+        requestsAllowed: Bool? = nil
+    ) async throws -> UserProfile {
+        guard allowedLibraryIds.allSatisfy({ $0 > 0 }) else {
+            throw APIv2Error.invalidCatalogQuery
+        }
+        let auth = try await captureAuth()
+        let wireBody = APIv2ProfileCreate(
+            name: name,
+            avatar: avatarEmoji,
+            pin: pin,
+            isChild: isChild,
+            maxContentRating: maxContentRating,
+            libraryRestrictionsEnabled: libraryRestrictionsEnabled,
+            allowedLibraryIds: allowedLibraryIds.map(String.init),
+            requestsAllowed: requestsAllowed
+        )
+        let body = try SiloWireHTTP.encodeSnakeCaseBody(wireBody)
+        // Account-scoped create: omit profile ID like list (OpenAPI household).
+        let wire = try await session(requiresProfile: false, clearProfileID: true)
+        let raw = try await SiloWireHTTP.collectionExchange(
+            method: "POST",
+            path: "/api/v2/profiles",
+            body: body,
+            expectedStatus: 201,
+            session: wire
+        )
+        let row = try SiloWireHTTP.decodeArtwork(
+            APIv2Profile.self, data: raw.data, responseURL: raw.url
+        )
+        try await requireCurrentOwner(auth)
+        return row.asUserProfile
+    }
+
+    /// `PATCH /api/v2/profiles/{id}` (non-retryable); only the active profile.
+    func updateProfile(profileId: String, body: UpdateProfileBody) async throws {
+        let auth = try await captureAuth()
+        guard profileId == auth.profileId else {
+            throw HTTPError.requestIdentityChanged
+        }
+        let patch = body.asAPIv2Patch
+        let payload = try SiloWireHTTP.encodeSnakeCaseBody(patch)
+        let path = "/api/v2/profiles/\(pathSegment(profileId))"
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.collectionExchange(
+            method: "PATCH",
+            path: path,
+            body: payload,
+            expectedStatus: 200,
+            session: wire
+        )
+        let profile = try SiloWireHTTP.decodeArtwork(
+            APIv2Profile.self, data: raw.data, responseURL: raw.url
+        )
+        guard profile.id == profileId else {
+            throw APIv2Error.incompleteCatalogRead
+        }
+        try await requireCurrentOwner(auth)
+    }
+
+    // MARK: - Catalog person
+
+    /// `GET /api/v2/catalog/people/{id}`.
+    func person(id: String) async throws -> Person {
+        let auth = try await captureAuth()
+        let path = "/api/v2/catalog/people/\(pathSegment(id))"
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.collectionExchange(
+            method: "GET",
+            path: path,
+            expectedStatus: 200,
+            session: wire
+        )
+        let catalog = try SiloWireHTTP.decodeArtwork(
+            APIv2CatalogRead.Person.self, data: raw.data, responseURL: raw.url
+        )
+        guard catalog.id == id else {
+            throw APIv2Error.incompleteCatalogRead
+        }
+        try await requireCurrentOwner(auth)
+        return try Person(catalog: catalog)
+    }
 
     // MARK: - Internals
 
-    private func session(requiresProfile: Bool) async throws -> SiloWireSession {
+    private func session(
+        requiresProfile: Bool,
+        clearProfileID: Bool = false
+    ) async throws -> SiloWireSession {
         let serverURL = await tokens.getServerUrl()
         guard !serverURL.isEmpty else { throw SiloWireHTTPError.missingServerURL }
         guard let token = await tokens.getAccessToken(), !token.isEmpty else {
@@ -565,7 +718,8 @@ actor SiloCatalogTransport {
             serverURL: serverURL,
             accessToken: token,
             profileID: profileID,
-            profileToken: await tokens.getProfileToken()
+            profileToken: await tokens.getProfileToken(),
+            clearProfileID: clearProfileID
         )
     }
 
@@ -583,7 +737,7 @@ actor SiloCatalogTransport {
     }
 
     private func pathSegment(_ raw: String) -> String {
-        raw.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? raw
+        CatalogPathSegment.encode(raw) ?? raw.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? raw
     }
 
     private func isCatalogRestart(_ error: Error) -> Bool {

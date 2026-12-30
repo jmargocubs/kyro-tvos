@@ -18,6 +18,9 @@ struct SiloWireSession: Sendable {
     var accessToken: String
     var profileID: String?
     var profileToken: String?
+    /// When true, always send `X-Profile-Id: ""` (account-scoped household
+    /// routes such as `GET /api/v2/profiles`), while keeping any PIN proof.
+    var clearProfileID: Bool = false
 }
 
 /// One HTTP answer from ``SiloWireHTTP`` including status and headers
@@ -60,16 +63,38 @@ enum SiloWireHTTP {
         return decoder
     }()
 
-    /// Decoder for OpenAPI documents that use snake_case keys and relative
-    /// artwork URLs (Home / library section payloads).
+    /// Decoder for OpenAPI documents that use snake_case keys, ISO-8601
+    /// dates, and relative artwork URLs (Home / library / profile payloads).
     private static func sectionsDecoder(artworkServerURL: URL?) -> JSONDecoder {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let str = try container.decode(String.self)
+            if let date = isoFractional.date(from: str) { return date }
+            if let date = isoWhole.date(from: str) { return date }
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "Unparseable ISO-8601 date: \(str)"
+            )
+        }
         if let artworkServerURL {
             decoder.userInfo[ArtworkURLResolver.serverURLKey] = artworkServerURL
         }
         return decoder
     }
+
+    private static let isoFractional: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
+
+    private static let isoWhole: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter
+    }()
 
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -184,8 +209,8 @@ enum SiloWireHTTP {
         return try await request(method: "POST", path: path, query: query, body: data, session: session)
     }
 
-    /// Collection editor contract: one expected status, optional `If-Match`,
-    /// problem documents mapped to ``APIv2Error`` for existing UI handling.
+    /// Collection editor / profile mutation contract: one expected status,
+    /// optional `If-Match`, problem documents mapped to ``APIv2Error``.
     static func collectionExchange(
         method: String,
         path: String,
@@ -194,20 +219,47 @@ enum SiloWireHTTP {
         expectedStatus: Int,
         session: SiloWireSession
     ) async throws -> SiloWireHTTPRawResponse {
-        var headers: [String: String] = [:]
-        if let ifMatch { headers["If-Match"] = ifMatch }
-        let raw = try await perform(
-            method: method, path: path, query: [:], body: body,
-            extraHeaders: headers, session: session, acceptAnyStatus: true
+        let raw = try await exchange(
+            method: method, path: path, body: body, ifMatch: ifMatch, session: session
         )
         guard raw.statusCode == expectedStatus else {
-            throw mapCollectionFailure(raw)
+            throw mapStatusFailure(raw)
         }
         return raw
     }
 
+    /// Raw exchange that returns any HTTP status (PIN verify accepts 200 + 429).
+    static func exchange(
+        method: String,
+        path: String,
+        body: Data? = nil,
+        ifMatch: String? = nil,
+        query: [String: String] = [:],
+        session: SiloWireSession
+    ) async throws -> SiloWireHTTPRawResponse {
+        var headers: [String: String] = [:]
+        if let ifMatch { headers["If-Match"] = ifMatch }
+        return try await perform(
+            method: method, path: path, query: query, body: body,
+            extraHeaders: headers, session: session, acceptAnyStatus: true
+        )
+    }
+
     static func encodeCollectionBody<Body: Encodable>(_ body: Body) throws -> Data {
         try collectionEncoder.encode(body)
+    }
+
+    /// Snake_case JSON body (profile create / patch, collection mutations).
+    static func encodeSnakeCaseBody<Body: Encodable>(_ body: Body) throws -> Data {
+        try collectionEncoder.encode(body)
+    }
+
+    static func mapStatusFailure(_ raw: SiloWireHTTPRawResponse) -> Error {
+        if let problem = try? sectionsDecoder(artworkServerURL: nil)
+            .decode(APIv2Problem.self, from: raw.data) {
+            return APIv2Error.problem(problem)
+        }
+        return APIv2Error.httpStatus(raw.statusCode)
     }
 
     /// Strong entity tag from an editor read (`ETag` must be quoted).
@@ -217,14 +269,6 @@ enum SiloWireHTTP {
             throw APIv2Error.missingEntityTag
         }
         return tag
-    }
-
-    private static func mapCollectionFailure(_ raw: SiloWireHTTPRawResponse) -> Error {
-        if let problem = try? sectionsDecoder(artworkServerURL: nil)
-            .decode(APIv2Problem.self, from: raw.data) {
-            return APIv2Error.problem(problem)
-        }
-        return APIv2Error.httpStatus(raw.statusCode)
     }
 
     private static func requestNoContent(
@@ -284,7 +328,9 @@ enum SiloWireHTTP {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("Bearer \(session.accessToken)", forHTTPHeaderField: "Authorization")
-        if let profileID = session.profileID, !profileID.isEmpty {
+        if session.clearProfileID {
+            request.setValue("", forHTTPHeaderField: "X-Profile-Id")
+        } else if let profileID = session.profileID, !profileID.isEmpty {
             request.setValue(profileID, forHTTPHeaderField: "X-Profile-Id")
         }
         if let profileToken = session.profileToken, !profileToken.isEmpty {

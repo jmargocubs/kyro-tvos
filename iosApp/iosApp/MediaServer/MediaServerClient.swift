@@ -73,6 +73,24 @@ protocol MediaServerClient: Actor {
     func deleteCollection(_ version: CollectionEditVersion) async throws
     func deleteCollectionGroup(_ version: CollectionEditVersion) async throws
 
+    // MARK: Household profiles / person
+
+    func householdProfileList() async throws -> HouseholdProfileList
+    func listProfiles() async throws -> [UserProfile]
+    func verifyProfileSelection(profileId: String, pin: String?) async throws -> String?
+    func createProfile(
+        name: String,
+        avatarEmoji: String?,
+        pin: String?,
+        isChild: Bool,
+        maxContentRating: String?,
+        libraryRestrictionsEnabled: Bool,
+        allowedLibraryIds: [Int],
+        requestsAllowed: Bool?
+    ) async throws -> UserProfile
+    func updateProfile(profileId: String, body: UpdateProfileBody) async throws
+    func person(id: String) async throws -> Person
+
     // MARK: Playback
 
     func preparePlayback(_ request: KyroPlaybackRequest) async throws -> KyroPlaybackSession
@@ -266,6 +284,39 @@ actor UnsupportedMediaServerClient: MediaServerClient {
     }
 
     func deleteCollectionGroup(_ version: CollectionEditVersion) async throws {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func householdProfileList() async throws -> HouseholdProfileList {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func listProfiles() async throws -> [UserProfile] {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func verifyProfileSelection(profileId: String, pin: String?) async throws -> String? {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func createProfile(
+        name: String,
+        avatarEmoji: String?,
+        pin: String?,
+        isChild: Bool,
+        maxContentRating: String?,
+        libraryRestrictionsEnabled: Bool,
+        allowedLibraryIds: [Int],
+        requestsAllowed: Bool?
+    ) async throws -> UserProfile {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func updateProfile(profileId: String, body: UpdateProfileBody) async throws {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func person(id: String) async throws -> Person {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 

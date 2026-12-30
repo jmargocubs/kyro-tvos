@@ -192,6 +192,48 @@ actor SiloMediaServerAdapter: MediaServerClient {
         try await catalog.deleteCollectionGroup(version)
     }
 
+    func householdProfileList() async throws -> HouseholdProfileList {
+        try await catalog.householdProfileList()
+    }
+
+    func listProfiles() async throws -> [UserProfile] {
+        try await catalog.listProfiles()
+    }
+
+    func verifyProfileSelection(profileId: String, pin: String?) async throws -> String? {
+        try await catalog.verifyProfileSelection(profileId: profileId, pin: pin)
+    }
+
+    func createProfile(
+        name: String,
+        avatarEmoji: String?,
+        pin: String?,
+        isChild: Bool,
+        maxContentRating: String?,
+        libraryRestrictionsEnabled: Bool,
+        allowedLibraryIds: [Int],
+        requestsAllowed: Bool?
+    ) async throws -> UserProfile {
+        try await catalog.createProfile(
+            name: name,
+            avatarEmoji: avatarEmoji,
+            pin: pin,
+            isChild: isChild,
+            maxContentRating: maxContentRating,
+            libraryRestrictionsEnabled: libraryRestrictionsEnabled,
+            allowedLibraryIds: allowedLibraryIds,
+            requestsAllowed: requestsAllowed
+        )
+    }
+
+    func updateProfile(profileId: String, body: UpdateProfileBody) async throws {
+        try await catalog.updateProfile(profileId: profileId, body: body)
+    }
+
+    func person(id: String) async throws -> Person {
+        try await catalog.person(id: id)
+    }
+
     func preparePlayback(_ request: KyroPlaybackRequest) async throws -> KyroPlaybackSession {
         let detail = try await catalog.watchDetail(id: request.itemID.rawValue)
         let mapped = SiloDomainMapping.watchDetail(from: detail)

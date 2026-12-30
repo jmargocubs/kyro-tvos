@@ -2,10 +2,10 @@ import Foundation
 import XCTest
 @testable import Kyro
 
-/// The `SiloAPI` profile and user-library calls on `/api/v2`: the wire shape
-/// each one sends, the status it accepts, and what the new-profile form
-/// reports for each way the `non_retryable` create can fail. Owner fencing
-/// for these client methods is covered by `CatalogV2Tests`.
+/// Household profile calls on clean-room `SiloCatalogTransport` / `/api/v2`,
+/// plus user-library reads still on `APIv2Client`. Wire shape, accepted
+/// statuses, and `CreateProfileFailure` mapping for non-retryable create.
+/// Owner fencing for these methods is covered by `CatalogV2Tests`.
 final class ProfilesV2Tests: XCTestCase {
     private var stub = APIv2TestStub()
 
@@ -14,12 +14,18 @@ final class ProfilesV2Tests: XCTestCase {
         stub = APIv2TestStub()
     }
 
-    private func api(profileId: String? = nil) async throws -> SiloAPI {
-        try await client(profileId: profileId).api
+    override func tearDown() {
+        SiloWireHTTP.sessionOverride = nil
+        super.tearDown()
     }
 
-    private func client(profileId: String? = nil) async throws -> (api: SiloAPI, tokens: TokenStore) {
-        let name = "ProfilesV2Tests.\(UUID().uuidString)"
+    private func api(profileId: String? = nil) async throws -> SiloAPI {
+        try await legacyClient(profileId: profileId).api
+    }
+
+    /// Legacy SiloAPI + APIv2Client for user-library tests still on that path.
+    private func legacyClient(profileId: String? = nil) async throws -> (api: SiloAPI, tokens: TokenStore) {
+        let name = "ProfilesV2Tests.legacy.\(UUID().uuidString)"
         let suite = try XCTUnwrap(UserDefaults(suiteName: name))
         addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
         let tokens = TokenStore(keychain: SharedKeychain(service: name, accessGroup: nil),
@@ -28,6 +34,30 @@ final class ProfilesV2Tests: XCTestCase {
         await tokens.setServerUrl("https://profiles.example")
         if let profileId { await tokens.setProfileId(profileId) }
         return (SiloAPI(http: HTTPClient(session: stub.makeSession(), tokenStore: tokens), tokenStore: tokens), tokens)
+    }
+
+    private func catalog(profileId: String? = nil) async throws -> SiloCatalogTransport {
+        try await catalogClient(profileId: profileId).catalog
+    }
+
+    private func catalogClient(
+        profileId: String? = nil
+    ) async throws -> (catalog: SiloCatalogTransport, tokens: TokenStore) {
+        let name = "ProfilesV2Tests.\(UUID().uuidString)"
+        let suite = try XCTUnwrap(UserDefaults(suiteName: name))
+        let session = stub.makeSession()
+        SiloWireHTTP.sessionOverride = session
+        addTeardownBlock {
+            SiloWireHTTP.sessionOverride = nil
+            UserDefaults().removePersistentDomain(forName: name)
+        }
+        let tokens = TokenStore(keychain: SharedKeychain(service: name, accessGroup: nil),
+            defaults: SharedDefaults(suite: suite, standard: suite))
+        await tokens.switchActiveServer(serverId: "test-server")
+        await tokens.setServerUrl("https://profiles.example")
+        _ = await tokens.saveTokens(accessToken: "access", refreshToken: "refresh")
+        if let profileId { await tokens.setProfileId(profileId) }
+        return (SiloCatalogTransport(tokens: tokens), tokens)
     }
 
     private func profileJSON(id: String = "p-owner") throws -> String {
@@ -91,10 +121,10 @@ final class ProfilesV2Tests: XCTestCase {
     // MARK: Profiles
 
     func testListProfilesReadsTheV2Collection() async throws {
-        let api = try await api()
+        let catalog = try await catalog()
         stub.reply(200, #"{"avatar_upload_enabled":true,"items":[\#(try profileJSON())]}"#)
 
-        let profiles = try await api.listProfiles()
+        let profiles = try await catalog.listProfiles()
 
         XCTAssertEqual(profiles.map(\.id), ["p-owner"])
         XCTAssertEqual(profiles.first?.avatarEmoji, "preset:fox")
@@ -106,17 +136,13 @@ final class ProfilesV2Tests: XCTestCase {
     /// The server answers 404 when a request names a deleted profile, so the
     /// list read must not name the active one.
     func testListProfilesDoesNotNameTheActiveProfile() async throws {
-        let (api, tokens) = try await client()
-        // A profile proof belongs to a signed-in account, so sign in first.
-        let signedIn = await tokens.saveTokens(accessToken: "access", refreshToken: "refresh")
-        XCTAssertTrue(signedIn)
-        addTeardownBlock { _ = await tokens.clearTokens() }
+        let (catalog, tokens) = try await catalogClient()
         await tokens.setProfileId("p-deleted")
         let savedProof = await tokens.setProfileToken("proof")
         XCTAssertTrue(savedProof)
         stub.reply(200, #"{"items":[\#(try profileJSON())]}"#)
 
-        let profiles = try await api.listProfiles()
+        let profiles = try await catalog.listProfiles()
 
         XCTAssertEqual(profiles.map(\.id), ["p-owner"])
         let request = try XCTUnwrap(stub.requests.first)
@@ -127,28 +153,28 @@ final class ProfilesV2Tests: XCTestCase {
     }
 
     func testProfileListReportsWhetherTheServerAcceptsRequestsAllowed() async throws {
-        let api = try await api()
+        let catalog = try await catalog()
         stub.reply(200, #"{"items":[\#(try profileJSON())],"requests_allowed_supported":true}"#)
-        let supported = try await api.householdProfileList()
+        let supported = try await catalog.householdProfileList()
         XCTAssertEqual(supported.profiles.map(\.id), ["p-owner"])
         XCTAssertTrue(supported.requestsAllowedSupported)
 
         // A server that predates the switch omits the member.
         stub.reply(200, #"{"items":[\#(try profileJSON())]}"#)
-        let unsupported = try await api.householdProfileList()
+        let unsupported = try await catalog.householdProfileList()
         XCTAssertFalse(unsupported.requestsAllowedSupported)
     }
 
     func testProfileListCarriesTheAccountsProfileLimit() async throws {
-        let api = try await api()
+        let catalog = try await catalog()
         stub.reply(200, #"{"items":[\#(try profileJSON())],"max_profiles":1}"#)
-        let capped = try await api.householdProfileList()
+        let capped = try await catalog.householdProfileList()
         XCTAssertEqual(capped.maxProfiles, 1)
 
         // A remote-playback handoff, a limit the server could not read and
         // an older server omit the member.
         stub.reply(200, #"{"items":[\#(try profileJSON())]}"#)
-        let unknown = try await api.householdProfileList()
+        let unknown = try await catalog.householdProfileList()
         XCTAssertNil(unknown.maxProfiles)
     }
 
@@ -165,10 +191,10 @@ final class ProfilesV2Tests: XCTestCase {
     }
 
     func testVerifyPINPostsToTheV2RouteAndReturnsTheProof() async throws {
-        let api = try await api()
+        let catalog = try await catalog()
         stub.reply(200, #"{"valid":true,"profile_token":"pvt_one","expires_at":null}"#)
 
-        let token = try await api.verifyProfileSelection(profileId: "p/2", pin: "1234")
+        let token = try await catalog.verifyProfileSelection(profileId: "p/2", pin: "1234")
 
         XCTAssertEqual(token, "pvt_one")
         XCTAssertEqual(stub.methods, ["POST"])
@@ -182,15 +208,14 @@ final class ProfilesV2Tests: XCTestCase {
     /// one, or a create is still sent with a proof that went stale when the
     /// PIN was set or changed elsewhere.
     func testRenewingTheOpenProfilesProofInstallsTheOneTheServerReturns() async throws {
-        let (api, tokens) = try await client()
-        await tokens.saveTokens(accessToken: "access", refreshToken: "refresh")
+        let (catalog, tokens) = try await catalogClient()
         let accountValue = await tokens.refreshAccountIdentity()
         let account = try XCTUnwrap(accountValue)
         let opened = await tokens.activateProfile(profileID: "p-owner", profileToken: "pvt_stale", expectedAccount: account)
         XCTAssertTrue(opened)
         let auth = AuthService(tokenStore: tokens)
         let verify: @Sendable (String, String) async throws -> String? = {
-            try await api.verifyProfileSelection(profileId: $0, pin: $1)
+            try await catalog.verifyProfileSelection(profileId: $0, pin: $1)
         }
 
         stub.reply(200, #"{"valid":true,"profile_token":"pvt_fresh","expires_at":null}"#)
@@ -228,8 +253,7 @@ final class ProfilesV2Tests: XCTestCase {
     /// another. The late proof must not put the old profile back.
     func testALatePINAnswerCannotReopenAProfileThatWasClosedOrReplaced() async throws {
         for replacement in [nil, "p-other"] as [String?] {
-            let (_, tokens) = try await client()
-            await tokens.saveTokens(accessToken: "access", refreshToken: "refresh")
+            let (_, tokens) = try await catalogClient()
             let accountValue = await tokens.refreshAccountIdentity()
             let account = try XCTUnwrap(accountValue)
             let opened = await tokens.activateProfile(profileID: "p-owner", profileToken: "pvt_stale", expectedAccount: account)
@@ -256,10 +280,10 @@ final class ProfilesV2Tests: XCTestCase {
     }
 
     func testWrongPINIsReportedAsAnIncorrectPINNotAnExpiredSession() async throws {
-        let api = try await api()
+        let catalog = try await catalog()
         stub.reply(200, #"{"valid":false,"expires_at":null}"#)
         do {
-            _ = try await api.verifyProfileSelection(profileId: "p-2", pin: "0000")
+            _ = try await catalog.verifyProfileSelection(profileId: "p-2", pin: "0000")
             XCTFail("A PIN the server rejected must throw")
         } catch ProfileTransitionError.incorrectPIN {
             XCTAssertNil(ErrorState(ProfileTransitionError.incorrectPIN).statusCode)
@@ -267,7 +291,7 @@ final class ProfilesV2Tests: XCTestCase {
     }
 
     func testLockedOutPINReportsTheWaitFromRetryAfter() async throws {
-        let api = try await api()
+        let catalog = try await catalog()
         let lockout = Self.problem("rate_limited", status: 429, detail: "Too many incorrect PINs.")
         for (headers, message) in [
             (["Retry-After": "241"], "Too many incorrect PINs. Try again in 5 minutes."),
@@ -278,7 +302,7 @@ final class ProfilesV2Tests: XCTestCase {
         ] {
             stub.reply(429, lockout, headers: headers)
             do {
-                _ = try await api.verifyProfileSelection(profileId: "p-2", pin: "0000")
+                _ = try await catalog.verifyProfileSelection(profileId: "p-2", pin: "0000")
                 XCTFail("A locked-out profile must throw")
             } catch let error as ProfileTransitionError {
                 guard case .pinLockedOut = error else { return XCTFail("\(error)") }
@@ -288,17 +312,17 @@ final class ProfilesV2Tests: XCTestCase {
     }
 
     func testProfileWithoutAPINIsSelectedWithoutARequest() async throws {
-        let api = try await api()
-        let token = try await api.verifyProfileSelection(profileId: "p-2", pin: nil)
+        let catalog = try await catalog()
+        let token = try await catalog.verifyProfileSelection(profileId: "p-2", pin: nil)
         XCTAssertNil(token)
         XCTAssertTrue(stub.requests.isEmpty)
     }
 
     func testCreateProfileSendsStringLibraryIDsAndAccepts201() async throws {
-        let api = try await api(profileId: "p-owner")
+        let catalog = try await catalog(profileId: "p-owner")
         stub.reply(201, try profileJSON(id: "p-new"), headers: ["Location": "/api/v2/profiles/p-new"])
 
-        let created = try await api.createProfile(
+        let created = try await catalog.createProfile(
             name: "Kid", avatarEmoji: "preset:fox", pin: nil, isChild: true, maxContentRating: "PG",
             libraryRestrictionsEnabled: true, allowedLibraryIds: [3, 12]
         )
@@ -315,32 +339,32 @@ final class ProfilesV2Tests: XCTestCase {
     }
 
     func testCreateProfileSendsABlockedRequestsSwitch() async throws {
-        let api = try await api(profileId: "p-owner")
+        let catalog = try await catalog(profileId: "p-owner")
         stub.reply(201, try profileJSON(id: "p-new"), headers: ["Location": "/api/v2/profiles/p-new"])
 
-        _ = try await api.createProfile(name: "Kid", avatarEmoji: nil, pin: nil, isChild: true,
+        _ = try await catalog.createProfile(name: "Kid", avatarEmoji: nil, pin: nil, isChild: true,
             maxContentRating: "PG", requestsAllowed: false)
 
         XCTAssertEqual(try body(XCTUnwrap(stub.requests.first))["requests_allowed"] as? Bool, false)
     }
 
     func testCreateProfileRejectsASuccessStatusOtherThan201() async throws {
-        let api = try await api(profileId: "p-owner")
+        let catalog = try await catalog(profileId: "p-owner")
         stub.reply(200, try profileJSON(id: "p-new"))
         do {
-            _ = try await api.createProfile(name: "Kid", avatarEmoji: nil, pin: nil, isChild: false)
+            _ = try await catalog.createProfile(name: "Kid", avatarEmoji: nil, pin: nil, isChild: false)
             XCTFail("Create requires exactly 201")
         } catch APIv2Error.httpStatus(200) { }
     }
 
     func testUpdateProfilePatchesTheActiveProfileWithClearingNulls() async throws {
-        let api = try await api(profileId: "p-owner")
+        let catalog = try await catalog(profileId: "p-owner")
         stub.reply(200, try profileJSON())
         var update = UpdateProfileBody()
         update.subtitleLanguage = ""
         update.autoSkipIntro = true
 
-        try await api.updateProfile(profileId: "p-owner", body: update)
+        try await catalog.updateProfile(profileId: "p-owner", body: update)
 
         XCTAssertEqual(stub.methods, ["PATCH"])
         XCTAssertEqual(stub.requestedPaths, ["/api/v2/profiles/p-owner"])
@@ -352,28 +376,28 @@ final class ProfilesV2Tests: XCTestCase {
     // MARK: Create failure outcomes
 
     func testCreateConflictShowsTheServerReasonAndKeepsTheFormOpen() async throws {
-        let api = try await api(profileId: "p-owner")
+        let catalog = try await catalog(profileId: "p-owner")
         stub.reply(409, Self.problem("conflict", status: 409, detail: "This account has reached its profile limit (5)"))
-        let failure = await createFailure(api)
+        let failure = await createFailure(catalog)
         XCTAssertEqual(failure, CreateProfileFailure(
             title: "Can't Create Profile", message: "This account has reached its profile limit (5)"))
         XCTAssertEqual(stub.requests.count, 1)
     }
 
     func testCreateValidationFailureShowsTheMemberReason() async throws {
-        let api = try await api(profileId: "p-owner")
+        let catalog = try await catalog(profileId: "p-owner")
         stub.reply(422, Self.problem("validation_failed", status: 422,
             detail: "The request did not pass validation; see errors.",
             errors: #"[{"location":"body.allowed_library_ids","code":"invalid","detail":"unknown library identifier: 9"}]"#))
-        let failure = await createFailure(api)
+        let failure = await createFailure(catalog)
         XCTAssertEqual(failure.message, "unknown library identifier: 9")
         XCTAssertFalse(failure.closesForm)
     }
 
     func testCreateThatNeverConnectedIsADefiniteFailure() async throws {
-        let api = try await api(profileId: "p-owner")
+        let catalog = try await catalog(profileId: "p-owner")
         stub.fail(.cannotConnectToHost)
-        let failure = await createFailure(api)
+        let failure = await createFailure(catalog)
         XCTAssertEqual(failure.title, "Couldn't Create Profile")
         XCTAssertFalse(failure.closesForm)
     }
@@ -381,9 +405,9 @@ final class ProfilesV2Tests: XCTestCase {
     /// Sent without an answer: the profile may exist, so the form is closed
     /// to show the refreshed list and the request is not sent again.
     func testUnansweredCreateIsNotResentAndClosesTheForm() async throws {
-        let api = try await api(profileId: "p-owner")
+        let catalog = try await catalog(profileId: "p-owner")
         stub.fail(.networkConnectionLost)
-        let failure = await createFailure(api)
+        let failure = await createFailure(catalog)
         XCTAssertEqual(failure.title, "Profile May Have Been Created")
         XCTAssertTrue(failure.closesForm)
         XCTAssertEqual(stub.requests.count, 1)
@@ -393,10 +417,10 @@ final class ProfilesV2Tests: XCTestCase {
     /// The server has already created the profile, so the form must close
     /// rather than invite a retry, and nothing is re-sent.
     func testCreateAnsweredAfterAnOwnerChangeIsNotResentAndClosesTheForm() async throws {
-        let (api, tokens) = try await client(profileId: "p-owner")
+        let (catalog, tokens) = try await catalogClient(profileId: "p-owner")
         stub.reply(201, try profileJSON(id: "p-new"), headers: ["Location": "/api/v2/profiles/p-new"])
         stub.hold()
-        let create = Task { await createFailure(api) }
+        let create = Task { await createFailure(catalog) }
         await stub.waitUntilHeld()
         await tokens.setProfileId("p-other")
         stub.release()
@@ -421,18 +445,18 @@ final class ProfilesV2Tests: XCTestCase {
     /// 403 `permission_denied` whose detail says so; the form shows it rather
     /// than a generic or session-expired message.
     func testCreateRefusedOnADemoServerShowsTheServerReason() async throws {
-        let api = try await api(profileId: "p-owner")
+        let catalog = try await catalog(profileId: "p-owner")
         stub.reply(403, Self.problem("permission_denied", status: 403,
             detail: "This action is not available in demo mode."))
-        let failure = await createFailure(api)
+        let failure = await createFailure(catalog)
         XCTAssertEqual(failure, CreateProfileFailure(
             title: "Can't Create Profile", message: "This action is not available in demo mode."))
         XCTAssertEqual(stub.requests.count, 1)
     }
 
-    private func createFailure(_ api: SiloAPI) async -> CreateProfileFailure {
+    private func createFailure(_ catalog: SiloCatalogTransport) async -> CreateProfileFailure {
         do {
-            _ = try await api.createProfile(name: "Kid", avatarEmoji: nil, pin: nil, isChild: false)
+            _ = try await catalog.createProfile(name: "Kid", avatarEmoji: nil, pin: nil, isChild: false)
             XCTFail("Expected the create to fail")
             return CreateProfileFailure(message: "")
         } catch {

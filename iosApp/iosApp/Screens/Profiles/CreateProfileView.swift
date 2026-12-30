@@ -693,7 +693,7 @@ struct CreateProfileView: View {
     /// A failed read leaves the switch hidden and the support unknown, so
     /// submit reads it again before creating the profile.
     private func loadRequestsSupport() async {
-        if let list = try? await MediaServerGate.silo.householdProfileList() {
+        if let list = try? await MediaServerGate.householdProfileList() {
             requestsAllowedSupported = list.requestsAllowedSupported
         }
     }

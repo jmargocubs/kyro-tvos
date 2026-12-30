@@ -104,7 +104,7 @@ final class PersonDetailViewModel {
         async let availability: Void = refreshAvailableFilters(generation: currentGeneration)
         do {
             if person == nil {
-                person = try await MediaServerGate.silo.person(id: personId)
+                person = try await MediaServerGate.person(id: personId)
             }
             scheduleMetadataRefreshIfNeeded(for: person)
         } catch {
@@ -230,7 +230,7 @@ final class PersonDetailViewModel {
             guard !Task.isCancelled else { return }
 
             do {
-                let updatedPerson = try await MediaServerGate.silo.person(id: personId)
+                let updatedPerson = try await MediaServerGate.person(id: personId)
                 guard personId == self.personId else { return }
                 if updatedPerson == person {
                     unchangedPolls += 1

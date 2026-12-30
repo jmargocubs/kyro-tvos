@@ -209,13 +209,6 @@ actor SiloAPI {
         return manifest
     }
 
-    func person(id: String) async throws -> Person {
-        let auth = try await detailReadAuth()
-        let person = try Person(catalog: try await apiV2Client.catalogPerson(id: id, auth: auth))
-        try await requireCurrentOwner(auth)
-        return person
-    }
-
     /// The search features this server offers; see ``CatalogSearchFeatures``.
     /// A server without the capabilities read (v1-only, or answering 404)
     /// offers none. Any other failure throws: a server that timed out or
@@ -356,71 +349,6 @@ actor SiloAPI {
 
     func deleteShuffle(id: String) async throws {
         try await apiV2Client.deleteShuffle(id: id, auth: try await mutationAuth())
-    }
-
-    // --- Profiles ---
-
-    func listProfiles() async throws -> [UserProfile] {
-        try await apiV2Client.householdProfiles()
-    }
-
-    /// The profile list with the optional members this server accepts; the
-    /// new-profile form reads `requestsAllowedSupported` from it.
-    func householdProfileList() async throws -> HouseholdProfileList {
-        try await apiV2Client.householdProfileList()
-    }
-
-    /// Verifies a protected profile without mutating process-wide identity.
-    /// `AuthService` uses this to finish the network round trip first, then
-    /// commit profile ID and proof together behind HTTPClient's transition
-    /// barrier.
-    func verifyProfileSelection(profileId: String, pin: String?) async throws -> String? {
-        // No PIN: nothing to verify, and `/verify-pin` rejects an empty PIN
-        // with 422.
-        if let pin, !pin.isEmpty {
-            // A wrong PIN is a 200 with `valid: false`, not an error status.
-            let response = try await apiV2Client.verifyHouseholdPIN(id: profileId, pin: pin)
-            guard response.valid else {
-                throw ProfileTransitionError.incorrectPIN
-            }
-            return response.profileToken
-        }
-        return nil
-    }
-
-    /// `POST /api/v2/profiles` is `non_retryable`: it is sent once, and a
-    /// failure is never replayed here. `CreateProfileFailure` decides what the
-    /// form tells the user.
-    func createProfile(
-        name: String,
-        avatarEmoji: String?,
-        pin: String?,
-        isChild: Bool,
-        maxContentRating: String? = nil,
-        libraryRestrictionsEnabled: Bool = false,
-        allowedLibraryIds: [Int] = [],
-        requestsAllowed: Bool? = nil
-    ) async throws -> UserProfile {
-        try await apiV2Client.createHouseholdProfile(
-            CreateProfileRequestBody(
-                name: name,
-                avatar: avatarEmoji,
-                pin: pin,
-                isChild: isChild,
-                maxContentRating: maxContentRating,
-                libraryRestrictionsEnabled: libraryRestrictionsEnabled,
-                allowedLibraryIds: allowedLibraryIds,
-                requestsAllowed: requestsAllowed
-            )
-        )
-    }
-
-    /// Patch the active profile through `PATCH /api/v2/profiles/{id}`. Only
-    /// the set fields are sent; the server leaves the rest untouched. Used by
-    /// the onboarding tour's profile-field steps. The write is
-    /// `non_retryable` and is sent once.
-    func updateProfile(profileId: String, body: UpdateProfileBody) async throws {
-        _ = try await apiV2Client.updateProfile(id: profileId, patch: body.asAPIv2Patch)
     }
 }
 

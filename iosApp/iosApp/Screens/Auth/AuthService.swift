@@ -375,7 +375,7 @@ final class AuthService: @unchecked Sendable {
     // MARK: - Profiles
 
     func getProfiles() async throws -> [UserProfile] {
-        try await MediaServerGate.silo.listProfiles()
+        try await MediaServerGate.listProfiles()
     }
 
     func selectProfile(
@@ -391,7 +391,7 @@ final class AuthService: @unchecked Sendable {
             throw ProfileTransitionError.temporaryIdentityActive
         }
 
-        let profileToken = try await MediaServerGate.silo.verifyProfileSelection(
+        let profileToken = try await MediaServerGate.verifyProfileSelection(
             profileId: profileId,
             pin: pin
         )
@@ -801,7 +801,7 @@ final class AuthService: @unchecked Sendable {
         allowedLibraryIds: [Int] = [],
         requestsAllowed: Bool? = nil
     ) async throws -> UserProfile {
-        try await MediaServerGate.silo.createProfile(
+        try await MediaServerGate.createProfile(
             name: name,
             avatarEmoji: avatarEmoji,
             pin: pin,

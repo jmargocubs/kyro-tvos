@@ -234,6 +234,56 @@ enum MediaServerGate {
         try await client.deleteCollectionGroup(version)
     }
 
+    // MARK: Household profiles / person
+
+    @MainActor
+    static func householdProfileList() async throws -> HouseholdProfileList {
+        try await client.householdProfileList()
+    }
+
+    @MainActor
+    static func listProfiles() async throws -> [UserProfile] {
+        try await client.listProfiles()
+    }
+
+    @MainActor
+    static func verifyProfileSelection(profileId: String, pin: String?) async throws -> String? {
+        try await client.verifyProfileSelection(profileId: profileId, pin: pin)
+    }
+
+    @MainActor
+    static func createProfile(
+        name: String,
+        avatarEmoji: String?,
+        pin: String?,
+        isChild: Bool,
+        maxContentRating: String? = nil,
+        libraryRestrictionsEnabled: Bool = false,
+        allowedLibraryIds: [Int] = [],
+        requestsAllowed: Bool? = nil
+    ) async throws -> UserProfile {
+        try await client.createProfile(
+            name: name,
+            avatarEmoji: avatarEmoji,
+            pin: pin,
+            isChild: isChild,
+            maxContentRating: maxContentRating,
+            libraryRestrictionsEnabled: libraryRestrictionsEnabled,
+            allowedLibraryIds: allowedLibraryIds,
+            requestsAllowed: requestsAllowed
+        )
+    }
+
+    @MainActor
+    static func updateProfile(profileId: String, body: UpdateProfileBody) async throws {
+        try await client.updateProfile(profileId: profileId, body: body)
+    }
+
+    @MainActor
+    static func person(id: String) async throws -> Person {
+        try await client.person(id: id)
+    }
+
     // MARK: Playback
 
     @MainActor
