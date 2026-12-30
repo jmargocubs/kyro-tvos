@@ -8,7 +8,7 @@
 // xcconfigs.
 
 SILO_TV_BUNDLE_ID = com.cubbiestream.kyro.tvos
-SILO_TV_DISPLAY_NAME = Kyro
+SILO_TV_DISPLAY_NAME = Kyro X
 SILO_TV_KEYCHAIN_GROUP = com.cubbiestream.kyro.shared
 KYRO_TV_EDITION = stable
 SILO_TV_URL_SCHEME = kyro

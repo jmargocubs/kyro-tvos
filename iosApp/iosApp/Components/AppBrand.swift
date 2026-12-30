@@ -7,7 +7,7 @@ import SwiftUI
 /// device names sent to the server, and internal wire identifiers never use it.
 enum AppBrand {
     /// Short name for chrome, accessibility, and Springboard-sized copy.
-    static let name = "Kyro"
+    static let name = "Kyro X"
     /// Full product name for docs-facing and about-style copy.
     static let productName = "Kyro X"
 }

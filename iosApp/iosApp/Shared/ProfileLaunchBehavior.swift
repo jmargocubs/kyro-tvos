@@ -50,7 +50,7 @@ enum ProfileLaunchBehavior: String, Codable, CaseIterable, Identifiable, Sendabl
 
     /// Top Shelf compiles this shared model without the app's AppBrand
     /// component, so keep a literal product short name here.
-    private var appName: String { "Kyro" }
+    private var appName: String { "Kyro X" }
 
     var tvDescription: String {
         switch self {

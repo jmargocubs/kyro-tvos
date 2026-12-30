@@ -12635,7 +12635,7 @@
 			baseConfigurationReference = 28459AA1541E8287FCD41B79 /* Kyro.xcconfig */;
 			buildSettings = {
 				APS_ENVIRONMENT = production;
-				ASSETCATALOG_COMPILER_APPICON_NAME = KyroAppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = KyroXAppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 92;
@@ -12962,7 +12962,7 @@
 			baseConfigurationReference = 28459AA1541E8287FCD41B79 /* Kyro.xcconfig */;
 			buildSettings = {
 				APS_ENVIRONMENT = development;
-				ASSETCATALOG_COMPILER_APPICON_NAME = KyroAppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = KyroXAppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 92;

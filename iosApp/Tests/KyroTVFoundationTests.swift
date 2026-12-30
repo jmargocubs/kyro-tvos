@@ -35,7 +35,7 @@ final class KyroTVFoundationTests: XCTestCase {
     }
 
     func testAppleTVUsesKyroIdentity() {
-        XCTAssertEqual(AppBrand.name, "Kyro")
+        XCTAssertEqual(AppBrand.name, "Kyro X")
     }
 }
 #endif

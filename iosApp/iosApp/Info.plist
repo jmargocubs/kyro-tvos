@@ -11,17 +11,17 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Kyro</string>
+	<string>Kyro X</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIconName</key>
-	<string>KyroAppIcon</string>
+	<string>KyroXAppIcon</string>
 	<key>CFBundleIcons</key>
 	<dict>
 		<key>CFBundlePrimaryIcon</key>
 		<dict>
 			<key>CFBundleIconName</key>
-			<string>KyroAppIcon</string>
+			<string>KyroXAppIcon</string>
 		</dict>
 	</dict>
 	<key>CFBundleIdentifier</key>
