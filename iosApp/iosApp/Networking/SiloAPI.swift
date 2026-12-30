@@ -1,6 +1,11 @@
 import Foundation
 
-/// Native Swift facade over the Silo REST API.
+/// Silo Server adapter: native Swift facade over the Silo REST API.
+///
+/// This type is the production ``MediaServerClient`` for Kyro X. It speaks
+/// Silo's `/api/v2` contract; it is not the app's product identity. Prefer the
+/// ``MediaServerClient`` protocol at new boundaries so other backends can plug
+/// in later without renaming call sites again.
 ///
 /// All HTTP goes through ``HTTPClient/shared``; session state lives in
 /// ``TokenStore/shared``. See ``HTTPClient`` for auth header injection and

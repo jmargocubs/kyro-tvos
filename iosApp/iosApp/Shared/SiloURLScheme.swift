@@ -1,16 +1,20 @@
 import Foundation
 
-/// The app's custom URL scheme, shared with the Android clients and the
-/// server's web pages.
+/// The app's custom URL scheme (`kyro://`), shared with deep links, Top Shelf,
+/// Live Activities, and server-generated links that open Kyro X.
 ///
-/// Silo servers are self-hosted on arbitrary domains, so universal links
-/// cannot reach the app; `kyro://` is the one route in that works for every
-/// deployment. Links that name a server carry it as a `server` query item.
+/// Silo servers are self-hosted on arbitrary domains, so universal links cannot
+/// reach the app; `kyro://` is the route that works for every deployment. Links
+/// that name a server carry it as a `server` query item.
 ///
-/// Builds before the rename emitted `continuum://`, and the system may still
-/// hold such links (Top Shelf items, delivered notifications, Live
-/// Activities), so that scheme stays registered and is accepted as an alias.
-enum SiloURLScheme {
+/// Builds before the rename emitted `continuum://` / `silo://`, and the system
+/// may still hold such links (Top Shelf items, delivered notifications, Live
+/// Activities), so those schemes stay accepted as aliases when
+/// ``AppEdition/inheritsLegacyData`` is true.
+///
+/// Prefer ``KyroURLScheme`` at new call sites. ``SiloURLScheme`` remains a
+/// typealias so existing references compile during the standalone migration.
+enum KyroURLScheme {
     static let current = AppEdition.current.urlScheme
     static let legacy = "silo"
 
@@ -19,3 +23,5 @@ enum SiloURLScheme {
         return scheme == current || (AppEdition.current.inheritsLegacyData && scheme == legacy)
     }
 }
+
+typealias SiloURLScheme = KyroURLScheme

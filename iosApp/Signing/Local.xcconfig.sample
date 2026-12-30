@@ -1,9 +1,10 @@
 // Copy this file to `Local.xcconfig` (gitignored) to override the signing
 // defaults in `Silo.xcconfig`, `SiloTV.xcconfig`,
-// `SiloTVTopShelf.xcconfig`, and `SiloNotificationService.xcconfig`. Use
-// this when you don't have access to the Silo Media L.L.C Apple Developer
-// team that owns `com.cubbiestream.kyro` and the `group.com.cubbiestream.kyro`
-// App Group.
+// `SiloTVTopShelf.xcconfig`, and `SiloNotificationService.xcconfig`
+// (filenames still say Silo during the Kyro X standalone migration; values
+// are already Kyro). Use this when you don't have access to the Apple
+// Developer team that owns `com.cubbiestream.kyro` and the
+// `group.com.cubbiestream.kyro` App Group.
 //
 // Every target xcconfig ends with `#include? "Local.xcconfig"`, so any
 // variable you redefine here wins. Each target reads its own indirection

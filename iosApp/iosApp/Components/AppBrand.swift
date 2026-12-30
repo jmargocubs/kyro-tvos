@@ -1,22 +1,21 @@
 import SwiftUI
 
-/// The app's own name, as users read it. iPhone, iPad, and Apple TV are Kyro;
-/// Mac keeps its existing wording for now.
+/// The app's own name, as users read it.
 ///
-/// This is the app's identity only. The backend is still Silo Server, so
+/// This is Kyro X's product identity only. The backend is still Silo Server, so
 /// server terminology ("Silo server", "Silo password"), network contracts,
-/// device names sent to the server and internal identifiers never use it.
+/// device names sent to the server, and internal wire identifiers never use it.
 enum AppBrand {
-    #if os(iOS) || os(tvOS)
+    /// Short name for chrome, accessibility, and Springboard-sized copy.
     static let name = "Kyro"
-    #else
-    static let name = "Silo"
-    #endif
+    /// Full product name for docs-facing and about-style copy.
+    static let productName = "Kyro X"
 }
 
-/// The app's wordmark wherever a screen identifies the app. On iPhone and
-/// iPad it is the approved C3 metallic KYRO mark; Apple TV and Mac keep the
-/// Silo wordmark and its sizes unchanged.
+/// The app's wordmark wherever a screen identifies the app (not the server).
+///
+/// All platforms use Kyro artwork. Silo logo/wordmark assets are reserved for
+/// truthful referential UI (see ``SiloWordmarkView``).
 struct AppWordmarkView: View {
     enum Placement {
         /// The Home header, sharing a 44pt row with icon buttons.
@@ -30,7 +29,9 @@ struct AppWordmarkView: View {
     let placement: Placement
 
     var body: some View {
-        #if os(iOS)
+        #if os(tvOS)
+        TVKyroWordmarkView(width: kyroWidth)
+        #elseif os(iOS)
         // The C3 image carries its glow inside the frame: letters fill about
         // 94% of its width and 78% of its height. Widths are chosen for letter
         // height (about 20, 25 and 33pt), close to the old mark's weight.
@@ -41,25 +42,34 @@ struct AppWordmarkView: View {
             .frame(width: kyroWidth)
             .accessibilityLabel(AppBrand.name)
         #else
-        SiloWordmarkView(width: siloWidth)
+        Image("KyroXWordmark")
+            .resizable()
+            .interpolation(.high)
+            .scaledToFit()
+            .frame(width: kyroWidth)
+            .accessibilityLabel(AppBrand.name)
         #endif
     }
 
-    #if os(iOS)
     private var kyroWidth: CGFloat {
+        #if os(tvOS)
+        switch placement {
+        case .compactHeader: 220
+        case .topBar: 280
+        case .loading: 360
+        }
+        #elseif os(iOS)
         switch placement {
         case .compactHeader: 94
         case .topBar: 118
         case .loading: 156
         }
-    }
-    #else
-    private var siloWidth: CGFloat {
+        #else
         switch placement {
-        case .compactHeader: 72
-        case .topBar: 92
-        case .loading: 132
+        case .compactHeader: 96
+        case .topBar: 120
+        case .loading: 160
         }
+        #endif
     }
-    #endif
 }

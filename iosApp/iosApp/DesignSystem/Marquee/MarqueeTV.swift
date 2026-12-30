@@ -99,20 +99,21 @@ struct MarqueeTVSetupSteps: View {
     }
 }
 
-/// The Silo app icon: the mark on the deep blue field.
+/// Illustration of the companion phone app icon in Marquee setup.
+/// Uses Kyro identity artwork (this is Kyro X chrome, not a Silo badge).
 private struct SetupAppIcon: View {
     var body: some View {
-        // The icon draws the mark at 84% of its height.
-        Image("SiloMark")
+        Image("KyroXWordmark")
             .resizable()
             .scaledToFit()
-            .frame(height: 77)
+            .padding(12)
             .frame(width: 92, height: 92)
             .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.siloIconField))
             .overlay(
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
             )
+            .accessibilityLabel(AppBrand.name)
     }
 }
 

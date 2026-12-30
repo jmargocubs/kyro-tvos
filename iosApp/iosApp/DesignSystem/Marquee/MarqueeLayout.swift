@@ -312,7 +312,8 @@ struct MarqueeTVScreen<Copy: View, Card: View, Accessory: View>: View {
             MarqueeScrim(style: scrim)
             VStack(spacing: 0) {
                 HStack {
-                    SiloWordmarkView(width: 150)
+                    // App chrome: Kyro identity (not Silo referential artwork).
+                    TVKyroWordmarkView(width: 150)
                     Spacer(minLength: 0)
                     accessory()
                 }
