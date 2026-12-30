@@ -23,9 +23,6 @@ enum APIv2Error: LocalizedError, Sendable {
     case incompleteCollection
     case invalidCatalogQuery
     case invalidCatalogContinuation
-    case invalidPersonalListContinuation
-    /// A favorites or watchlist read ran past its page budget.
-    case incompletePersonalList
     case incompleteCatalogRead
     case unsupportedCatalogReadValue
     /// A settings write answered with a row other than the one it addressed.
@@ -41,10 +38,6 @@ enum APIv2Error: LocalizedError, Sendable {
         case .invalidSubtitleResponse: return "The subtitle response cannot be used by this player."
         case .invalidNotificationContinuation: return "The notification sync could not be continued. Try again."
         case .incompleteAuthResponse: return "The server returned an incomplete sign-in response. Start sign-in again."
-        case .invalidPersonalListContinuation:
-            return "The personal list could not be continued. Reload to start again."
-        case .incompletePersonalList:
-            return "The list could not be loaded completely. Reload to try again."
         case .unsupportedCatalogReadValue:
             return "This item uses a value this client cannot support. Please update the client."
         case .incompleteCatalogRead:
@@ -792,30 +785,6 @@ struct APIv2Client: Sendable {
         try Task.checkCancellation()
         guard raw.statusCode == 200 else { throw APIv2Error.httpStatus(raw.statusCode) }
         return try HTTPClient.makeJSONDecoder(artworkServerURL: raw.url).decode(CalendarResponse.self, from: raw.data)
-    }
-
-    func similarCards(id: String, limit: Int, artwork: [String: String], auth: CapturedOrdinaryRequestAuth) async throws -> [BrowseItem] {
-        try await gate()
-        guard (1...50).contains(limit), let profile = auth.profileId, !profile.isEmpty,
-              await tokenStore.currentOrdinaryRequestAuth(matchingIdentityOf: auth) != nil else {
-            throw HTTPError.requestIdentityChanged
-        }
-        try Task.checkCancellation()
-        let identity = Self.requestIdentity(auth, profile: profile)
-        let path = "/api/v2/recommendations/similar/\(try catalogPathSegment(id))"
-        let raw = try await tokenStore.withOwnerFence(auth) {
-            try await mapErrors {
-                try await http.requestData(method: "GET", path: path, query: artwork.merging(["limit": String(limit)]) { $1 },
-                    requestIdentity: identity, expectedAccount: auth.account, expectedAuth: auth)
-            }
-        }
-        try Task.checkCancellation()
-        guard raw.statusCode == 200 else { throw APIv2Error.httpStatus(raw.statusCode) }
-        let collection = try HTTPClient.makeJSONDecoder(artworkServerURL: raw.url).decode(APIv2CatalogReadCollection<BrowseItem>.self, from: raw.data)
-        let cards = try collection.completeItems()
-        guard cards.count <= limit, Set(cards.map(\.contentId)).count == cards.count,
-              cards.allSatisfy({ !$0.contentId.isEmpty }) else { throw APIv2Error.incompleteCatalogRead }
-        return cards
     }
 
     // MARK: Catalog detail and hierarchy reads

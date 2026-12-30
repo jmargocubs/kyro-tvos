@@ -482,17 +482,18 @@ struct FavoritesView: View {
 
     private func loadFavorites() async {
         if items.isEmpty,
-           let cached: CatalogResponse = ResponseCache.shared.get(CacheKey.favorites) {
-            items = cached.items
+           let cached: [BrowseItem] = ResponseCache.shared.get(CacheKey.favorites) {
+            items = cached
         }
         if items.isEmpty {
             isLoading = true
         }
         error = nil
         do {
-            let response = try await MediaServerGate.silo.favorites()
-            ResponseCache.shared.set(response, for: CacheKey.favorites)
-            items = response.items
+            let loaded = try await MediaServerGate.favoriteItems()
+            let cards = loaded.map(SiloDomainMapping.legacyBrowseCard(from:))
+            ResponseCache.shared.set(cards, for: CacheKey.favorites)
+            items = cards
         } catch let err {
             if items.isEmpty {
                 self.error = ErrorState(err)

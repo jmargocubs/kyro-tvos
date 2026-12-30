@@ -54,6 +54,31 @@ struct SiloWireWatchRollup: Decodable, Sendable {
     }
 }
 
+/// OpenAPI overlay summary on catalog cards (`overlay_summary`).
+struct SiloWireOverlaySummary: Decodable, Sendable {
+    let resolution: String?
+    let hdr: String?
+    let audio: String?
+    let audioChannels: String?
+    let videoCodec: String?
+    let container: String?
+    let aspectRatio: String?
+    let releaseType: String?
+    let edition: String?
+    let multiAudio: Bool?
+    let multiSub: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case resolution, hdr, audio, container, edition
+        case audioChannels = "audio_channels"
+        case videoCodec = "video_codec"
+        case aspectRatio = "aspect_ratio"
+        case releaseType = "release_type"
+        case multiAudio = "multi_audio"
+        case multiSub = "multi_sub"
+    }
+}
+
 /// Subset of OpenAPI `CatalogItem` / section card fields Kyro needs today.
 struct SiloWireCatalogItem: Decodable, Sendable {
     let contentId: String
@@ -65,8 +90,15 @@ struct SiloWireCatalogItem: Decodable, Sendable {
     let posterUrl: String?
     let backdropUrl: String?
     let stillUrl: String?
+    let posterThumbhash: String?
     let runtime: Int?
     let genres: [String]?
+    let contentRating: String?
+    let ratingImdb: Double?
+    let ratingTmdb: Double?
+    let ratingRtCritic: Int?
+    let ratingRtAudience: Int?
+    let overlaySummary: SiloWireOverlaySummary?
     let userState: SiloWireUserState?
     let userData: SiloWireWatchRollup?
     let seasonNumber: Int?
@@ -80,6 +112,13 @@ struct SiloWireCatalogItem: Decodable, Sendable {
         case posterUrl = "poster_url"
         case backdropUrl = "backdrop_url"
         case stillUrl = "still_url"
+        case posterThumbhash = "poster_thumbhash"
+        case contentRating = "content_rating"
+        case ratingImdb = "rating_imdb"
+        case ratingTmdb = "rating_tmdb"
+        case ratingRtCritic = "rating_rt_critic"
+        case ratingRtAudience = "rating_rt_audience"
+        case overlaySummary = "overlay_summary"
         case userState = "user_state"
         case userData = "user_data"
         case seasonNumber = "season_number"

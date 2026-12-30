@@ -2,106 +2,72 @@ import Foundation
 import XCTest
 @testable import Kyro
 
-/// Favorites and watchlist screens read the whole list from
-/// `/api/v2/favorites` and `/api/v2/watchlist` by cursor, with no item cap.
+/// Favorites / watchlist / similar reads now go through ``SiloCatalogTransport``
+/// → ``MediaServerGate`` (clean-room OpenAPI client). These tests cover wire
+/// decode + domain mapping for personal-list card JSON.
 final class PersonalListsAPITests: XCTestCase {
-    private func client(stub: APIv2TestStub) async throws -> (SiloAPI, TokenStore) {
-        let name = "PersonalListsAPITests.\(UUID().uuidString)"
-        let suite = try XCTUnwrap(UserDefaults(suiteName: name))
-        addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
-        let tokens = TokenStore(keychain: SharedKeychain(service: name, accessGroup: nil),
-            defaults: SharedDefaults(suite: suite, standard: suite))
-        await tokens.switchActiveServer(serverId: "personal-lists-test")
-        await tokens.setServerUrl("https://lists.example")
-        await tokens.setProfileId("profile-one")
-        let http = HTTPClient(session: stub.makeSession(), tokenStore: tokens)
-        return (SiloAPI(http: http, tokenStore: tokens), tokens)
-    }
-
-    private func page(_ ids: [String], next: String?) -> String {
-        let items = ids.map { #"{"content_id":"\#($0)","type":"movie","title":"\#($0)"}"# }.joined(separator: ",")
-        let page = next.map { #"{"has_more":true,"next_cursor":"\#($0)"}"# } ?? #"{"has_more":false}"#
-        return #"{"items":[\#(items)],"page":\#(page)}"#
-    }
-
-    func testFavoritesReadsEveryPage() async throws {
-        let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
-        let firstIDs = (0..<200).map { "movie:\($0)" }
-        stub.sequence([.json(200, page(firstIDs, next: "c2")), .json(200, page([], next: "c3")),
-                       .json(200, page(["movie:last"], next: nil))])
-
-        let response = try await api.favorites()
-
-        XCTAssertEqual(response.items.map(\.contentId), firstIDs + ["movie:last"],
-                       "items past the first 100 stay, and an empty middle page still advances")
-        XCTAssertEqual(response.total, 201)
-        XCTAssertEqual(response.hasMore, false)
-        let requests = stub.requests
-        XCTAssertEqual(requests.map(\.path), Array(repeating: "/api/v2/favorites", count: 3))
-        XCTAssertEqual(requests.map { $0.query["cursor"] }, [nil, "c2", "c3"])
-        for request in requests {
-            XCTAssertEqual(request.method, "GET")
-            XCTAssertEqual(request.query["limit"], "200")
-            XCTAssertNil(request.query["offset"], "offset is v1 paging")
-            XCTAssertEqual(request.header("x-profile-id"), "profile-one")
+    func testFavoritesWirePageMapsToKyroMediaItems() throws {
+        let json = Data(#"""
+        {
+          "items": [
+            {
+              "content_id": "movie:1",
+              "type": "movie",
+              "title": "One",
+              "year": 2020,
+              "poster_url": "https://example.com/p.jpg",
+              "user_state": { "played": false, "is_favorite": true, "in_watchlist": false },
+              "overlay_summary": { "resolution": "4K", "hdr": "HDR10" },
+              "rating_imdb": 7.5
+            },
+            {
+              "content_id": "series:2",
+              "type": "series",
+              "title": "Two",
+              "user_state": { "played": true, "is_favorite": true, "in_watchlist": true }
+            }
+          ],
+          "page": { "has_more": false }
         }
+        """#.utf8)
+
+        let page = try JSONDecoder().decode(SiloWireCatalogItemPage.self, from: json)
+        let items = page.items.map(SiloDomainMapping.item(from:))
+
+        XCTAssertEqual(items.map(\.id.rawValue), ["movie:1", "series:2"])
+        XCTAssertEqual(items[0].kind, .movie)
+        XCTAssertEqual(items[0].title, "One")
+        XCTAssertEqual(items[0].year, 2020)
+        XCTAssertTrue(items[0].isFavorite)
+        XCTAssertEqual(items[0].overlay?.resolution, "4K")
+        XCTAssertEqual(items[0].ratingImdb, 7.5)
+        XCTAssertEqual(items[1].kind, .series)
+        XCTAssertTrue(items[1].played)
+        XCTAssertTrue(items[1].inWatchlist)
     }
 
-    func testWatchlistReadsTheWatchlistRoute() async throws {
-        let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
-        stub.sequence([.json(200, page(["show:one"], next: "c2")), .json(200, page(["movie:two"], next: nil))])
-
-        let response = try await api.watchlist()
-
-        XCTAssertEqual(response.items.map(\.contentId), ["show:one", "movie:two"])
-        XCTAssertEqual(stub.requests.map(\.path), ["/api/v2/watchlist", "/api/v2/watchlist"])
-    }
-
-    func testListPastThePageBudgetFailsInsteadOfTruncating() async throws {
-        let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
-        stub.sequence((1...101).map { .json(200, page(["movie:\($0)"], next: "c\($0 + 1)")) })
-
-        do {
-            _ = try await api.favorites()
-            XCTFail("a list that never ends is not shown as complete")
-        } catch APIv2Error.incompletePersonalList {
-        } catch {
-            XCTFail("unexpected \(error)")
+    func testSimilarWirePageMapsPosters() throws {
+        let json = Data(#"""
+        {
+          "items": [
+            {
+              "content_id": "movie:alike",
+              "type": "movie",
+              "title": "Alike",
+              "poster_url": "https://example.com/alike.jpg",
+              "poster_thumbhash": "abc",
+              "year": 1999
+            }
+          ],
+          "page": { "has_more": false }
         }
-        XCTAssertEqual(stub.requests.count, 100)
-    }
+        """#.utf8)
 
-    func testRepeatedCursorFails() async throws {
-        let stub = APIv2TestStub()
-        let (api, _) = try await client(stub: stub)
-        stub.sequence([.json(200, page(["movie:one"], next: "c2")), .json(200, page(["movie:two"], next: "c2"))])
-
-        do {
-            _ = try await api.watchlist()
-            XCTFail("a repeated cursor would loop")
-        } catch APIv2Error.invalidPersonalListContinuation {
-        } catch {
-            XCTFail("unexpected \(error)")
-        }
-    }
-
-    func testProfileSwitchDuringTheReadDiscardsTheList() async throws {
-        let stub = APIv2TestStub()
-        let (api, tokens) = try await client(stub: stub)
-        stub.sequence([.json(200, page(["movie:one"], next: nil))])
-        stub.hold()
-
-        let read = Task { try await api.favorites() }
-        await stub.waitUntilHeld()
-        await tokens.setProfileId("profile-two")
-        stub.release()
-
-        do {
-            _ = try await read.value
-            XCTFail("profile one's favorites must not reach profile two")
-        } catch {}
+        let page = try JSONDecoder().decode(SiloWireCatalogItemPage.self, from: json)
+        let item = SiloDomainMapping.item(from: page.items[0])
+        XCTAssertEqual(item.id.rawValue, "movie:alike")
+        XCTAssertEqual(item.posterURL?.absoluteString, "https://example.com/alike.jpg")
+        XCTAssertEqual(item.posterThumbhash, "abc")
+        XCTAssertEqual(item.year, 1999)
     }
 }

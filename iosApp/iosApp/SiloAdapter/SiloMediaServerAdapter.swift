@@ -3,7 +3,8 @@ import Foundation
 // Silo Adapter — production MediaServerClient for Silo Server.
 // LICENSE: AGPL-3.0-or-later still applies to remaining Silo-derived Networking/
 // (SiloAPI, APIv2*) used by transitional UI via MediaServerGate.silo.
-// Catalog/session methods below use SiloCatalogTransport (clean-room `/api/v2`).
+// Catalog/session/personal-list/similar methods use SiloCatalogTransport
+// (clean-room `/api/v2`).
 
 /// Production ``MediaServerClient`` for Silo Server.
 ///

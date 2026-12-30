@@ -155,12 +155,9 @@ struct TVSimilarRail: View {
         }
 
         do {
-            let cards = try await MediaServerGate.silo.recommendationsSimilar(
-                contentId: contentId,
-                limit: 12
-            )
+            let cards = try await MediaServerGate.similarItems(id: contentId, limit: 12)
             guard !Task.isCancelled else { return }
-            let refreshed = cards.map(SimilarPosterItem.init(card:))
+            let refreshed = cards.map(SimilarPosterItem.init(kyro:))
             items = refreshed
             ResponseCache.shared.set(refreshed, for: cacheKey)
         } catch {
@@ -191,6 +188,14 @@ struct SimilarPosterItem: Identifiable, Hashable {
         self.posterUrl = card.posterUrl
         self.posterThumbhash = card.posterThumbhash
         self.year = card.year
+    }
+
+    init(kyro item: KyroMediaItem) {
+        self.contentId = item.id.rawValue
+        self.title = item.title
+        self.posterUrl = item.posterURL?.absoluteString
+        self.posterThumbhash = item.posterThumbhash
+        self.year = item.year
     }
 }
 #endif

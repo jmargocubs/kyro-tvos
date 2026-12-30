@@ -137,17 +137,6 @@ actor SiloAPI {
         )
     }
 
-    /// Cards the recommendation engine considers similar to `contentId`,
-    /// in ranked order. Owner-scoped; see ``requireCurrentOwner(_:)``.
-    func recommendationsSimilar(contentId: String, limit: Int = 12) async throws -> [BrowseItem] {
-        let auth = try await detailReadAuth()
-        let cards = try await apiV2Client.similarCards(
-            id: contentId, limit: limit, artwork: await artworkQuery(.similar, slotWidthsOnly: true), auth: auth
-        )
-        try await requireCurrentOwner(auth)
-        return cards
-    }
-
     func recommendationsDiscover() async throws -> SectionsResponse {
         let auth = try await detailReadAuth()
         let rows = try await apiV2Client.discover(artwork: await artworkQuery(.shelves, slotWidthsOnly: true), auth: auth)
@@ -404,29 +393,6 @@ actor SiloAPI {
         let response = LibraryCollectionsResponse(tab)
         try await requireCurrentOwner(auth)
         return response
-    }
-
-    // --- Personal data ---
-
-    /// The acting profile's whole favorites list, read page by page from
-    /// `/api/v2/favorites`. The screens filter it locally by media type.
-    func favorites() async throws -> CatalogResponse {
-        let auth = try await detailReadAuth()
-        let list = try await apiV2Client.personalListItems(
-            kind: .favorites, artwork: await artworkQuery(.lists), auth: auth
-        )
-        try await requireCurrentOwner(auth)
-        return list
-    }
-
-    /// The acting profile's whole watchlist from `/api/v2/watchlist`.
-    func watchlist() async throws -> CatalogResponse {
-        let auth = try await detailReadAuth()
-        let list = try await apiV2Client.personalListItems(
-            kind: .watchlist, artwork: await artworkQuery(.lists), auth: auth
-        )
-        try await requireCurrentOwner(auth)
-        return list
     }
 
     // --- Collections (personal) ---

@@ -248,17 +248,18 @@ struct WatchlistView: View {
 
     private func loadWatchlist() async {
         if items.isEmpty,
-           let cached: CatalogResponse = ResponseCache.shared.get(CacheKey.watchlist) {
-            items = cached.items
+           let cached: [BrowseItem] = ResponseCache.shared.get(CacheKey.watchlist) {
+            items = cached
         }
         if items.isEmpty {
             isLoading = true
         }
         error = nil
         do {
-            let response = try await MediaServerGate.silo.watchlist()
-            ResponseCache.shared.set(response, for: CacheKey.watchlist)
-            items = response.items
+            let loaded = try await MediaServerGate.watchlistItems()
+            let cards = loaded.map(SiloDomainMapping.legacyBrowseCard(from:))
+            ResponseCache.shared.set(cards, for: CacheKey.watchlist)
+            items = cards
         } catch let err {
             if items.isEmpty {
                 self.error = ErrorState(err)

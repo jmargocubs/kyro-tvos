@@ -33,12 +33,36 @@ enum SiloDomainMapping {
             overview: card.overview,
             posterURL: url(card.posterUrl) ?? url(card.stillUrl),
             backdropURL: url(card.backdropUrl),
+            posterThumbhash: card.posterThumbhash,
             runtimeMinutes: card.runtime,
             genres: card.genres ?? [],
+            contentRating: card.contentRating,
+            ratingImdb: card.ratingImdb,
+            ratingTmdb: card.ratingTmdb,
+            ratingRtCritic: card.ratingRtCritic,
+            ratingRtAudience: card.ratingRtAudience,
+            overlay: techOverlay(from: card.overlaySummary),
             played: card.userState?.played ?? card.userData?.played ?? false,
             isFavorite: card.userState?.isFavorite ?? false,
             inWatchlist: card.userState?.inWatchlist ?? false,
             backendRef: card.contentId
+        )
+    }
+
+    static func techOverlay(from summary: SiloWireOverlaySummary?) -> KyroTechOverlay? {
+        guard let summary else { return nil }
+        return KyroTechOverlay(
+            resolution: summary.resolution,
+            hdr: summary.hdr,
+            audio: summary.audio,
+            audioChannels: summary.audioChannels,
+            videoCodec: summary.videoCodec,
+            container: summary.container,
+            aspectRatio: summary.aspectRatio,
+            releaseType: summary.releaseType,
+            edition: summary.edition,
+            multiAudio: summary.multiAudio,
+            multiSub: summary.multiSub
         )
     }
 
@@ -144,5 +168,60 @@ enum SiloDomainMapping {
 
     private static func url(_ string: String?) -> URL? {
         string.flatMap(URL.init(string:))
+    }
+
+    /// Temporary display bridge for screens still rendering `BrowseItem` cards
+    /// (tvOS Favorites/Watchlist). Fetch path is clean-room; delete when those
+    /// screens use ``KyroMediaItem`` directly.
+    static func legacyBrowseCard(from item: KyroMediaItem) -> BrowseItem {
+        let overlay: OverlaySummary? = item.overlay.map {
+            OverlaySummary(
+                resolution: $0.resolution,
+                hdr: $0.hdr,
+                audio: $0.audio,
+                audioChannels: $0.audioChannels,
+                videoCodec: $0.videoCodec,
+                container: $0.container,
+                aspectRatio: $0.aspectRatio,
+                releaseType: $0.releaseType,
+                edition: $0.edition,
+                multiAudio: $0.multiAudio,
+                multiSub: $0.multiSub
+            )
+        }
+        return BrowseItem(
+            contentId: item.id.rawValue,
+            type: item.mediaTypeKey,
+            title: item.title,
+            year: item.year,
+            genres: item.genres.isEmpty ? nil : item.genres,
+            contentRating: item.contentRating,
+            advisoryAge: nil,
+            advisorySource: nil,
+            status: nil,
+            ratingImdb: item.ratingImdb,
+            ratingTmdb: item.ratingTmdb,
+            ratingRtCritic: item.ratingRtCritic,
+            ratingRtAudience: item.ratingRtAudience,
+            runtime: item.runtimeMinutes,
+            originalLanguage: nil,
+            studios: nil,
+            networks: nil,
+            showStatus: nil,
+            overview: item.overview,
+            posterUrl: item.posterURL?.absoluteString,
+            posterThumbhash: item.posterThumbhash,
+            backdropUrl: item.backdropURL?.absoluteString,
+            backdropThumbhash: nil,
+            addedAt: nil,
+            releaseDate: nil,
+            lastAirDate: nil,
+            userState: MediaItemUserState(
+                played: item.played,
+                isFavorite: item.isFavorite,
+                inWatchlist: item.inWatchlist
+            ),
+            overlaySummary: overlay
+        )
     }
 }
