@@ -93,7 +93,7 @@ final class ArtworkSizingRequestTests: XCTestCase {
     /// as they always have; the other reads keep tvOS's `image_size=large`.
     func testServerWithoutSlotWidthsGetsTodaysRequests() async throws {
         let stub = APIv2TestStub()
-        let api = try await client(stub: stub, capability: try await capability(slotWidths: false))
+        let (api, tokens) = try await client(stub: stub, capability: try await capability(slotWidths: false))
         let detail = try XCTUnwrap(String(data: APIv2FixtureTestSupport.data(named: "get_catalog_item_ok", bundleClass: Self.self), encoding: .utf8))
         let episodesPath = "/api/v2/catalog/series/series:one/seasons/1/episodes"
         stub.reply(path: "/api/v2/home/sections", 200, sectionsJSON)
