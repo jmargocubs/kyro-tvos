@@ -789,37 +789,20 @@ struct SearchView: View {
         #endif
     }
 
-    private func titleResults(items: [BrowseItem], showsPagination: Bool) -> some View {
+    private func titleResults(items: [KyroMediaItem], showsPagination: Bool) -> some View {
         VStack(alignment: .leading, spacing: KyroLayout.padding) {
             Text("\(viewModel.total) result\(viewModel.total == 1 ? "" : "s")")
                 .font(.kyroCaption)
                 .foregroundColor(.kyroSecondaryText)
-#if os(tvOS)
-            TVCatalogGrid(
+            SearchTitleResultsGrid(
                 items: items,
                 isLoading: showsPagination && viewModel.isSearching,
                 hasMore: showsPagination && viewModel.hasMore,
-                onItemTap: { router.navigate(to: .itemDetail(browseItem: $0)) },
-                onNearEnd: { _ in
-                    guard showsPagination else { return }
-                    Task { await coordinator.loadMoreSilo() }
-                },
-                columnCount: 6,
-                cardWidth: 220,
-                prefersDefaultFocusOnFirstItem: true
-            )
-#else
-            CatalogGrid(
-                items: items,
-                isLoading: showsPagination && viewModel.isSearching,
-                hasMore: showsPagination && viewModel.hasMore,
-                onItemTap: { router.navigate(to: .itemDetail(browseItem: $0)) },
                 onLoadMore: {
                     guard showsPagination else { return }
                     Task { await coordinator.loadMoreSilo() }
                 }
             )
-#endif
         }
     }
 
@@ -857,6 +840,175 @@ private extension View {
         font(.kyroBody.weight(.semibold)).foregroundStyle(KyroTheme.accentInk)
         #endif
     }
+}
+
+/// Title search grid over clean-room `KyroMediaItem` cards (Favorites/Watchlist pattern).
+private struct SearchTitleResultsGrid: View {
+    let items: [KyroMediaItem]
+    let isLoading: Bool
+    let hasMore: Bool
+    let onLoadMore: () -> Void
+
+    @Environment(AppRouter.self) private var router
+    @State private var uiCustomization = UICustomizationPreferences.shared
+    @State private var gridWidth: CGFloat = 0
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #endif
+
+    private static let loadMoreLead = 6
+    private static let gridSpacing: CGFloat = 8
+    #if os(tvOS)
+    private static let tvColumnCount = 6
+    private static let tvCardWidth: CGFloat = 220
+    private static let tvColumnSpacing: CGFloat = 40
+    private static let tvRowSpacing: CGFloat = 60
+    #endif
+
+    var body: some View {
+        let coverAspect: MediaCardAspect =
+            (!items.isEmpty && items.allSatisfy(\.isAudiobook)) ? .square : .poster
+        VStack(alignment: .leading, spacing: KyroLayout.padding) {
+            LazyVGrid(columns: columns, spacing: rowSpacing) {
+                if items.isEmpty && isLoading {
+                    ForEach(0..<(columns.count * 4), id: \.self) { _ in
+                        PosterSkeletonCard()
+                    }
+                }
+                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                    searchCard(for: item, aspect: coverAspect)
+                        .frame(maxWidth: .infinity)
+                        .onAppear {
+                            guard hasMore,
+                                  index >= max(0, items.count - Self.loadMoreLead) else { return }
+                            onLoadMore()
+                        }
+                }
+            }
+            #if !os(tvOS)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.width
+            } action: { width in
+                guard abs(width - gridWidth) >= 0.5 else { return }
+                gridWidth = width
+            }
+            #endif
+
+            if isLoading && !items.isEmpty {
+                HStack {
+                    Spacer()
+                    ProgressView()
+                        .tint(.kyroOnSurface)
+                        .padding()
+                    Spacer()
+                }
+            }
+        }
+    }
+
+    private func searchCard(for item: KyroMediaItem, aspect: MediaCardAspect) -> some View {
+        MediaCard(
+            title: item.title,
+            posterUrl: item.posterURLString,
+            thumbhash: item.posterThumbhash,
+            mediaType: item.mediaTypeKey,
+            year: item.year,
+            subtitle: item.kind == .episode ? item.subtitle : nil,
+            userState: item.userState,
+            overlayData: item.cardOverlayData,
+            action: {
+                router.navigate(to: .itemDetail(contentId: item.id.rawValue))
+            },
+            playAction: playAction(for: item),
+            contentId: item.id.rawValue,
+            aspect: aspect,
+            cardWidthOverride: cardWidthOverride
+        )
+    }
+
+    private func playAction(for item: KyroMediaItem) -> (() -> Void)? {
+        #if os(tvOS)
+        guard item.isDirectlyPlayable else { return nil }
+        return {
+            router.presentPlayer(
+                contentId: item.id.rawValue,
+                posterURL: item.posterURL?.absoluteString,
+                backdropURL: item.backdropURLString
+            )
+        }
+        #else
+        return nil
+        #endif
+    }
+
+    #if os(tvOS)
+    private var columns: [GridItem] {
+        Array(
+            repeating: GridItem(.flexible(), spacing: Self.tvColumnSpacing, alignment: .top),
+            count: AdaptiveColumns.tvPosterCount(
+                standardCount: Self.tvColumnCount,
+                posterSize: uiCustomization.cardPresentation.posterSize
+            )
+        )
+    }
+
+    private var rowSpacing: CGFloat { Self.tvRowSpacing }
+
+    private var cardWidthOverride: CGFloat? {
+        Self.tvCardWidth / uiCustomization.cardPresentation.posterSize.scale
+    }
+    #else
+    private var columns: [GridItem] {
+        if dynamicTypeSize.isAccessibilitySize {
+            return Array(
+                repeating: GridItem(.flexible(), spacing: Self.gridSpacing, alignment: .top),
+                count: horizontalSizeClass == .regular ? 3 : 2
+            )
+        }
+        if let fit = widePhonePosterFit {
+            return fit.columns
+        }
+        return AdaptiveColumns.posters(
+            for: horizontalSizeClass,
+            posterSize: uiCustomization.cardPresentation.posterSize,
+            spacing: Self.gridSpacing
+        )
+    }
+
+    private var rowSpacing: CGFloat { 12 }
+
+    private var widePhonePosterFit: AdaptiveColumns.PosterGridFit? {
+        #if os(iOS)
+        AdaptiveColumns.widePhonePosterFit(
+            containerWidth: gridWidth,
+            posterSize: uiCustomization.cardPresentation.posterSize,
+            verticalSizeClass: verticalSizeClass
+        )
+        #else
+        nil
+        #endif
+    }
+
+    private var cardWidthOverride: CGFloat? {
+        #if os(iOS)
+        if dynamicTypeSize.isAccessibilitySize { return nil }
+        if let fit = widePhonePosterFit {
+            return fit.cardWidth / uiCustomization.cardPresentation.posterSize.scale
+        }
+        guard gridWidth > 0 else { return nil }
+        return AdaptiveColumns.fittedPosterWidth(
+            containerWidth: gridWidth,
+            columnCount: columns.count,
+            spacing: Self.gridSpacing,
+            maximumWidth: .greatestFiniteMagnitude
+        ) / uiCustomization.cardPresentation.posterSize.scale
+        #else
+        nil
+        #endif
+    }
+    #endif
 }
 
 private extension CastMember {

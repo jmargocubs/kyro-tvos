@@ -505,7 +505,7 @@ final class TestLocaleBox: @unchecked Sendable {
 
 @MainActor
 private final class ProgramFakeSilo: UnifiedSearchSiloServing {
-    var titleResults: [BrowseItem] = []
+    var titleResults: [KyroMediaItem] = []
     var peopleResults: [Person] = []
     var requestResults: [RequestMediaResult] = []
     var isLoading = false

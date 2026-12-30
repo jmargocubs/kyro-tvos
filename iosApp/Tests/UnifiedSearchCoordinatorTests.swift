@@ -267,7 +267,7 @@ private final class FakeIPTVCatalog {
 
 @MainActor
 private final class FakeSiloSearchSource: UnifiedSearchSiloServing {
-    var titleResults: [BrowseItem] = []
+    var titleResults: [KyroMediaItem] = []
     var peopleResults: [Person] = []
     var requestResults: [RequestMediaResult] = []
     var isLoading = false

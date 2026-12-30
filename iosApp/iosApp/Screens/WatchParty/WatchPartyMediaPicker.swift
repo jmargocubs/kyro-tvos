@@ -160,6 +160,49 @@ private extension BrowseItem {
             userState: nil, overlaySummary: nil
         )
     }
+
+    /// Watch Party confirmation still speaks `BrowseItem`. Title search returns
+    /// `KyroMediaItem`; lift only at this picker boundary (not SiloDomainMapping).
+    init(kyroSearchResult item: KyroMediaItem) {
+        self.init(
+            contentId: item.id.rawValue,
+            type: item.mediaTypeKey,
+            title: item.title,
+            seriesId: nil,
+            seriesTitle: item.kind == .episode ? item.subtitle : nil,
+            seasonNumber: nil,
+            episodeNumber: nil,
+            itemSource: nil,
+            positionSeconds: nil,
+            durationSeconds: nil,
+            progressUpdatedAt: nil,
+            year: item.year,
+            genres: item.genres.isEmpty ? nil : item.genres,
+            contentRating: item.contentRating,
+            advisoryAge: nil,
+            advisorySource: nil,
+            status: nil,
+            ratingImdb: item.ratingImdb,
+            ratingTmdb: item.ratingTmdb,
+            ratingRtCritic: item.ratingRtCritic,
+            ratingRtAudience: item.ratingRtAudience,
+            runtime: item.runtimeMinutes,
+            originalLanguage: nil,
+            studios: nil,
+            networks: nil,
+            showStatus: nil,
+            overview: item.overview,
+            posterUrl: item.posterURL?.absoluteString,
+            posterThumbhash: item.posterThumbhash,
+            backdropUrl: item.backdropURL?.absoluteString,
+            backdropThumbhash: nil,
+            addedAt: nil,
+            releaseDate: nil,
+            lastAirDate: nil,
+            userState: item.userState,
+            overlaySummary: nil
+        )
+    }
 }
 
 private enum WatchPartyPickerDestination: Hashable {
@@ -226,7 +269,7 @@ struct WatchPartyMediaPicker: View {
                     WatchPartyMediaChoiceView(session: session, purpose: purpose, choice: choice, onComplete: { dismiss() })
                 case .search:
                     #if os(tvOS)
-                    WatchPartySearchPage(purpose: purpose) { open($0) }
+                    WatchPartySearchPage(purpose: purpose) { open(BrowseItem(kyroSearchResult: $0)) }
                     #else
                     EmptyView()
                     #endif
@@ -312,6 +355,14 @@ struct WatchPartyMediaPicker: View {
 
     private func isPlayable(_ item: BrowseItem) -> Bool {
         SiloMediaType.isMovieLibrary(item.type) || SiloMediaType.isSeries(item.type) || item.type == "episode"
+    }
+
+    private func isPlayable(_ item: KyroMediaItem) -> Bool {
+        item.kind == .movie || item.kind == .series || item.kind == .episode
+    }
+
+    private func open(_ item: KyroMediaItem) {
+        open(BrowseItem(kyroSearchResult: item))
     }
 
     private func browseItem(for contentId: String) -> BrowseItem? {
@@ -565,12 +616,22 @@ struct WatchPartyMediaPicker: View {
         } else {
             LazyVGrid(columns: searchColumns, alignment: .leading, spacing: 18) {
                 ForEach(results) { item in
-                    HomePosterCard(item: SectionItem(browseItem: item), width: searchCardWidth,
-                                   showsCaption: uiCustomization.cardPresentation.caption.showsTitle,
-                                   showsMetadata: uiCustomization.cardPresentation.caption.showsMetadata,
-                                   onTap: { open(item) })
+                    MediaCard(
+                        title: item.title,
+                        posterUrl: item.posterURLString,
+                        thumbhash: item.posterThumbhash,
+                        mediaType: item.mediaTypeKey,
+                        year: item.year,
+                        userState: item.userState,
+                        overlayData: item.cardOverlayData,
+                        action: { open(item) },
+                        contentId: item.id.rawValue,
+                        aspect: item.isAudiobook ? .square : .poster,
+                        cardWidthOverride: searchCardWidth
+                            / uiCustomization.cardPresentation.posterSize.scale
+                    )
                         .onAppear {
-                            if item.contentId == results.last?.contentId { Task { await search.loadMore() } }
+                            if item.id == results.last?.id { Task { await search.loadMore() } }
                         }
                 }
             }
@@ -715,13 +776,33 @@ struct WatchPartyMediaPicker: View {
 }
 
 #if os(tvOS)
-/// The app's own search: `SearchViewModel` behind the system search field
-/// and `TVCatalogGrid`, as on the Search tab. Selecting a result hands the
-/// item back to the picker instead of opening detail.
+/// The app's own search: `SearchViewModel` behind the system search field.
+/// Selecting a result hands the Kyro item back to the picker instead of opening detail.
 private struct WatchPartySearchPage: View {
     let purpose: WatchPartyPickerPurpose
-    let onPick: (BrowseItem) -> Void
+    let onPick: (KyroMediaItem) -> Void
     @State private var viewModel = SearchViewModel()
+    @State private var uiCustomization = UICustomizationPreferences.shared
+
+    private static let columnCount = 6
+    private static let cardWidth: CGFloat = 220
+    private static let columnSpacing: CGFloat = 40
+    private static let rowSpacing: CGFloat = 60
+    private static let loadMoreLead = 6
+
+    private var columns: [GridItem] {
+        Array(
+            repeating: GridItem(.flexible(), spacing: Self.columnSpacing, alignment: .top),
+            count: AdaptiveColumns.tvPosterCount(
+                standardCount: Self.columnCount,
+                posterSize: uiCustomization.cardPresentation.posterSize
+            )
+        )
+    }
+
+    private var cardWidthOverride: CGFloat {
+        Self.cardWidth / uiCustomization.cardPresentation.posterSize.scale
+    }
 
     var body: some View {
         ScrollView {
@@ -742,16 +823,37 @@ private struct WatchPartySearchPage: View {
                     Text("\(viewModel.total) result\(viewModel.total == 1 ? "" : "s")")
                         .font(.kyroCaption)
                         .foregroundColor(.kyroSecondaryText)
-                    TVCatalogGrid(
-                        items: viewModel.results,
-                        isLoading: viewModel.isSearching,
-                        hasMore: viewModel.hasMore,
-                        onItemTap: onPick,
-                        onNearEnd: { _ in Task { await viewModel.loadMore() } },
-                        columnCount: 6,
-                        cardWidth: 220,
-                        prefersDefaultFocusOnFirstItem: true
-                    )
+                    let items = viewModel.results
+                    LazyVGrid(columns: columns, spacing: Self.rowSpacing) {
+                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                            MediaCard(
+                                title: item.title,
+                                posterUrl: item.posterURLString,
+                                thumbhash: item.posterThumbhash,
+                                mediaType: item.mediaTypeKey,
+                                year: item.year,
+                                userState: item.userState,
+                                overlayData: item.cardOverlayData,
+                                action: { onPick(item) },
+                                contentId: item.id.rawValue,
+                                aspect: item.isAudiobook ? .square : .poster,
+                                cardWidthOverride: cardWidthOverride
+                            )
+                            .frame(maxWidth: .infinity)
+                            .onAppear {
+                                guard viewModel.hasMore,
+                                      index >= max(0, items.count - Self.loadMoreLead) else { return }
+                                Task { await viewModel.loadMore() }
+                            }
+                        }
+                    }
+                    if viewModel.isSearching {
+                        HStack {
+                            Spacer()
+                            ProgressView().tint(.kyroOnSurface).padding()
+                            Spacer()
+                        }
+                    }
                 }
             }
             .padding(.horizontal, KyroLayout.padding)

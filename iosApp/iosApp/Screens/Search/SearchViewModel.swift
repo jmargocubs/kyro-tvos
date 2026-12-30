@@ -54,7 +54,7 @@ enum SearchContentState: Equatable {
 class SearchViewModel {
     var query = ""
     var selectedMediaType: SearchMediaType = .all
-    var results: [BrowseItem] = []
+    var results: [KyroMediaItem] = []
     /// People whose names match the query, exact names first, limited to
     /// credits in the selected media type. Replaced with each new search;
     /// title paging never changes it. Always empty unless `includesPeople`.
@@ -232,14 +232,8 @@ class SearchViewModel {
                 continuationType = mediaType
             }
             guard !Task.isCancelled, myGeneration == generation else { return }
-            let cards = page.items.map(SiloDomainMapping.legacyBrowseCard(from:))
-
-            if reset {
-                results = cards
-            } else {
-                let existingIds = Set(results.map(\.contentId))
-                results.append(contentsOf: cards.filter { !existingIds.contains($0.contentId) })
-            }
+            let cards = page.items
+            appendServerResults(cards, replacing: reset)
 
             continuation = page.cursor
             total = page.total ?? results.count
@@ -260,6 +254,15 @@ class SearchViewModel {
             }
         }
         isSearching = false
+    }
+
+    private func appendServerResults(_ items: [KyroMediaItem], replacing: Bool) {
+        if replacing {
+            results = items
+        } else {
+            let existingIds = Set(results.map(\.id))
+            results.append(contentsOf: items.filter { !existingIds.contains($0.id) })
+        }
     }
 
     /// The `type` for a new search, also sent as the people `media_scope`.

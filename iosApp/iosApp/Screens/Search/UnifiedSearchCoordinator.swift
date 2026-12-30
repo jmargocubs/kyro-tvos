@@ -151,7 +151,7 @@ struct UnifiedSearchProgramSource {
 
 @MainActor
 protocol UnifiedSearchSiloServing: AnyObject {
-    var titleResults: [BrowseItem] { get }
+    var titleResults: [KyroMediaItem] { get }
     var peopleResults: [Person] { get }
     var requestResults: [RequestMediaResult] { get }
     var isLoading: Bool { get }
@@ -177,7 +177,7 @@ final class UnifiedSearchSiloAdapter: UnifiedSearchSiloServing {
         self.requestSearchModel = requestSearchModel
     }
 
-    var titleResults: [BrowseItem] { searchModel.results }
+    var titleResults: [KyroMediaItem] { searchModel.results }
     var peopleResults: [Person] { searchModel.people }
     var requestResults: [RequestMediaResult] { requestSearchModel.results }
     var isLoading: Bool {
