@@ -17,6 +17,53 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 5 — home / libraries / search onto Kyro gate (delete SiloAPI home+libraries)
+
+### Inventory (measured at HEAD `e8ab2f4f`)
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **965** |
+| Total lines | **302,819** |
+| **silo_derived** | **862 files / 271,815 lines (89.8%)** |
+| **jon_original** | **103 files / 31,004 lines (10.2%)** |
+| Round 5 HEAD | `e8ab2f4f` |
+| `Networking/` still Silo-derived | **102 files / 28,398 lines** |
+| Files with `MediaServerGate.silo` | **55** |
+| Files with literal `SiloAPI.shared` | **3** |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~90% of tvOS app Swift lines. Round 5 does **not** claim “not a fork” or
+license clearance. Home still caches `SectionsResponse`; Search titles use
+`legacyBrowseCard` until UI is `KyroMediaItem`-native.
+
+### Clean-room slice landed
+
+Mirrored iOS Round 5: Home / libraries / title search fetch via
+`MediaServerGate` + `SiloCatalogTransport`. **Deleted** `SiloAPI.homeSections`
+and `SiloAPI.libraries`. tvOS home document path uses artwork sizing without
+iOS-only `SectionRowLimit` support types.
+
+### Build evidence (Round 5)
+
+| Check | Result |
+| --- | --- |
+| `xcodegen generate` | OK — `Kyro.xcodeproj` |
+| Unsigned tvOS | **PASS** — `scheme KyroTV` generic tvOS `CODE_SIGNING_ALLOWED=NO` → `** BUILD SUCCEEDED **` (log `/tmp/kyro-tvos-r5-catalog-build.log`) |
+| DerivedData cleanup | Removed Kyro tvOS `Build/Products` + `Intermediates.noindex` after verify |
+| Simulator / IPA / push / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Browse / ItemDetail / catalog paging / library sections off `.silo`; delete
+   cold `SiloAPI` catalog/detail methods and shrink `APIv2Catalog*`.  
+2. Retire `legacyBrowseCard` / transitional `SectionsResponse` when UI is Kyro-native.  
+3. Auth / `TokenStore` / `HTTPClient` clean-room.  
+4. Playback + Live TV.  
+5. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 4 — personal lists + similar rails onto Kyro gate (delete cold APIv2)
 
 ### Inventory (measured at HEAD `bff7e7cd`)
