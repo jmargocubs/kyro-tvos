@@ -61,36 +61,16 @@ actor SiloCatalogTransport {
     }
 
     /// Full Home document (OpenAPI `/api/v2/home/sections`) with artwork
-    /// sizing + row cap. Used by Home UI until rows are `KyroHomeRow`-native.
+    /// sizing. Used by Home UI until rows are `KyroHomeRow`-native.
+    /// tvOS does not send `item_limit` / SectionRowLimit (platform difference).
     func homeSectionsDocument() async throws -> SectionsResponse {
         let wireSession = try await session(requiresProfile: true)
-        var query = await ImageSizeCapability.shared.requestQueryForImageRequest(.home)
-        let serverID = await tokens.getActiveServerId()
-        let sentItemLimit = SectionItemLimitSupport.shared.itemLimit(serverID: serverID)
-        if let itemLimit = sentItemLimit {
-            query["item_limit"] = String(itemLimit)
-        }
-        do {
-            let response = try await SiloWireHTTP.getSectionsResponse(
-                "/api/v2/home/sections",
-                query: query,
-                session: wireSession
-            )
-            return SectionRowLimit.capped(response)
-        } catch let error as SiloWireHTTPError {
-            // Older / downgraded servers reject `item_limit` with HTTP 422.
-            guard case .badStatus(let code, _) = error, code == 422, sentItemLimit != nil else {
-                throw error
-            }
-            SectionItemLimitSupport.shared.record(nil, serverID: serverID)
-            let retry = await ImageSizeCapability.shared.requestQueryForImageRequest(.home)
-            let response = try await SiloWireHTTP.getSectionsResponse(
-                "/api/v2/home/sections",
-                query: retry,
-                session: wireSession
-            )
-            return SectionRowLimit.capped(response)
-        }
+        let query = await ImageSizeCapability.shared.requestQueryForImageRequest(.home)
+        return try await SiloWireHTTP.getSectionsResponse(
+            "/api/v2/home/sections",
+            query: query,
+            session: wireSession
+        )
     }
 
     func catalogItem(id: String) async throws -> SiloWireCatalogItemDetail {
@@ -296,42 +276,21 @@ actor SiloCatalogTransport {
     }
 
     /// OpenAPI `GET /api/v2/library/{id}/sections` → library shelves document.
+    /// tvOS omits `item_limit` / SectionRowLimit (same as homeSectionsDocument).
     func librarySectionsDocument(libraryId: Int) async throws -> APIv2LibrarySectionsRead {
         let auth = try await captureAuth()
         let wireSession = try await session(requiresProfile: true)
-        var query = await ImageSizeCapability.shared.requestQueryForImageRequest(.shelves)
-        let serverID = await tokens.getActiveServerId()
-        let sentItemLimit = SectionItemLimitSupport.shared.itemLimit(serverID: serverID)
-        if let itemLimit = sentItemLimit {
-            query["item_limit"] = String(itemLimit)
-        }
+        let query = await ImageSizeCapability.shared.requestQueryForImageRequest(.shelves)
         let path = "/api/v2/library/\(libraryId)/sections"
-        do {
-            let response = try await SiloWireHTTP.getSectionsResponse(
-                path, query: query, session: wireSession
-            )
-            try await requireCurrentOwner(auth)
-            return APIv2LibrarySectionsRead(
-                libraryId: libraryId,
-                auth: auth,
-                response: SectionRowLimit.capped(response)
-            )
-        } catch let error as SiloWireHTTPError {
-            guard case .badStatus(let code, _) = error, code == 422, sentItemLimit != nil else {
-                throw error
-            }
-            SectionItemLimitSupport.shared.record(nil, serverID: serverID)
-            let retry = await ImageSizeCapability.shared.requestQueryForImageRequest(.shelves)
-            let response = try await SiloWireHTTP.getSectionsResponse(
-                path, query: retry, session: wireSession
-            )
-            try await requireCurrentOwner(auth)
-            return APIv2LibrarySectionsRead(
-                libraryId: libraryId,
-                auth: auth,
-                response: SectionRowLimit.capped(response)
-            )
-        }
+        let response = try await SiloWireHTTP.getSectionsResponse(
+            path, query: query, session: wireSession
+        )
+        try await requireCurrentOwner(auth)
+        return APIv2LibrarySectionsRead(
+            libraryId: libraryId,
+            auth: auth,
+            response: response
+        )
     }
 
     /// First page of a catalog list (browse / history / person / collection / …).
@@ -589,6 +548,7 @@ actor SiloCatalogTransport {
         )
     }
 
+
     // MARK: - Internals
 
     private func session(requiresProfile: Bool) async throws -> SiloWireSession {
@@ -692,8 +652,7 @@ actor SiloCatalogTransport {
                 serverId: auth.account.serverId,
                 serverURL: auth.account.serverURL,
                 profileId: profile,
-                clientFamily: AppleDeviceIdentity.current.clientFamily,
-                localAccountId: auth.account.localAccountId
+                clientFamily: AppleDeviceIdentity.current.clientFamily
             )
             continuation = APIv2CatalogContinuation(
                 query: query,
