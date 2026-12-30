@@ -147,7 +147,8 @@ private enum RuntimeConfiguration {
     /// behavior.
     static let allowsAppLocalKeychainFallback: Bool = {
         #if os(iOS) && !DEBUG
-        let rawChannel = Bundle.main.object(forInfoDictionaryKey: "SiloBuildChannel") as? String
+        let rawChannel = Bundle.main.object(forInfoDictionaryKey: "KyroBuildChannel") as? String
+            ?? Bundle.main.object(forInfoDictionaryKey: "SiloBuildChannel") as? String
         let buildChannel = rawChannel?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let isPreIOS26: Bool
         if #available(iOS 26.0, *) {
@@ -166,9 +167,11 @@ private enum RuntimeConfiguration {
 
     static let sharedKeychainAccessGroup: String? = {
         guard let group = Bundle.main.object(
+            forInfoDictionaryKey: "KyroKeychainAccessGroup"
+        ) as? String ?? Bundle.main.object(
             forInfoDictionaryKey: "SiloKeychainAccessGroup"
         ) as? String else {
-            logger.error("Missing SiloKeychainAccessGroup Info.plist value; shared auth tokens may not persist.")
+            logger.error("Missing KyroKeychainAccessGroup Info.plist value; shared auth tokens may not persist.")
             return nil
         }
         if let resolved = SideloadKeychainFallbackPolicy.resolvedAccessGroup(
@@ -177,17 +180,21 @@ private enum RuntimeConfiguration {
         ) {
             return resolved
         }
-        logger.error("Unexpected SiloKeychainAccessGroup value: \(group, privacy: .public)")
+        logger.error("Unexpected KyroKeychainAccessGroup value: \(group, privacy: .public)")
         return nil
     }()
 
     static let usesUserIndependentKeychain: Bool = {
         if let value = Bundle.main.object(
+            forInfoDictionaryKey: "KyroUsesUserIndependentKeychain"
+        ) as? Bool ?? Bundle.main.object(
             forInfoDictionaryKey: "SiloUsesUserIndependentKeychain"
         ) as? Bool {
             return value
         }
         guard let value = Bundle.main.object(
+            forInfoDictionaryKey: "KyroUsesUserIndependentKeychain"
+        ) as? String ?? Bundle.main.object(
             forInfoDictionaryKey: "SiloUsesUserIndependentKeychain"
         ) as? String else {
             return false

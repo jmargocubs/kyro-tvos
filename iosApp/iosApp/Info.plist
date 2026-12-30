@@ -47,6 +47,8 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>KyroKeychainAccessGroup</key>
+	<string>$(AppIdentifierPrefix)com.cubbiestream.kyro.shared</string>
 	<key>SiloKeychainAccessGroup</key>
 	<string>$(AppIdentifierPrefix)com.cubbiestream.kyro.shared</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
@@ -68,8 +70,12 @@
 		<string>_silocast._tcp</string>
 		<string>_silo._tcp</string>
 	</array>
+	<key>KyroBuildChannel</key>
+	<string>$(SILO_BUILD_CHANNEL)</string>
 	<key>SiloBuildChannel</key>
 	<string>$(SILO_BUILD_CHANNEL)</string>
+	<key>KyroSourceURL</key>
+	<string>$(SILO_SOURCE_URL)</string>
 	<key>SiloSourceURL</key>
 	<string>$(SILO_SOURCE_URL)</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

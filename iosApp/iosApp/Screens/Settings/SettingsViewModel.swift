@@ -31,6 +31,19 @@ final class SettingsViewModel {
         #endif
     }
 
+    /// Backend product for the active saved server (Silo today).
+    var serverKind: MediaServerKind {
+        ServerRegistry.shared.activeServer?.serverKind ?? .silo
+    }
+
+    /// Capability flags for the active server kind; Silo-only UI consults these.
+    var serverCapabilities: MediaServerCapabilities {
+        ServerRegistry.shared.activeServer?.capabilities ?? .silo
+    }
+
+    /// Product name of the connected server kind (e.g. "Silo"), for settings copy.
+    var serverProductName: String { serverKind.displayName }
+
     // Playback preferences (server-backed for this device/profile). Each one
     // reads and writes ``PlayerSettings`` directly. It is observable, so the
     // screens follow a reset, a refresh or an in-player change without a copy.
@@ -328,14 +341,23 @@ final class SettingsViewModel {
     /// itself main-actor bound.
     @MainActor
     func loadSettings() async {
+        MediaServerGate.syncFromRegistry()
         prefs.bindProfile(id: AuthService.shared.profileId)
         await PlayerSettings.shared.refreshFromServer()
 
-        async let user: UserInfo? = try? SiloAPI.shared.currentUser()
+        async let session: KyroAuthSession? = try? MediaServerGate.currentAuthSession()
         async let profiles: [UserProfile] = (try? AuthService.shared.getProfiles()) ?? []
 
-        let (loadedUser, loadedProfiles) = await (user, profiles)
-        userInfo = loadedUser
+        let (loadedSession, loadedProfiles) = await (session, profiles)
+        if let loadedSession {
+            userInfo = UserInfo(
+                id: loadedSession.userID,
+                username: loadedSession.username,
+                isAdmin: loadedSession.isAdmin
+            )
+        } else {
+            userInfo = nil
+        }
 
         let activeProfileId = AuthService.shared.profileId
         if let activeProfileId {

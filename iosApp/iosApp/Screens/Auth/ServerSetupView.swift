@@ -29,7 +29,13 @@ struct ServerSetupView: View {
                 AppWordmarkView(placement: .topBar)
             } trailing: { EmptyView() }
         } content: {
-            MarqueeHeadline(title: "Connect to\nyour server", lead: "Type the address you use for Silo.")
+            MarqueeHeadline(
+                title: "Connect to\nyour server",
+                lead: "Choose a server type, then enter its address."
+            )
+
+            serverKindPicker
+                .padding(.top, 16)
 
             MarqueeTextField(
                 systemImage: "globe",
@@ -115,6 +121,28 @@ struct ServerSetupView: View {
         .onDisappear { discovery.stop() }
         .marqueeTransparentNavigation()
         .keepsSubmittedServerInputs(viewModel)
+    }
+
+    private var serverKindPicker: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Server type")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color.siloOnSurface.opacity(0.62))
+                .padding(.leading, 2)
+            Picker("Server type", selection: $viewModel.selectedServerKind) {
+                ForEach(MediaServerKind.allCases) { kind in
+                    Text(kind.isSupported ? kind.displayName : "\(kind.displayName) (soon)")
+                        .tag(kind)
+                }
+            }
+            .pickerStyle(.menu)
+            if !viewModel.selectedServerKind.isSupported {
+                Text(viewModel.selectedServerKind.unsupportedMessage)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Color.siloSecondaryText)
+                    .padding(.leading, 2)
+            }
+        }
     }
 
     /// The keyboard stays up while connecting: dismissing it would shift the

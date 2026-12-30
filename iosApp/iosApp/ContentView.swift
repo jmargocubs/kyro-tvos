@@ -208,6 +208,7 @@ struct ContentView: View {
             playDeepLinkTask = nil
         }
         .onAppear {
+            MediaServerGate.syncFromRegistry()
             drainIncomingDeepLink()
             // Reachability recovery edge for a sticky update-required verdict
             // (see `ConnectionMonitor.onContractRecheckNeeded`). Idempotent,

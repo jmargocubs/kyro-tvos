@@ -152,8 +152,33 @@ struct TVServerSetupView: View {
                 .kerning(-2)
                 .foregroundStyle(Color.siloOnSurface)
                 .accessibilityAddTraits(.isHeader)
-            MarqueeTVBody("Type the address you use for Silo.")
+            MarqueeTVBody("Choose a server type, then type its address.")
                 .padding(.top, 22)
+
+            HStack(spacing: 14) {
+                ForEach(MediaServerKind.allCases) { kind in
+                    Button {
+                        viewModel.selectedServerKind = kind
+                    } label: {
+                        HStack(spacing: 8) {
+                            if viewModel.selectedServerKind == kind {
+                                Image(systemName: "checkmark")
+                            }
+                            Text(kind.isSupported ? kind.displayName : "\(kind.displayName)…")
+                        }
+                    }
+                    .buttonStyle(.marquee(.glass, fullWidth: false, compact: true))
+                }
+            }
+            .frame(width: 760, alignment: .leading)
+            .padding(.top, 28)
+            .focusSection()
+
+            if !viewModel.selectedServerKind.isSupported {
+                MarqueeErrorText(viewModel.selectedServerKind.unsupportedMessage)
+                    .frame(width: 760, alignment: .leading)
+                    .padding(.top, 12)
+            }
 
             MarqueeTVField(
                 systemImage: "globe",

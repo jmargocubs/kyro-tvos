@@ -57,14 +57,22 @@
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Kyro uses your local network to find Silo servers, set up and control Silo on your Apple TV, and transfer settings when you explicitly pair with a nearby iPhone.</string>
+	<key>KyroBuildChannel</key>
+	<string>$(SILO_BUILD_CHANNEL)</string>
 	<key>SiloBuildChannel</key>
 	<string>$(SILO_BUILD_CHANNEL)</string>
 	<key>KyroEdition</key>
 	<string>$(KYRO_TV_EDITION)</string>
+	<key>KyroKeychainAccessGroup</key>
+	<string>$(AppIdentifierPrefix)$(SILO_TV_KEYCHAIN_GROUP)</string>
 	<key>SiloKeychainAccessGroup</key>
 	<string>$(AppIdentifierPrefix)$(SILO_TV_KEYCHAIN_GROUP)</string>
+	<key>KyroSourceURL</key>
+	<string>$(SILO_SOURCE_URL)</string>
 	<key>SiloSourceURL</key>
 	<string>$(SILO_SOURCE_URL)</string>
+	<key>KyroUsesUserIndependentKeychain</key>
+	<string>$(SILO_USER_INDEPENDENT_KEYCHAIN)</string>
 	<key>SiloUsesUserIndependentKeychain</key>
 	<string>$(SILO_USER_INDEPENDENT_KEYCHAIN)</string>
 	<key>TVTopShelfImage</key>

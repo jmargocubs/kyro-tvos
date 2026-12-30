@@ -105,7 +105,10 @@ targets:
       Release: Signing/Silo.xcconfig
     settings:
       base:
-        PRODUCT_NAME: Silo
+        PRODUCT_NAME: Kyro
+        # Keep the Swift module as Silo so `@testable import Silo` and
+        # existing module references keep compiling during the rename.
+        PRODUCT_MODULE_NAME: Silo
         INFOPLIST_FILE: iosApp/Info.plist
         # Kyro's iPhone icon lives in Kyro/KyroBrand.xcassets; the Silo
         # AppIcon set stays in place for the macOS target.
@@ -192,7 +195,8 @@ targets:
       Release: Signing/SiloTV.xcconfig
     settings:
       base:
-        PRODUCT_NAME: SiloTV
+        PRODUCT_NAME: KyroTV
+        PRODUCT_MODULE_NAME: SiloTV
         # Only the explicitly numbered diagnostic archive opts in. Other Release
         # build numbers expand to an empty value; Debug remains independently gated.
         KYRO_FOCUS_DIAGNOSTICS_101: KYRO_FOCUS_DIAGNOSTICS
@@ -252,7 +256,8 @@ targets:
       Release: Signing/SiloMac.xcconfig
     settings:
       base:
-        PRODUCT_NAME: Silo
+        PRODUCT_NAME: Kyro
+        PRODUCT_MODULE_NAME: Silo
         INFOPLIST_FILE: macOS-Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -411,7 +416,7 @@ targets:
         SDKROOT: iphoneos
         SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
         BUNDLE_LOADER: "$(TEST_HOST)"
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Silo.app/Silo"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Kyro.app/Kyro"
 
   # UI tests for Kyro's first-run introduction on iPhone: page flow, Skip,
   # Get Started into server setup, and the returning-user bypass. Run from
@@ -519,7 +524,7 @@ targets:
         SDKROOT: appletvos
         SUPPORTED_PLATFORMS: "appletvos appletvsimulator"
         BUNDLE_LOADER: "$(TEST_HOST)"
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/SiloTV.app/SiloTV"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/KyroTV.app/KyroTV"
         # Every shared test file says `@testable import Silo`, but the tvOS
         # app's Swift module is `SiloTV` (its PRODUCT_NAME, which must stay
         # for TestFlight continuity). Module aliasing resolves `Silo` to

@@ -187,7 +187,8 @@ final class AuthService: @unchecked Sendable {
             fetchedName: fetchedName,
             profileId: nil,
             lastUsedAt: Date(),
-            verifiedServerId: verifiedServerId
+            verifiedServerId: verifiedServerId,
+            serverKind: .silo
         )
         // A saved entry for the same origin keeps its own id.
         guard let saved = serverRegistry.addOrUpdate(entry) else {

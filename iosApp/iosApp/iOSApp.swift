@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct SiloApp: App {
+struct KyroApp: App {
     #if os(iOS)
     @UIApplicationDelegateAdaptor(SiloAppDelegate.self) private var appDelegate
     #elseif os(macOS)
@@ -79,6 +79,9 @@ struct SiloApp: App {
         #endif
     }
 }
+
+/// Migration alias for the former `@main` type name.
+typealias SiloApp = KyroApp
 
 #if os(iOS) || os(tvOS)
 /// Launch and lifecycle breadcrumbs (category `.lifecycle`) written to the

@@ -195,7 +195,7 @@ private struct MacPlayerScreen: View {
         .preferredColorScheme(.dark)
         // One header: the window's title bar carries what is playing and its
         // format beside the back button.
-        .navigationTitle(viewModel.title.isEmpty ? "Silo" : viewModel.title)
+        .navigationTitle(viewModel.title.isEmpty ? AppBrand.name : viewModel.title)
         .navigationSubtitle(viewModel.metadata.badges.joined(separator: " · "))
         .animation(.easeOut(duration: 0.16), value: shouldShowControls)
         .animation(.easeOut(duration: 0.16), value: isOptionsPresented)

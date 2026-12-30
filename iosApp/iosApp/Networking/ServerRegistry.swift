@@ -2,7 +2,7 @@ import Foundation
 import OSLog
 import Synchronization
 
-/// A single Silo server the user has added to the device.
+/// A single media server the user has added to the device.
 ///
 /// The registry stores one of these per remembered server. Tokens live in
 /// Keychain keyed by `id`, never in the entry itself. The display name is
@@ -30,10 +30,20 @@ struct ServerEntry: Codable, Identifiable, Equatable, Hashable {
     /// it groups and matches servers but never authorizes anything by itself.
     var verifiedServerId: String?
 
+    /// Backend product this URL speaks. Defaults to Silo for entries saved
+    /// before multi-server support; other kinds are selectable in onboarding
+    /// but fail gracefully until an adapter ships.
+    var serverKind: MediaServerKind
+
     /// Display label for lists/menus. Server-advertised name → URL.
     var displayName: String {
         if let name = fetchedName, !name.isEmpty { return name }
         return url
+    }
+
+    /// Capability flags for this entry's ``serverKind``.
+    var capabilities: MediaServerCapabilities {
+        .capabilities(for: serverKind)
     }
 
     /// Read only while migrating the pre-profile-launch registry schema. New
@@ -47,7 +57,8 @@ struct ServerEntry: Codable, Identifiable, Equatable, Hashable {
         fetchedName: String?,
         profileId: String? = nil,
         lastUsedAt: Date,
-        verifiedServerId: String? = nil
+        verifiedServerId: String? = nil,
+        serverKind: MediaServerKind = .silo
     ) {
         self.id = id
         self.url = url
@@ -55,6 +66,7 @@ struct ServerEntry: Codable, Identifiable, Equatable, Hashable {
         self.lastUsedAt = lastUsedAt
         self.legacyProfileId = profileId
         self.verifiedServerId = ServerIdentity.usable(verifiedServerId)
+        self.serverKind = serverKind
     }
 
     /// This entry under `existing`'s id and URL.
@@ -65,7 +77,8 @@ struct ServerEntry: Codable, Identifiable, Equatable, Hashable {
             url: existing.url,
             fetchedName: fetchedName,
             lastUsedAt: lastUsedAt,
-            verifiedServerId: verifiedServerId
+            verifiedServerId: verifiedServerId,
+            serverKind: serverKind
         )
         copy.legacyProfileId = legacyProfileId
         return copy
@@ -78,6 +91,7 @@ struct ServerEntry: Codable, Identifiable, Equatable, Hashable {
         case profileId
         case lastUsedAt
         case verifiedServerId
+        case serverKind
     }
 
     init(from decoder: Decoder) throws {
@@ -90,6 +104,7 @@ struct ServerEntry: Codable, Identifiable, Equatable, Hashable {
         verifiedServerId = ServerIdentity.usable(
             try container.decodeIfPresent(String.self, forKey: .verifiedServerId)
         )
+        serverKind = try container.decodeIfPresent(MediaServerKind.self, forKey: .serverKind) ?? .silo
     }
 
     func encode(to encoder: Encoder) throws {
@@ -104,6 +119,7 @@ struct ServerEntry: Codable, Identifiable, Equatable, Hashable {
         try container.encodeIfPresent(legacyProfileId, forKey: .profileId)
         try container.encode(lastUsedAt, forKey: .lastUsedAt)
         try container.encodeIfPresent(verifiedServerId, forKey: .verifiedServerId)
+        try container.encode(serverKind, forKey: .serverKind)
     }
 }
 
@@ -498,6 +514,9 @@ final class ServerRegistry {
             return false
         }
         await tokenStore.switchActiveServer(serverId: serverId)
+        await MainActor.run {
+            MediaServerSession.activate(kind: entry.serverKind)
+        }
         return true
     }
 

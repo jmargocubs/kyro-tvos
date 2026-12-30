@@ -5,9 +5,11 @@ enum SiloLegalLinks {
     static let repository = URL(string: "https://github.com/Silo-Server/silo-apple")!
 
     /// The published source archive for this build. Release lanes stamp it as
-    /// `SiloSourceURL`; local builds have none and link the repository.
+    /// `KyroSourceURL` (legacy key `SiloSourceURL`); local builds have none
+    /// and link the repository.
     static let sourceCode = sourceURL(
-        stamped: Bundle.main.object(forInfoDictionaryKey: "SiloSourceURL") as? String
+        stamped: Bundle.main.object(forInfoDictionaryKey: "KyroSourceURL") as? String
+            ?? Bundle.main.object(forInfoDictionaryKey: "SiloSourceURL") as? String
     )
 
     /// Accepts only a release asset of this repository, so a malformed or
