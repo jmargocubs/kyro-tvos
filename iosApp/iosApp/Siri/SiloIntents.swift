@@ -2,19 +2,14 @@
 import AppIntents
 
 /// Siri's in-app search. On Apple TV, a short press of the Siri button while
-/// Silo is open, or "Search in Silo", routes the spoken term here.
+/// Kyro X is open, or "Search in Kyro X", routes the spoken term here.
 ///
 /// tvOS has no `.system.search` schema macro, so both platforms conform to
 /// `ShowInAppSearchResultsIntent` directly. The protocol already runs the
 /// intent in the app's foreground process.
 struct SearchInSiloIntent: ShowInAppSearchResultsIntent {
-    #if os(iOS)
     static let title: LocalizedStringResource = "Search Kyro X"
     static let description = IntentDescription("Opens Search in Kyro X with your search term.")
-    #else
-    static let title: LocalizedStringResource = "Search Silo"
-    static let description = IntentDescription("Opens Search in Silo with your search term.")
-    #endif
     static let searchScopes: [StringSearchScope] = [.general, .movies, .tv]
 
     @Parameter(title: "Search Term", requestValueDialog: "What do you want to search for?")

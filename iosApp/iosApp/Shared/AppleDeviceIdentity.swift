@@ -15,7 +15,7 @@ struct AppleDeviceIdentity: Sendable {
     /// metadata (`iOS`, `tvOS`, `macOS`), while this intentionally groups
     /// interchangeable form factors across operating systems.
     let clientFamily: String
-    /// Product name the server shows in admin Activity (e.g. `Kyro Apple TV`).
+    /// Product name the server shows in admin Activity (e.g. `Kyro X Apple TV`).
     /// Deliberately human-facing and stable per product, not per device.
     let clientName: String
     /// `CFBundleShortVersionString` (marketing version), or `unknown`.
@@ -35,7 +35,7 @@ struct AppleDeviceIdentity: Sendable {
         name: String,
         platform: String,
         clientFamily: String,
-        clientName: String = "Kyro",
+        clientName: String = "Kyro X",
         appVersion: String = "unknown",
         appBuild: String = "unknown",
         channel: String = "unknown"
@@ -111,13 +111,13 @@ struct AppleDeviceIdentity: Sendable {
     /// running the same binary are distinguishable in admin Activity.
     private static func currentClientName() -> String {
         #if os(tvOS)
-        return "Kyro Apple TV"
+        return "Kyro X Apple TV"
         #elseif os(macOS)
-        return "Kyro Mac"
+        return "Kyro X Mac"
         #elseif os(iOS)
-        return UIDevice.current.userInterfaceIdiom == .pad ? "Kyro iPad" : "Kyro iPhone"
+        return UIDevice.current.userInterfaceIdiom == .pad ? "Kyro X iPad" : "Kyro X iPhone"
         #else
-        return "Kyro"
+        return "Kyro X"
         #endif
     }
 
