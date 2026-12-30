@@ -182,6 +182,58 @@ enum MediaServerGate {
         try await client.collectionItemsDocument(collectionId: collectionId)
     }
 
+    /// Personal collection capabilities via clean-room transport.
+    @MainActor
+    static func collectionCapabilities() async throws -> APIv2CollectionCapabilities {
+        try await client.collectionCapabilities()
+    }
+
+    @MainActor
+    static func createCollection(name: String) async throws -> UserCollection {
+        try await client.createCollection(name: name)
+    }
+
+    @MainActor
+    static func createCollectionGroup(name: String) async throws -> CollectionGroup {
+        try await client.createCollectionGroup(name: name)
+    }
+
+    @MainActor
+    static func collectionEditor(id: String) async throws -> CollectionEditor<UserCollection> {
+        try await client.collectionEditor(id: id)
+    }
+
+    @MainActor
+    static func collectionGroupEditor(id: String) async throws -> CollectionEditor<CollectionGroup> {
+        try await client.collectionGroupEditor(id: id)
+    }
+
+    @MainActor
+    static func moveCollection(
+        _ version: CollectionEditVersion,
+        toGroupId groupId: String?
+    ) async throws -> UserCollection {
+        try await client.moveCollection(version, toGroupId: groupId)
+    }
+
+    @MainActor
+    static func renameCollectionGroup(
+        _ version: CollectionEditVersion,
+        name: String
+    ) async throws -> CollectionGroup {
+        try await client.renameCollectionGroup(version, name: name)
+    }
+
+    @MainActor
+    static func deleteCollection(_ version: CollectionEditVersion) async throws {
+        try await client.deleteCollection(version)
+    }
+
+    @MainActor
+    static func deleteCollectionGroup(_ version: CollectionEditVersion) async throws {
+        try await client.deleteCollectionGroup(version)
+    }
+
     // MARK: Playback
 
     @MainActor

@@ -267,39 +267,7 @@ actor SiloAPI {
 
     // --- Libraries ---
 
-    // --- Collections (personal mutations; reads via MediaServerGate) ---
-
-    /// Whether the acting account's store supports collection groups.
-    func collectionCapabilities() async throws -> APIv2CollectionCapabilities {
-        let auth = try await detailReadAuth()
-        let capabilities = try await apiV2Client.collectionCapabilities(auth: auth)
-        try await requireCurrentOwner(auth)
-        return capabilities
-    }
-
-    /// `non_retryable`: dispatched once. A lost answer may still have created
-    /// the collection, so the caller re-reads the list instead of resending.
-    func createCollection(name: String) async throws -> UserCollection {
-        try await apiV2Client.createCollection(name: name, auth: try await mutationAuth())
-    }
-
-    /// The canonical collection and the version an edit of it must send.
-    func collectionEditor(id: String) async throws -> CollectionEditor<UserCollection> {
-        let auth = try await detailReadAuth()
-        let editor = try await apiV2Client.collectionEditor(id: id, auth: auth)
-        try await requireCurrentOwner(auth)
-        return editor
-    }
-
-    func deleteCollection(_ version: CollectionEditVersion) async throws {
-        try await apiV2Client.deleteCollection(version)
-    }
-
-    /// Move a personal collection between groups (pass `nil` for
-    /// Ungrouped). Returns the updated collection.
-    func moveCollection(_ version: CollectionEditVersion, toGroupId groupId: String?) async throws -> UserCollection {
-        try await apiV2Client.moveCollection(version, toGroupId: groupId)
-    }
+    // --- Collections: reads + mutations via MediaServerGate / SiloCatalogTransport ---
 
     // --- Theme music ---
 
@@ -388,28 +356,6 @@ actor SiloAPI {
 
     func deleteShuffle(id: String) async throws {
         try await apiV2Client.deleteShuffle(id: id, auth: try await mutationAuth())
-    }
-
-    // --- Collection groups (personal) ---
-
-    /// `non_retryable`, like ``createCollection(name:)``.
-    func createCollectionGroup(name: String) async throws -> CollectionGroup {
-        try await apiV2Client.createCollectionGroup(name: name, auth: try await mutationAuth())
-    }
-
-    func collectionGroupEditor(id: String) async throws -> CollectionEditor<CollectionGroup> {
-        let auth = try await detailReadAuth()
-        let editor = try await apiV2Client.collectionGroupEditor(id: id, auth: auth)
-        try await requireCurrentOwner(auth)
-        return editor
-    }
-
-    func renameCollectionGroup(_ version: CollectionEditVersion, name: String) async throws -> CollectionGroup {
-        try await apiV2Client.renameCollectionGroup(version, name: name)
-    }
-
-    func deleteCollectionGroup(_ version: CollectionEditVersion) async throws {
-        try await apiV2Client.deleteCollectionGroup(version)
     }
 
     // --- Profiles ---

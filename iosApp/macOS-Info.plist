@@ -43,7 +43,7 @@
 		<string>_silo._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Kyro uses your local network to find Silo servers.</string>
+	<string>Kyro X uses your local network to find Silo servers.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSSupportsAutomaticGraphicsSwitching</key>

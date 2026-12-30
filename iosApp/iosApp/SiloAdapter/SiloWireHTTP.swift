@@ -20,8 +20,26 @@ struct SiloWireSession: Sendable {
     var profileToken: String?
 }
 
+/// One HTTP answer from ``SiloWireHTTP`` including status and headers
+/// (needed for collection editor `ETag` / `If-Match`).
+struct SiloWireHTTPRawResponse: Sendable {
+    let data: Data
+    let statusCode: Int
+    let url: URL?
+    let headerFields: [AnyHashable: Any]
+
+    func header(_ name: String) -> String? {
+        for (key, value) in headerFields {
+            guard let key = key as? String, key.caseInsensitiveCompare(name) == .orderedSame else { continue }
+            if let string = value as? String { return string }
+            if let values = value as? [String] { return values.first }
+        }
+        return nil
+    }
+}
+
 enum SiloWireHTTP {
-    private static let session: URLSession = {
+    private static let defaultSession: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 30
         config.timeoutIntervalForResource = 60
@@ -31,6 +49,11 @@ enum SiloWireHTTP {
         ]
         return URLSession(configuration: config)
     }()
+
+    /// Test hook so stub `URLProtocol` sessions can drive the clean-room wire.
+    nonisolated(unsafe) static var sessionOverride: URLSession?
+
+    private static var session: URLSession { sessionOverride ?? defaultSession }
 
     private static let decoder: JSONDecoder = {
         let decoder = JSONDecoder()
@@ -50,6 +73,14 @@ enum SiloWireHTTP {
 
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return encoder
+    }()
+
+    /// Snake_case encoder for collection create / patch bodies (OpenAPI).
+    private static let collectionEncoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.keyEncodingStrategy = .convertToSnakeCase
         encoder.outputFormatting = [.sortedKeys]
         return encoder
     }()
@@ -153,6 +184,49 @@ enum SiloWireHTTP {
         return try await request(method: "POST", path: path, query: query, body: data, session: session)
     }
 
+    /// Collection editor contract: one expected status, optional `If-Match`,
+    /// problem documents mapped to ``APIv2Error`` for existing UI handling.
+    static func collectionExchange(
+        method: String,
+        path: String,
+        body: Data? = nil,
+        ifMatch: String? = nil,
+        expectedStatus: Int,
+        session: SiloWireSession
+    ) async throws -> SiloWireHTTPRawResponse {
+        var headers: [String: String] = [:]
+        if let ifMatch { headers["If-Match"] = ifMatch }
+        let raw = try await perform(
+            method: method, path: path, query: [:], body: body,
+            extraHeaders: headers, session: session, acceptAnyStatus: true
+        )
+        guard raw.statusCode == expectedStatus else {
+            throw mapCollectionFailure(raw)
+        }
+        return raw
+    }
+
+    static func encodeCollectionBody<Body: Encodable>(_ body: Body) throws -> Data {
+        try collectionEncoder.encode(body)
+    }
+
+    /// Strong entity tag from an editor read (`ETag` must be quoted).
+    static func strongEntityTag(_ tag: String?) throws -> String {
+        guard let tag, tag.count > 2, tag.first == "\"", tag.last == "\"",
+              !tag.contains("\r"), !tag.contains("\n") else {
+            throw APIv2Error.missingEntityTag
+        }
+        return tag
+    }
+
+    private static func mapCollectionFailure(_ raw: SiloWireHTTPRawResponse) -> Error {
+        if let problem = try? sectionsDecoder(artworkServerURL: nil)
+            .decode(APIv2Problem.self, from: raw.data) {
+            return APIv2Error.problem(problem)
+        }
+        return APIv2Error.httpStatus(raw.statusCode)
+    }
+
     private static func requestNoContent(
         method: String,
         path: String,
@@ -160,36 +234,10 @@ enum SiloWireHTTP {
         body: Data?,
         session: SiloWireSession
     ) async throws {
-        let url = try makeURL(serverURL: session.serverURL, path: path, query: query)
-        var request = URLRequest(url: url)
-        request.httpMethod = method
-        request.setValue("Bearer \(session.accessToken)", forHTTPHeaderField: "Authorization")
-        if let profileID = session.profileID, !profileID.isEmpty {
-            request.setValue(profileID, forHTTPHeaderField: "X-Profile-Id")
-        }
-        if let profileToken = session.profileToken, !profileToken.isEmpty {
-            request.setValue(profileToken, forHTTPHeaderField: "X-Profile-Token")
-        }
-        if let body {
-            request.httpBody = body
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        }
-
-        let data: Data
-        let response: URLResponse
-        do {
-            (data, response) = try await Self.session.data(for: request)
-        } catch {
-            throw SiloWireHTTPError.transport(error)
-        }
-
-        guard let http = response as? HTTPURLResponse else {
-            throw SiloWireHTTPError.badStatus(code: -1, body: "non-HTTP response")
-        }
-        guard (200..<300).contains(http.statusCode) else {
-            let text = String(data: data, encoding: .utf8) ?? ""
-            throw SiloWireHTTPError.badStatus(code: http.statusCode, body: String(text.prefix(500)))
-        }
+        _ = try await perform(
+            method: method, path: path, query: query, body: body,
+            extraHeaders: [:], session: session, acceptAnyStatus: false
+        )
     }
 
     private static func request<T: Decodable>(
@@ -216,6 +264,22 @@ enum SiloWireHTTP {
         body: Data?,
         session: SiloWireSession
     ) async throws -> (Data, URL?) {
+        let raw = try await perform(
+            method: method, path: path, query: query, body: body,
+            extraHeaders: [:], session: session, acceptAnyStatus: false
+        )
+        return (raw.data, raw.url)
+    }
+
+    private static func perform(
+        method: String,
+        path: String,
+        query: [String: String],
+        body: Data?,
+        extraHeaders: [String: String],
+        session: SiloWireSession,
+        acceptAnyStatus: Bool
+    ) async throws -> SiloWireHTTPRawResponse {
         let url = try makeURL(serverURL: session.serverURL, path: path, query: query)
         var request = URLRequest(url: url)
         request.httpMethod = method
@@ -225,6 +289,9 @@ enum SiloWireHTTP {
         }
         if let profileToken = session.profileToken, !profileToken.isEmpty {
             request.setValue(profileToken, forHTTPHeaderField: "X-Profile-Token")
+        }
+        for (name, value) in extraHeaders {
+            request.setValue(value, forHTTPHeaderField: name)
         }
         if let body {
             request.httpBody = body
@@ -242,11 +309,16 @@ enum SiloWireHTTP {
         guard let http = response as? HTTPURLResponse else {
             throw SiloWireHTTPError.badStatus(code: -1, body: "non-HTTP response")
         }
-        guard (200..<300).contains(http.statusCode) else {
+        if !acceptAnyStatus, !(200..<300).contains(http.statusCode) {
             let text = String(data: data, encoding: .utf8) ?? ""
             throw SiloWireHTTPError.badStatus(code: http.statusCode, body: String(text.prefix(500)))
         }
-        return (data, http.url)
+        return SiloWireHTTPRawResponse(
+            data: data,
+            statusCode: http.statusCode,
+            url: http.url,
+            headerFields: http.allHeaderFields
+        )
     }
 
     private static func makeURL(serverURL: String, path: String, query: [String: String]) throws -> URL {

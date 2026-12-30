@@ -1,14 +1,12 @@
 import Foundation
 
-/// Personal collections and their groups. Every call runs for the profile in
-/// `auth` and is refused once that owner is no longer current.
+/// Cold APIv2Client collection helpers retained for ``CollectionsV2Tests``
+/// wire-contract coverage. Production UI uses ``SiloCatalogTransport`` via
+/// ``MediaServerGate`` (Round 8). Do not add new SiloAPI wrappers here.
 ///
 /// Edits follow the v2 editor contract (`docs/collections-api-v2.md`): read
 /// the canonical collection or group, keep its strong `ETag`, and send it
-/// back as `If-Match`. A 412 `stale_version` means the item changed since the
-/// read; a 428 means the tag was missing, which is a client bug. Neither is
-/// retried here. Creates and edits are `non_retryable`: each is dispatched
-/// once and never replayed.
+/// back as `If-Match`. Creates and edits are `non_retryable`.
 extension APIv2Client {
     /// The collection features the acting account's store supports.
     func collectionCapabilities(auth: CapturedOrdinaryRequestAuth) async throws -> APIv2CollectionCapabilities {

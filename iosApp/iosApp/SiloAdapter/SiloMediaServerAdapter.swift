@@ -156,6 +156,42 @@ actor SiloMediaServerAdapter: MediaServerClient {
         try await catalog.collectionItemsDocument(collectionId: collectionId)
     }
 
+    func collectionCapabilities() async throws -> APIv2CollectionCapabilities {
+        try await catalog.collectionCapabilities()
+    }
+
+    func createCollection(name: String) async throws -> UserCollection {
+        try await catalog.createCollection(name: name)
+    }
+
+    func createCollectionGroup(name: String) async throws -> CollectionGroup {
+        try await catalog.createCollectionGroup(name: name)
+    }
+
+    func collectionEditor(id: String) async throws -> CollectionEditor<UserCollection> {
+        try await catalog.collectionEditor(id: id)
+    }
+
+    func collectionGroupEditor(id: String) async throws -> CollectionEditor<CollectionGroup> {
+        try await catalog.collectionGroupEditor(id: id)
+    }
+
+    func moveCollection(_ version: CollectionEditVersion, toGroupId groupId: String?) async throws -> UserCollection {
+        try await catalog.moveCollection(version, toGroupId: groupId)
+    }
+
+    func renameCollectionGroup(_ version: CollectionEditVersion, name: String) async throws -> CollectionGroup {
+        try await catalog.renameCollectionGroup(version, name: name)
+    }
+
+    func deleteCollection(_ version: CollectionEditVersion) async throws {
+        try await catalog.deleteCollection(version)
+    }
+
+    func deleteCollectionGroup(_ version: CollectionEditVersion) async throws {
+        try await catalog.deleteCollectionGroup(version)
+    }
+
     func preparePlayback(_ request: KyroPlaybackRequest) async throws -> KyroPlaybackSession {
         let detail = try await catalog.watchDetail(id: request.itemID.rawValue)
         let mapped = SiloDomainMapping.watchDetail(from: detail)

@@ -61,16 +61,36 @@ actor SiloCatalogTransport {
     }
 
     /// Full Home document (OpenAPI `/api/v2/home/sections`) with artwork
-    /// sizing. Used by Home UI until rows are `KyroHomeRow`-native.
-    /// tvOS does not send `item_limit` / SectionRowLimit (platform difference).
+    /// sizing + row cap. Used by Home UI until rows are `KyroHomeRow`-native.
     func homeSectionsDocument() async throws -> SectionsResponse {
         let wireSession = try await session(requiresProfile: true)
-        let query = await ImageSizeCapability.shared.requestQueryForImageRequest(.home)
-        return try await SiloWireHTTP.getSectionsResponse(
-            "/api/v2/home/sections",
-            query: query,
-            session: wireSession
-        )
+        var query = await ImageSizeCapability.shared.requestQueryForImageRequest(.home)
+        let serverID = await tokens.getActiveServerId()
+        let sentItemLimit = SectionItemLimitSupport.shared.itemLimit(serverID: serverID)
+        if let itemLimit = sentItemLimit {
+            query["item_limit"] = String(itemLimit)
+        }
+        do {
+            let response = try await SiloWireHTTP.getSectionsResponse(
+                "/api/v2/home/sections",
+                query: query,
+                session: wireSession
+            )
+            return SectionRowLimit.capped(response)
+        } catch let error as SiloWireHTTPError {
+            // Older / downgraded servers reject `item_limit` with HTTP 422.
+            guard case .badStatus(let code, _) = error, code == 422, sentItemLimit != nil else {
+                throw error
+            }
+            SectionItemLimitSupport.shared.record(nil, serverID: serverID)
+            let retry = await ImageSizeCapability.shared.requestQueryForImageRequest(.home)
+            let response = try await SiloWireHTTP.getSectionsResponse(
+                "/api/v2/home/sections",
+                query: retry,
+                session: wireSession
+            )
+            return SectionRowLimit.capped(response)
+        }
     }
 
     func catalogItem(id: String) async throws -> SiloWireCatalogItemDetail {
@@ -276,21 +296,42 @@ actor SiloCatalogTransport {
     }
 
     /// OpenAPI `GET /api/v2/library/{id}/sections` → library shelves document.
-    /// tvOS omits `item_limit` / SectionRowLimit (same as homeSectionsDocument).
     func librarySectionsDocument(libraryId: Int) async throws -> APIv2LibrarySectionsRead {
         let auth = try await captureAuth()
         let wireSession = try await session(requiresProfile: true)
-        let query = await ImageSizeCapability.shared.requestQueryForImageRequest(.shelves)
+        var query = await ImageSizeCapability.shared.requestQueryForImageRequest(.shelves)
+        let serverID = await tokens.getActiveServerId()
+        let sentItemLimit = SectionItemLimitSupport.shared.itemLimit(serverID: serverID)
+        if let itemLimit = sentItemLimit {
+            query["item_limit"] = String(itemLimit)
+        }
         let path = "/api/v2/library/\(libraryId)/sections"
-        let response = try await SiloWireHTTP.getSectionsResponse(
-            path, query: query, session: wireSession
-        )
-        try await requireCurrentOwner(auth)
-        return APIv2LibrarySectionsRead(
-            libraryId: libraryId,
-            auth: auth,
-            response: response
-        )
+        do {
+            let response = try await SiloWireHTTP.getSectionsResponse(
+                path, query: query, session: wireSession
+            )
+            try await requireCurrentOwner(auth)
+            return APIv2LibrarySectionsRead(
+                libraryId: libraryId,
+                auth: auth,
+                response: SectionRowLimit.capped(response)
+            )
+        } catch let error as SiloWireHTTPError {
+            guard case .badStatus(let code, _) = error, code == 422, sentItemLimit != nil else {
+                throw error
+            }
+            SectionItemLimitSupport.shared.record(nil, serverID: serverID)
+            let retry = await ImageSizeCapability.shared.requestQueryForImageRequest(.shelves)
+            let response = try await SiloWireHTTP.getSectionsResponse(
+                path, query: retry, session: wireSession
+            )
+            try await requireCurrentOwner(auth)
+            return APIv2LibrarySectionsRead(
+                libraryId: libraryId,
+                auth: auth,
+                response: SectionRowLimit.capped(response)
+            )
+        }
     }
 
     /// First page of a catalog list (browse / history / person / collection / …).
@@ -385,6 +426,167 @@ actor SiloCatalogTransport {
             items.append(contentsOf: page.response.items)
         }
         throw APIv2Error.incompleteCollection
+    }
+
+    // MARK: - Collections mutations (OpenAPI personal collections editor)
+
+    /// `GET /api/v2/collections/capabilities`.
+    func collectionCapabilities() async throws -> APIv2CollectionCapabilities {
+        let auth = try await captureAuth()
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.collectionExchange(
+            method: "GET",
+            path: "/api/v2/collections/capabilities",
+            expectedStatus: 200,
+            session: wire
+        )
+        try await requireCurrentOwner(auth)
+        return try SiloWireHTTP.decodeArtwork(
+            APIv2CollectionCapabilities.self, data: raw.data, responseURL: raw.url
+        )
+    }
+
+    /// `POST /api/v2/collections` → `201` (non-retryable).
+    func createCollection(name: String) async throws -> UserCollection {
+        let auth = try await captureAuth()
+        let body = try SiloWireHTTP.encodeCollectionBody(
+            CreateCollectionRequest(name: name, collectionType: "manual")
+        )
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.collectionExchange(
+            method: "POST",
+            path: "/api/v2/collections",
+            body: body,
+            expectedStatus: 201,
+            session: wire
+        )
+        try await requireCurrentOwner(auth)
+        return try SiloWireHTTP.decodeArtwork(
+            UserCollection.self, data: raw.data, responseURL: raw.url
+        )
+    }
+
+    /// `POST /api/v2/collections/groups` → `201` (non-retryable).
+    func createCollectionGroup(name: String) async throws -> CollectionGroup {
+        let auth = try await captureAuth()
+        let body = try SiloWireHTTP.encodeCollectionBody(CollectionGroupNameBody(name: name))
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.collectionExchange(
+            method: "POST",
+            path: "/api/v2/collections/groups",
+            body: body,
+            expectedStatus: 201,
+            session: wire
+        )
+        try await requireCurrentOwner(auth)
+        return try SiloWireHTTP.decodeArtwork(
+            CollectionGroup.self, data: raw.data, responseURL: raw.url
+        )
+    }
+
+    /// Canonical collection + strong `ETag` for a later edit.
+    func collectionEditor(id: String) async throws -> CollectionEditor<UserCollection> {
+        try await editorRead(id: id, under: "/api/v2/collections/")
+    }
+
+    /// Canonical group + strong `ETag` for a later edit.
+    func collectionGroupEditor(id: String) async throws -> CollectionEditor<CollectionGroup> {
+        try await editorRead(id: id, under: "/api/v2/collections/groups/")
+    }
+
+    /// `PATCH` with `If-Match`; `nil` group clears membership (JSON `null`).
+    func moveCollection(
+        _ version: CollectionEditVersion,
+        toGroupId groupId: String?
+    ) async throws -> UserCollection {
+        try await requireCurrentOwner(version.auth)
+        let body = try SiloWireHTTP.encodeCollectionBody(
+            UpdateUserCollectionGroupBody(groupId: groupId)
+        )
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.collectionExchange(
+            method: "PATCH",
+            path: version.path,
+            body: body,
+            ifMatch: version.etag,
+            expectedStatus: 200,
+            session: wire
+        )
+        try await requireCurrentOwner(version.auth)
+        return try SiloWireHTTP.decodeArtwork(
+            UserCollection.self, data: raw.data, responseURL: raw.url
+        )
+    }
+
+    func renameCollectionGroup(
+        _ version: CollectionEditVersion,
+        name: String
+    ) async throws -> CollectionGroup {
+        try await requireCurrentOwner(version.auth)
+        let body = try SiloWireHTTP.encodeCollectionBody(CollectionGroupNameBody(name: name))
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.collectionExchange(
+            method: "PATCH",
+            path: version.path,
+            body: body,
+            ifMatch: version.etag,
+            expectedStatus: 200,
+            session: wire
+        )
+        try await requireCurrentOwner(version.auth)
+        return try SiloWireHTTP.decodeArtwork(
+            CollectionGroup.self, data: raw.data, responseURL: raw.url
+        )
+    }
+
+    /// `DELETE` with `If-Match` → `204`.
+    func deleteCollection(_ version: CollectionEditVersion) async throws {
+        try await requireCurrentOwner(version.auth)
+        let wire = try await session(requiresProfile: true)
+        _ = try await SiloWireHTTP.collectionExchange(
+            method: "DELETE",
+            path: version.path,
+            ifMatch: version.etag,
+            expectedStatus: 204,
+            session: wire
+        )
+        try await requireCurrentOwner(version.auth)
+    }
+
+    func deleteCollectionGroup(_ version: CollectionEditVersion) async throws {
+        try await requireCurrentOwner(version.auth)
+        let wire = try await session(requiresProfile: true)
+        _ = try await SiloWireHTTP.collectionExchange(
+            method: "DELETE",
+            path: version.path,
+            ifMatch: version.etag,
+            expectedStatus: 204,
+            session: wire
+        )
+        try await requireCurrentOwner(version.auth)
+    }
+
+    private func editorRead<Value: Decodable & Identifiable>(
+        id: String,
+        under prefix: String
+    ) async throws -> CollectionEditor<Value> where Value.ID == String {
+        let auth = try await captureAuth()
+        let path = prefix + pathSegment(id)
+        let wire = try await session(requiresProfile: true)
+        let raw = try await SiloWireHTTP.collectionExchange(
+            method: "GET",
+            path: path,
+            expectedStatus: 200,
+            session: wire
+        )
+        let tag = try SiloWireHTTP.strongEntityTag(raw.header("ETag"))
+        let value = try SiloWireHTTP.decodeArtwork(Value.self, data: raw.data, responseURL: raw.url)
+        guard value.id == id else { throw APIv2Error.incompleteCollection }
+        try await requireCurrentOwner(auth)
+        return CollectionEditor(
+            value: value,
+            version: CollectionEditVersion(path: path, etag: tag, auth: auth)
+        )
     }
 
     // MARK: - Internals
@@ -490,7 +692,8 @@ actor SiloCatalogTransport {
                 serverId: auth.account.serverId,
                 serverURL: auth.account.serverURL,
                 profileId: profile,
-                clientFamily: AppleDeviceIdentity.current.clientFamily
+                clientFamily: AppleDeviceIdentity.current.clientFamily,
+                localAccountId: auth.account.localAccountId
             )
             continuation = APIv2CatalogContinuation(
                 query: query,

@@ -29,14 +29,25 @@ final class CollectionsViewModelTests: XCTestCase {
     private func viewModelAndClient() async throws -> (model: CollectionsViewModel, http: HTTPClient) {
         let name = "CollectionsViewModelTests.\(UUID().uuidString)"
         let suite = try XCTUnwrap(UserDefaults(suiteName: name))
-        addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
+        let session = stub.makeSession()
+        SiloWireHTTP.sessionOverride = session
+        MediaServerSession.resetClientAfterTesting()
+        addTeardownBlock {
+            SiloWireHTTP.sessionOverride = nil
+            Task { @MainActor in MediaServerSession.resetClientAfterTesting() }
+            UserDefaults().removePersistentDomain(forName: name)
+        }
         let tokens = TokenStore(keychain: SharedKeychain(service: name, accessGroup: nil),
             defaults: SharedDefaults(suite: suite, standard: suite))
         await tokens.switchActiveServer(serverId: "collections-vm-test")
         await tokens.setServerUrl("https://collections.example")
+        _ = await tokens.saveTokens(accessToken: "access", refreshToken: "refresh")
         await tokens.setProfileId("profile-one")
-        let http = HTTPClient(session: stub.makeSession(), tokenStore: tokens)
-        return (CollectionsViewModel(api: SiloAPI(http: http, tokenStore: tokens)), http)
+        let catalog = SiloCatalogTransport(tokens: tokens)
+        let adapter = SiloMediaServerAdapter(catalog: catalog)
+        MediaServerSession.useClientForTesting(adapter)
+        let http = HTTPClient(session: session, tokenStore: tokens)
+        return (CollectionsViewModel(), http)
     }
 
     private func capabilities(groups: Bool) -> String {

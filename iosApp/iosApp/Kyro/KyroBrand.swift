@@ -1,17 +1,15 @@
 import SwiftUI
 import UIKit
 
-/// Kyro's C3 "Cinematic Halo" identity for iPhone: the approved portrait
-/// backdrop, the metallic KYRO wordmark, and the halo colours the glass
-/// symbols and controls draw with.
+/// Kyro X brand surfaces for iPhone: approved portrait backdrop, Kyro X
+/// wordmark, and Crimson Noir halo colours for glass symbols and controls.
 ///
-/// The artwork is raster (`KyroBrand.xcassets`): the backdrop is an
-/// upscaled 1320×2868 image and the wordmark an RGBA image with its glow in
-/// the alpha channel. The colours are sampled to sit with the halo; they are
-/// not Silo design tokens.
+/// The artwork is raster (`KyroBrand.xcassets`). These are product chrome
+/// only; they are not Silo design tokens.
 enum KyroBrand {
     static let backdropImageName = "KyroSplashBackground"
-    static let wordmarkImageName = "KyroWordmark"
+    static let wordmarkImageName = "KyroXWordmark"
+    static let logoImageName = "KyroXLogo"
 
     /// Pixel size of the approved backdrop. Layout is placed in its
     /// coordinates so text and symbols stay locked to the halo on every

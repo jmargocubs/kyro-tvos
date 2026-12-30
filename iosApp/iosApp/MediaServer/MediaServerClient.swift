@@ -62,6 +62,16 @@ protocol MediaServerClient: Actor {
     func personalCollectionsDocument() async throws -> CollectionsResponse
     /// All cards in a personal collection (paged catalog reads).
     func collectionItemsDocument(collectionId: String) async throws -> CatalogResponse
+    /// Personal collection store capabilities (`GET /api/v2/collections/capabilities`).
+    func collectionCapabilities() async throws -> APIv2CollectionCapabilities
+    func createCollection(name: String) async throws -> UserCollection
+    func createCollectionGroup(name: String) async throws -> CollectionGroup
+    func collectionEditor(id: String) async throws -> CollectionEditor<UserCollection>
+    func collectionGroupEditor(id: String) async throws -> CollectionEditor<CollectionGroup>
+    func moveCollection(_ version: CollectionEditVersion, toGroupId groupId: String?) async throws -> UserCollection
+    func renameCollectionGroup(_ version: CollectionEditVersion, name: String) async throws -> CollectionGroup
+    func deleteCollection(_ version: CollectionEditVersion) async throws
+    func deleteCollectionGroup(_ version: CollectionEditVersion) async throws
 
     // MARK: Playback
 
@@ -104,6 +114,16 @@ enum MediaServerSession {
         case .emby:
             client = UnsupportedMediaServerClient(kind: .emby)
         }
+    }
+
+    /// Test-only swap of the active ``MediaServerClient`` (stub wire / tokens).
+    static func useClientForTesting(_ newClient: any MediaServerClient) {
+        client = newClient
+    }
+
+    /// Restore the production Silo adapter after a test.
+    static func resetClientAfterTesting() {
+        client = SiloMediaServerAdapter.shared
     }
 
     /// Default production Silo wire facade (adapter-internal / transitional).
@@ -210,6 +230,42 @@ actor UnsupportedMediaServerClient: MediaServerClient {
     }
 
     func collectionItemsDocument(collectionId: String) async throws -> CatalogResponse {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func collectionCapabilities() async throws -> APIv2CollectionCapabilities {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func createCollection(name: String) async throws -> UserCollection {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func createCollectionGroup(name: String) async throws -> CollectionGroup {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func collectionEditor(id: String) async throws -> CollectionEditor<UserCollection> {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func collectionGroupEditor(id: String) async throws -> CollectionEditor<CollectionGroup> {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func moveCollection(_ version: CollectionEditVersion, toGroupId groupId: String?) async throws -> UserCollection {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func renameCollectionGroup(_ version: CollectionEditVersion, name: String) async throws -> CollectionGroup {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func deleteCollection(_ version: CollectionEditVersion) async throws {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func deleteCollectionGroup(_ version: CollectionEditVersion) async throws {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 

@@ -7,7 +7,9 @@ struct UserCollectionSection: Identifiable {
     /// Stable identity — the group id for named sections, `nil` only for
     /// Ungrouped.
     let groupId: String?
-    let name: String
+    /// The group's name as the user typed it; nil for Ungrouped, which the
+    /// view labels in the app language.
+    let name: String?
     let collections: [UserCollection]
 
     var id: String { groupId ?? "__ungrouped__" }
@@ -37,12 +39,10 @@ class CollectionsViewModel {
     var isRefreshing = false
     var error: ErrorState?
     private(set) var groupSupport: CollectionGroupSupport = .checking
-    private let api: SiloAPI
 
     private static let logger = Logger(subsystem: "com.cubbiestream.kyro", category: "collections")
 
-    init(api: SiloAPI = .shared) {
-        self.api = api
+    init() {
         if let cached: CollectionsResponse = ResponseCache.shared.get(CacheKey.collections) {
             collections = cached.collections ?? []
             groups = sortGroups(cached.groups ?? [])
@@ -152,13 +152,13 @@ class CollectionsViewModel {
     /// leaves a retryable state instead of deciding groups are unsupported.
     private func refreshGroupSupport() async {
         do {
-            let capabilities = try await api.collectionCapabilities()
+            let capabilities = try await MediaServerGate.collectionCapabilities()
             groupSupport = capabilities.supportsGroups ? .available : .unavailable
         } catch {
             switch groupSupport {
             case .available, .unavailable: break
             case .checking, .unknown:
-                groupSupport = .unknown("Collection groups couldn't be checked.")
+                groupSupport = .unknown(AppLanguage.string(.collectionsErrorGroupsCheckFailed))
             }
         }
     }
@@ -195,7 +195,7 @@ class CollectionsViewModel {
         }
         let ungrouped = (byGroup[nil] ?? []).sorted { ($0.sortOrder ?? 0) < ($1.sortOrder ?? 0) }
         if !ungrouped.isEmpty || groups.isEmpty {
-            result.append(UserCollectionSection(groupId: nil, name: "Ungrouped", collections: ungrouped))
+            result.append(UserCollectionSection(groupId: nil, name: nil, collections: ungrouped))
         }
         sections = result
     }
@@ -207,12 +207,12 @@ class CollectionsViewModel {
         defer { isSaving = false }
         createError = nil
         do {
-            _ = try await api.createCollection(name: name)
+            _ = try await MediaServerGate.createCollection(name: name)
             newCollectionName = ""
             showCreateSheet = false
             await loadCollections()
         } catch let err {
-            createError = createFailureMessage(err, fallback: "Failed to create collection")
+            createError = createFailureMessage(err, fallback: AppLanguage.string(.collectionsErrorCreate))
             // A lost answer may still have created it; show the list as it is.
             if Self.outcomeIsUncertain(err) { await loadCollections() }
         }
@@ -232,12 +232,12 @@ class CollectionsViewModel {
             case .create:
                 break
             case .rename(let group), .delete(let group):
-                let editor = try await api.collectionGroupEditor(id: group.id)
+                let editor = try await MediaServerGate.collectionGroupEditor(id: group.id)
                 guard pendingGroupAction?.id == action.id else { return }
                 replaceGroup(editor.value)
                 editorVersion = editor.version
             case .move(let collection), .deleteCollection(let collection):
-                let editor = try await api.collectionEditor(id: collection.id)
+                let editor = try await MediaServerGate.collectionEditor(id: collection.id)
                 guard pendingGroupAction?.id == action.id else { return }
                 replaceCollection(editor.value)
                 editorVersion = editor.version
@@ -253,7 +253,7 @@ class CollectionsViewModel {
                 return
             }
             editorNeedsReload = true
-            groupError = groupErrorMessage(err, fallback: "Failed to load the current version")
+            groupError = groupErrorMessage(err, fallback: AppLanguage.string(.collectionsErrorLoadVersion))
         }
         isLoadingEditor = false
     }
@@ -262,13 +262,13 @@ class CollectionsViewModel {
         guard let edit = beginEdit() else { return }
         defer { isSaving = false }
         do {
-            try await api.deleteCollection(edit.version)
+            try await MediaServerGate.deleteCollection(edit.version)
             collections.removeAll { $0.id == id }
             rebuildSections()
             writeBackCache()
             closeSheet(edit.sheet)
         } catch let err {
-            await handleEditFailure(err, fallback: "Failed to delete collection", sheet: edit.sheet)
+            await handleEditFailure(err, fallback: AppLanguage.string(.collectionsErrorDeleteCollection), sheet: edit.sheet)
         }
     }
 
@@ -277,7 +277,7 @@ class CollectionsViewModel {
     func createGroup(name: String) async {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else {
-            groupError = "Name is required"
+            groupError = AppLanguage.string(.collectionsErrorNameRequired)
             return
         }
         guard !isSaving else { return }
@@ -285,7 +285,7 @@ class CollectionsViewModel {
         defer { isSaving = false }
         let sheet = sheetGeneration
         do {
-            let created = try await api.createCollectionGroup(name: trimmed)
+            let created = try await MediaServerGate.createCollectionGroup(name: trimmed)
             groups = sortGroups(groups + [created])
             rebuildSections()
             writeBackCache()
@@ -293,7 +293,7 @@ class CollectionsViewModel {
         } catch let err {
             if markGroupsUnsupported(err, sheet: sheet) { return }
             if sheet == sheetGeneration {
-                groupError = createFailureMessage(err, fallback: "Failed to add group")
+                groupError = createFailureMessage(err, fallback: AppLanguage.string(.collectionsErrorAddGroup))
             }
             if Self.outcomeIsUncertain(err) { await loadCollections() }
         }
@@ -302,18 +302,18 @@ class CollectionsViewModel {
     func renameGroup(name: String) async {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else {
-            groupError = "Name is required"
+            groupError = AppLanguage.string(.collectionsErrorNameRequired)
             return
         }
         guard let edit = beginEdit() else { return }
         defer { isSaving = false }
         do {
-            let updated = try await api.renameCollectionGroup(edit.version, name: trimmed)
+            let updated = try await MediaServerGate.renameCollectionGroup(edit.version, name: trimmed)
             replaceGroup(updated)
             writeBackCache()
             closeSheet(edit.sheet)
         } catch let err {
-            await handleEditFailure(err, fallback: "Failed to rename group", sheet: edit.sheet)
+            await handleEditFailure(err, fallback: AppLanguage.string(.collectionsErrorRenameGroup), sheet: edit.sheet)
         }
     }
 
@@ -321,7 +321,7 @@ class CollectionsViewModel {
         guard let edit = beginEdit() else { return }
         defer { isSaving = false }
         do {
-            try await api.deleteCollectionGroup(edit.version)
+            try await MediaServerGate.deleteCollectionGroup(edit.version)
             groups.removeAll { $0.id == id }
             // Collections in the deleted group fall back to Ungrouped.
             collections = collections.map { c in
@@ -344,7 +344,7 @@ class CollectionsViewModel {
             writeBackCache()
             closeSheet(edit.sheet)
         } catch let err {
-            await handleEditFailure(err, fallback: "Failed to delete group", sheet: edit.sheet)
+            await handleEditFailure(err, fallback: AppLanguage.string(.collectionsErrorDeleteGroup), sheet: edit.sheet)
         }
     }
 
@@ -352,12 +352,12 @@ class CollectionsViewModel {
         guard let edit = beginEdit() else { return }
         defer { isSaving = false }
         do {
-            let updated = try await api.moveCollection(edit.version, toGroupId: targetGroupId)
+            let updated = try await MediaServerGate.moveCollection(edit.version, toGroupId: targetGroupId)
             replaceCollection(updated)
             writeBackCache()
             closeSheet(edit.sheet)
         } catch let err {
-            await handleEditFailure(err, fallback: "Failed to move collection", sheet: edit.sheet)
+            await handleEditFailure(err, fallback: AppLanguage.string(.collectionsErrorMove), sheet: edit.sheet)
         }
     }
 
@@ -397,16 +397,16 @@ class CollectionsViewModel {
         switch status {
         case 412:
             editorNeedsReload = true
-            groupError = "This changed on another device. Reload to see the current version; your edits are kept."
+            groupError = AppLanguage.string(.collectionsErrorChangedElsewhere)
         case 428:
             Self.logger.error("Collection edit sent without a precondition: \(String(describing: err), privacy: .public)")
             editorNeedsReload = true
-            groupError = "Reload the current version before trying again."
+            groupError = AppLanguage.string(.collectionsErrorReloadFirst)
         default:
             if Self.outcomeIsUncertain(err) {
                 Self.logger.warning("Collection edit outcome unknown: \(String(describing: err), privacy: .public)")
                 editorNeedsReload = true
-                groupError = "\(AppBrand.name) couldn't confirm this change. Reload to check whether it was saved before trying again."
+                groupError = AppLanguage.string(.collectionsErrorUnconfirmedChange)
             } else {
                 groupError = groupErrorMessage(err, fallback: fallback)
             }
@@ -419,7 +419,9 @@ class CollectionsViewModel {
         guard let problem = Self.problem(err), problem.status == 501 else { return false }
         groupSupport = .unavailable
         if sheet == sheetGeneration {
-            groupError = problem.detail.isEmpty ? "Collection groups aren't available on this server." : problem.detail
+            groupError = problem.detail.isEmpty
+                ? AppLanguage.string(.collectionsErrorGroupsUnavailable)
+                : problem.localized(problem.detail)
         }
         return true
     }
@@ -427,7 +429,7 @@ class CollectionsViewModel {
     private func createFailureMessage(_ err: Error, fallback: String) -> String {
         if Self.outcomeIsUncertain(err) {
             Self.logger.warning("Collection create outcome unknown: \(String(describing: err), privacy: .public)")
-            return "\(AppBrand.name) couldn't confirm this was created. Check the list before trying again."
+            return AppLanguage.string(.collectionsErrorUnconfirmedCreate)
         }
         return groupErrorMessage(err, fallback: fallback)
     }

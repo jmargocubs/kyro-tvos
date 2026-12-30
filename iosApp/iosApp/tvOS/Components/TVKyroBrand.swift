@@ -63,7 +63,7 @@ struct TVKyroStartupSplashView: View {
                 .scaleEffect(isVisible || reduceMotion ? 1 : 0.96)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Loading Kyro")
+        .accessibilityLabel("Loading Kyro X")
         .task { await play() }
     }
 

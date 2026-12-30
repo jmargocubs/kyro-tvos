@@ -36,6 +36,16 @@ enum APIv2MutationOutcome: Equatable, Sendable {
             self = Self.transport(urlError)
         case HTTPError.http:
             self = .definite
+        case SiloWireHTTPError.missingServerURL, SiloWireHTTPError.missingAccessToken,
+             SiloWireHTTPError.invalidURL:
+            self = .notSent
+        case SiloWireHTTPError.badStatus:
+            self = .definite
+        case SiloWireHTTPError.transport(let underlying):
+            self = Self.transport(underlying)
+        case SiloWireHTTPError.decoding:
+            // 2xx body unreadable after dispatch: server may have applied.
+            self = .uncertain
         // A 2xx the operation does not declare, or an answer that names a
         // different row: the server acted, but the result can't be applied.
         case APIv2Error.httpStatus(let status):
