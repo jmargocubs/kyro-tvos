@@ -77,10 +77,8 @@ struct CatalogResponse: Codable {
         self.hasMore = hasMore
     }
 
-    /// One v2 catalog page as the card grids show it.
-    init(catalogPage page: APIv2CatalogPage) {
-        self.init(items: page.items, total: page.total, totalExact: page.totalExact, hasMore: page.page.hasMore)
-    }
+    // `init(catalogPage:)` deleted with app-tree `CatalogListPage` (Round 31).
+    // Live catalog pages map OpenAPI → `KyroCatalogListPage` in the adapter.
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -603,6 +601,8 @@ struct SectionsResponse: Codable {
 // `SiloAdapter/SiloDomainMapping.swift`. File / track / marker /
 // playback-variant models live in `MediaServer/KyroFileModels.swift`.
 // Transitional `BrowseItem` / `SectionItem` cards store `KyroTechOverlay`.
+// App-tree `CatalogListPage` deleted (Round 31); collection items cache
+// `KyroCatalogDocument`.
 
 // MARK: - Playback
 

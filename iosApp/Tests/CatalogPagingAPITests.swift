@@ -23,22 +23,25 @@ final class CatalogPagingAPITests: XCTestCase {
         return (SiloAPI(http: http, tokenStore: tokens), tokens)
     }
 
-    private func catalogPage(_ api: SiloAPI, _ query: APIv2CatalogQuery, tokens: TokenStore) async throws -> CatalogListPage {
+    private func catalogPage(_ api: SiloAPI, _ query: APIv2CatalogQuery, tokens: TokenStore) async throws -> KyroCatalogListPage {
         var query = query
         if query.artwork.isEmpty { query.artwork = [:] }
         guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
-        return CatalogListPage(try await api.apiV2Client.catalogPage(
+        return SiloDomainMapping.catalogListPage(from: try await api.apiV2Client.catalogPage(
             query: query, operation: query.preferredOperation, auth: auth
         ))
     }
 
-    private func nextCatalogPage(_ api: SiloAPI, _ continuation: APIv2CatalogContinuation) async throws -> CatalogListPage {
+    private func nextCatalogPage(_ api: SiloAPI, _ continuation: APIv2CatalogContinuation) async throws -> KyroCatalogListPage {
         do {
-            return CatalogListPage(try await api.apiV2Client.nextCatalogPage(continuation))
+            return SiloDomainMapping.catalogListPage(from: try await api.apiV2Client.nextCatalogPage(continuation))
         } catch where APIv2Error.isCatalogRestart(error) {
-            return CatalogListPage(try await api.apiV2Client.catalogPage(
-                query: continuation.query, operation: continuation.operation, auth: continuation.auth
-            ), startsOver: true)
+            return SiloDomainMapping.catalogListPage(
+                from: try await api.apiV2Client.catalogPage(
+                    query: continuation.query, operation: continuation.operation, auth: continuation.auth
+                ),
+                startsOver: true
+            )
         }
     }
 
@@ -50,13 +53,13 @@ final class CatalogPagingAPITests: XCTestCase {
         let first = try await catalogPage(api, .history(limit: 60), tokens: tokens)
         let next = try await nextCatalogPage(api, XCTUnwrap(first.continuation))
 
-        XCTAssertEqual(first.response.items.map(\.contentId), ["movie:heat"])
-        XCTAssertEqual(first.response.total, 2)
-        XCTAssertEqual(first.response.totalExact, true)
-        XCTAssertEqual(first.response.hasMore, true)
-        XCTAssertEqual(next.response.items.map(\.contentId), ["movie:ronin"])
+        XCTAssertEqual(first.items.map(\.contentId), ["movie:heat"])
+        XCTAssertEqual(first.total, 2)
+        XCTAssertEqual(first.totalExact, true)
+        XCTAssertEqual(first.hasMore, true)
+        XCTAssertEqual(next.items.map(\.contentId), ["movie:ronin"])
         XCTAssertNil(next.continuation, "the last page ends the list")
-        XCTAssertEqual(next.response.hasMore, false)
+        XCTAssertEqual(next.hasMore, false)
 
         let requests = stub.requests
         XCTAssertEqual(requests.map(\.method), ["GET", "GET"])
@@ -140,8 +143,8 @@ final class CatalogPagingAPITests: XCTestCase {
         let first = try await catalogPage(api, .collectionItems(kind: .userCollections, collectionId: "c1", limit: 60), tokens: tokens)
         let restarted = try await nextCatalogPage(api, XCTUnwrap(first.continuation))
         XCTAssertTrue(restarted.startsOver, "the caller replaces its grid")
-        XCTAssertEqual(restarted.response.items.map(\.contentId), ["movie:thief"])
-        XCTAssertEqual(restarted.response.total, 3)
+        XCTAssertEqual(restarted.items.map(\.contentId), ["movie:thief"])
+        XCTAssertEqual(restarted.total, 3)
         let next = try await nextCatalogPage(api, XCTUnwrap(restarted.continuation))
         XCTAssertFalse(next.startsOver)
 
@@ -164,7 +167,7 @@ final class CatalogPagingAPITests: XCTestCase {
         let restarted = try await nextCatalogPage(api, XCTUnwrap(first.continuation))
 
         XCTAssertTrue(restarted.startsOver)
-        XCTAssertEqual(restarted.response.items.map(\.contentId), ["movie:thief"])
+        XCTAssertEqual(restarted.items.map(\.contentId), ["movie:thief"])
         XCTAssertEqual(stub.requests.map { $0.query["cursor"] }, [nil, "cursor-2", nil])
     }
 

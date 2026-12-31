@@ -137,13 +137,13 @@ enum MediaServerGate {
         )
     }
 
-    /// Catalog list page (browse / history / …); adapter maps wire `CatalogListPage`.
+    /// Catalog list page (browse / history / …); transport maps OpenAPI → Kyro.
     @MainActor
     static func catalogPage(_ query: APIv2CatalogQuery) async throws -> KyroCatalogListPage {
         try await client.catalogPageDocument(query)
     }
 
-    /// Next catalog list page; adapter maps wire `CatalogListPage`.
+    /// Next catalog list page; transport maps OpenAPI → Kyro.
     @MainActor
     static func nextCatalogPage(_ continuation: APIv2CatalogContinuation) async throws -> KyroCatalogListPage {
         try await client.nextCatalogPageDocument(continuation)
@@ -173,9 +173,9 @@ enum MediaServerGate {
         try await client.personalCollectionsDocument()
     }
 
-    /// Transitional personal collection cards via clean-room transport.
+    /// Personal collection cards as Kyro via clean-room transport.
     @MainActor
-    static func collectionItems(collectionId: String) async throws -> CatalogResponse {
+    static func collectionItems(collectionId: String) async throws -> KyroCatalogDocument {
         try await client.collectionItemsDocument(collectionId: collectionId)
     }
 

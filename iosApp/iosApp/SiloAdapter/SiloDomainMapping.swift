@@ -58,16 +58,22 @@ enum SiloDomainMapping {
         )
     }
 
-    /// Maps a transitional catalog list page into Kyro items + paging handles.
-    static func catalogListPage(from page: CatalogListPage) -> KyroCatalogListPage {
-        KyroCatalogListPage(
-            items: page.response.items.map(item(from:)),
-            total: page.response.total,
-            totalExact: page.response.totalExact,
-            hasMore: page.continuation != nil || (page.response.hasMore ?? false),
-            continuation: page.continuation,
-            startsOver: page.startsOver,
-            auth: page.auth
+    /// Maps an OpenAPI catalog page result into Kyro items + paging handles.
+    /// Wire `APIv2CatalogPage` still decodes transitional `BrowseItem` cards;
+    /// mapping happens here so app/transport boundaries speak Kyro only.
+    static func catalogListPage(
+        from result: APIv2CatalogResult,
+        startsOver: Bool = false
+    ) -> KyroCatalogListPage {
+        let page = result.value
+        return KyroCatalogListPage(
+            items: page.items.map(item(from:)),
+            total: page.total,
+            totalExact: page.totalExact,
+            hasMore: result.continuation != nil || page.page.hasMore,
+            continuation: result.continuation,
+            startsOver: startsOver,
+            auth: result.auth
         )
     }
 

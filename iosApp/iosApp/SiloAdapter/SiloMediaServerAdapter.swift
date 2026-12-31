@@ -129,11 +129,11 @@ actor SiloMediaServerAdapter: MediaServerClient {
     }
 
     func catalogPageDocument(_ query: APIv2CatalogQuery) async throws -> KyroCatalogListPage {
-        SiloDomainMapping.catalogListPage(from: try await catalog.catalogPageDocument(query))
+        try await catalog.catalogPageDocument(query)
     }
 
     func nextCatalogPageDocument(_ continuation: APIv2CatalogContinuation) async throws -> KyroCatalogListPage {
-        SiloDomainMapping.catalogListPage(from: try await catalog.nextCatalogPageDocument(continuation))
+        try await catalog.nextCatalogPageDocument(continuation)
     }
 
     func libraryRows(libraryId: Int) async throws -> KyroLibrarySectionsPage {
@@ -152,7 +152,7 @@ actor SiloMediaServerAdapter: MediaServerClient {
         try await catalog.personalCollectionsDocument()
     }
 
-    func collectionItemsDocument(collectionId: String) async throws -> CatalogResponse {
+    func collectionItemsDocument(collectionId: String) async throws -> KyroCatalogDocument {
         try await catalog.collectionItemsDocument(collectionId: collectionId)
     }
 

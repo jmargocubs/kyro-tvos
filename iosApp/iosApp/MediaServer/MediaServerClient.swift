@@ -58,8 +58,8 @@ protocol MediaServerClient: Actor {
     func libraryCollectionsDocument(libraryId: Int) async throws -> LibraryCollectionsResponse
     /// Personal collections list document.
     func personalCollectionsDocument() async throws -> CollectionsResponse
-    /// All cards in a personal collection (paged catalog reads).
-    func collectionItemsDocument(collectionId: String) async throws -> CatalogResponse
+    /// All cards in a personal collection (paged catalog reads) as Kyro.
+    func collectionItemsDocument(collectionId: String) async throws -> KyroCatalogDocument
     /// Personal collection store capabilities (`GET /api/v2/collections/capabilities`).
     func collectionCapabilities() async throws -> APIv2CollectionCapabilities
     func createCollection(name: String) async throws -> UserCollection
@@ -326,7 +326,7 @@ actor UnsupportedMediaServerClient: MediaServerClient {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
-    func collectionItemsDocument(collectionId: String) async throws -> CatalogResponse {
+    func collectionItemsDocument(collectionId: String) async throws -> KyroCatalogDocument {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 

@@ -163,8 +163,12 @@ final class ArtworkSizingRequestTests: XCTestCase {
         guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
         var query = APIv2CatalogQuery()
         query.artwork = await capability.requestQueryForImageRequest(.cards)
-        let first = CatalogListPage(try await api.apiV2Client.catalogPage(query: query, auth: auth))
-        _ = CatalogListPage(try await api.apiV2Client.nextCatalogPage(XCTUnwrap(first.continuation)))
+        let first = SiloDomainMapping.catalogListPage(
+            from: try await api.apiV2Client.catalogPage(query: query, auth: auth)
+        )
+        _ = SiloDomainMapping.catalogListPage(
+            from: try await api.apiV2Client.nextCatalogPage(XCTUnwrap(first.continuation))
+        )
 
         let expected = capability.requestQuery(for: .cards)
         let pages = stub.requests.filter { $0.path == "/api/v2/catalog" }

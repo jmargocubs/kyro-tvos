@@ -4,7 +4,7 @@ import SwiftUI
 struct CollectionDetailView: View {
     let collectionId: String
 
-    @State private var items: [BrowseItem] = []
+    @State private var items: [KyroMediaItem] = []
     @State private var isLoading = false
     @State private var error: ErrorState?
     @State private var shuffleLauncher = ShuffleLauncher()
@@ -56,7 +56,7 @@ struct CollectionDetailView: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 CatalogGrid(
-                    items: items.map(SiloDomainMapping.item(from:)),
+                    items: items,
                     isLoading: false,
                     hasMore: false,
                     forcesThreeColumnsOnPhone: true,
@@ -75,7 +75,7 @@ struct CollectionDetailView: View {
         // instantly while the silent revalidate runs.
         let cacheKey = CacheKey.collectionItems(collectionId)
         if items.isEmpty,
-           let cached: CatalogResponse = ResponseCache.shared.get(cacheKey) {
+           let cached: KyroCatalogDocument = ResponseCache.shared.get(cacheKey) {
             items = cached.items
         }
         if items.isEmpty {
@@ -83,9 +83,9 @@ struct CollectionDetailView: View {
         }
         error = nil
         do {
-            let response = try await MediaServerGate.collectionItems(collectionId: collectionId)
-            ResponseCache.shared.set(response, for: cacheKey)
-            items = response.items
+            let document = try await MediaServerGate.collectionItems(collectionId: collectionId)
+            ResponseCache.shared.set(document, for: cacheKey)
+            items = document.items
         } catch let err {
             if items.isEmpty {
                 self.error = ErrorState(err)

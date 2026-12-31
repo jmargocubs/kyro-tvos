@@ -331,11 +331,11 @@ final class BrowseViewModelTests: XCTestCase {
         return (api, tokens, catalog)
     }
 
-    private func catalogPage(_ api: SiloAPI, tokens: TokenStore, _ query: APIv2CatalogQuery) async throws -> CatalogListPage {
+    private func catalogPage(_ api: SiloAPI, tokens: TokenStore, _ query: APIv2CatalogQuery) async throws -> KyroCatalogListPage {
         var query = query
         if query.artwork.isEmpty { query.artwork = [:] }
         guard let auth = await tokens.captureOrdinaryRequestAuth() else { throw HTTPError.requestIdentityChanged }
-        return CatalogListPage(try await api.apiV2Client.catalogPage(
+        return SiloDomainMapping.catalogListPage(from: try await api.apiV2Client.catalogPage(
             query: query, operation: query.preferredOperation, auth: auth
         ))
     }

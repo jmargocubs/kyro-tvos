@@ -316,7 +316,8 @@ actor SiloCatalogTransport {
     }
 
     /// First page of a catalog list (browse / history / person / collection / …).
-    func catalogPageDocument(_ query: APIv2CatalogQuery) async throws -> CatalogListPage {
+    /// Maps OpenAPI wire → Kyro at the transport boundary (no app-tree `CatalogListPage`).
+    func catalogPageDocument(_ query: APIv2CatalogQuery) async throws -> KyroCatalogListPage {
         var query = query
         if query.artwork.isEmpty {
             query.artwork = await ImageSizeCapability.shared.requestQueryForImageRequest(.cards)
@@ -334,8 +335,8 @@ actor SiloCatalogTransport {
     }
 
     /// Next catalog page, or a fresh first page when the cursor is dead.
-    func nextCatalogPageDocument(_ continuation: APIv2CatalogContinuation) async throws -> CatalogListPage {
-        let page: CatalogListPage
+    func nextCatalogPageDocument(_ continuation: APIv2CatalogContinuation) async throws -> KyroCatalogListPage {
+        let page: KyroCatalogListPage
         do {
             page = try await fetchCatalogPage(
                 query: continuation.query,
@@ -391,20 +392,26 @@ actor SiloCatalogTransport {
     }
 
     /// Personal collection cards via catalog pages (`source=user_collection`).
-    func collectionItemsDocument(collectionId: String) async throws -> CatalogResponse {
+    /// Returns a Kyro document; wire `BrowseItem` pages are mapped at fetch.
+    func collectionItemsDocument(collectionId: String) async throws -> KyroCatalogDocument {
         var query = APIv2CatalogQuery()
         query.source = "user_collection"
         query.collectionId = collectionId
         query.artwork = await ImageSizeCapability.shared.requestQueryForImageRequest(.cards)
         var page = try await catalogPageDocument(query)
-        var items = page.response.items
+        var items = page.items
         for pageNumber in 1...100 {
             guard let continuation = page.continuation else {
-                return CatalogResponse(completeItems: items)
+                return KyroCatalogDocument(
+                    items: items,
+                    total: items.count,
+                    totalExact: true,
+                    hasMore: false
+                )
             }
             guard pageNumber < 100 else { throw APIv2Error.incompleteCollection }
             page = try await nextCatalogPageDocument(continuation)
-            items.append(contentsOf: page.response.items)
+            items.append(contentsOf: page.items)
         }
         throw APIv2Error.incompleteCollection
     }
@@ -1835,7 +1842,7 @@ actor SiloCatalogTransport {
         seen: Set<String>,
         auth: CapturedOrdinaryRequestAuth,
         startsOver: Bool = false
-    ) async throws -> CatalogListPage {
+    ) async throws -> KyroCatalogListPage {
         guard let profile = auth.profileId, !profile.isEmpty else {
             throw HTTPError.requestIdentityChanged
         }
@@ -1898,7 +1905,7 @@ actor SiloCatalogTransport {
         }
 
         let result = APIv2CatalogResult(auth: auth, value: page, continuation: continuation)
-        return CatalogListPage(result, startsOver: startsOver)
+        return SiloDomainMapping.catalogListPage(from: result, startsOver: startsOver)
     }
 
     private func collectPages<Item>(

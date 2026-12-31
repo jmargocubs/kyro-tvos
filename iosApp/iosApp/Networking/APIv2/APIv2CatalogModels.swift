@@ -216,25 +216,9 @@ extension APIv2CatalogQuery {
     }
 }
 
-/// One page of a catalog list for a screen: the cards and totals it shows,
-/// plus the continuation for the next page (`nil` on the last one). The
-/// continuation keeps the original query and owner, so a screen pages by
-/// handing it back rather than rebuilding the request.
-struct CatalogListPage {
-    let auth: CapturedOrdinaryRequestAuth
-    let response: CatalogResponse
-    let continuation: APIv2CatalogContinuation?
-    /// This is a fresh first page read in place of a rejected cursor, so the
-    /// caller replaces its list instead of appending.
-    let startsOver: Bool
-
-    init(_ result: APIv2CatalogResult, startsOver: Bool = false) {
-        auth = result.auth
-        response = CatalogResponse(catalogPage: result.value)
-        continuation = result.continuation
-        self.startsOver = startsOver
-    }
-}
+// App-tree `CatalogListPage` deleted (Round 31). Live pages are
+// `KyroCatalogListPage` via `SiloDomainMapping.catalogListPage(from:startsOver:)`.
+// Cold `APIv2Client` still returns `APIv2CatalogResult` for unit tests.
 
 extension APIv2Error {
     /// The cursor can never succeed again: the server rejected it because the
