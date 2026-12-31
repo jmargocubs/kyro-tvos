@@ -34,7 +34,7 @@ Classification unchanged (path / lineage based):
 | Total lines | **306,578** (−168 vs Round 32) |
 | **silo_derived** | **862 files / 270,294 lines (88.2%)** |
 | **jon_original** | **105 files / 36,284 lines (11.8%)** |
-| Round 33 HEAD | `41df4de6` (Kyro live edges + SiloWire catalog page); docs tip pending push |
+| Round 33 HEAD | `41df4de6` (Kyro live edges + SiloWire catalog page); docs tip `062828b6` |
 | Branding | Re-verified **Kyro X** / `TVAppIcon` / `SILO_TV_DISPLAY_NAME` / `AppBrand.name` (source; no local build this round) |
 | `Networking/` still Silo-derived | **102 files / 26,559 lines** (−36; deleted `SectionItem(kyro:)`; `APIv2CatalogPage` items are SiloWire) |
 | Files with `MediaServerGate.silo` | **28** |
@@ -72,7 +72,7 @@ clean-room ownership progress.
 | Check | Result |
 | --- | --- |
 | Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk; cloud Actions only) |
-| Push / cloud build | **Pending** this docs tip; code at `41df4de6` |
+| Push / cloud build | **Pushed** `grok/standalone-app-experiment` → `062828b6`; cloud “Grok unsigned build” expected — not blocked on |
 | Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
 | Simulator / IPA / main | **Not run / not done** |
 | Disk | ~7.1 GiB free on Data volume after round (no DerivedData created) |
