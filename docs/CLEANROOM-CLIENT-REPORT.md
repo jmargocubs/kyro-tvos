@@ -17,6 +17,73 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 26 — Track-selection on `KyroWatchDetail`; delete wire `Season` / `EpisodeListItem` / `WatchDetail`
+
+### Inventory (measured at HEAD `35a7e02e`)
+
+Classification unchanged (path / lineage based):
+
+| Class | Rule |
+| --- | --- |
+| `jon_original` | `Kyro/`, `MediaServer/`, `KyroTheme/`, clean-room `SiloAdapter/` |
+| `silo_derived` | Classic Silo Apple trees (`Networking/`, `Screens/`, …) |
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **965** (unchanged vs Round 25) |
+| Total lines | **306,522** (−212 vs Round 25) |
+| **silo_derived** | **862 files / 271,287 lines (88.5%)** |
+| **jon_original** | **103 files / 35,235 lines (11.5%)** |
+| Round 26 HEAD | `35a7e02e` (Kyro settlement; delete wire Season/EpisodeListItem/WatchDetail; docs follow) |
+| Branding | Re-verified **Kyro X** / `TVAppIcon` / `AppBrand.name` (source; no local build this round) |
+| `Networking/` still Silo-derived | **102 files / 27,538 lines** (cold `APIv2Catalog*` OpenAPI DTOs + nested `FileVersion`/tracks kept) |
+| Files with `MediaServerGate.silo` | **27** |
+| Literal `MediaServerGate.silo.` call sites | **65** |
+| Core `SiloAPI.swift` | **73 lines** (session accessors only) |
+| Watch settlement | `TrackSelectionPersistence` + transport settle on **`KyroWatchDetail`** |
+| Deleted | App-tree `Season` / `EpisodeListItem` / `WatchDetail` + catalog projection inits |
+| Kept wire | OpenAPI `APIv2CatalogRead.Season`·`Episode`·`WatchDetail` (cold decode only); nested Silo DTOs (`FileVersion`, `SeasonUserData`, `EpisodeFile`, …) on Kyro models |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~89% of tvOS app Swift lines. Round 26 does **not** claim “not a fork” or
+license clearance. Path-based derived % is essentially flat (screens remain
+classified `silo_derived`); ~215 Silo-derived lines deleted from Networking
+models/projections. Branding is **not** counted as clean-room ownership
+progress.
+
+### Clean-room slice landed
+
+| Change | Detail |
+| --- | --- |
+| `SiloDomainMapping.watchDetail` | OpenAPI `APIv2CatalogRead.WatchDetail` → `KyroWatchDetail` (throws via nested projections) |
+| `TrackSelectionPersistence` | `Settlement.applied` / `settledRead` take and return `KyroWatchDetail` |
+| `SiloCatalogTransport.watchDetailDocument` | Map OpenAPI → Kyro, then settle on Kyro (no wire app-tree DTO) |
+| Cold `APIv2Client.watchDetail` | Returns `KyroWatchDetail` via `SiloDomainMapping` |
+| Deleted | `struct Season` / `EpisodeListItem` / `WatchDetail`; `Season(catalog:)` / `EpisodeListItem(catalog:)` / `WatchDetail(v2:)` |
+| Tests | Catalog/Metadata/Track/Marker/Buffering fixtures speak Kyro + `SiloDomainMapping` |
+| Left transitional | Cold OpenAPI `APIv2Catalog*` nested types; nested Silo DTOs on Kyro models (`FileVersion`, tracks, `SeasonUserData`, …) |
+
+### Build evidence (Round 26)
+
+| Check | Result |
+| --- | --- |
+| Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk; cloud Actions only) |
+| Push / cloud build | **Blocked** — `git-push-guard` allowlist permits only `main` for `jmargocubs/kyro-tvos` (blocks `grok/**`). Commits local through tip docs; cloud “Grok unsigned build” not triggered until allowlist includes `grok/**` |
+| Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
+| Simulator / IPA / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Replace nested Silo DTOs on Kyro models (`FileVersion`, tracks, markers,
+   `SeasonUserData`, `EpisodeFile`, cast/crew, …) with Kyro-owned nested
+   models where practical; shrink cold `APIv2Catalog*` surface once transport
+   owns decode without app-tree projection helpers.
+2. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`).
+3. Playback session / Live TV (beyond watch document).
+4. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 25 — Seasons / episodes / watch → Kyro pages; delete `SeasonsResponse` / `EpisodesResponse`
 
 ### Inventory (measured at HEAD `a241ba3f`)
