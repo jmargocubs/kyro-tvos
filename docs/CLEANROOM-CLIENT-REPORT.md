@@ -17,6 +17,76 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 25 — Seasons / episodes / watch → Kyro pages; delete `SeasonsResponse` / `EpisodesResponse`
+
+### Inventory (measured at dirty tree pre-commit; tip after code commit)
+
+Classification unchanged (path / lineage based):
+
+| Class | Rule |
+| --- | --- |
+| `jon_original` | `Kyro/`, `MediaServer/`, `KyroTheme/`, clean-room `SiloAdapter/` |
+| `silo_derived` | Classic Silo Apple trees (`Networking/`, `Screens/`, …) |
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **965** (unchanged vs Round 24) |
+| Total lines | **306,734** (+357 vs Round 24) |
+| **silo_derived** | **862 files / 271,502 lines (88.5%)** |
+| **jon_original** | **103 files / 35,232 lines (11.5%)** |
+| Round 25 code | seasons/episodes/watch Kyro at transport/pool/gate/Detail/Player |
+| Branding | Re-verified **Kyro X** / `TVAppIcon` / `AppBrand.name` (source; no local build this round) |
+| `Networking/` still Silo-derived | **102 files / 27,753 lines** (cold `APIv2Catalog*` / wire `Season`·`EpisodeListItem`·`WatchDetail` kept for settlement + projection tests) |
+| Files with `MediaServerGate.silo` | **28** |
+| Literal `MediaServerGate.silo.` call sites | **65** |
+| Core `SiloAPI.swift` | **73 lines** (session accessors only) |
+| Seasons / episodes | Transport/pool/cache/Detail/Player speak **`KyroSeasonsPage` / `KyroEpisodesPage`** |
+| Watch | App-facing document **`KyroWatchDetail`**; wire `WatchDetail` only inside adapter settlement + cold `APIv2Client` |
+| Deleted | `SeasonsResponse` / `EpisodesResponse` |
+| Kept wire | `Season` / `EpisodeListItem` (+ catalog inits) for cold projection tests; nested DTOs; wire `WatchDetail` for `TrackSelectionPersistence` |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~89% of tvOS app Swift lines. Round 25 does **not** claim “not a fork” or
+license clearance. Path-based derived % is essentially flat (Detail/Player
+screens remain classified `silo_derived`); Jon-owned models/adapter grew.
+Branding is **not** counted as clean-room ownership progress.
+
+### Clean-room slice landed
+
+| Change | Detail |
+| --- | --- |
+| `KyroSeasonSummary` / `KyroEpisode` | Enriched to full OpenAPI season/episode fields (nested `SeasonUserData` / `LeafItemUserData` / `EpisodeFile` transitional) |
+| `KyroSeasonsPage` / `KyroEpisodesPage` | Cache/pool documents; resume/sort helpers on Kyro arrays |
+| `KyroWatchDetail` | Expanded playback document; `KyroItemDetail.applyingPlaybackMetadata` takes Kyro |
+| `SiloDomainMapping` | OpenAPI season/episode → Kyro; settled wire watch → Kyro |
+| `SiloCatalogTransport` | `seasonsDocument` / `episodesDocument` / `watchDetailDocument` return Kyro |
+| Pool / gate / client / adapter | Seasons/episodes/watch documents are Kyro |
+| Detail / TV / marquee / WatchParty / Downloads | Store and fetch Kyro seasons/episodes/watch |
+| Player | `PreparedPlayback` / session bridge / next-up on `KyroWatchDetail` / `KyroEpisode` |
+| Deleted | `SeasonsResponse` / `EpisodesResponse` |
+| Left transitional | Wire `Season` / `EpisodeListItem` / `WatchDetail`; cold `APIv2Catalog*`; nested Silo DTOs on Kyro models; track-selection settlement still mutates wire `WatchDetail` inside adapter |
+
+### Build evidence (Round 25)
+
+| Check | Result |
+| --- | --- |
+| Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk; cloud Actions only) |
+| Push / cloud build | Attempted each round; `git-push-guard` may still allowlist only `main` for `jmargocubs/kyro-tvos` (blocks `grok/**`) |
+| Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
+| Simulator / IPA / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Delete wire `Season` / `EpisodeListItem` once cold projection tests map via
+   `SiloDomainMapping` only; move track-selection settlement onto
+   `KyroWatchDetail` and delete app-tree `WatchDetail`; shrink cold
+   `APIv2Catalog*` / replace nested Silo DTOs on Kyro models where practical.
+2. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`).
+3. Playback session / Live TV (beyond watch document).
+4. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 24 — OpenAPI `CatalogItemDetail` → `KyroItemDetail`; delete wire `ItemDetail`
 
 ### Inventory (measured at HEAD `573b108b`)
