@@ -19,7 +19,7 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ## Round 19 — Catalog grids + LibraryVideoScope → KyroCatalogDocument / KyroHomeRow
 
-### Inventory (measured at HEAD `81099dd7`)
+### Inventory (measured at HEAD `1767d176`)
 
 Classification unchanged (path / lineage based):
 
