@@ -75,19 +75,6 @@ enum HomeSectionsMutation {
         }
     }
 
-    /// Cache path: mutate stored `SectionsResponse` without round-tripping
-    /// remaining cards through Kyro (preserves rich SectionItem fields).
-    static func removingDismissedItem(
-        _ item: SectionItem,
-        from sections: [ResolvedSection]
-    ) -> [ResolvedSection] {
-        let seriesId = droppedSeriesId(for: item)
-        return removingItems(from: sections, sectionTypes: playbackSectionTypes) { card in
-            card.contentId == item.contentId
-                || seriesId.map { card.contentId == $0 || card.seriesId == $0 } ?? false
-        }
-    }
-
     /// The rows a Not interested title leaves: the recommendation rows and the
     /// discovery rows the server filters (`sections.HidesNotInterested`, and
     /// web's `NOT_INTERESTED_HIDING_SECTION_TYPES`). Rows of what is new, in
@@ -108,26 +95,12 @@ enum HomeSectionsMutation {
         removingItems(from: sections, sectionTypes: notInterestedSectionTypes) { $0.contentId == contentId }
     }
 
-    static func removingNotInterested(
-        contentId: String,
-        from sections: [ResolvedSection]
-    ) -> [ResolvedSection] {
-        removingItems(from: sections, sectionTypes: notInterestedSectionTypes) { $0.contentId == contentId }
-    }
-
     /// For You's rows are all live recommendation lists, which the server
     /// filters for marks, so a marked title leaves every one of them.
     static func removingNotInterestedFromRecommendations(
         contentId: String,
         from sections: [KyroHomeRow]
     ) -> [KyroHomeRow] {
-        removingItems(from: sections, sectionTypes: nil) { $0.contentId == contentId }
-    }
-
-    static func removingNotInterestedFromRecommendations(
-        contentId: String,
-        from sections: [ResolvedSection]
-    ) -> [ResolvedSection] {
         removingItems(from: sections, sectionTypes: nil) { $0.contentId == contentId }
     }
 
@@ -140,26 +113,12 @@ enum HomeSectionsMutation {
         removingItems(from: sections, sectionTypes: playbackSectionTypes) { $0.contentId == contentId }
     }
 
-    static func removingCompletedItem(
-        contentId: String,
-        from sections: [ResolvedSection]
-    ) -> [ResolvedSection] {
-        removingItems(from: sections, sectionTypes: playbackSectionTypes) { $0.contentId == contentId }
-    }
-
     /// The show the server drops for this card's dismissal: an episode's
     /// series, or the series itself. Movies and books go one card at a time.
     private static func droppedSeriesId(for item: KyroMediaItem) -> String? {
         if item.kind == .series { return item.contentId }
         guard item.isEpisode,
               let seriesId = item.seriesID?.rawValue, !seriesId.isEmpty else { return nil }
-        return seriesId
-    }
-
-    private static func droppedSeriesId(for item: SectionItem) -> String? {
-        if SiloMediaType.isSeries(item.type) { return item.contentId }
-        guard SiloMediaType.isEpisode(item.type),
-              let seriesId = item.seriesId, !seriesId.isEmpty else { return nil }
         return seriesId
     }
 
@@ -187,34 +146,6 @@ enum HomeSectionsMutation {
             var updated = section.replacingItems(items)
             updated.totalCount = totalCount
             return updated
-        }
-    }
-
-    private static func removingItems(
-        from sections: [ResolvedSection],
-        sectionTypes: Set<String>?,
-        where isRemoved: (SectionItem) -> Bool
-    ) -> [ResolvedSection] {
-        sections.map { section in
-            guard sectionTypes?.contains(section.sectionType.lowercased()) ?? true else {
-                return section
-            }
-
-            let items = section.items.filter { !isRemoved($0) }
-            let removedCount = section.items.count - items.count
-            guard removedCount > 0 else { return section }
-
-            return ResolvedSection(
-                id: section.id,
-                sectionType: section.sectionType,
-                title: section.title,
-                featured: section.featured,
-                itemLimit: section.itemLimit,
-                totalCount: section.totalCount.map { max(0, $0 - removedCount) },
-                isCustom: section.isCustom,
-                customized: section.customized,
-                items: items
-            )
         }
     }
 }
