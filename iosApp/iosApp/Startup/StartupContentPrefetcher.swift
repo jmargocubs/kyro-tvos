@@ -533,8 +533,13 @@ enum StartupContentPrefetcher {
             #if os(iOS) || os(tvOS)
             probe.finish(error: nil)
             #endif
-            ResponseCache.shared.set(read.response, for: CacheKey.librarySections(libraryId), fetchedAt: writeToken)
-            prefetchSectionArtwork(for: read.response, maxCount: maxSectionArtworkURLs)
+            let rows = read.response.sections.map(SiloDomainMapping.homeRow(from:))
+            ResponseCache.shared.set(
+                KyroHomeDocument(rows: rows),
+                for: CacheKey.librarySections(libraryId),
+                fetchedAt: writeToken
+            )
+            prefetchSectionArtwork(for: rows, maxCount: maxSectionArtworkURLs)
             return read
         } catch {
             flight.finish(task, value: nil)
@@ -726,7 +731,7 @@ enum StartupContentPrefetcher {
         return uniqueURLs(cards, limit: maxHomeArtworkURLs)
     }
 
-    /// Transitional library landings still arrive as `SectionsResponse`.
+    /// Helper for tests that still build transitional `ResolvedSection` fixtures.
     static func homeArtworkURLs(for sections: [ResolvedSection]) -> [URL] {
         homeArtworkURLs(for: sections.map(SiloDomainMapping.homeRow(from:)))
     }
@@ -751,11 +756,6 @@ enum StartupContentPrefetcher {
         var seen = Set<String>()
         PosterImageCache.prefetchArtwork(Array(posters.filter { !$0.url.isEmpty && seen.insert($0.url).inserted }.prefix(maxCount)))
         PosterImageCache.prefetchArtworkData(uniqueURLs(stills, limit: maxCount))
-    }
-
-    /// Library landing path still caches transitional `SectionsResponse`.
-    private static func prefetchSectionArtwork(for response: SectionsResponse, maxCount: Int) {
-        prefetchSectionArtwork(for: response.sections.map(SiloDomainMapping.homeRow(from:)), maxCount: maxCount)
     }
 
     /// The artwork a card in `section`'s row draws, by the rules that row

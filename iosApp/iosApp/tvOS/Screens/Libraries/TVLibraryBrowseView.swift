@@ -22,8 +22,7 @@ struct TVLibraryBrowseView: View {
 
     // MARK: - State
 
-    /// Clean-room rows in memory. Cache still stores ResolvedSection /
-    /// SectionsResponse this round; map to Kyro on hydrate.
+    /// Clean-room rows in memory; ResponseCache stores `KyroHomeDocument`.
     @State private var sections: [KyroHomeRow] = []
     @State private var isLoadingSections = true
     @State private var sectionsError: ErrorState? = nil
@@ -115,17 +114,23 @@ struct TVLibraryBrowseView: View {
         }
         let scopedCacheKey = mediaScope.map { CacheKey.librarySections(library.id) + ".type-\($0.rawValue)" }
         if sections.isEmpty, let scopedCacheKey,
-           let cached: (sections: [ResolvedSection], incomplete: Bool) = ResponseCache.shared.get(scopedCacheKey) {
-            sections = cached.sections.map(SiloDomainMapping.homeRow(from:))
+           let cached: (sections: [KyroHomeRow], incomplete: Bool) = ResponseCache.shared.get(scopedCacheKey) {
+            sections = cached.sections
             scopeIncomplete = cached.incomplete
         }
         if sections.isEmpty,
-           let cached: SectionsResponse = ResponseCache.shared.get(CacheKey.librarySections(library.id)) {
-            let resolved = cached.sections.map { row -> ResolvedSection in
-                guard let mediaScope else { return row }
-                return mediaScope.section(row, items: row.items.filter { mediaScope.contains($0.type) })
+           let cached: KyroHomeDocument = ResponseCache.shared.get(CacheKey.librarySections(library.id)) {
+            if let mediaScope {
+                sections = cached.rows.compactMap { row -> KyroHomeRow? in
+                    let items = row.items.filter { mediaScope.contains($0.kind.rawValue) }
+                    guard !items.isEmpty else { return nil }
+                    var filtered = row.replacingItems(items)
+                    filtered.totalCount = nil
+                    return filtered
+                }
+            } else {
+                sections = cached.rows
             }
-            sections = resolved.map(SiloDomainMapping.homeRow(from:))
         }
         isLoadingSections = true
         sectionsError = nil
@@ -149,11 +154,10 @@ struct TVLibraryBrowseView: View {
                 }
                 guard await MediaServerGate.isCurrentOwner(read.auth) else { throw HTTPError.requestIdentityChanged }
                 guard requestGeneration == loadGeneration, !Task.isCancelled else { return }
-                let resolved = scoped.map(\.section)
-                sections = resolved.map(SiloDomainMapping.homeRow(from:))
+                sections = scoped.map { SiloDomainMapping.homeRow(from: $0.section) }
                 scopeIncomplete = scoped.contains { $0.incomplete }
                 if let scopedCacheKey {
-                    ResponseCache.shared.set((sections: resolved, incomplete: scopeIncomplete), for: scopedCacheKey)
+                    ResponseCache.shared.set((sections: sections, incomplete: scopeIncomplete), for: scopedCacheKey)
                 }
             } else {
                 let read = try await StartupContentPrefetcher.fetchLibrarySectionsRead(libraryId: library.id)

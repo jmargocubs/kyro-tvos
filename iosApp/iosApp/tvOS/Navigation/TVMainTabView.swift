@@ -1065,7 +1065,7 @@ struct TVMainTabView: View {
             StartupContentPrefetcher.prefetchTVSeriesLanding(libraryId: library.id)
             return
         }
-        let cached: SectionsResponse? = ResponseCache.shared.get(
+        let cached: KyroHomeDocument? = ResponseCache.shared.get(
             CacheKey.librarySections(library.id)
         )
         guard cached == nil else { return }
