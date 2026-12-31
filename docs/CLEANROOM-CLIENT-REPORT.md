@@ -25,19 +25,19 @@ Classification unchanged (path / lineage based):
 
 | Class | Rule |
 | --- | --- |
-| `jon_original` | `Kyro/`, `MediaServer/`, clean-room `SiloAdapter/` |
+| `jon_original` | `Kyro/`, `MediaServer/`, `KyroTheme/`, clean-room `SiloAdapter/` |
 | `silo_derived` | Classic Silo Apple trees (`Networking/`, `Screens/`, …) |
 
 | Metric | Value |
 | --- | ---: |
 | Swift files under `iosApp/iosApp` | **965** (unchanged vs Round 17) |
 | Total lines | **306,740** |
-| **silo_derived** | **863 files / 271,931 lines (88.7%)** |
-| **jon_original** | **102 files / 34,809 lines (11.3%)** |
-| Round 18 HEAD | `be78ed20` (after `aae92d2a` / `930a337a` / `889228d5` / `a84addbf` / library cache) |
-| Branding | Re-verified **Kyro X** / `TVAppIcon` / `KyroXWordmark` / cast **Kyro X TV** (source; no local build this round) |
+| **silo_derived** | **862 files / 271,822 lines (88.6%)** |
+| **jon_original** | **103 files / 34,918 lines (11.4%)** |
+| Round 18 HEAD | `be78ed20` (after `aae92d2a` / `930a337a` / `889228d5` / `a84addbf` / library cache; docs follow) |
+| Branding | Re-verified **Kyro X** / `TVAppIcon` / `KyroXWordmark` / cast **Kyro X TV** (source; `SILO_TV_DISPLAY_NAME` = Kyro X; no local build this round) |
 | `Networking/` still Silo-derived | **102 files / 27,922 lines** (`SectionsResponse` wire DTOs / `CatalogListPage` / `ItemDetail` / cold `APIv2Client*` kept) |
-| Files with `MediaServerGate.silo` | **24** |
+| Files with `MediaServerGate.silo` | **27** |
 | Literal `MediaServerGate.silo.` call sites | **67** |
 | Core `SiloAPI.swift` | **73 lines** (session accessors only) |
 | Home / For You cache | `KyroHomeDocument` in ResponseCache + snapshots |
@@ -69,8 +69,9 @@ Branding is **not** counted as clean-room ownership progress.
 
 | Check | Result |
 | --- | --- |
-| Local `xcodebuild` | **Skipped** (Jon 2026-12-30 disk policy — cloud Actions only) |
-| Push | `grok/standalone-app-experiment` (triggers “Grok unsigned build”) |
+| Local `xcodebuild` | **Skipped** (Jon 2026-12-30 evening — Mac disk low; cloud Actions only) |
+| Push / cloud build | **Pending** — `git-push-guard` allowlist permits only `main` for `jmargocubs/kyro-tvos` (blocks `grok/**`). Commits local; cloud “Grok unsigned build” not triggered until push is allowed |
+| Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
 | Simulator / IPA / main | **Not run / not done** |
 
 ### Next rewrite slices
@@ -78,7 +79,7 @@ Branding is **not** counted as clean-room ownership progress.
 1. Delete unused `CatalogListPage` / cold `APIv2Catalog*` when callers are gone;
    continue shrinking `ItemDetail` bridges (Control / Downloads / Player);
    retire remaining `SectionsResponse` gate returns once wire callers map at
-   the adapter.
+   the adapter (`LibraryVideoScope.refillSections` still `ResolvedSection`).
 2. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`).
 3. Playback + Live TV.
 4. `SiloControl*` / Bonjour.
