@@ -68,7 +68,7 @@ final class DisplayRatingTests: XCTestCase {
 
     func testServerRowSurvivesTheDetailCache() throws {
         let detail = try decodeDetail(extraFields: #""ratings":[{"source":"tmdb","name":"TMDB","score":82,"display":"8.2"}]"#)
-        let cached = try JSONDecoder().decode(ItemDetail.self, from: JSONEncoder().encode(detail))
+        let cached = try JSONDecoder().decode(KyroItemDetail.self, from: JSONEncoder().encode(detail))
         XCTAssertEqual(cached.ratings, detail.ratings)
     }
 
@@ -255,10 +255,10 @@ final class DisplayRatingTests: XCTestCase {
     // MARK: Helpers
 
     /// A minimal v2 item detail with `extraFields` spliced in.
-    private func decodeDetail(extraFields: String) throws -> ItemDetail {
+    private func decodeDetail(extraFields: String) throws -> KyroItemDetail {
         let body = #"{"content_id":"movie:ratings","type":"movie","title":"Ratings","status":"available","genres":[],"keywords":[],"cast":[],"crew":[],"versions":[],"subtitles":[],\#(extraFields)}"#
         let wire = try HTTPClient.makeJSONDecoder().decode(
             APIv2CatalogRead.CatalogItemDetail.self, from: Data(body.utf8))
-        return try ItemDetail(catalog: wire)
+        return try SiloDomainMapping.itemDetail(from: wire)
     }
 }

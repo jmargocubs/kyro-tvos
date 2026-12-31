@@ -895,13 +895,19 @@ private func trailerTestDetail(
       "content_id": "movie:1",
       "type": "movie",
       "title": "Arrival",
+      "status": "available",
+      "genres": [],
+      "cast": [],
+      "crew": [],
+      "versions": [],
+      "subtitles": [],
       "overview": "\(overview)",
       "videos": [\(videos)],
       "extras": [\(extras)]
     }
     """
-    return SiloDomainMapping.itemDetail(
-        from: try! HTTPClient.makeJSONDecoder().decode(ItemDetail.self, from: Data(json.utf8))
+    return try! SiloDomainMapping.itemDetail(
+        from: HTTPClient.makeJSONDecoder().decode(APIv2CatalogRead.CatalogItemDetail.self, from: Data(json.utf8))
     )
 }
 
@@ -913,6 +919,12 @@ private func trailerTestDetailMixed() -> KyroItemDetail {
       "content_id": "movie:1",
       "type": "movie",
       "title": "Arrival",
+      "status": "available",
+      "genres": [],
+      "cast": [],
+      "crew": [],
+      "versions": [],
+      "subtitles": [],
       "overview": "base",
       "videos": [
         {"kind":"trailer","site":"vimeo","site_key":"v1","is_official":true},
@@ -921,7 +933,7 @@ private func trailerTestDetailMixed() -> KyroItemDetail {
       "extras": []
     }
     """
-    return SiloDomainMapping.itemDetail(
-        from: try! HTTPClient.makeJSONDecoder().decode(ItemDetail.self, from: Data(json.utf8))
+    return try! SiloDomainMapping.itemDetail(
+        from: HTTPClient.makeJSONDecoder().decode(APIv2CatalogRead.CatalogItemDetail.self, from: Data(json.utf8))
     )
 }

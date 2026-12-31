@@ -290,12 +290,12 @@ final class PersonalStateSyncTests: XCTestCase {
     func testDetailProjectionCarriesTheViewersFlags() throws {
         let body = #"{"content_id":"movie:one","type":"movie","title":"One","status":"available","genres":[],"keywords":[],"cast":[],"crew":[],"versions":[],"subtitles":[],"user_state":{"played":true,"is_favorite":true,"in_watchlist":false}}"#
         let wire = try HTTPClient.makeJSONDecoder().decode(APIv2CatalogRead.CatalogItemDetail.self, from: Data(body.utf8))
-        let detail = try ItemDetail(catalog: wire)
+        let detail = try SiloDomainMapping.itemDetail(from: wire)
         XCTAssertEqual(detail.userState, MediaItemUserState(played: true, isFavorite: true, inWatchlist: false))
 
         let withoutProfile = body.replacingOccurrences(
             of: #","user_state":{"played":true,"is_favorite":true,"in_watchlist":false}"#, with: "")
-        let anonymous = try ItemDetail(catalog: HTTPClient.makeJSONDecoder().decode(
+        let anonymous = try SiloDomainMapping.itemDetail(from: HTTPClient.makeJSONDecoder().decode(
             APIv2CatalogRead.CatalogItemDetail.self, from: Data(withoutProfile.utf8)))
         XCTAssertNil(anonymous.userState, "absent user_state is not read as all-false")
     }

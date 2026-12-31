@@ -578,9 +578,13 @@ final class EpisodeSpoilerMarqueeTests: XCTestCase {
         for provenance: Bool? in [true, false, nil] {
             let contentId = "enriched-spoiler-\(UUID().uuidString)"
             let backdrop = "https://img.example/enriched.jpg"
-            var fields: [String: Any] = ["contentId": contentId, "type": "episode", "title": "Pilot", "backdropUrl": backdrop]
-            if let provenance { fields["backdropIsEpisodeStill"] = provenance }
-            let detail = try JSONDecoder().decode(ItemDetail.self, from: JSONSerialization.data(withJSONObject: fields))
+            let detail = KyroItemDetail(
+                id: KyroItemID(rawValue: contentId),
+                kind: .episode,
+                title: "Pilot",
+                backdropIsEpisodeStill: provenance,
+                backdropURL: URL(string: backdrop)
+            )
             let key = CacheKey.itemDetail(contentId)
             ResponseCache.shared.set(detail, for: key)
             let model = TVFocusMarqueeModel()
@@ -619,9 +623,13 @@ final class EpisodeSpoilerMarqueeTests: XCTestCase {
     func testLateSpoilerSettingsPreservePendingBackdropRest() async throws {
         let contentId = "spoiler-rest-\(UUID().uuidString)"
         let backdrop = "https://img.example/series.jpg"
-        let detail = try JSONDecoder().decode(ItemDetail.self, from: Data("""
-            {"contentId":"\(contentId)","type":"episode","title":"Pilot","backdropUrl":"\(backdrop)","backdropIsEpisodeStill":false}
-            """.utf8))
+        let detail = KyroItemDetail(
+            id: KyroItemID(rawValue: contentId),
+            kind: .episode,
+            title: "Pilot",
+            backdropIsEpisodeStill: false,
+            backdropURL: URL(string: backdrop)
+        )
         let cacheKey = CacheKey.itemDetail(contentId)
         ResponseCache.shared.set(detail, for: cacheKey)
         let model = TVFocusMarqueeModel()

@@ -134,10 +134,10 @@ final class MetadataAIV2Tests: XCTestCase {
 
     // MARK: Machine-translated text and pending languages
 
-    private static func detail(_ extra: String) throws -> ItemDetail {
+    private static func detail(_ extra: String) throws -> KyroItemDetail {
         let json = #"{"content_id":"series-1","type":"series","status":"available","title":"Show","overview":"Eine Serie","genres":[],"cast":[],"crew":[],"subtitles":[],"versions":[]"# + extra + "}"
         let wire = try HTTPClient.makeJSONDecoder().decode(APIv2CatalogRead.CatalogItemDetail.self, from: Data(json.utf8))
-        return try ItemDetail(catalog: wire)
+        return try SiloDomainMapping.itemDetail(from: wire)
     }
 
     private static func episode(_ number: Int, season: Int = 1, extra: String = "") throws -> EpisodeListItem {

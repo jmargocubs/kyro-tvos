@@ -150,9 +150,11 @@ final class SeriesHierarchyLoadingTests: XCTestCase {
     }
 
     func testCachedOrdinaryEntryHydratesItsEpisodePageImmediately() throws {
-        let detail = try JSONDecoder().decode(ItemDetail.self, from: Data(
-            "{\"contentId\":\"\(seriesId)\",\"type\":\"series\",\"title\":\"Synthetic series\"}".utf8
-        ))
+        let detail = KyroItemDetail(
+            id: KyroItemID(rawValue: seriesId),
+            kind: .series,
+            title: "Synthetic series"
+        )
         ResponseCache.shared.set(detail, for: CacheKey.itemDetail(seriesId))
         ResponseCache.shared.set(try seasons([1]), for: CacheKey.itemSeasons(seriesId))
         ResponseCache.shared.set(try episodes([1]), for: CacheKey.itemEpisodes(seriesId: seriesId, seasonNumber: 1))
@@ -281,9 +283,11 @@ final class SeriesHierarchyLoadingTests: XCTestCase {
     // The stale-cache resume guard is the iOS branch of hydrateFromCache;
     // tvOS paints the preferred season and resumes through its own path.
     func testResumeEntryDoesNotPlayAnotherSeasonFromAStaleCache() throws {
-        let detail = try JSONDecoder().decode(ItemDetail.self, from: Data(
-            "{\"contentId\":\"\(seriesId)\",\"type\":\"series\",\"title\":\"Synthetic series\"}".utf8
-        ))
+        let detail = KyroItemDetail(
+            id: KyroItemID(rawValue: seriesId),
+            kind: .series,
+            title: "Synthetic series"
+        )
         ResponseCache.shared.set(detail, for: CacheKey.itemDetail(seriesId))
         ResponseCache.shared.set(try seasons([1]), for: CacheKey.itemSeasons(seriesId))
         ResponseCache.shared.set(try episodes([1]), for: CacheKey.itemEpisodes(seriesId: seriesId, seasonNumber: 1))

@@ -306,7 +306,7 @@ struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
     var posterThumbhash: String?
     var backdropURL: URL?
     var backdropThumbhash: String?
-    /// Parent-series artwork (iOS catalog fields; tvOS `ItemDetail` omits them).
+    /// Parent-series artwork (optional; tvOS OpenAPI detail omits them today).
     var seriesPosterURL: URL?
     var seriesPosterThumbhash: String?
     var seriesBackdropURL: URL?
@@ -340,7 +340,7 @@ struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
     var extras: [ItemExtra]?
     var machineTranslatedFields: [String]?
     var themes: ThemeSongSet?
-    /// Personal star rating (iOS catalog field; tvOS `ItemDetail` omits it).
+    /// Personal star rating (optional; tvOS OpenAPI detail omits it today).
     var userRating: Int?
 
     var played: Bool
@@ -524,7 +524,7 @@ struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
         audiobook != nil || kind == .audiobook || SiloMediaType.isAudiobook(mediaTypeKey)
     }
 
-    /// Missing forced-subtitle flag is on (same contract as `ItemDetail`).
+    /// Missing forced-subtitle flag is on (watch/catalog contract default).
     var showsForcedSubtitles: Bool { effectiveShowForcedSubtitles ?? true }
 
     var displayRatings: [DisplayRating] {

@@ -197,14 +197,16 @@ final class SiloControlNowPlayingMetadataTests: XCTestCase {
     }
 
     private static func item(type: String, poster: String?, overview: String?,
-                             seriesId: String? = nil) throws -> ItemDetail {
-        var fields: [String: Any] = ["content_id": UUID().uuidString, "type": type, "title": "Title"]
-        fields["poster_url"] = poster
-        fields["overview"] = overview
-        fields["series_id"] = seriesId
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try decoder.decode(ItemDetail.self, from: JSONSerialization.data(withJSONObject: fields))
+                             seriesId: String? = nil) throws -> KyroItemDetail {
+        KyroItemDetail(
+            id: KyroItemID(rawValue: UUID().uuidString),
+            kind: SiloDomainMapping.mediaKind(from: type),
+            mediaTypeKey: type,
+            title: "Title",
+            overview: overview,
+            posterURL: poster.flatMap(URL.init(string:)),
+            seriesID: seriesId.map(KyroItemID.init(rawValue:))
+        )
     }
 
     private static func decodeState(extraKeys: String) throws -> SiloControlPlaybackState {

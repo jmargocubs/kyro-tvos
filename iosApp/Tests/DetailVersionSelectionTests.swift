@@ -887,14 +887,22 @@ final class DetailVersionSelectionTests: XCTestCase {
         XCTAssertTrue(version.credits?.end == 1500.0)
     }
 
-    func testAudiobookDetailAndPresentationFieldsDecode() {
+    func testAudiobookDetailAndPresentationFieldsDecode() throws {
         let json = """
         {
           "content_id": "book-1",
           "type": "audiobook",
           "title": "The Test Book",
+          "status": "available",
+          "genres": [],
+          "cast": [],
+          "crew": [],
+          "subtitles": [],
           "user_data": {
             "played": false,
+            "watched_count": 0,
+            "unplayed_count": 1,
+            "in_progress_count": 1,
             "position_seconds": 95,
             "duration_seconds": 1800
           },
@@ -902,15 +910,23 @@ final class DetailVersionSelectionTests: XCTestCase {
             "authors": [{ "name": "Ada Writer" }],
             "narrators": [{ "name": "Nia Voice" }],
             "publisher": "Silo Press",
-            "total_duration_seconds": 1800
+            "total_duration_seconds": 1800,
+            "other_narrations": [],
+            "related": { "also_by_author": [], "similar": [] }
           },
           "versions": [
             {
-              "file_id": 7,
+              "file_id": "7",
               "file_name": "Part 1.m4b",
+              "resolution": "",
+              "codec_video": "",
               "codec_audio": "aac",
+              "hdr": false,
               "container": "m4b",
+              "file_size": 1,
               "duration": 900,
+              "bitrate": 1,
+              "added_at": "2026-09-05T12:00:00.123Z",
               "presentation_kind": "audiobook_part",
               "presentation_group_key": "book-1",
               "presentation_part_index": 1,
@@ -919,10 +935,11 @@ final class DetailVersionSelectionTests: XCTestCase {
           ]
         }
         """
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-
-        let detail = try! decoder.decode(ItemDetail.self, from: Data(json.utf8))
+        let wire = try HTTPClient.makeJSONDecoder().decode(
+            APIv2CatalogRead.CatalogItemDetail.self,
+            from: Data(json.utf8)
+        )
+        let detail = try SiloDomainMapping.itemDetail(from: wire)
 
         XCTAssertTrue(detail.type == "audiobook")
         XCTAssertTrue(detail.audiobook?.authors.first?.name == "Ada Writer")

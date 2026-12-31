@@ -137,11 +137,9 @@ final class MetadataRequestPool: Sendable {
             freshnessDiscriminator: freshnessDiscriminator
         )
         return try await itemDetailFlights.value(for: key) {
-            SiloDomainMapping.itemDetail(
-                from: try await self.catalog.itemDetailDocument(
-                    contentId: contentId,
-                    libraryId: libraryId
-                )
+            try await self.catalog.itemDetailDocument(
+                contentId: contentId,
+                libraryId: libraryId
             )
         }
     }

@@ -64,7 +64,7 @@ final class LibraryDetailScopeTests: XCTestCase {
             let wire = try await api.apiV2Client.catalogItem(
                 id: "movie", libraryId: "7", artwork: [:], auth: auth
             )
-            let detail = try ItemDetail(catalog: wire)
+            let detail = try SiloDomainMapping.itemDetail(from: wire)
             XCTAssertEqual((detail.versions ?? []).map(\.fileId), versions.count == 1 ? [71] : [71, 81])
             let watchBody = watchJSON.replacingOccurrences(of: #""versions":[]"#, with: #""versions":[\#(versions.joined(separator: ","))]"#)
                 .replacingOccurrences(of: #""duration":"#, with: #""duration_seconds":"#)
@@ -128,8 +128,11 @@ final class LibraryDetailScopeTests: XCTestCase {
         defer { cache.removeItemMetadata(contentId: id) }
         for libraryId: Int? in [nil, 7, 8] {
             let label = libraryId.map(String.init) ?? "global"
-            let json = #"{"contentId":"\#(id)","type":"movie","title":"\#(label)"}"#
-            let item = try JSONDecoder().decode(ItemDetail.self, from: Data(json.utf8))
+            let item = KyroItemDetail(
+                id: KyroItemID(rawValue: id),
+                kind: .movie,
+                title: label
+            )
             cache.set(item, for: CacheKey.itemDetail(id, libraryId: libraryId))
         }
         for libraryId: Int? in [nil, 7, 8, 9] {
@@ -139,7 +142,7 @@ final class LibraryDetailScopeTests: XCTestCase {
         }
         cache.removeItemMetadata(contentId: id)
         for libraryId: Int? in [nil, 7, 8] {
-            let cached: ItemDetail? = cache.get(CacheKey.itemDetail(id, libraryId: libraryId))
+            let cached: KyroItemDetail? = cache.get(CacheKey.itemDetail(id, libraryId: libraryId))
             XCTAssertNil(cached)
         }
     }
@@ -265,8 +268,12 @@ final class LibraryDetailScopeTests: XCTestCase {
         let store = TVContinueWatchingPlaybackMetadataStore.shared
         for libraryId: Int? in [nil, 7, 8] {
             let label = libraryId.map(String.init) ?? "global"
-            let detail = try JSONDecoder().decode(ItemDetail.self, from: Data(
-                #"{"contentId":"\#(id)","type":"movie","title":"\#(label)","contentRating":"\#(label)"}"#.utf8))
+            let detail = KyroItemDetail(
+                id: KyroItemID(rawValue: id),
+                kind: .movie,
+                title: label,
+                contentRating: label
+            )
             cache.set(detail, for: CacheKey.itemDetail(id, libraryId: libraryId))
         }
         // Revisit Home after both libraries to exercise the store's retained

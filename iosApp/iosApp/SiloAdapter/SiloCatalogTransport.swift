@@ -208,8 +208,8 @@ actor SiloCatalogTransport {
 
     // MARK: - Transitional catalog documents (UI still on Silo DTOs)
 
-    /// OpenAPI `GET /api/v2/catalog/items/{id}` → wire `ItemDetail` (adapter maps to Kyro).
-    func itemDetailDocument(contentId: String, libraryId: Int? = nil) async throws -> ItemDetail {
+    /// OpenAPI `GET /api/v2/catalog/items/{id}` → `KyroItemDetail` (maps inside adapter).
+    func itemDetailDocument(contentId: String, libraryId: Int? = nil) async throws -> KyroItemDetail {
         let auth = try await captureAuth()
         var query = await ImageSizeCapability.shared.requestQueryForImageRequest(.detail)
         if let libraryId { query["library_id"] = String(libraryId) }
@@ -223,7 +223,7 @@ actor SiloCatalogTransport {
             throw SiloWireHTTPError.badStatus(code: 500, body: "incomplete catalog item")
         }
         try await requireCurrentOwner(auth)
-        return try ItemDetail(catalog: wire)
+        return try SiloDomainMapping.itemDetail(from: wire)
     }
 
     /// OpenAPI seasons collection for a series → `SeasonsResponse`.

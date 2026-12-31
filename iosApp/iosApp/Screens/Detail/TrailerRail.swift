@@ -5,7 +5,7 @@ import Foundation
 ///
 /// `Identifiable` ids are stable across refetches — remotes key off the
 /// site reference, locals off their own `contentId` — so SwiftUI keeps card
-/// identity when a poll swaps in a new `ItemDetail`. The two cases are
+/// identity when a poll swaps in a new detail document. The two cases are
 /// namespaced so a local extra whose contentId happens to collide with a
 /// YouTube key cannot shadow it.
 enum TrailerRailEntry: Identifiable, Hashable {

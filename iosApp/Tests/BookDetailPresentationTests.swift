@@ -185,13 +185,49 @@ final class BookDetailPresentationTests: XCTestCase {
     // MARK: - Fixtures
 
     private func audiobook(title: String, extra: String = "", audiobook: String = "") throws -> KyroItemDetail {
-        let json = """
-        {\(extra)"content_id":"book","type":"audiobook","title":"\(title)","audiobook":{\(audiobook)}}
-        """
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return SiloDomainMapping.itemDetail(
-            from: try decoder.decode(ItemDetail.self, from: Data(json.utf8))
+        var body: [String: Any] = [
+            "content_id": "book",
+            "type": "audiobook",
+            "title": title,
+            "status": "available",
+            "genres": [] as [String],
+            "cast": [] as [Any],
+            "crew": [] as [Any],
+            "versions": [] as [Any],
+            "subtitles": [] as [Any],
+        ]
+        if !extra.isEmpty {
+            let wrapped = "{\(extra.trimmingCharacters(in: CharacterSet(charactersIn: ",")))}"
+            let extras = try XCTUnwrap(
+                JSONSerialization.jsonObject(with: Data(wrapped.utf8)) as? [String: Any]
+            )
+            body.merge(extras) { _, new in new }
+        }
+        if var userData = body["user_data"] as? [String: Any] {
+            userData["watched_count"] = userData["watched_count"] ?? 0
+            userData["unplayed_count"] = userData["unplayed_count"] ?? 1
+            userData["in_progress_count"] = userData["in_progress_count"]
+                ?? ((userData["position_seconds"] as? Double).map { $0 > 0 ? 1 : 0 } ?? 0)
+            body["user_data"] = userData
+        }
+        var audiobookBody: [String: Any] = [
+            "authors": [] as [Any],
+            "narrators": [] as [Any],
+            "other_narrations": [] as [Any],
+            "related": ["also_by_author": [] as [Any], "similar": [] as [Any]],
+            "total_duration_seconds": 0,
+        ]
+        if !audiobook.isEmpty {
+            let wrapped = "{\(audiobook.trimmingCharacters(in: CharacterSet(charactersIn: ",")))}"
+            let extras = try XCTUnwrap(
+                JSONSerialization.jsonObject(with: Data(wrapped.utf8)) as? [String: Any]
+            )
+            audiobookBody.merge(extras) { _, new in new }
+        }
+        body["audiobook"] = audiobookBody
+        let data = try JSONSerialization.data(withJSONObject: body)
+        return try SiloDomainMapping.itemDetail(
+            from: HTTPClient.makeJSONDecoder().decode(APIv2CatalogRead.CatalogItemDetail.self, from: data)
         )
     }
 }

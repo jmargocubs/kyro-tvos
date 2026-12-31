@@ -13,7 +13,7 @@ final class CatalogV2Tests: XCTestCase {
         body["poster_is_episode_still"] = true
         body["backdrop_is_episode_still"] = false
         let wire = try decoder.decode(APIv2CatalogRead.CatalogItemDetail.self, from: JSONSerialization.data(withJSONObject: body))
-        let detail = try ItemDetail(catalog: wire)
+        let detail = try SiloDomainMapping.itemDetail(from: wire)
         XCTAssertEqual(detail.posterIsEpisodeStill, true)
         XCTAssertEqual(detail.backdropIsEpisodeStill, false)
 
@@ -367,7 +367,7 @@ final class CatalogV2Tests: XCTestCase {
 
     func testReadProjectionPreservesAudioFilesChaptersAndResume() throws {
         let wire = try HTTPClient.makeJSONDecoder().decode(APIv2CatalogRead.CatalogItemDetail.self, from: Data(playableDetail().utf8))
-        let detail = try ItemDetail(catalog: wire)
+        let detail = try SiloDomainMapping.itemDetail(from: wire)
         let context = try XCTUnwrap(AudiobookPlaybackContext(detail: detail))
         XCTAssertEqual(context.tracks.map(\.fileId), [41])
         XCTAssertEqual(context.totalDurationSeconds, 90)
@@ -399,7 +399,7 @@ final class CatalogV2Tests: XCTestCase {
             APIv2CatalogRead.CatalogItemDetail.self,
             from: data
         )
-        let variant = try XCTUnwrap(ItemDetail(catalog: wire).playbackVariants?.first)
+        let variant = try XCTUnwrap(SiloDomainMapping.itemDetail(from: wire).playbackVariants?.first)
 
         XCTAssertEqual(variant.variantId, "directors-cut")
         XCTAssertEqual(variant.partCount, 2)
@@ -413,7 +413,7 @@ final class CatalogV2Tests: XCTestCase {
         let decoder = HTTPClient.makeJSONDecoder()
         for id in ["opaque-file", "0", "-1", "999999999999999999999999999999"] {
             let wire = try decoder.decode(APIv2CatalogRead.CatalogItemDetail.self, from: Data(playableDetail(fileID: id).utf8))
-            XCTAssertThrowsError(try ItemDetail(catalog: wire)) { error in
+            XCTAssertThrowsError(try SiloDomainMapping.itemDetail(from: wire)) { error in
                 guard case APIv2Error.unsupportedCatalogReadValue = error else { return XCTFail("Unexpected \(error)") }
             }
         }

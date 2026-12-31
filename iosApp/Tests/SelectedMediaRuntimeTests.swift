@@ -16,8 +16,8 @@ final class SelectedMediaRuntimeTests: XCTestCase {
         [{
           "variant_id":"multipart","part_count":2,"total_duration":6600,
           "parts":[
-            {"part_index":0,"versions":[{"file_id":1,"duration":3600}]},
-            {"part_index":1,"versions":[{"file_id":3,"duration":3000}]}
+            {"part_index":0,"versions":[\(Self.minimalWireVersion(fileId: 1, duration: 3600))]},
+            {"part_index":1,"versions":[\(Self.minimalWireVersion(fileId: 3, duration: 3000))]}
           ]
         }]
         """)
@@ -32,7 +32,7 @@ final class SelectedMediaRuntimeTests: XCTestCase {
         let detail = try decodedDetail(playbackVariants: """
         [{
           "variant_id":"single","part_count":1,"total_duration":99999,
-          "parts":[{"part_index":0,"versions":[{"file_id":2,"duration":15060}]}]
+          "parts":[{"part_index":0,"versions":[\(Self.minimalWireVersion(fileId: 2, duration: 15060))]}]
         }]
         """)
 
@@ -143,28 +143,33 @@ final class SelectedMediaRuntimeTests: XCTestCase {
     }
 #endif
 
-    private func decodedDetail(playbackVariants: String? = "[]") throws -> ItemDetail {
+    private func decodedDetail(playbackVariants: String? = "[]") throws -> KyroItemDetail {
         let variantsField = playbackVariants.map { ",\"playback_variants\":\($0)" } ?? ""
         let json = """
         {
-          "content_id":"movie","type":"movie","title":"Once Upon a Time in America","runtime":229,
+          "content_id":"movie","type":"movie","title":"Once Upon a Time in America","status":"available",
+          "genres":[],"cast":[],"crew":[],"subtitles":[],"runtime":229,
           "versions":[
             {
-              "file_id":1,"duration":13740,"resolution":"1080p","codec_video":"h264","codec_audio":"aac",
+              "file_id":"1","duration":13740,"resolution":"1080p","codec_video":"h264","codec_audio":"aac",
+              "hdr":false,"container":"mkv","file_size":1,"bitrate":1,"added_at":"2026-09-05T12:00:00.123Z",
               "audio_tracks":[{"codec":"aac","language":"eng","channels":2,"default":true}]
             },
             {
-              "file_id":2,"duration":15060,"resolution":"2160p","codec_video":"hevc","codec_audio":"truehd","hdr":true,
-              "video_tracks":[{"codec":"hevc","dolby_vision":"Profile 8","hdr":true}],
-              "audio_tracks":[{"codec":"truehd","language":"eng","channel_layout":"7.1","channels":8,"default":true}],
-              "subtitle_tracks":[{"index":0,"codec":"srt","language":"eng"}]
+              "file_id":"2","duration":15060,"resolution":"2160p","codec_video":"hevc","codec_audio":"truehd","hdr":true,
+              "container":"mkv","file_size":1,"bitrate":1,"added_at":"2026-09-05T12:00:00.123Z",
+              "video_tracks":[{"codec":"hevc","dolby_vision":"Profile 8"}],
+              "audio_tracks":[{"codec":"truehd","language":"eng","layout":"7.1","channels":8,"default":true}],
+              "subtitle_tracks":[{"index":0,"codec":"srt","language":"eng","forced":false,"hearing_impaired":false,"default":false,"external":false}]
             }
           ]\(variantsField)
         }
         """
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try decoder.decode(ItemDetail.self, from: Data(json.utf8))
+        let wire = try HTTPClient.makeJSONDecoder().decode(
+            APIv2CatalogRead.CatalogItemDetail.self,
+            from: Data(json.utf8)
+        )
+        return try SiloDomainMapping.itemDetail(from: wire)
     }
 
     private func version(fileId: Int, duration: Double) -> FileVersion {
@@ -184,5 +189,9 @@ final class SelectedMediaRuntimeTests: XCTestCase {
             subtitleTracks: nil,
             chapters: nil
         )
+    }
+
+    private static func minimalWireVersion(fileId: Int, duration: Int) -> String {
+        #"{"file_id":"\#(fileId)","duration":\#(duration),"resolution":"1080p","codec_video":"h264","codec_audio":"aac","hdr":false,"container":"mkv","file_size":1,"bitrate":1,"added_at":"2026-09-05T12:00:00.123Z"}"#
     }
 }

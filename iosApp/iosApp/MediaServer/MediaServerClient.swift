@@ -36,7 +36,7 @@ protocol MediaServerClient: Actor {
     /// Transitional library list for screens still on `LibrariesResponse`.
     func librariesDocument() async throws -> LibrariesResponse
     func item(id: KyroItemID) async throws -> KyroMediaItem
-    /// Catalog item detail as Kyro; adapter maps wire `ItemDetail` / OpenAPI document.
+    /// Catalog item detail as Kyro; adapter maps OpenAPI `CatalogItemDetail`.
     func itemDetailDocument(contentId: String, libraryId: Int?) async throws -> KyroItemDetail
     func search(query: String, limit: Int) async throws -> [KyroMediaItem]
     func searchPage(query: String, type: String?, limit: Int, cursor: String?) async throws -> KyroCatalogPage

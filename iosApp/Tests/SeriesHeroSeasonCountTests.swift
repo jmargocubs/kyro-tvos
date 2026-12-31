@@ -53,12 +53,13 @@ final class SeriesHeroSeasonCountTests: XCTestCase {
         return try Season(catalog: HTTPClient.makeJSONDecoder().decode(APIv2CatalogRead.Season.self, from: data))
     }
 
-    private func seriesDetail(seasonCount: Int) throws -> ItemDetail {
-        let json = """
-        {"content_id":"series","type":"series","title":"Show","year":2008,"season_count":\(seasonCount),"versions":[]}
-        """
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try decoder.decode(ItemDetail.self, from: Data(json.utf8))
+    private func seriesDetail(seasonCount: Int) throws -> KyroItemDetail {
+        KyroItemDetail(
+            id: KyroItemID(rawValue: "series"),
+            kind: .series,
+            title: "Show",
+            year: 2008,
+            seasonCount: seasonCount
+        )
     }
 }

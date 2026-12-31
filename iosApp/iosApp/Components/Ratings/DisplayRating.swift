@@ -87,12 +87,4 @@ extension DisplayRating {
     }
 }
 
-extension ItemDetail {
-    /// The ratings row a title page shows: the server's list, or, from an
-    /// older server that sends none, IMDb then TMDB from the detail's fields.
-    var displayRatings: [DisplayRating] {
-        ratings ?? DisplayRating.fallback(imdb: ratingImdb, tmdb: ratingTmdb)
-    }
-}
-
 // `KyroItemDetail.displayRatings` lives on the clean-room type itself.

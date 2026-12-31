@@ -22,13 +22,14 @@ final class PhoneHeroEyebrowTests: XCTestCase {
         XCTAssertNil(PhoneHeroMetadata.eyebrow(from: try series(status: "", showStatus: "")))
     }
 
-    private func series(status: String?, showStatus: String?) throws -> ItemDetail {
-        var fields = [#""content_id":"series-tvdb-81189""#, #""type":"series""#, #""title":"Breaking Bad""#]
-        if let status { fields.append(#""status":"\#(status)""#) }
-        if let showStatus { fields.append(#""show_status":"\#(showStatus)""#) }
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try decoder.decode(ItemDetail.self, from: Data("{\(fields.joined(separator: ","))}".utf8))
+    private func series(status: String?, showStatus: String?) throws -> KyroItemDetail {
+        KyroItemDetail(
+            id: KyroItemID(rawValue: "series-tvdb-81189"),
+            kind: .series,
+            title: "Breaking Bad",
+            status: status,
+            showStatus: showStatus
+        )
     }
 }
 #endif

@@ -3,91 +3,17 @@ import Foundation
 /// Explicit projection into existing presentation models. Numeric IDs remain a
 /// legacy consumer boundary: reject unsupported opaque values rather than using
 /// zero, dropping versions, or changing the watch transport decoder.
-private func catalogLegacyID(_ value: String) throws -> Int {
+/// Shared with `SiloDomainMapping.itemDetail(from:)` (OpenAPI → Kyro).
+func catalogLegacyID(_ value: String) throws -> Int {
     guard let number = Int(value), number > 0, String(number) == value else {
         throw APIv2Error.unsupportedCatalogReadValue
     }
     return number
 }
 
-private func catalogLegacyInt(_ value: Int64) throws -> Int {
+func catalogLegacyInt(_ value: Int64) throws -> Int {
     guard let number = Int(exactly: value) else { throw APIv2Error.unsupportedCatalogReadValue }
     return number
-}
-
-extension ItemDetail {
-    init(catalog value: APIv2CatalogRead.CatalogItemDetail) throws {
-        self.contentId = value.contentId
-        self.type = value.`type`
-        self.status = value.status
-        self.title = value.title
-        self.sortTitle = value.sortTitle
-        self.originalTitle = value.originalTitle
-        self.originalLanguage = value.originalLanguage
-        self.showStatus = value.showStatus
-        self.year = try value.year.map { try catalogLegacyInt($0) }
-        self.overview = value.overview
-        self.tagline = value.tagline
-        self.runtime = try value.runtime.map { try catalogLegacyInt($0) }
-        self.contentRating = value.contentRating
-        self.advisoryAge = try value.advisoryAge.map { try catalogLegacyInt($0) }
-        self.advisorySource = value.advisorySource
-        self.genres = value.genres
-        self.ratingImdb = value.ratingImdb
-        self.ratingTmdb = value.ratingTmdb
-        self.ratingRtCritic = try value.ratingRtCritic.map { try catalogLegacyInt($0) }
-        self.ratingRtAudience = try value.ratingRtAudience.map { try catalogLegacyInt($0) }
-        self.ratings = value.ratings?.map {
-            DisplayRating(source: $0.source, name: $0.name, score: $0.score, display: $0.display)
-        }
-        self.imdbId = value.imdbId
-        self.tmdbId = value.tmdbId
-        self.tvdbId = value.tvdbId
-        self.cast = try value.cast.map { try CastMember(catalog: $0) }
-        self.crew = value.crew.map { CrewMember(catalog: $0) }
-        self.studios = value.studios
-        self.networks = value.networks
-        self.countries = value.countries
-        self.releaseDate = value.releaseDate
-        self.firstAirDate = value.firstAirDate
-        self.lastAirDate = value.lastAirDate
-        self.posterThumbhash = value.posterThumbhash
-        self.backdropThumbhash = value.backdropThumbhash
-        self.seasonCount = try value.seasonCount.map { try catalogLegacyInt($0) }
-        self.seriesId = value.seriesId
-        self.seriesTitle = value.seriesTitle
-        self.seasonNumber = try value.seasonNumber.map { try catalogLegacyInt($0) }
-        self.episodeNumber = try value.episodeNumber.map { try catalogLegacyInt($0) }
-        self.episodeCount = try value.episodeCount.map { try catalogLegacyInt($0) }
-        self.airDate = value.airDate
-        self.isSpecials = value.isSpecials
-        self.userData = try value.userData.map { try LeafItemUserData(catalog: $0) }
-        self.versions = try value.versions.map { try FileVersion(catalog: $0) }
-        self.playbackVariants = try value.playbackVariants.map { variants in
-            try variants.map { try PlaybackVariant(catalog: $0) }
-        }
-        self.subtitles = value.subtitles.map { SubtitleInfoBasic(catalog: $0) }
-        self.intro = value.intro.map { TimeRange(catalog: $0) }
-        self.credits = value.credits.map { TimeRange(catalog: $0) }
-        self.effectiveSubtitleMode = value.effectiveSubtitleMode
-        self.effectiveShowForcedSubtitles = value.effectiveShowForcedSubtitles
-        self.effectiveSubtitleTrackSignature = value.effectiveSubtitleTrackSignature.map { SubtitleTrackSignature(catalog: $0) }
-        self.overlaySummary = value.overlaySummary.map { OverlaySummary(catalog: $0) }
-        self.audiobook = try value.audiobook.map { try AudiobookDetail(catalog: $0) }
-        self.pendingTranslationLanguage = value.pendingTranslationLanguage
-        self.machineTranslatedFields = value.machineTranslatedFields
-        self.themes = value.themes
-        self.videos = value.videos.map { $0.map { ItemVideo(catalog: $0) } }
-        self.extras = try value.extras.map { try $0.map { try ItemExtra(catalog: $0) } }
-        self.userState = value.userState.map {
-            MediaItemUserState(played: $0.played, isFavorite: $0.isFavorite, inWatchlist: $0.inWatchlist)
-        }
-        self.posterIsEpisodeStill = value.posterIsEpisodeStill
-        self.backdropIsEpisodeStill = value.backdropIsEpisodeStill
-        self.posterUrl = value.posterUrl
-        self.backdropUrl = value.backdropUrl
-        self.logoUrl = value.logoUrl
-    }
 }
 
 extension PlaybackVariant {

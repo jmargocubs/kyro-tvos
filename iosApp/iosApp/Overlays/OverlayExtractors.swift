@@ -1,7 +1,7 @@
 import Foundation
 
 /// An API item shape that carries the fields the overlay badges read.
-/// `BrowseItem`, `SectionItem` and `ItemDetail` declare them with the same
+/// `BrowseItem`, `SectionItem` and `KyroItemDetail` declare them with the same
 /// names and types, so one mapper serves all three.
 protocol OverlayDataSource {
     var overlaySummary: OverlaySummary? { get }
@@ -22,7 +22,6 @@ protocol OverlayDataSource {
 
 extension BrowseItem: OverlayDataSource {}
 extension SectionItem: OverlayDataSource {}
-extension ItemDetail: OverlayDataSource {}
 extension KyroItemDetail: OverlayDataSource {}
 
 /// Maps API item shapes onto the flat `OverlayData` bag the renderer

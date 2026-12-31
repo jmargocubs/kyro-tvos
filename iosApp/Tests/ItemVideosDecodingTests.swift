@@ -6,7 +6,7 @@
 //  item detail and the `POST /api/v2/catalog/items/{id}/trailers/refresh`
 //  response. Item detail starts from the vendored server fixture for
 //  `GET /api/v2/catalog/items/{id}` and runs through the same decode and
-//  `ItemDetail(catalog:)` projection as `SiloAPI.itemDetail`, so a drift in
+//  `SiloDomainMapping.itemDetail(from:)` projection, so a drift in
 //  the wire model or the projection fails here rather than silently
 //  emptying the rail on a device.
 //
@@ -18,12 +18,12 @@ import Foundation
 final class ItemVideosDecodingTests: XCTestCase {
 
     /// The server fixture with `members` replacing its top-level members.
-    private func detail(setting members: [String: Any] = [:]) throws -> ItemDetail {
+    private func detail(setting members: [String: Any] = [:]) throws -> KyroItemDetail {
         let body = try APIv2FixtureTestSupport.mutatedBody(named: "get_catalog_item_ok", bundleClass: Self.self) {
             $0.merge(members) { $1 }
         }
         let wire = try HTTPClient.makeJSONDecoder().decode(APIv2CatalogRead.CatalogItemDetail.self, from: body)
-        return try ItemDetail(catalog: wire)
+        return try SiloDomainMapping.itemDetail(from: wire)
     }
 
     // MARK: - videos[] / extras[]

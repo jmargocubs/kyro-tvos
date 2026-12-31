@@ -40,12 +40,12 @@ final class ThemeSongsV2Tests: XCTestCase {
         APIv2FixtureTestSupport.text(named: name, bundleClass: Self.self, setting: members)
     }
 
-    private func detail(setting members: [String: Any] = [:]) throws -> ItemDetail {
+    private func detail(setting members: [String: Any] = [:]) throws -> KyroItemDetail {
         let body = try APIv2FixtureTestSupport.mutatedBody(named: "get_catalog_item_ok", bundleClass: Self.self) {
             $0.merge(members) { $1 }
         }
         let wire = try HTTPClient.makeJSONDecoder().decode(APIv2CatalogRead.CatalogItemDetail.self, from: body)
-        return try ItemDetail(catalog: wire)
+        return try SiloDomainMapping.itemDetail(from: wire)
     }
 
     func testItemDetailCarriesTheServerResolvedThemeSet() throws {
@@ -63,7 +63,7 @@ final class ThemeSongsV2Tests: XCTestCase {
             $0.removeValue(forKey: "themes")
         }
         let wire = try HTTPClient.makeJSONDecoder().decode(APIv2CatalogRead.CatalogItemDetail.self, from: body)
-        XCTAssertNil(try ItemDetail(catalog: wire).themes)
+        XCTAssertNil(try SiloDomainMapping.itemDetail(from: wire).themes)
     }
 
     // MARK: Capability
