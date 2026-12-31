@@ -34,7 +34,7 @@ Classification unchanged (path / lineage based):
 | Total lines | **306,693** (−63 vs Round 29) |
 | **silo_derived** | **862 files / 270,372 lines (88.2%)** |
 | **jon_original** | **105 files / 36,321 lines (11.8%)** |
-| Round 30 HEAD | `83f20048` (card KyroTechOverlay + KyroAudioTrackSignature) |
+| Round 30 HEAD | `83f20048` (card KyroTechOverlay + KyroAudioTrackSignature); docs tip `526fd0d1` |
 | Branding | Re-verified **Kyro X** / `TVAppIcon` / `AppBrand.name` (source; no local build this round) |
 | `Networking/` still Silo-derived | **102 files / 26,605 lines** (−67; deleted app-tree `OverlaySummary` + `AudioTrackSignature`; cold `APIv2Catalog*` kept; transitional `BrowseItem` / `SectionItem` remain) |
 | Files with `MediaServerGate.silo` | **27** |
