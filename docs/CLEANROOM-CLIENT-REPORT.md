@@ -17,6 +17,64 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 14 — Home → KyroHomeRow (+ branding verify)
+
+### Inventory (measured at HEAD pending build)
+
+| Metric | Value |
+| --- | ---: |
+| Round 14 commits | `cf2ceb28` → `ad638416` (domain, ViewModel, Home UI, tests) |
+| Branding | Re-verified **Kyro X** / `TVAppIcon` / `KyroXWordmark` / cast **Kyro X TV** (not ownership progress) |
+| Home VM | `HomeViewModel.sections: [KyroHomeRow]`; cache still `SectionsResponse` with map at hydrate/apply |
+| Home UI | `SectionRow` / `MediaRow` / `HomeFeed*` / `MacFeaturedHero` on Kyro types |
+| Non-Home | Browse / Recommendations / `TVSkylineSectionFeed` map `ResolvedSection`→`KyroHomeRow` at `SectionRow` |
+| Kept | `SectionsResponse` / `CatalogListPage` / `ItemDetail` (not deleted this round) |
+| Platform absences | No `SectionCatalog*` / `DetailSeed` / `AppLanguage.serverText` (displayTitle = server title); minimal `SectionRowLimit.cards` |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**.
+Round 14 does **not** claim “not a fork.” Branding is **not** clean-room ownership
+progress. Path-based derived % remains dominated by `Screens/*` Silo history.
+
+### Clean-room slice landed
+
+Mirrored iOS Round 14: enrich `KyroHomeRow` + `backdropThumbhash`;
+`SiloDomainMapping.homeRow(from:)` / `item(from: SectionItem)` /
+`resolvedSection(from:)`; Home dismissal/mutation Kyro overloads; Home UI on
+`KyroHomeRow` / `KyroMediaItem`. Prefetcher + Player On Deck map at MediaRow.
+Transitional `SectionCollectionCard` type added for collections payload parity
+(tvOS Home does not yet render collection poster rows).
+
+### Branding (verified, not ownership progress)
+
+| Check | Result |
+| --- | --- |
+| `SILO_TV_DISPLAY_NAME` / `CFBundleDisplayName` | **Kyro X** |
+| SpringBoard icon | `TVAppIcon` (not `KyroAppIcon`) |
+| Runtime wordmark | `KyroXWordmark` |
+| Cast remote fallbacks | **Kyro X TV** |
+| Settings chrome | **Kyro X** / **Kyro X TV** as appropriate |
+| Internal `PRODUCT_NAME` | `KyroTV` (unchanged) |
+| Legacy `KyroAppIcon` | Present in assets but **unused** by `project.yml` |
+
+### Build evidence (Round 14)
+
+| Check | Result |
+| --- | --- |
+| `xcodegen generate` | Pending (sequenced after iOS `xcodebuild`) |
+| Unsigned tvOS | **Blocked** — competing iOS `xcodebuild` held the Mac build slot; code committed |
+| Simulator / IPA / push / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Prefer `MediaServerGate.homeRows()` end-to-end while keeping prefetcher/cache.
+2. Retire transitional `ItemDetail` / `CatalogListPage` / `SectionsResponse`
+   when Detail (and remaining Person/Collections VMs) are Kyro-native.
+3. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`).
+4. Playback + Live TV.
+5. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 13 — Catalog grids → KyroMediaItem (+ Kyro X chrome)
 
 ### Inventory (measured at HEAD `0cd13cae`)
