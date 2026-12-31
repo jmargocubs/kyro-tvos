@@ -801,6 +801,7 @@
 		367D8E43F93B4DF8F7B64A01 /* LiveTVFoundationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E84709F200589508EC639A /* LiveTVFoundationTests.swift */; };
 		36994B6FCA554D1563E98029 /* LetterboxdFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1349211C97A218135B2AFE6 /* LetterboxdFeed.swift */; };
 		36B35012A1F8E478ED79E143 /* DiagnosticsPromptReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E7FE236402444ED40E0AA5C /* DiagnosticsPromptReviewView.swift */; };
+		36B84BA92C818EFA5DA32C44 /* SectionRowLimit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5A2557D266D0CAEFA6A854B /* SectionRowLimit.swift */; };
 		36B86D941B333CFEB880CAF2 /* PhoneEpisodeFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B2BB0970B7E22CC72BDFBAC /* PhoneEpisodeFormatting.swift */; };
 		36C43CF260D40D6FDCB69589 /* attr-registry.json in Resources */ = {isa = PBXBuildFile; fileRef = 33205AA7158E11A3A0B2B34E /* attr-registry.json */; };
 		36CD230BF46E5D7EA2DC17E0 /* TVHeldSettingChangesRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB608161BE012EAA5D4593C5 /* TVHeldSettingChangesRows.swift */; };
@@ -864,6 +865,7 @@
 		3B2CFDD2DC4B6F3BC9770063 /* SiloFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52F15CC3B7ADF5084E0F7080 /* SiloFrame.swift */; };
 		3B3DAC2E2E99CED15C8DDA5D /* PairingProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = F43087893427AFB08708979E /* PairingProtocol.swift */; };
 		3B446E149DC14BFDC52EC8EE /* DownloadBackgroundRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1251AED4961EA4C576BB96F /* DownloadBackgroundRefresh.swift */; };
+		3B5FDB1B63AD0CAE57D2392D /* SectionRowLimit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5A2557D266D0CAEFA6A854B /* SectionRowLimit.swift */; };
 		3B8073819E0C5F72980A5914 /* WatchPartySpoilerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A1E93299F5C4E620301722 /* WatchPartySpoilerTests.swift */; };
 		3B88628C38D4B13BFCC35CD7 /* EpisodeSpoilerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E90D0D3F4ECE652B12E3795 /* EpisodeSpoilerTests.swift */; };
 		3B9526DC077F635223B614DE /* KyroTVSportsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C42AD038A87DE1C751F544D9 /* KyroTVSportsTests.swift */; };
@@ -1939,6 +1941,7 @@
 		83E9997EDC6A1DA372DD584F /* APIv2Client+Progress.swift in Sources */ = {isa = PBXBuildFile; fileRef = F939E7967BF0B86850D078A5 /* APIv2Client+Progress.swift */; };
 		83F66EA795711EC180154BCC /* PhoneDetailActionRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DED4D45B5D9C7512AAC82E2 /* PhoneDetailActionRow.swift */; };
 		83FC698F9275D0B9230ADD4D /* DeviceLoginModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E76D63BACBF84F9E0A866C6 /* DeviceLoginModels.swift */; };
+		840500DA6D4F37CF2BB38B60 /* SectionRowLimit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5A2557D266D0CAEFA6A854B /* SectionRowLimit.swift */; };
 		8422826A08D75FBBF23F6A2F /* DownloadGrouping.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6709E1E4E22BB04AEBBA70 /* DownloadGrouping.swift */; };
 		843F867BC30FE3C9DE919D1B /* espn_nfl_schedule_week8_9.json in Resources */ = {isa = PBXBuildFile; fileRef = 91FDC11FAB03BEB323C90DB8 /* espn_nfl_schedule_week8_9.json */; };
 		8446AED4747AF63DB73494C1 /* PercentField.swift in Sources */ = {isa = PBXBuildFile; fileRef = F06E1520E83F08A2306130A0 /* PercentField.swift */; };
@@ -4813,6 +4816,7 @@
 		A4EFCF952D626D68936AB4A0 /* KyroRadioDiscoverModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KyroRadioDiscoverModel.swift; sourceTree = "<group>"; };
 		A518A6D4703A6EE6CEDA0109 /* espn_detail_mlb.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = espn_detail_mlb.json; sourceTree = "<group>"; };
 		A588F166CF1A0FCF1A4FA167 /* SeekIntervals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeekIntervals.swift; sourceTree = "<group>"; };
+		A5A2557D266D0CAEFA6A854B /* SectionRowLimit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SectionRowLimit.swift; sourceTree = "<group>"; };
 		A5B5DCF4EE22BC136EAA4A59 /* KyroLiveTVNavigationPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KyroLiveTVNavigationPreferences.swift; sourceTree = "<group>"; };
 		A5DCAA44B7DA9D0BB5B70FA1 /* CalendarFilterBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarFilterBar.swift; sourceTree = "<group>"; };
 		A5ED651963E51B7652247724 /* DownloadManagerRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadManagerRows.swift; sourceTree = "<group>"; };
@@ -5669,6 +5673,7 @@
 				B9F66BE48A60951F0F353566 /* RequestsModels.swift */,
 				FEE0B3224765B16A20389F4D /* ResponseCache.swift */,
 				1322171F14074D28241AB7C0 /* ResponseSnapshotStore.swift */,
+				A5A2557D266D0CAEFA6A854B /* SectionRowLimit.swift */,
 				A4E4A52671772F8CD3214932 /* ServerAuthPath.swift */,
 				93CDD189B8A2E48B73BFA95C /* ServerBranding.swift */,
 				51EB6784FC34F5A6EC1EB7A5 /* ServerDiscovery.swift */,
@@ -10349,6 +10354,7 @@
 				4B343A74404164394A83BBF8 /* SearchView.swift in Sources */,
 				6BBC7E1A88B66618DFC633EF /* SearchViewModel.swift in Sources */,
 				54879F85154FE60694619E58 /* SectionRow.swift in Sources */,
+				3B5FDB1B63AD0CAE57D2392D /* SectionRowLimit.swift in Sources */,
 				3E956C3FCC43C867A444D366 /* SeekIntervalPreferences.swift in Sources */,
 				F28F941BDB33E353B5404F47 /* SeekIntervalSettingsSections.swift in Sources */,
 				9B1F7D34450AE57B63251D6B /* SeekIntervals.swift in Sources */,
@@ -11154,6 +11160,7 @@
 				3FBBE81BD2C7DC3F0FACEC1C /* SearchView.swift in Sources */,
 				4A3EFC70391EA8BA068E876D /* SearchViewModel.swift in Sources */,
 				0260E2CB198226576B3C06DD /* SectionRow.swift in Sources */,
+				36B84BA92C818EFA5DA32C44 /* SectionRowLimit.swift in Sources */,
 				7F53042A2D87149BDEAC4B0C /* SeekIntervalPreferences.swift in Sources */,
 				8C6AF92176B24B7A09583C89 /* SeekIntervalSettingsSections.swift in Sources */,
 				6E7EEFB5BC95533941DC76DC /* SeekIntervals.swift in Sources */,
@@ -12076,6 +12083,7 @@
 				E48068B1DFDABE5925744676 /* SearchView.swift in Sources */,
 				0AD9F5C71E82C54800BD98DD /* SearchViewModel.swift in Sources */,
 				A730A00C8930407AF13FB982 /* SectionRow.swift in Sources */,
+				840500DA6D4F37CF2BB38B60 /* SectionRowLimit.swift in Sources */,
 				2BB1311620EC2EDAEA40C641 /* SeekIntervalPreferences.swift in Sources */,
 				97A2CA508DAA7C939D64F545 /* SeekIntervalSettingsSections.swift in Sources */,
 				18B2F6E303EC7CD64A8AACA4 /* SeekIntervals.swift in Sources */,
