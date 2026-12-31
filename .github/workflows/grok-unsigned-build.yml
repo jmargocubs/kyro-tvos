@@ -1,0 +1,58 @@
+name: Grok unsigned build (free runner)
+
+# Unsigned iOS + tvOS compile check for Grok experiment branches.
+# Standard GitHub-hosted macOS runner only: free on public repositories.
+# Never use -large/-xlarge labels (billed). No signing, no secrets, no release.
+
+on:
+  push:
+    branches:
+      - 'grok/**'
+      - 'ci/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: grok-unsigned-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.scheme }} unsigned
+    runs-on: xcode-27
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scheme: Kyro
+            destination: 'generic/platform=iOS'
+          - scheme: KyroTV
+            destination: 'generic/platform=tvOS'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Xcode
+        run: xcodebuild -version
+      - name: Build unsigned
+        env:
+          SCHEME: ${{ matrix.scheme }}
+          DESTINATION: ${{ matrix.destination }}
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project iosApp/Kyro.xcodeproj \
+            -scheme "$SCHEME" \
+            -destination "$DESTINATION" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build 2>&1 | tee "$RUNNER_TEMP/build-$SCHEME.log" | tail -50
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ matrix.scheme }}
+          path: ${{ runner.temp }}/build-${{ matrix.scheme }}.log
+          retention-days: 7
