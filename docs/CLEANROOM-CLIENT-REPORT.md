@@ -17,6 +17,72 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 24 — OpenAPI `CatalogItemDetail` → `KyroItemDetail`; delete wire `ItemDetail`
+
+### Inventory (measured at HEAD `573b108b`)
+
+Classification unchanged (path / lineage based):
+
+| Class | Rule |
+| --- | --- |
+| `jon_original` | `Kyro/`, `MediaServer/`, `KyroTheme/`, clean-room `SiloAdapter/` |
+| `silo_derived` | Classic Silo Apple trees (`Networking/`, `Screens/`, …) |
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **965** (unchanged vs Round 23) |
+| Total lines | **306,377** (−194 vs Round 23) |
+| **silo_derived** | **862 files / 271,495 lines (88.6%)** |
+| **jon_original** | **103 files / 34,882 lines (11.4%)** |
+| Round 24 HEAD | `573b108b` (OpenAPI→Kyro map; delete wire ItemDetail; docs follow) |
+| Branding | Re-verified **Kyro X** / `TVAppIcon` / `AppBrand.name` (source; no local build this round) |
+| `Networking/` still Silo-derived | **102 files / 27,739 lines** (cold `APIv2Catalog*` / seasons·episodes·watch projections / nested DTOs kept) |
+| Files with `MediaServerGate.silo` | **27** |
+| Literal `MediaServerGate.silo.` call sites | **67** |
+| Core `SiloAPI.swift` | **73 lines** (session accessors only) |
+| Catalog item detail | Transport returns **`KyroItemDetail`**; maps `APIv2CatalogRead.CatalogItemDetail` in adapter |
+| Deleted | App-tree wire `ItemDetail` struct; `ItemDetail(catalog:)`; Overlay/DisplayRating `ItemDetail` extensions |
+| Kept wire | Nested Silo DTOs on `KyroItemDetail` (`FileVersion`, cast/crew, …); cold `APIv2Catalog*` + season/episode/watch projections |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~89% of tvOS app Swift lines. Round 24 does **not** claim “not a fork” or
+license clearance. Path-based derived % is flat (screens remain classified
+`silo_derived`). Catalog item-detail no longer has an app-tree wire
+`ItemDetail` document; OpenAPI maps to Kyro inside the adapter. Branding is
+**not** counted as clean-room ownership progress.
+
+### Clean-room slice landed
+
+| Change | Detail |
+| --- | --- |
+| `SiloDomainMapping.itemDetail` | `APIv2CatalogRead.CatalogItemDetail` → `KyroItemDetail` (throws on unsupported legacy IDs) |
+| `SiloCatalogTransport` | `itemDetailDocument` returns `KyroItemDetail` |
+| Adapter / MetadataRequestPool | Single map at transport; no double map |
+| Deleted | `struct ItemDetail` + helpers; `extension ItemDetail` in `APIv2CatalogReadProjection`; Overlay/DisplayRating wire extensions |
+| Tests | Catalog/projection/cache fixtures speak `KyroItemDetail` / `SiloDomainMapping` |
+| Left transitional | Nested Silo DTOs on Kyro detail; cold `APIv2Catalog*` app-tree copies; seasons/episodes/watch still project to Silo response types |
+
+### Build evidence (Round 24)
+
+| Check | Result |
+| --- | --- |
+| Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk; cloud Actions only) |
+| Push / cloud build | **Attempted after docs commit** — see push note below |
+| Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
+| Simulator / IPA / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Shrink cold `APIv2Catalog*` / move remaining OpenAPI wire-only DTOs fully
+   into adapter transport (seasons, episodes, watch detail next); replace
+   nested Silo DTOs on `KyroItemDetail` with Kyro-owned nested models where
+   practical.
+2. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`).
+3. Playback + Live TV.
+4. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 23 — Pool / gate / protocol → `KyroItemDetail`; delete ItemDetail bridges
 
 ### Inventory (measured at HEAD `e72621a0`)
