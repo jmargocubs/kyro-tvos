@@ -17,6 +17,72 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 21 — Library sections → `KyroLibrarySectionsPage`; ItemDetail bridges shrink
+
+### Inventory (measured at HEAD `f37701cc`)
+
+Classification unchanged (path / lineage based):
+
+| Class | Rule |
+| --- | --- |
+| `jon_original` | `Kyro/`, `MediaServer/`, `KyroTheme/`, clean-room `SiloAdapter/` |
+| `silo_derived` | Classic Silo Apple trees (`Networking/`, `Screens/`, …) |
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **965** (unchanged vs Round 20) |
+| Total lines | **306,781** (+25 vs Round 20) |
+| **silo_derived** | **862 files / 271,815 lines (88.6%)** |
+| **jon_original** | **103 files / 34,966 lines (11.4%)** |
+| Round 21 HEAD | `f37701cc` (after `3c496651` libraryRows + ItemDetail bridge shrink; docs follow) |
+| Branding | Re-verified **Kyro X** / `TVAppIcon` / `AppBrand.name` (source; no local build this round) |
+| `Networking/` still Silo-derived | **102 files / 27,922 lines** (`ItemDetail` / `CatalogListPage` / wire `SectionsResponse` / cold `APIv2Client*` kept) |
+| Files with `MediaServerGate.silo` | **27** |
+| Literal `MediaServerGate.silo.` call sites | **67** |
+| Core `SiloAPI.swift` | **73 lines** (session accessors only) |
+| Library shelves | Gate/prefetcher `KyroLibrarySectionsPage`; wire `APIv2LibrarySectionsRead` transport/cold only |
+| ItemDetail call-site shrink | Control Now Playing, Player artwork/backdrop, Audio, AutoDownload, WatchParty, DownloadActionButton, Letterboxd, deep-link play → `KyroItemDetail` |
+| Kept wire/cache | `ItemDetail` ResponseCache + Detail VM + Recommendations cache warm + CardDescriptionTranslation + Control/iOS; cold `APIv2Catalog*` |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~89% of tvOS app Swift lines. Round 21 does **not** claim “not a fork” or
+license clearance. Path-based derived % is flat (screens/prefetcher remain
+classified `silo_derived`). Library shelves and several ItemDetail bridges now
+speak Kyro at the UI/gate boundary; cache/transport still hold `ItemDetail`.
+Branding is **not** counted as clean-room ownership progress.
+
+### Clean-room slice landed
+
+| Change | Detail |
+| --- | --- |
+| `KyroLibrarySectionsPage` | Clean-room rows + auth handle (`MediaServer/`) |
+| Gate / client | Deleted `librarySections` / `librarySectionsDocument` returning `APIv2LibrarySectionsRead`; added `libraryRows()` + `kyroItemDetail()` |
+| Adapter | Maps wire library sections document → `KyroLibrarySectionsPage` |
+| Prefetcher | `SharedFetch<KyroLibrarySectionsPage>`; deleted `fetchLibrarySectionsRead` |
+| Control / Player / Audio / Downloads / WatchParty | Call sites use `KyroItemDetail`; thin reverse bridges where needed |
+| Left transitional | `ItemDetail` ResponseCache / Detail VM / Recommendations warm / CardDescriptionTranslation / Control/iOS; cold `APIv2Catalog*`; wire `CatalogListPage` / `SectionsResponse` in transport |
+
+### Build evidence (Round 21)
+
+| Check | Result |
+| --- | --- |
+| Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk low ~12 GiB; cloud Actions only) |
+| Push / cloud build | **Attempted** each round — see push result below |
+| Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
+| Simulator / IPA / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Migrate Detail ResponseCache / Recommendations warm / CardDescriptionTranslation
+   / Control/iOS off `ItemDetail` onto `KyroItemDetail` (then delete wire
+   `ItemDetail` when unused); shrink cold `APIv2Catalog*` once transport can
+   own wire-only DTOs without app-tree copies.
+2. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`).
+3. Playback + Live TV.
+4. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 20 — Gate/prefetcher off `SectionsResponse`; CatalogListPage adapter-only; Player On Deck → Kyro
 
 ### Inventory (measured at HEAD `1f2552f1`)
