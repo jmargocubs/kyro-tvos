@@ -34,6 +34,10 @@ struct SeriesDetailContext: Hashable {
         )
     }
 
+    init?(detail: KyroItemDetail) {
+        self.init(detail: ItemDetail(kyro: detail))
+    }
+
     private static func parentID(_ value: String?, childID: String) -> String? {
         guard let value = value?.trimmingCharacters(in: .whitespacesAndNewlines),
               !value.isEmpty, value != childID else { return nil }

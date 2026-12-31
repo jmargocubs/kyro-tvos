@@ -5,7 +5,7 @@ import SwiftUI
 /// `SeriesDownloadSheet`, which downloads once or monitors the series.
 /// Reads `DownloadManager.shared` directly so it reflects live state.
 struct SeriesDownloadButton: View {
-    let detail: ItemDetail
+    let detail: KyroItemDetail
     let seasons: [Season]
     let selectedSeason: Season?
     /// The highlighted episode and the version its selector shows.

@@ -59,6 +59,22 @@ struct DownloadActionButton: View {
         _showOptions = showOptions
     }
 
+    /// Detail VM/UI stores `KyroItemDetail`; downloads still key off the
+    /// transitional catalog document.
+    init(
+        detail: KyroItemDetail,
+        versions: [FileVersion],
+        selectedVersionFileId: Int?,
+        showOptions: Binding<Bool>
+    ) {
+        self.init(
+            detail: ItemDetail(kyro: detail),
+            versions: versions,
+            selectedVersionFileId: selectedVersionFileId,
+            showOptions: showOptions
+        )
+    }
+
     var body: some View {
         // One registry lookup per evaluation; the body re-runs on every
         // progress publish.

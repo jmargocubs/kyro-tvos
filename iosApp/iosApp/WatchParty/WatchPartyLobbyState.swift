@@ -127,6 +127,12 @@ extension WatchPartySelectedItem {
                   episodeWatchState: EpisodeWatchState(detail.userData, playedOverride: detail.userData?.played ?? detail.userState?.played))
     }
 
+    /// Detail VM/UI store `KyroItemDetail`; WatchParty still keys off the
+    /// transitional catalog document.
+    init(previewing detail: KyroItemDetail) {
+        self.init(previewing: ItemDetail(kyro: detail))
+    }
+
     /// Shaped like the loaded episode: series and code as the subtitle, and
     /// the season's poster (else the series') in the portrait slot.
     init(previewing episode: EpisodeListItem, series: ItemDetail, seasons: [Season]) {
@@ -141,6 +147,10 @@ extension WatchPartySelectedItem {
                   runtimeMinutes: episode.runtime, overview: episode.overview,
                   posterIsEpisodeStill: false, backdropIsEpisodeStill: false,
                   episodeWatchState: EpisodeWatchState(episode.userData))
+    }
+
+    init(previewing episode: EpisodeListItem, series: KyroItemDetail, seasons: [Season]) {
+        self.init(previewing: episode, series: ItemDetail(kyro: series), seasons: seasons)
     }
 }
 

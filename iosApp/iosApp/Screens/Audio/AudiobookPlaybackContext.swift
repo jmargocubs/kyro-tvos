@@ -104,6 +104,14 @@ struct AudiobookPlaybackContext {
             }
     }
 
+    init?(detail: KyroItemDetail) {
+        self.init(detail: ItemDetail(kyro: detail))
+    }
+
+    static func audioParts(of detail: KyroItemDetail) -> [FileVersion] {
+        audioParts(of: ItemDetail(kyro: detail))
+    }
+
     /// Probe duration when present, otherwise the furthest chapter edge —
     /// some scanned parts carry chapters but no container duration.
     static func partDuration(_ part: FileVersion) -> Double {
