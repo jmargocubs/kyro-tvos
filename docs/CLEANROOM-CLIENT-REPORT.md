@@ -34,7 +34,7 @@ Classification unchanged (path / lineage based):
 | Total lines | **306,635** (+56 vs Round 27) |
 | **silo_derived** | **862 files / 270,735 lines (88.3%)** |
 | **jon_original** | **105 files / 35,900 lines (11.7%)** |
-| Round 28 HEAD | `d5a75309` (Kyro detail nests; delete Silo cast/crew/user-data/episode-file; docs follow) |
+| Round 28 HEAD | `d5a75309` (Kyro detail nests); docs tip `bd92634b` |
 | Branding | Re-verified **Kyro X** / `TVAppIcon` / `AppBrand.name` (source; no local build this round) |
 | `Networking/` still Silo-derived | **102 files / 26,986 lines** (−178; cold `APIv2Catalog*` OpenAPI DTOs kept; app-tree cast/crew/user-data/episode-file/subtitle-info deleted) |
 | Files with `MediaServerGate.silo` | **27** |
