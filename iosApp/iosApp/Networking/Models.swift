@@ -229,7 +229,7 @@ struct SectionItem: Codable, Identifiable, Hashable {
         posterUrl = item.posterUrl
         posterThumbhash = item.posterThumbhash
         backdropUrl = item.backdropUrl
-        backdropThumbhash = nil
+        backdropThumbhash = item.backdropThumbhash
         logoUrl = nil
         userState = item.userState
         overlaySummary = item.overlay.map {
@@ -399,6 +399,139 @@ extension BrowseItem {
 
 extension SectionItem {
     var isAudiobook: Bool { SiloMediaType.isAudiobook(type) }
+}
+
+/// Transitional Home collection-poster card (mirrors iOS). tvOS Home does not
+/// yet render collection rows; `KyroHomeRow.collections` still carries the
+/// payload for cache / mapping parity.
+struct SectionCollectionCard: Codable, Hashable, Identifiable {
+    enum Source: Hashable {
+        case library(libraryId: Int)
+        case user(creatorProfileId: String?)
+    }
+
+    let id: String
+    let source: Source
+    let title: String
+    @ArtworkURL var posterUrl: String?
+    let posterThumbhash: String?
+    @ArtworkURL var backdropUrl: String?
+    let backdropThumbhash: String?
+    let itemCount: Int
+
+    var rowKey: String {
+        switch source {
+        case .library: "library:\(id)"
+        case .user: "user:\(id)"
+        }
+    }
+
+    var isPersonal: Bool {
+        if case .user = source { return true }
+        return false
+    }
+
+    var creatorProfileId: String? {
+        if case .user(let creatorProfileId) = source { return creatorProfileId }
+        return nil
+    }
+
+    init(
+        id: String,
+        source: Source,
+        title: String,
+        posterUrl: String? = nil,
+        posterThumbhash: String? = nil,
+        backdropUrl: String? = nil,
+        backdropThumbhash: String? = nil,
+        itemCount: Int
+    ) {
+        self.id = id
+        self.source = source
+        self.title = title
+        self.posterUrl = posterUrl
+        self.posterThumbhash = posterThumbhash
+        self.backdropUrl = backdropUrl
+        self.backdropThumbhash = backdropThumbhash
+        self.itemCount = itemCount
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, source, title, posterUrl, posterThumbhash, backdropUrl, backdropThumbhash
+        case itemCount, libraryId, creatorProfileId
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        title = try c.decode(String.self, forKey: .title)
+        posterUrl = try c.decode(ArtworkURL.self, forKey: .posterUrl).wrappedValue.flatMap { $0.isEmpty ? nil : $0 }
+        posterThumbhash = try c.decodeIfPresent(String.self, forKey: .posterThumbhash).flatMap { $0.isEmpty ? nil : $0 }
+        backdropUrl = (try? c.decode(ArtworkURL.self, forKey: .backdropUrl))?.wrappedValue.flatMap { $0.isEmpty ? nil : $0 }
+        backdropThumbhash = ((try? c.decodeIfPresent(String.self, forKey: .backdropThumbhash)) ?? nil)
+            .flatMap { $0.isEmpty ? nil : $0 }
+        itemCount = try c.decodeIfPresent(Int.self, forKey: .itemCount) ?? 0
+        switch try c.decode(String.self, forKey: .source) {
+        case "library":
+            var libraryId = (try? c.decodeIfPresent(Int.self, forKey: .libraryId)) ?? nil
+            if libraryId == nil {
+                libraryId = try c.decodeIfPresent(String.self, forKey: .libraryId).flatMap { Int($0) }
+            }
+            guard let libraryId else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .libraryId, in: c, debugDescription: "A server collection card needs library_id"
+                )
+            }
+            source = .library(libraryId: libraryId)
+        case "user":
+            let creator = try c.decodeIfPresent(String.self, forKey: .creatorProfileId)
+            source = .user(creatorProfileId: creator.flatMap { $0.isEmpty ? nil : $0 })
+        case let other:
+            throw DecodingError.dataCorruptedError(
+                forKey: .source, in: c, debugDescription: "Unknown collection card source \(other)"
+            )
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(title, forKey: .title)
+        try c.encodeIfPresent(posterUrl, forKey: .posterUrl)
+        try c.encodeIfPresent(posterThumbhash, forKey: .posterThumbhash)
+        try c.encodeIfPresent(backdropUrl, forKey: .backdropUrl)
+        try c.encodeIfPresent(backdropThumbhash, forKey: .backdropThumbhash)
+        try c.encode(itemCount, forKey: .itemCount)
+        switch source {
+        case .library(let libraryId):
+            try c.encode("library", forKey: .source)
+            try c.encode(libraryId, forKey: .libraryId)
+        case .user(let creatorProfileId):
+            try c.encode("user", forKey: .source)
+            try c.encodeIfPresent(creatorProfileId, forKey: .creatorProfileId)
+        }
+    }
+
+    var libraryCollection: LibraryCollection {
+        LibraryCollection(
+            id: id,
+            name: title,
+            itemCount: itemCount,
+            posterUrl: posterUrl,
+            posterThumbhash: posterThumbhash,
+            kind: isPersonal ? .userCollections : .regular,
+            creatorProfileId: creatorProfileId
+        )
+    }
+
+    func route(mediaScope: LibraryVideoScope? = nil) -> Route {
+        switch source {
+        case .library(let libraryId):
+            .libraryCollection(libraryId: libraryId, collectionId: id, title: title, kind: .regular, mediaScope: mediaScope)
+        case .user:
+            .collectionDetail(collectionId: id)
+        }
+    }
 }
 
 struct ResolvedSection: Codable, Identifiable {

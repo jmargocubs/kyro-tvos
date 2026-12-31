@@ -64,6 +64,7 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
     var posterURL: URL?
     var backdropURL: URL?
     var posterThumbhash: String?
+    var backdropThumbhash: String?
     var runtimeMinutes: Int?
     var genres: [String]
     var contentRating: String?
@@ -104,6 +105,7 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
         posterURL: URL? = nil,
         backdropURL: URL? = nil,
         posterThumbhash: String? = nil,
+        backdropThumbhash: String? = nil,
         runtimeMinutes: Int? = nil,
         genres: [String] = [],
         contentRating: String? = nil,
@@ -137,6 +139,7 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
         self.posterURL = posterURL
         self.backdropURL = backdropURL
         self.posterThumbhash = posterThumbhash
+        self.backdropThumbhash = backdropThumbhash
         self.runtimeMinutes = runtimeMinutes
         self.genres = genres
         self.contentRating = contentRating
@@ -173,6 +176,7 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
     var type: String { mediaTypeKey }
 
     var contentId: String { id.rawValue }
+    var seriesId: String? { seriesID?.rawValue }
     var isAudiobook: Bool { kind == .audiobook }
     var isEpisode: Bool { kind == .episode }
     var isEpisodeItem: Bool { isEpisode }
@@ -266,9 +270,101 @@ struct KyroWatchDetail: Hashable, Sendable, Codable {
 }
 
 struct KyroHomeRow: Identifiable, Hashable, Sendable, Codable {
+    /// A row whose cards are collections rather than titles.
+    static let collectionPostersType = "collection_posters"
+
     var id: String
     var title: String
+    var sectionType: String
+    var featured: Bool?
+    var itemLimit: Int?
+    var totalCount: Int?
+    var isCustom: Bool?
+    var customized: Bool?
+    var titleKey: String?
+    var titleArgs: [String: String]?
+    /// Transitional collection cards (same payload shape as iOS `ResolvedSection.collections`).
+    var collections: [SectionCollectionCard]
     var items: [KyroMediaItem]
+
+    init(
+        id: String,
+        title: String,
+        sectionType: String = "",
+        featured: Bool? = nil,
+        itemLimit: Int? = nil,
+        totalCount: Int? = nil,
+        isCustom: Bool? = nil,
+        customized: Bool? = nil,
+        titleKey: String? = nil,
+        titleArgs: [String: String]? = nil,
+        collections: [SectionCollectionCard] = [],
+        items: [KyroMediaItem] = []
+    ) {
+        self.id = id
+        self.title = title
+        self.sectionType = sectionType
+        self.featured = featured
+        self.itemLimit = itemLimit
+        self.totalCount = totalCount
+        self.isCustom = isCustom
+        self.customized = customized
+        self.titleKey = titleKey
+        self.titleArgs = titleArgs
+        self.collections = collections
+        self.items = items
+    }
+
+    /// Whether this row's cards are collections.
+    var holdsCollections: Bool {
+        sectionType == Self.collectionPostersType || !collections.isEmpty
+    }
+
+    /// Whether the row has anything to show.
+    var hasCards: Bool {
+        holdsCollections ? !collections.isEmpty : !items.isEmpty
+    }
+
+    /// Whether this section is featured (defaults to false if nil).
+    var isFeatured: Bool { (featured ?? false) && !holdsCollections }
+
+    var isContinueWatchingSection: Bool {
+        let type = sectionType.lowercased()
+        return type == "continue_watching" || type == "in_progress"
+    }
+
+    /// Rows whose cards Home can dismiss: Continue Watching, and Next Up
+    /// when the profile shows it as its own row.
+    var offersHomeDismissal: Bool {
+        isContinueWatchingSection || sectionType.lowercased() == "next_up"
+    }
+
+    /// Whether the row already shows every card its full page would.
+    /// tvOS has no `AppLanguage` title catalog; Explore-all gating still uses
+    /// the shared Continue Watching limit heuristic.
+    var showsWholeSection: Bool {
+        guard isContinueWatchingSection, let totalCount else { return false }
+        let sentLimit = itemLimit.flatMap { $0 > 0 ? $0 : nil } ?? SectionRowLimit.cards
+        let limit = min(SectionRowLimit.cards, sentLimit)
+        return items.count < limit && totalCount <= items.count
+    }
+
+    /// tvOS has no `AppLanguage.serverText`; prefer the server-sent title.
+    func displayTitle(in locale: Locale) -> String {
+        _ = locale
+        return title
+    }
+
+    func displayTitle(language: String) -> String {
+        _ = language
+        return title
+    }
+
+    func replacingItems(_ items: [KyroMediaItem]) -> KyroHomeRow {
+        var copy = self
+        copy.items = items
+        return copy
+    }
 }
 
 /// One page of catalog/search results with an opaque continuation cursor.

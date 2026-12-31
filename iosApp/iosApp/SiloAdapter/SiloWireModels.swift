@@ -99,6 +99,7 @@ struct SiloWireCatalogItem: Decodable, Sendable {
     let backdropUrl: String?
     let stillUrl: String?
     let posterThumbhash: String?
+    let backdropThumbhash: String?
     let runtime: Int?
     let genres: [String]?
     let contentRating: String?
@@ -126,6 +127,7 @@ struct SiloWireCatalogItem: Decodable, Sendable {
         case backdropUrl = "backdrop_url"
         case stillUrl = "still_url"
         case posterThumbhash = "poster_thumbhash"
+        case backdropThumbhash = "backdrop_thumbhash"
         case contentRating = "content_rating"
         case ratingImdb = "rating_imdb"
         case ratingTmdb = "rating_tmdb"

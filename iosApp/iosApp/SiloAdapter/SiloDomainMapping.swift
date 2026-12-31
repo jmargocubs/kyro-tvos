@@ -35,6 +35,7 @@ enum SiloDomainMapping {
             posterURL: url(card.posterUrl) ?? url(card.stillUrl),
             backdropURL: url(card.backdropUrl),
             posterThumbhash: card.posterThumbhash,
+            backdropThumbhash: card.backdropThumbhash,
             runtimeMinutes: card.runtime,
             genres: card.genres ?? [],
             contentRating: card.contentRating,
@@ -70,6 +71,7 @@ enum SiloDomainMapping {
             posterURL: url(browse.posterUrl),
             backdropURL: url(browse.backdropUrl),
             posterThumbhash: browse.posterThumbhash,
+            backdropThumbhash: browse.backdropThumbhash,
             runtimeMinutes: browse.runtime,
             genres: browse.genres ?? [],
             contentRating: browse.contentRating,
@@ -179,7 +181,87 @@ enum SiloDomainMapping {
         KyroHomeRow(
             id: section.id,
             title: section.title,
+            sectionType: section.sectionType ?? "",
+            featured: section.featured,
+            itemLimit: section.itemLimit,
+            totalCount: section.totalCount,
+            isCustom: section.isCustom,
+            customized: section.customized,
+            titleKey: section.titleKey,
+            titleArgs: section.titleArgs,
+            collections: [],
             items: section.items.map(item(from:))
+        )
+    }
+
+    /// Maps a transitional section card into a clean-room catalog card.
+    static func item(from sectionItem: SectionItem) -> KyroMediaItem {
+        KyroMediaItem(
+            id: KyroItemID(rawValue: sectionItem.contentId),
+            kind: mediaKind(from: sectionItem.type),
+            title: sectionItem.title,
+            subtitle: sectionItem.seriesTitle,
+            year: sectionItem.year,
+            overview: sectionItem.overview,
+            posterURL: url(sectionItem.posterUrl),
+            backdropURL: url(sectionItem.backdropUrl),
+            posterThumbhash: sectionItem.posterThumbhash,
+            backdropThumbhash: sectionItem.backdropThumbhash,
+            runtimeMinutes: sectionItem.runtime,
+            genres: sectionItem.genres ?? [],
+            contentRating: sectionItem.contentRating,
+            ratingImdb: sectionItem.ratingImdb,
+            ratingTmdb: sectionItem.ratingTmdb,
+            ratingRtCritic: sectionItem.ratingRtCritic,
+            ratingRtAudience: sectionItem.ratingRtAudience,
+            overlay: techOverlay(from: sectionItem.overlaySummary),
+            played: sectionItem.userState?.played ?? false,
+            isFavorite: sectionItem.userState?.isFavorite ?? false,
+            inWatchlist: sectionItem.userState?.inWatchlist ?? false,
+            backendRef: sectionItem.contentId,
+            seriesID: sectionItem.seriesId.map(KyroItemID.init(rawValue:)),
+            seriesTitle: sectionItem.seriesTitle,
+            seasonNumber: sectionItem.seasonNumber,
+            episodeNumber: sectionItem.episodeNumber,
+            positionSeconds: sectionItem.positionSeconds,
+            durationSeconds: sectionItem.durationSeconds,
+            progressUpdatedAt: sectionItem.progressUpdatedAt,
+            posterIsEpisodeStill: sectionItem.posterIsEpisodeStill,
+            showStatus: sectionItem.showStatus
+        )
+    }
+
+    /// Cache / prefetcher hydration: `ResolvedSection` → clean-room home row.
+    /// tvOS `ResolvedSection` has no titleKey/titleArgs/collections (platform).
+    static func homeRow(from section: ResolvedSection) -> KyroHomeRow {
+        KyroHomeRow(
+            id: section.id,
+            title: section.title,
+            sectionType: section.sectionType,
+            featured: section.featured,
+            itemLimit: section.itemLimit,
+            totalCount: section.totalCount,
+            isCustom: section.isCustom,
+            customized: section.customized,
+            titleKey: nil,
+            titleArgs: nil,
+            collections: [],
+            items: section.items.map(item(from:))
+        )
+    }
+
+    /// Reconstruct transitional cache rows from clean-room home rows.
+    static func resolvedSection(from row: KyroHomeRow) -> ResolvedSection {
+        ResolvedSection(
+            id: row.id,
+            sectionType: row.sectionType,
+            title: row.title,
+            featured: row.featured,
+            itemLimit: row.itemLimit,
+            totalCount: row.totalCount,
+            isCustom: row.isCustom,
+            customized: row.customized,
+            items: row.items.map { SectionItem(kyro: $0) }
         )
     }
 
