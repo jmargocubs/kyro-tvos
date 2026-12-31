@@ -126,7 +126,7 @@ final class HomeSectionsMutationTests: XCTestCase {
         let gate = AsyncStream<Void>.makeStream()
         let viewModel = RecommendationsViewModel(fetchRecommendations: {
             for await _ in gate.stream { break }
-            return staleResponse
+            return staleResponse.sections.map(SiloDomainMapping.homeRow(from:))
         })
 
         let load = Task { await viewModel.loadRecommendations() }
@@ -156,7 +156,7 @@ final class HomeSectionsMutationTests: XCTestCase {
                 receivedProgressTimestamp = progressUpdatedAt
             },
             // A reconciliation failure must not undo the committed local update.
-            fetchHomeSections: { throw TestError.failed }
+            fetchHomeRows: { throw TestError.failed }
         )
 
         await viewModel.dismissContinueWatchingItem(kyro(target))
@@ -195,7 +195,7 @@ final class HomeSectionsMutationTests: XCTestCase {
                 receivedContentId = contentId
                 receivedSeriesId = seriesId
             },
-            fetchHomeSections: { throw TestError.failed }
+            fetchHomeRows: { throw TestError.failed }
         )
 
         await viewModel.dismissContinueWatchingItem(kyro(target))
@@ -233,7 +233,7 @@ final class HomeSectionsMutationTests: XCTestCase {
         let viewModel = HomeViewModel(
             dismissContinueWatching: { _, _ in XCTFail("unexpected continue_watching dismissal") },
             dismissNextUp: { _, seriesId in receivedSeriesId = seriesId },
-            fetchHomeSections: { throw TestError.failed }
+            fetchHomeRows: { throw TestError.failed }
         )
 
         await viewModel.dismissContinueWatchingItem(kyro(nextUp))
@@ -283,10 +283,10 @@ final class HomeSectionsMutationTests: XCTestCase {
 
         let viewModel = HomeViewModel(
             dismissNextUp: { _, _ in },
-            fetchHomeSections: {
-                SectionsResponse(sections: [
+            fetchHomeRows: {
+                [
                     self.makeSection(id: "next", type: "next_up", totalCount: 2, items: [kept, refill]),
-                ])
+                ].map(SiloDomainMapping.homeRow(from:))
             }
         )
 
@@ -371,7 +371,7 @@ final class HomeSectionsMutationTests: XCTestCase {
                 receivedContentId = contentId
                 receivedPlayed = played
             },
-            fetchHomeSections: {
+            fetchHomeRows: {
                 // A reconciliation failure must not undo the committed local
                 // update or require a manual pull-to-refresh.
                 throw TestError.failed
@@ -432,7 +432,7 @@ final class HomeSectionsMutationTests: XCTestCase {
                 id: "continue", type: "continue_watching", totalCount: 1, items: [updated]
             )])
             ResponseCache.shared.set(stale, for: CacheKey.homeSections)
-            let model = HomeViewModel(fetchHomeSections: { fresh })
+            let model = HomeViewModel(fetchHomeRows: { fresh.sections.map(SiloDomainMapping.homeRow(from:)) })
             let refresh = StartupContentPrefetcher.homeRefreshAfterPlaybackWrite()
             let received = expectation(description: "Home refresh after \(contentId) progress write")
             let observer = NotificationCenter.default.addObserver(
@@ -479,7 +479,7 @@ final class HomeSectionsMutationTests: XCTestCase {
         ResponseCache.shared.set(stale, for: CacheKey.homeSections)
         ResponseCache.shared.set("stale-browse", for: browseKey)
         ResponseCache.shared.set("stale-grid", for: gridKey)
-        let model = HomeViewModel(fetchHomeSections: { fresh })
+        let model = HomeViewModel(fetchHomeRows: { fresh.sections.map(SiloDomainMapping.homeRow(from:)) })
         XCTAssertEqual(model.sections.first?.items.first?.contentId, "episode-s2e1")
 
         let refreshed = expectation(description: "mounted Home re-reads its rows")
@@ -557,11 +557,12 @@ final class HomeSectionsMutationTests: XCTestCase {
         ResponseCache.shared.remove(CacheKey.homeSections)
         let section = makeSection(id: "continue", type: "continue_watching", totalCount: 1,
                                   items: [try makeItem(contentId: "target")])
-        let replies: [Result<SectionsResponse, Error>] = [
-            .failure(URLError(.networkConnectionLost)), .success(SectionsResponse(sections: [section])),
+        let replies: [Result<[KyroHomeRow], Error>] = [
+            .failure(URLError(.networkConnectionLost)),
+            .success([section].map(SiloDomainMapping.homeRow(from:))),
         ]
         var fetches = 0
-        let viewModel = HomeViewModel(fetchHomeSections: {
+        let viewModel = HomeViewModel(fetchHomeRows: {
             fetches += 1
             return try replies[min(fetches, replies.count) - 1].get()
         })
@@ -589,11 +590,12 @@ final class HomeSectionsMutationTests: XCTestCase {
         ResponseCache.shared.remove(CacheKey.homeSections)
         let section = makeSection(id: "continue", type: "continue_watching", totalCount: 1,
                                   items: [try makeItem(contentId: "target")])
-        let replies: [Result<SectionsResponse, Error>] = [
-            .failure(APIv2Error.httpStatus(404)), .success(SectionsResponse(sections: [section])),
+        let replies: [Result<[KyroHomeRow], Error>] = [
+            .failure(APIv2Error.httpStatus(404)),
+            .success([section].map(SiloDomainMapping.homeRow(from:))),
         ]
         var fetches = 0
-        let viewModel = HomeViewModel(fetchHomeSections: {
+        let viewModel = HomeViewModel(fetchHomeRows: {
             fetches += 1
             return try replies[min(fetches, replies.count) - 1].get()
         })
@@ -620,9 +622,9 @@ final class HomeSectionsMutationTests: XCTestCase {
         let section = makeSection(id: "continue", type: "continue_watching", totalCount: 1,
                                   items: [try makeItem(contentId: "target")])
         var fetches = 0
-        var cutOffRequest: CheckedContinuation<SectionsResponse, Error>?
+        var cutOffRequest: CheckedContinuation<[KyroHomeRow], Error>?
         var cutOffRequestStarted: CheckedContinuation<Void, Never>?
-        let viewModel = HomeViewModel(fetchHomeSections: {
+        let viewModel = HomeViewModel(fetchHomeRows: {
             fetches += 1
             switch fetches {
             case 1:
@@ -634,7 +636,7 @@ final class HomeSectionsMutationTests: XCTestCase {
                     cutOffRequestStarted?.resume()
                 }
             default:
-                return SectionsResponse(sections: [section])
+                return [section].map(SiloDomainMapping.homeRow(from:))
             }
         })
         let firstLoad = Task { await viewModel.loadSections() }

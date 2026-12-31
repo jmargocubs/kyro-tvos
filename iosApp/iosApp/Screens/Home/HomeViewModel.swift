@@ -9,7 +9,7 @@ class HomeViewModel {
     ) async throws -> Void
     typealias DismissNextUp = (_ contentId: String, _ seriesId: String) async throws -> Void
     typealias SetWatched = (_ contentId: String, _ played: Bool) async throws -> Void
-    typealias FetchHomeSections = () async throws -> SectionsResponse
+    typealias FetchHomeRows = () async throws -> [KyroHomeRow]
 
     /// Non-empty rows in server order; featured rows render as ordinary rows.
     var sections: [KyroHomeRow] = []
@@ -42,7 +42,7 @@ class HomeViewModel {
     private let dismissContinueWatching: DismissContinueWatching
     private let dismissNextUp: DismissNextUp
     private let updateWatchedState: SetWatched
-    private let fetchHomeSections: FetchHomeSections
+    private let fetchHomeRows: FetchHomeRows
 
     var isShowingActionError: Bool {
         get { actionError != nil }
@@ -69,18 +69,18 @@ class HomeViewModel {
         setWatched: @escaping SetWatched = { contentId, played in
             try await PersonalStateSync.set(.watched, contentId: contentId, to: played)
         },
-        fetchHomeSections: @escaping FetchHomeSections = {
-            try await StartupContentPrefetcher.fetchHomeSections()
+        fetchHomeRows: @escaping FetchHomeRows = {
+            try await StartupContentPrefetcher.fetchHomeRows()
         }
     ) {
         self.dismissContinueWatching = dismissContinueWatching
         self.dismissNextUp = dismissNextUp
         self.updateWatchedState = setWatched
-        self.fetchHomeSections = fetchHomeSections
+        self.fetchHomeRows = fetchHomeRows
 
         // Hydrate from the shared cache so the first render after a
         // navigation paints last-known data without any network wait.
-        // Cache remains SectionsResponse this round (Browse/Recommendations).
+        // Transitional: cache still stores SectionsResponse this round.
         if let cached: SectionsResponse = ResponseCache.shared.get(CacheKey.homeSections) {
             sections = cached.sections
                 .map(SiloDomainMapping.homeRow(from:))
@@ -239,11 +239,9 @@ class HomeViewModel {
     /// Applies the rows only while `generation` is the latest load, so an
     /// older load finishing late cannot replace newer rows.
     private func fetchAndApplySections(_ generation: Int) async throws {
-        let response = try await fetchHomeSections()
+        let rows = try await fetchHomeRows()
         guard generation == loadGeneration else { return }
-        sections = response.sections
-            .map(SiloDomainMapping.homeRow(from:))
-            .filter(\.hasCards)
+        sections = rows.filter(\.hasCards)
         error = nil
     }
 
