@@ -17,6 +17,76 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 23 — Pool / gate / protocol → `KyroItemDetail`; delete ItemDetail bridges
+
+### Inventory (measured at HEAD `e72621a0`)
+
+Classification unchanged (path / lineage based):
+
+| Class | Rule |
+| --- | --- |
+| `jon_original` | `Kyro/`, `MediaServer/`, `KyroTheme/`, clean-room `SiloAdapter/` |
+| `silo_derived` | Classic Silo Apple trees (`Networking/`, `Screens/`, …) |
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **965** (unchanged vs Round 22) |
+| Total lines | **306,571** (−106 vs Round 22) |
+| **silo_derived** | **862 files / 271,692 lines (88.6%)** |
+| **jon_original** | **103 files / 34,879 lines (11.4%)** |
+| Round 23 HEAD | `e72621a0` (pool/gate/protocol Kyro + bridge deletes; docs follow) |
+| Branding | Re-verified **Kyro X** / `TVAppIcon` / `AppBrand.name` (source; no local build this round) |
+| `Networking/` still Silo-derived | **102 files / 27,927 lines** (wire `ItemDetail` DTO / `CatalogListPage` / `SectionsResponse` / cold `APIv2Client*` kept inside transport) |
+| Files with `MediaServerGate.silo` | **27** |
+| Literal `MediaServerGate.silo.` call sites | **67** |
+| Core `SiloAPI.swift` | **73 lines** (session accessors only) |
+| MetadataRequestPool `itemDetail` | Returns **`KyroItemDetail`** (maps wire inside flight) |
+| Gate / `MediaServerClient` | `itemDetailDocument` → **`KyroItemDetail`**; deleted wire `MediaServerGate.itemDetail` |
+| Deleted | Audiobook/WatchParty/`SeriesDetailContext` ItemDetail forward bridges; dead `ItemDetail.applyingPlaybackMetadata` |
+| Kept wire | `ItemDetail` decode + `SiloDomainMapping.itemDetail(from:)` inside adapter/transport; Overlay/DisplayRating wire extensions; cold `APIv2Catalog*` |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~89% of tvOS app Swift lines. Round 23 does **not** claim “not a fork” or
+license clearance. Path-based derived % is flat (screens remain classified
+`silo_derived`). App-facing detail reads (pool, gate, protocol) now return
+Kyro; wire `ItemDetail` lives only in adapter/transport (+ leftover Overlay
+extensions / tests). Branding is **not** counted as clean-room ownership
+progress.
+
+### Clean-room slice landed
+
+| Change | Detail |
+| --- | --- |
+| `MediaServerClient` / adapter | `itemDetailDocument` returns `KyroItemDetail`; adapter maps wire |
+| `MediaServerGate` | Deleted wire `itemDetail`; `kyroItemDetail` forwards client Kyro |
+| `MetadataRequestPool` | Flights store/return `KyroItemDetail` |
+| Detail VM / TV marquee / ThemeMusic | Consume pool Kyro directly (no double map) |
+| Deleted bridges | `SeriesDetailContext(ItemDetail)`, Audiobook wire inits/`audioParts`, WatchParty wire preview inits |
+| Deleted dead helper | `ItemDetail.applyingPlaybackMetadata` / wire `supportsPlaybackMetadata` |
+| Left transitional | Wire `ItemDetail` struct + OpenAPI projection in transport; Overlay/DisplayRating extensions; cold `APIv2Catalog*` app-tree copies |
+
+### Build evidence (Round 23)
+
+| Check | Result |
+| --- | --- |
+| Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk low ~9.6 GiB; cloud Actions only) |
+| Push / cloud build | **Attempted each round** — prior rounds noted `git-push-guard` allowlist may block `grok/**` for `jmargocubs/kyro-tvos`; see push result below |
+| Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
+| Simulator / IPA / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Map OpenAPI `CatalogItemDetail` → `KyroItemDetail` inside adapter without
+   app-tree wire `ItemDetail` (then delete `ItemDetail` struct /
+   `APIv2CatalogReadProjection` / Overlay+DisplayRating wire extensions);
+   shrink cold `APIv2Catalog*` once transport owns wire-only DTOs without
+   app-tree copies.
+2. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`).
+3. Playback + Live TV.
+4. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 22 — ResponseCache `itemDetail` → `KyroItemDetail`
 
 ### Inventory (measured at HEAD `b53165a9`)
