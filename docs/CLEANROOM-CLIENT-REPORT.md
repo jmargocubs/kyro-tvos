@@ -17,6 +17,75 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 30 — Card `KyroTechOverlay`; `KyroAudioTrackSignature`
+
+### Inventory (measured at HEAD `83f20048`)
+
+Classification unchanged (path / lineage based):
+
+| Class | Rule |
+| --- | --- |
+| `jon_original` | `Kyro/`, `MediaServer/`, `KyroTheme/`, clean-room `SiloAdapter/` |
+| `silo_derived` | Classic Silo Apple trees (`Networking/`, `Screens/`, …) |
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **967** (unchanged vs Round 29) |
+| Total lines | **306,693** (−63 vs Round 29) |
+| **silo_derived** | **862 files / 270,372 lines (88.2%)** |
+| **jon_original** | **105 files / 36,321 lines (11.8%)** |
+| Round 30 HEAD | `83f20048` (card KyroTechOverlay + KyroAudioTrackSignature) |
+| Branding | Re-verified **Kyro X** / `TVAppIcon` / `AppBrand.name` (source; no local build this round) |
+| `Networking/` still Silo-derived | **102 files / 26,605 lines** (−67; deleted app-tree `OverlaySummary` + `AudioTrackSignature`; cold `APIv2Catalog*` kept; transitional `BrowseItem` / `SectionItem` remain) |
+| Files with `MediaServerGate.silo` | **27** |
+| Literal `MediaServerGate.silo.` call sites | **65** |
+| Core `SiloAPI.swift` | **73 lines** (session accessors only) |
+| Card overlay ownership | **`KyroTechOverlay`** on `BrowseItem` / `SectionItem` (same type as detail / `KyroMediaItem.overlay`) |
+| Audio pref signature | **`KyroAudioTrackSignature`** in `MediaServer/KyroDetailNests.swift` (wire key `default`) |
+| Deleted | App-tree `OverlaySummary`; `AudioTrackSignature` in `PlaybackPrefsModels` |
+| Kept transitional | Wire `BrowseItem` / `SectionItem` / `SectionsResponse` / `CatalogListPage` cards; cold OpenAPI `APIv2Catalog*`; adapter `SiloWireOverlaySummary` |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~88% of tvOS app Swift lines. Round 30 does **not** claim “not a fork” or
+license clearance. Path-based derived % is essentially flat (screens remain
+classified `silo_derived` even when cards store `KyroTechOverlay`); ~67
+Networking lines of Silo-derived overlay/audio-signature definitions deleted
+and replaced by Jon-owned `MediaServer` types. Branding is **not** counted as
+clean-room ownership progress.
+
+### Clean-room slice landed
+
+| Change | Detail |
+| --- | --- |
+| `BrowseItem` / `SectionItem` | `overlaySummary` typed as `KyroTechOverlay?`; `SectionItem(kyro:)` assigns `item.overlay` directly |
+| `KyroAudioTrackSignature` | Clean-room audio-pref signature (OpenAPI field semantics; explicit `default` CodingKey) |
+| `OverlayExtractors` | Protocol + card path use `KyroTechOverlay` only (deleted dual `OverlaySummary` apply path) |
+| `SiloDomainMapping` | Card → Kyro uses stored `KyroTechOverlay`; deleted `techOverlay(from: OverlaySummary?)` |
+| Track prefs / persistence / tests | Speak `KyroAudioTrackSignature` |
+| Deleted | `struct OverlaySummary`; `struct AudioTrackSignature` |
+| Left transitional | Wire card DTOs (`BrowseItem` / `SectionItem`); cold `APIv2Catalog*`; adapter `SiloWireOverlaySummary` |
+
+### Build evidence (Round 30)
+
+| Check | Result |
+| --- | --- |
+| Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk; cloud Actions only) |
+| Push / cloud build | Re-attempt this tip; prior rounds blocked by `git-push-guard` allowlist (`main` only for `jmargocubs/kyro-tvos`) |
+| Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
+| Simulator / IPA / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Shrink / delete cold `APIv2Catalog*` once transport owns decode without
+   app-tree projection helpers; migrate or delete transitional wire cards
+   (`BrowseItem` / `SectionItem` / `SectionsResponse` / `CatalogListPage`)
+   when Home/Browse/WatchParty fully speak Kyro at those edges.
+2. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`).
+3. Playback session / Live TV (beyond watch document).
+4. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 29 — Person / audiobook / video / extra / subtitle-signature nests
 
 ### Inventory (measured at HEAD `f654dc02`)
