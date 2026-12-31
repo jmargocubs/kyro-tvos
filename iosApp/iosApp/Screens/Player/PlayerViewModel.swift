@@ -151,27 +151,27 @@ struct PlayerNextUpEpisode: Identifiable, Hashable {
     }
 
     init(onDeckItem item: PlayerOnDeckItem) {
-        let section = item.sectionItem
+        let media = item.mediaItem
         isFromOnDeck = true
         contentId = item.contentId
-        isEpisode = section.isEpisodeItem
-        seriesId = isEpisode ? section.seriesId : nil
-        seriesTitle = isEpisode ? section.seriesTitle : nil
-        seasonNumber = section.seasonNumber ?? 0
-        episodeNumber = section.episodeNumber ?? 0
-        let trimmedTitle = section.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        isEpisode = media.isEpisodeItem
+        seriesId = isEpisode ? media.seriesId : nil
+        seriesTitle = isEpisode ? media.seriesTitle : nil
+        seasonNumber = media.seasonNumber ?? 0
+        episodeNumber = media.episodeNumber ?? 0
+        let trimmedTitle = media.title.trimmingCharacters(in: .whitespacesAndNewlines)
         title = trimmedTitle.isEmpty && isEpisode ? "Episode \(episodeNumber)" : trimmedTitle
-        overview = section.overview
-        runtime = section.runtime
+        overview = media.overview
+        runtime = media.runtimeMinutes
         stillUrl = item.artworkUrl
         stillThumbhash = item.artworkThumbhash
         airDate = nil
-        watchState = EpisodeWatchState(sectionItem: section)
+        watchState = EpisodeWatchState(kyro: media)
     }
 }
 
 struct PlayerOnDeckItem: Identifiable, Hashable {
-    let sectionItem: SectionItem
+    let mediaItem: KyroMediaItem
     let contentId: String
     let title: String
     let seriesTitle: String?
@@ -185,11 +185,11 @@ struct PlayerOnDeckItem: Identifiable, Hashable {
     var id: String { contentId }
 
     init(
-        item: SectionItem,
+        item: KyroMediaItem,
         artworkUrl preferredArtworkUrl: String? = nil,
         artworkThumbhash preferredArtworkThumbhash: String? = nil
     ) {
-        sectionItem = item
+        mediaItem = item
         contentId = item.contentId
         title = item.title
         seriesTitle = item.seriesTitle
@@ -3262,11 +3262,11 @@ class PlayerViewModel {
 
             do {
                 let profileID = await MediaServerGate.currentProfileID()
-                let response = try await MediaServerGate.homeSections()
+                let rows = try await MediaServerGate.homeRows()
                 let isCurrentOwner = await MediaServerGate.currentProfileID() == profileID
                 guard !Task.isCancelled, !self.isDisposed else { return }
                 guard isCurrentOwner else { throw HTTPError.requestIdentityChanged }
-                let items = await self.resolveOnDeckItems(from: response, currentDetail: detail)
+                let items = await self.resolveOnDeckItems(from: rows, currentDetail: detail)
                 // A newer load cancels this task; its items would become that
                 // load's Up Next pick.
                 guard !Task.isCancelled, !self.isDisposed else { return }
@@ -3311,15 +3311,15 @@ class PlayerViewModel {
     }
 
     private func resolveOnDeckItems(
-        from response: SectionsResponse,
+        from rows: [KyroHomeRow],
         currentDetail: WatchDetail
     ) async -> [PlayerOnDeckItem] {
         let allowedSectionTypes: Set<String> = ["continue_watching", "in_progress", "next_up"]
         var seenContentIds: Set<String> = []
-        var sourceItems: [SectionItem] = []
+        var sourceItems: [KyroMediaItem] = []
 
-        for section in response.sections where allowedSectionTypes.contains(section.sectionType) {
-            for item in section.items {
+        for row in rows where allowedSectionTypes.contains(row.sectionType) {
+            for item in row.items {
                 guard item.contentId != currentDetail.contentId else { continue }
                 if let currentSeriesId = currentDetail.seriesId,
                    item.seriesId == currentSeriesId {
@@ -3336,7 +3336,7 @@ class PlayerViewModel {
         return await makeOnDeckItems(from: sourceItems)
     }
 
-    private func makeOnDeckItems(from sourceItems: [SectionItem]) async -> [PlayerOnDeckItem] {
+    private func makeOnDeckItems(from sourceItems: [KyroMediaItem]) async -> [PlayerOnDeckItem] {
         // Several items often share a season; fetch each episode list once.
         let seasons = await Self.episodeLists(for: sourceItems)
         return await withTaskGroup(of: (Int, PlayerOnDeckItem)?.self) { group in
@@ -3372,7 +3372,7 @@ class PlayerViewModel {
         let seriesId: String
         let seasonNumber: Int
 
-        init?(_ item: SectionItem) {
+        init?(_ item: KyroMediaItem) {
             guard let seriesId = PlayerViewModel.nonEmpty(item.seriesId),
                   let seasonNumber = item.seasonNumber else { return nil }
             self.seriesId = seriesId
@@ -3382,7 +3382,7 @@ class PlayerViewModel {
 
     /// Episode lists for the distinct seasons among `items`. A failed fetch
     /// leaves its season out; artwork should never block playback choices.
-    private static func episodeLists(for items: [SectionItem]) async -> [SeasonKey: [EpisodeListItem]] {
+    private static func episodeLists(for items: [KyroMediaItem]) async -> [SeasonKey: [EpisodeListItem]] {
         let keys = Set(items.compactMap(SeasonKey.init))
         return await withTaskGroup(of: (SeasonKey, [EpisodeListItem])?.self) { group in
             for key in keys {
@@ -3405,7 +3405,7 @@ class PlayerViewModel {
     }
 
     private static func horizontalArtwork(
-        for item: SectionItem,
+        for item: KyroMediaItem,
         seasons: [SeasonKey: [EpisodeListItem]]
     ) async -> (url: String, thumbhash: String?)? {
         // Episode items: prefer the per-episode still (genuine 16:9 scene art)

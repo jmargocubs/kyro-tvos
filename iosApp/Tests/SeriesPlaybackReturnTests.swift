@@ -209,9 +209,9 @@ final class SeriesPlaybackReturnTests: XCTestCase {
         SeriesPlaybackReturnInbox.discardPending()
         let model = PlayerViewModel()
         model.loadAndPlay(contentId: "finale", startFromBeginning: false)
-        let pick = try JSONDecoder().decode(SectionItem.self, from: Data(
+        let pick = SiloDomainMapping.item(from: try JSONDecoder().decode(SectionItem.self, from: Data(
             #"{"contentId":"b-s3e4","type":"episode","title":"Pick","seriesId":"series-b","seasonNumber":3,"episodeNumber":4}"#.utf8
-        ))
+        )))
         model.nextUpEpisode = PlayerNextUpEpisode(onDeckItem: PlayerOnDeckItem(item: pick))
         model.showNextUpScreen = true
         model.playNextEpisodeNow()

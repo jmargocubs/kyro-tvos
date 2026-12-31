@@ -149,9 +149,9 @@ final class PlayerSurfaceLayoutTests: XCTestCase {
         ))
         model.nextUpEpisode = PlayerNextUpEpisode(episode: episode, seriesId: "fixture", seriesTitle: "Synthetic series title")
         model.nextUpOnDeckItems = try (0..<8).map { index in
-            let item = try JSONDecoder().decode(SectionItem.self, from: Data(
+            let item = SiloDomainMapping.item(from: try JSONDecoder().decode(SectionItem.self, from: Data(
                 "{\"contentId\":\"fixture-deck-\(index)\",\"type\":\"movie\",\"title\":\"On Deck fixture \(index)\"}".utf8
-            ))
+            )))
             return PlayerOnDeckItem(item: item)
         }
         let state = Presentation()

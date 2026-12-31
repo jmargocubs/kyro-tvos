@@ -207,8 +207,8 @@ final class LibraryDetailScopeTests: XCTestCase {
         model.playNextEpisodeNow()
         XCTAssertEqual(model.libraryId, 7)
 
-        let global = try JSONDecoder().decode(SectionItem.self, from: Data(
-            #"{"contentId":"other-library-movie","type":"movie","title":"Other movie"}"#.utf8))
+        let global = SiloDomainMapping.item(from: try JSONDecoder().decode(SectionItem.self, from: Data(
+            #"{"contentId":"other-library-movie","type":"movie","title":"Other movie"}"#.utf8)))
         model.playOnDeckItemNow(PlayerOnDeckItem(item: global))
         XCTAssertNil(model.libraryId)
         model.retry()
@@ -227,8 +227,8 @@ final class LibraryDetailScopeTests: XCTestCase {
         let model = PlayerViewModel(libraryId: 7)
         defer { model.cleanup() }
         model.loadAndPlay(contentId: "finale", startFromBeginning: false)
-        let global = try JSONDecoder().decode(SectionItem.self, from: Data(
-            #"{"contentId":"other-library-movie","type":"movie","title":"Other movie"}"#.utf8))
+        let global = SiloDomainMapping.item(from: try JSONDecoder().decode(SectionItem.self, from: Data(
+            #"{"contentId":"other-library-movie","type":"movie","title":"Other movie"}"#.utf8)))
         model.nextUpEpisode = PlayerNextUpEpisode(onDeckItem: PlayerOnDeckItem(item: global))
         model.playNextEpisodeNow()
         XCTAssertNil(model.libraryId)

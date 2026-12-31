@@ -1513,7 +1513,7 @@ struct PlayerNextUpScreen: View {
     private var onDeckSection: some View {
         MediaRow(
             title: "On Deck",
-            items: viewModel.nextUpCarouselItems.map { SiloDomainMapping.item(from: $0.sectionItem) },
+            items: viewModel.nextUpCarouselItems.map(\.mediaItem),
             onItemTap: playOnDeckItem(contentId:),
             showProgress: true,
             icon: "play.circle.fill",
