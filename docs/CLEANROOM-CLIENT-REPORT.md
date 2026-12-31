@@ -19,7 +19,7 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ## Round 25 — Seasons / episodes / watch → Kyro pages; delete `SeasonsResponse` / `EpisodesResponse`
 
-### Inventory (measured at dirty tree pre-commit; tip after code commit)
+### Inventory (measured at HEAD `a241ba3f`)
 
 Classification unchanged (path / lineage based):
 
@@ -34,7 +34,7 @@ Classification unchanged (path / lineage based):
 | Total lines | **306,734** (+357 vs Round 24) |
 | **silo_derived** | **862 files / 271,502 lines (88.5%)** |
 | **jon_original** | **103 files / 35,232 lines (11.5%)** |
-| Round 25 code | seasons/episodes/watch Kyro at transport/pool/gate/Detail/Player |
+| Round 25 HEAD | `a241ba3f` (seasons/episodes/watch Kyro; docs follow) |
 | Branding | Re-verified **Kyro X** / `TVAppIcon` / `AppBrand.name` (source; no local build this round) |
 | `Networking/` still Silo-derived | **102 files / 27,753 lines** (cold `APIv2Catalog*` / wire `Season`·`EpisodeListItem`·`WatchDetail` kept for settlement + projection tests) |
 | Files with `MediaServerGate.silo` | **28** |
@@ -71,7 +71,7 @@ Branding is **not** counted as clean-room ownership progress.
 | Check | Result |
 | --- | --- |
 | Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk; cloud Actions only) |
-| Push / cloud build | Attempted each round; `git-push-guard` may still allowlist only `main` for `jmargocubs/kyro-tvos` (blocks `grok/**`) |
+| Push / cloud build | **Blocked** — `git-push-guard` allowlist permits only `main` for `jmargocubs/kyro-tvos` (blocks `grok/**`). Commits local through tip docs; cloud “Grok unsigned build” not triggered until allowlist includes `grok/**` |
 | Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
 | Simulator / IPA / main | **Not run / not done** |
 
