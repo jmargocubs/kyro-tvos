@@ -17,6 +17,74 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 31 — Delete `CatalogListPage`; collection items → `KyroCatalogDocument`
+
+### Inventory (measured at HEAD `f12166e7`)
+
+Classification unchanged (path / lineage based):
+
+| Class | Rule |
+| --- | --- |
+| `jon_original` | `Kyro/`, `MediaServer/`, `KyroTheme/`, clean-room `SiloAdapter/` |
+| `silo_derived` | Classic Silo Apple trees (`Networking/`, `Screens/`, …) |
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **967** (unchanged vs Round 30) |
+| Total lines | **306,690** (−3 vs Round 30) |
+| **silo_derived** | **862 files / 270,356 lines (88.2%)** |
+| **jon_original** | **105 files / 36,334 lines (11.8%)** |
+| Round 31 HEAD | `f12166e7` (delete CatalogListPage; collection Kyro document) |
+| Branding | Re-verified **Kyro X** / `TVAppIcon` / `SILO_TV_DISPLAY_NAME` (source; no local build this round) |
+| `Networking/` still Silo-derived | **102 files / 26,589 lines** (−16; deleted app-tree `CatalogListPage` + `CatalogResponse(catalogPage:)`; cold `APIv2Catalog*` / `BrowseItem` decode kept) |
+| Files with `MediaServerGate.silo` | **27** |
+| Literal `MediaServerGate.silo.` call sites | **65** |
+| Core `SiloAPI.swift` | **73 lines** (session accessors only) |
+| Catalog list pages | Transport returns **`KyroCatalogListPage`** (maps `APIv2CatalogResult` at fetch) |
+| Collection items | Gate/cache/UI speak **`KyroCatalogDocument`** / `[KyroMediaItem]` |
+| Deleted | App-tree `struct CatalogListPage`; `CatalogResponse(catalogPage:)` |
+| Kept transitional | Wire `BrowseItem` / `SectionItem` / `SectionsResponse` / cold `CatalogResponse` (cold `APIv2Client` personal cards); cold OpenAPI `APIv2Catalog*` |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~88% of tvOS app Swift lines. Round 31 does **not** claim “not a fork” or
+license clearance. Path-based derived % is essentially flat (screens remain
+classified `silo_derived`); app-tree `CatalogListPage` deleted and replaced by
+Jon-owned `KyroCatalogListPage` mapping from OpenAPI inside transport. Branding
+is **not** counted as clean-room ownership progress.
+
+### Clean-room slice landed
+
+| Change | Detail |
+| --- | --- |
+| `SiloCatalogTransport.fetchCatalogPage` | Returns `KyroCatalogListPage` via `SiloDomainMapping.catalogListPage(from:startsOver:)` |
+| Adapter / gate | Pass-through Kyro catalog pages; no double map |
+| `collectionItemsDocument` | Returns `KyroCatalogDocument` (paged Kyro cards) |
+| `CollectionDetailView` | Stores/caches `[KyroMediaItem]` / `KyroCatalogDocument` |
+| Deleted | `struct CatalogListPage`; unused `CatalogResponse(catalogPage:)` |
+| Tests | Catalog paging / artwork sizing / browse helpers speak Kyro pages |
+| Left transitional | Wire `BrowseItem` on `APIv2CatalogPage`; `SectionItem` / `SectionsResponse`; cold `CatalogResponse` + `APIv2Catalog*` |
+
+### Build evidence (Round 31)
+
+| Check | Result |
+| --- | --- |
+| Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk; cloud Actions only) |
+| Push / cloud build | **Pending this tip** — push `grok/standalone-app-experiment`; cloud “Grok unsigned build” expected — not blocked on |
+| Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
+| Simulator / IPA / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Migrate or delete transitional wire cards (`BrowseItem` / `SectionItem` /
+   `SectionsResponse`) when Route/Skyline/Marquee/WatchParty fully speak Kyro;
+   shrink cold `APIv2Catalog*` / cold `CatalogResponse` once transport owns
+   decode without app-tree card DTOs (decode via `SiloWireCatalogItem`).
+2. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`).
+3. Playback session / Live TV (beyond watch document).
+4. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 30 — Card `KyroTechOverlay`; `KyroAudioTrackSignature`
 
 ### Inventory (measured at HEAD `83f20048`)
