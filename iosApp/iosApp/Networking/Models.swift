@@ -194,6 +194,60 @@ struct SectionItem: Codable, Identifiable, Hashable {
         userState = item.userState
         overlaySummary = item.overlaySummary
     }
+
+    /// Lift a clean-room catalog card into a section row for detail seeding / series context.
+    init(kyro item: KyroMediaItem, positionSeconds: Double? = nil, durationSeconds: Double? = nil) {
+        contentId = item.contentId
+        type = item.mediaTypeKey
+        title = item.title
+        seriesId = item.seriesID?.rawValue
+        seriesTitle = item.seriesTitle ?? item.subtitle
+        seasonNumber = item.seasonNumber
+        episodeNumber = item.episodeNumber
+        year = item.year
+        genres = item.genres.isEmpty ? nil : item.genres
+        status = nil
+        ratingImdb = item.ratingImdb
+        ratingTmdb = item.ratingTmdb
+        ratingRtCritic = item.ratingRtCritic
+        ratingRtAudience = item.ratingRtAudience
+        contentRating = item.contentRating
+        advisoryAge = nil
+        advisorySource = nil
+        runtime = item.runtimeMinutes
+        originalLanguage = nil
+        studios = nil
+        networks = nil
+        showStatus = item.showStatus
+        overview = item.overview
+        itemSource = nil
+        self.positionSeconds = positionSeconds ?? item.positionSeconds
+        self.durationSeconds = durationSeconds ?? item.durationSeconds
+        progressUpdatedAt = item.progressUpdatedAt
+        posterIsEpisodeStill = item.posterIsEpisodeStill
+        backdropIsEpisodeStill = nil
+        posterUrl = item.posterUrl
+        posterThumbhash = item.posterThumbhash
+        backdropUrl = item.backdropUrl
+        backdropThumbhash = nil
+        logoUrl = nil
+        userState = item.userState
+        overlaySummary = item.overlay.map {
+            OverlaySummary(
+                resolution: $0.resolution,
+                hdr: $0.hdr,
+                audio: $0.audio,
+                audioChannels: $0.audioChannels,
+                videoCodec: $0.videoCodec,
+                container: $0.container,
+                aspectRatio: $0.aspectRatio,
+                releaseType: $0.releaseType,
+                edition: $0.edition,
+                multiAudio: $0.multiAudio,
+                multiSub: $0.multiSub
+            )
+        }
+    }
 }
 
 enum SiloMediaType {

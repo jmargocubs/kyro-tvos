@@ -17,18 +17,19 @@ enum SiloDomainMapping {
         case "audiobook", "book": return .audiobook
         case "podcast", "podcastseries", "podcastepisode": return .podcast
         case "channel", "live", "livetv": return .liveChannel
-        case "collection", "boxset": return .collection
+        case "collection", "boxset", "box_set": return .collection
         case "person", "actor": return .person
         default: return .unknown
         }
     }
 
     static func item(from card: SiloWireCatalogItem) -> KyroMediaItem {
-        KyroMediaItem(
+        let seriesTitle = card.seriesTitle
+        return KyroMediaItem(
             id: KyroItemID(rawValue: card.contentId),
             kind: mediaKind(from: card.type),
             title: card.title,
-            subtitle: card.seriesTitle,
+            subtitle: seriesTitle,
             year: card.year,
             overview: card.overview,
             posterURL: url(card.posterUrl) ?? url(card.stillUrl),
@@ -45,7 +46,52 @@ enum SiloDomainMapping {
             played: card.userState?.played ?? card.userData?.played ?? false,
             isFavorite: card.userState?.isFavorite ?? false,
             inWatchlist: card.userState?.inWatchlist ?? false,
-            backendRef: card.contentId
+            backendRef: card.contentId,
+            seriesID: card.seriesId.map(KyroItemID.init(rawValue:)),
+            seriesTitle: seriesTitle,
+            seasonNumber: card.seasonNumber,
+            episodeNumber: card.episodeNumber,
+            positionSeconds: card.positionSeconds ?? card.userData?.positionSeconds,
+            durationSeconds: card.durationSeconds ?? card.userData?.durationSeconds,
+            progressUpdatedAt: card.progressUpdatedAt
+        )
+    }
+
+    /// Maps a transitional `BrowseItem` (catalog transport / cache) into a clean-room card.
+    static func item(from browse: BrowseItem) -> KyroMediaItem {
+        let seriesTitle = browse.seriesTitle
+        return KyroMediaItem(
+            id: KyroItemID(rawValue: browse.contentId),
+            kind: mediaKind(from: browse.type),
+            title: browse.title,
+            subtitle: seriesTitle,
+            year: browse.year,
+            overview: browse.overview,
+            posterURL: url(browse.posterUrl),
+            backdropURL: url(browse.backdropUrl),
+            posterThumbhash: browse.posterThumbhash,
+            runtimeMinutes: browse.runtime,
+            genres: browse.genres ?? [],
+            contentRating: browse.contentRating,
+            ratingImdb: browse.ratingImdb,
+            ratingTmdb: browse.ratingTmdb,
+            ratingRtCritic: browse.ratingRtCritic,
+            ratingRtAudience: browse.ratingRtAudience,
+            overlay: techOverlay(from: browse.overlaySummary),
+            played: browse.userState?.played ?? false,
+            isFavorite: browse.userState?.isFavorite ?? false,
+            inWatchlist: browse.userState?.inWatchlist ?? false,
+            backendRef: browse.contentId,
+            seriesID: browse.seriesId.map(KyroItemID.init(rawValue:)),
+            seriesTitle: seriesTitle,
+            seasonNumber: browse.seasonNumber,
+            episodeNumber: browse.episodeNumber,
+            positionSeconds: browse.positionSeconds,
+            durationSeconds: browse.durationSeconds,
+            progressUpdatedAt: browse.progressUpdatedAt,
+            posterIsEpisodeStill: browse.posterIsEpisodeStill,
+            showStatus: browse.showStatus,
+            lastAirDate: browse.lastAirDate
         )
     }
 
@@ -65,6 +111,23 @@ enum SiloDomainMapping {
 
     static func librariesResponse(from rows: [SiloWireUserLibrary]) throws -> LibrariesResponse {
         LibrariesResponse(libraries: try rows.map(legacyLibrary(from:)))
+    }
+
+    static func techOverlay(from summary: OverlaySummary?) -> KyroTechOverlay? {
+        guard let summary else { return nil }
+        return KyroTechOverlay(
+            resolution: summary.resolution,
+            hdr: summary.hdr,
+            audio: summary.audio,
+            audioChannels: summary.audioChannels,
+            videoCodec: summary.videoCodec,
+            container: summary.container,
+            aspectRatio: summary.aspectRatio,
+            releaseType: summary.releaseType,
+            edition: summary.edition,
+            multiAudio: summary.multiAudio,
+            multiSub: summary.multiSub
+        )
     }
 
     static func techOverlay(from summary: SiloWireOverlaySummary?) -> KyroTechOverlay? {

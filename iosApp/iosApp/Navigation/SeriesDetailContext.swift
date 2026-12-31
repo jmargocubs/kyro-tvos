@@ -18,6 +18,12 @@ struct SeriesDetailContext: Hashable {
         self.init(seriesContentId: seriesId, episodeContentId: item.contentId, seasonNumber: item.seasonNumber)
     }
 
+    init?(kyro item: KyroMediaItem) {
+        guard item.isEpisode || item.episodeNumber != nil,
+              let seriesId = Self.parentID(item.seriesID?.rawValue, childID: item.contentId) else { return nil }
+        self.init(seriesContentId: seriesId, episodeContentId: item.contentId, seasonNumber: item.seasonNumber)
+    }
+
     init?(detail: ItemDetail) {
         guard detail.type == "episode" || detail.type == "season",
               let seriesId = Self.parentID(detail.seriesId, childID: detail.contentId) else { return nil }

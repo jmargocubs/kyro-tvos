@@ -12,6 +12,7 @@ protocol EpisodeCaptionSource {
 
 extension SectionItem: EpisodeCaptionSource {}
 extension BrowseItem: EpisodeCaptionSource {}
+extension KyroMediaItem: EpisodeCaptionSource {}
 
 /// Episode context for card captions. Episode cards are captioned with the
 /// series name, so the season/episode code and episode title live on the

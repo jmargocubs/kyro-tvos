@@ -78,6 +78,22 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
     /// Opaque backend payload key when an adapter needs round-trip identity.
     var backendRef: String?
 
+    // Catalog / history card fields (parity with SiloWireCatalogItem / BrowseItem rows).
+    var seriesID: KyroItemID?
+    var seriesTitle: String?
+    var seasonNumber: Int?
+    var episodeNumber: Int?
+    var positionSeconds: Double?
+    var durationSeconds: Double?
+    var progressUpdatedAt: String?
+    var posterIsEpisodeStill: Bool?
+    /// Transitional box-set payload when a card stands for a collection.
+    var boxSet: CatalogBoxSet?
+    /// Series airing state for year-range captions (`returning` / `ended` / …).
+    var showStatus: String?
+    /// Series last air date (`YYYY-MM-DD`) for year-range captions.
+    var lastAirDate: String?
+
     init(
         id: KyroItemID,
         kind: KyroMediaKind,
@@ -99,7 +115,18 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
         played: Bool = false,
         isFavorite: Bool = false,
         inWatchlist: Bool = false,
-        backendRef: String? = nil
+        backendRef: String? = nil,
+        seriesID: KyroItemID? = nil,
+        seriesTitle: String? = nil,
+        seasonNumber: Int? = nil,
+        episodeNumber: Int? = nil,
+        positionSeconds: Double? = nil,
+        durationSeconds: Double? = nil,
+        progressUpdatedAt: String? = nil,
+        posterIsEpisodeStill: Bool? = nil,
+        boxSet: CatalogBoxSet? = nil,
+        showStatus: String? = nil,
+        lastAirDate: String? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -122,13 +149,34 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
         self.isFavorite = isFavorite
         self.inWatchlist = inWatchlist
         self.backendRef = backendRef
+        self.seriesID = seriesID
+        self.seriesTitle = seriesTitle
+        self.seasonNumber = seasonNumber
+        self.episodeNumber = episodeNumber
+        self.positionSeconds = positionSeconds
+        self.durationSeconds = durationSeconds
+        self.progressUpdatedAt = progressUpdatedAt
+        self.posterIsEpisodeStill = posterIsEpisodeStill
+        self.boxSet = boxSet
+        self.showStatus = showStatus
+        self.lastAirDate = lastAirDate
     }
 
     /// Wire / filter type string used by legacy card helpers (`movie`, `series`, …).
-    var mediaTypeKey: String { kind.rawValue }
+    /// Box-set cards keep the catalog `box_set` key so existing helpers match.
+    var mediaTypeKey: String {
+        if boxSet != nil { return "box_set" }
+        return kind.rawValue
+    }
 
+    /// Shared by `EpisodeCaptionSource` card helpers.
+    var type: String { mediaTypeKey }
+
+    var contentId: String { id.rawValue }
     var isAudiobook: Bool { kind == .audiobook }
     var isEpisode: Bool { kind == .episode }
+    var isEpisodeItem: Bool { isEpisode }
+    var isBoxSet: Bool { boxSet != nil }
     var isDirectlyPlayable: Bool {
         switch kind {
         case .movie, .audiobook, .episode, .musicTrack, .podcast:
@@ -139,7 +187,9 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
     }
 
     var posterURLString: String { posterURL?.absoluteString ?? "" }
+    var posterUrl: String? { posterURL?.absoluteString }
     var backdropURLString: String? { backdropURL?.absoluteString }
+    var backdropUrl: String? { backdropURL?.absoluteString }
 
     var userState: MediaItemUserState {
         MediaItemUserState(played: played, isFavorite: isFavorite, inWatchlist: inWatchlist)
@@ -168,6 +218,7 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
         data.contentRating = contentRating
         data.year = year
         data.runtime = runtimeMinutes
+        data.showStatus = showStatus
         return data
     }
 

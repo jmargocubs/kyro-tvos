@@ -52,6 +52,10 @@ struct EpisodeWatchState: Hashable, Sendable {
         self.init(played: item.userState?.played ?? false, positionSeconds: item.positionSeconds)
     }
 
+    init(kyro item: KyroMediaItem) {
+        self.init(played: item.played, positionSeconds: item.positionSeconds)
+    }
+
     var isUnwatched: Bool {
         !played && isInProgress != true && (positionSeconds ?? 0) <= 0
     }

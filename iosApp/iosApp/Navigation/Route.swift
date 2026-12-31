@@ -235,4 +235,21 @@ extension Route {
         return .itemDetail(contentId: browseItem.contentId, libraryId: libraryId)
         #endif
     }
+
+    /// Clean-room catalog card → detail route (same episode→series behavior as browse).
+    static func itemDetail(kyroItem: KyroMediaItem, libraryId: Int? = nil) -> Route {
+        let card = SectionItem(kyro: kyroItem)
+        if SeriesDetailContext(item: card) != nil {
+            return itemDetail(destinationContentId: kyroItem.contentId, sectionItem: card, libraryId: libraryId)
+        }
+        #if os(tvOS)
+        return .itemDetail(
+            contentId: kyroItem.contentId,
+            tvSeed: TVItemDetailRouteSeed(card),
+            libraryId: libraryId
+        )
+        #else
+        return .itemDetail(contentId: kyroItem.contentId, libraryId: libraryId)
+        #endif
+    }
 }

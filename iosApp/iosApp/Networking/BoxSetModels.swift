@@ -4,7 +4,7 @@ import Foundation
 /// as Harry Potter) that the viewer can see in one library. It arrives from
 /// `GET /api/v2/catalog/box-sets?q=`; `GET /api/v2/catalog/box-sets/{id}`
 /// opens it as a ``CatalogBoxSetDetail``.
-struct CatalogBoxSet: Codable, Hashable, Identifiable {
+struct CatalogBoxSet: Codable, Hashable, Identifiable, Sendable {
     /// The TMDB collection ID.
     let id: String
     /// The library whose movies make up the box set; the box set read needs it.
