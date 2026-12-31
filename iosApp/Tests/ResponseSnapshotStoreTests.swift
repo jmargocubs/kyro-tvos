@@ -22,14 +22,14 @@ final class ResponseSnapshotStoreTests: XCTestCase {
             Library(id: 2, name: "TV Shows", type: "series", sortOrder: 1),
         ])
         ResponseSnapshotStore.store(libraries, forKey: CacheKey.userLibraries, scope: adult, in: root)
-        ResponseSnapshotStore.store(SectionsResponse(sections: []), forKey: CacheKey.homeSections, scope: adult, in: root)
+        ResponseSnapshotStore.store(KyroHomeDocument(rows: []), forKey: CacheKey.homeSections, scope: adult, in: root)
 
         let restored = ResponseSnapshotStore.load(scope: adult, in: root)
         let restoredLibraries = try XCTUnwrap(
             restored.first { $0.key == CacheKey.userLibraries }?.value as? LibrariesResponse
         )
         XCTAssertEqual(restoredLibraries.libraries.map(\.id), [1, 2])
-        XCTAssertTrue(restored.contains { $0.key == CacheKey.homeSections && $0.value is SectionsResponse })
+        XCTAssertTrue(restored.contains { $0.key == CacheKey.homeSections && $0.value is KyroHomeDocument })
         XCTAssertTrue(ResponseSnapshotStore.load(scope: child, in: root).isEmpty)
     }
 
@@ -46,8 +46,8 @@ final class ResponseSnapshotStoreTests: XCTestCase {
     func testRemovingMatchingKeysLeavesTheRestAndOtherProfiles() {
         let browseKey = CacheKey.browse(libraryId: 4, filterKey: "sort=title/asc")
         ResponseSnapshotStore.store(CatalogResponse(items: [], total: 0, totalExact: true, hasMore: false), forKey: browseKey, scope: adult, in: root)
-        ResponseSnapshotStore.store(SectionsResponse(sections: []), forKey: CacheKey.homeSections, scope: adult, in: root)
-        ResponseSnapshotStore.store(SectionsResponse(sections: []), forKey: CacheKey.homeSections, scope: child, in: root)
+        ResponseSnapshotStore.store(KyroHomeDocument(rows: []), forKey: CacheKey.homeSections, scope: adult, in: root)
+        ResponseSnapshotStore.store(KyroHomeDocument(rows: []), forKey: CacheKey.homeSections, scope: child, in: root)
 
         ResponseSnapshotStore.remove(scope: adult, in: root) { $0.hasPrefix("browse:") || $0 == CacheKey.homeSections }
 
@@ -56,8 +56,8 @@ final class ResponseSnapshotStoreTests: XCTestCase {
     }
 
     func testRemoveAllDropsEveryScope() {
-        ResponseSnapshotStore.store(SectionsResponse(sections: []), forKey: CacheKey.homeSections, scope: adult, in: root)
-        ResponseSnapshotStore.store(SectionsResponse(sections: []), forKey: CacheKey.homeSections, scope: child, in: root)
+        ResponseSnapshotStore.store(KyroHomeDocument(rows: []), forKey: CacheKey.homeSections, scope: adult, in: root)
+        ResponseSnapshotStore.store(KyroHomeDocument(rows: []), forKey: CacheKey.homeSections, scope: child, in: root)
 
         ResponseSnapshotStore.removeAll(in: root)
 

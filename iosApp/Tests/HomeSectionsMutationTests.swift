@@ -15,7 +15,7 @@ final class HomeSectionsMutationTests: XCTestCase {
             makeSection(id: "watchlist", type: "watchlist", totalCount: 1, items: [target]),
         ]
 
-        let result = HomeSectionsMutation.removingDismissedItem(target, from: sections)
+        let result = HomeSectionsMutation.removingDismissedItem(kyro(target), from: sections)
 
         XCTAssertEqual(result[0].items.map(\.contentId), ["other"])
         XCTAssertEqual(result[0].totalCount, 1)
@@ -27,7 +27,7 @@ final class HomeSectionsMutationTests: XCTestCase {
         let target = try makeItem(contentId: "target")
         let section = makeSection(id: "progress", type: "in_progress", totalCount: 1, items: [target])
 
-        let result = HomeSectionsMutation.removingDismissedItem(target, from: [section])
+        let result = HomeSectionsMutation.removingDismissedItem(kyro(target), from: [section])
 
         XCTAssertTrue(result[0].items.isEmpty)
         XCTAssertEqual(result[0].totalCount, 0)
@@ -37,7 +37,7 @@ final class HomeSectionsMutationTests: XCTestCase {
         let target = try makeItem(contentId: "target")
         let section = makeSection(id: "continue", type: "continue_watching", totalCount: 0, items: [target])
 
-        let result = HomeSectionsMutation.removingDismissedItem(target, from: [section])
+        let result = HomeSectionsMutation.removingDismissedItem(kyro(target), from: [section])
 
         XCTAssertEqual(result[0].totalCount, 0)
     }
@@ -47,7 +47,7 @@ final class HomeSectionsMutationTests: XCTestCase {
         let section = makeSection(id: "continue", type: "continue_watching", totalCount: 1, items: [item])
 
         let result = HomeSectionsMutation.removingDismissedItem(
-            try makeItem(contentId: "missing"),
+            kyro(try makeItem(contentId: "missing")),
             from: [section]
         )
 
@@ -120,13 +120,13 @@ final class HomeSectionsMutationTests: XCTestCase {
     func testForYouLoadStartedBeforeAMarkLeavesTheTitleOut() async throws {
         let target = try makeItem(contentId: "target")
         let other = try makeItem(contentId: "other")
-        let staleResponse = SectionsResponse(sections: [
+        let staleRows = [
             makeSection(id: "discover_0_top_picks", type: "top_picks", totalCount: 2, items: [target, other]),
-        ])
+        ]
         let gate = AsyncStream<Void>.makeStream()
         let viewModel = RecommendationsViewModel(fetchRecommendations: {
             for await _ in gate.stream { break }
-            return staleResponse.sections.map(SiloDomainMapping.homeRow(from:))
+            return staleRows
         })
 
         let load = Task { await viewModel.loadRecommendations() }
@@ -145,7 +145,7 @@ final class HomeSectionsMutationTests: XCTestCase {
         let sections = [
             makeSection(id: "continue", type: "continue_watching", totalCount: 2, items: [target, other]),
         ]
-        ResponseCache.shared.set(SectionsResponse(sections: sections), for: CacheKey.homeSections)
+        ResponseCache.shared.set(document(sections), for: CacheKey.homeSections)
         defer { ResponseCache.shared.remove(CacheKey.homeSections) }
 
         var receivedContentId: String?
@@ -161,11 +161,11 @@ final class HomeSectionsMutationTests: XCTestCase {
 
         await viewModel.dismissContinueWatchingItem(kyro(target))
 
-        let cached: SectionsResponse? = ResponseCache.shared.get(CacheKey.homeSections)
+        let cached: KyroHomeDocument? = ResponseCache.shared.get(CacheKey.homeSections)
         XCTAssertEqual(receivedContentId, "target")
         XCTAssertEqual(receivedProgressTimestamp, target.progressUpdatedAt)
         XCTAssertEqual(viewModel.sections[0].items.map(\.contentId), ["other"])
-        XCTAssertEqual(cached?.sections[0].items.map(\.contentId), ["other"])
+        XCTAssertEqual(cached?.rows[0].items.map(\.contentId), ["other"])
         XCTAssertNil(viewModel.actionError)
     }
 
@@ -181,7 +181,7 @@ final class HomeSectionsMutationTests: XCTestCase {
             makeSection(id: "next", type: "next_up", totalCount: 1, items: [target]),
             makeSection(id: "trending", type: "trending", totalCount: 1, items: [target]),
         ]
-        ResponseCache.shared.set(SectionsResponse(sections: sections), for: CacheKey.homeSections)
+        ResponseCache.shared.set(document(sections), for: CacheKey.homeSections)
         defer { ResponseCache.shared.remove(CacheKey.homeSections) }
 
         var continueWatchingCalls = 0
@@ -200,14 +200,14 @@ final class HomeSectionsMutationTests: XCTestCase {
 
         await viewModel.dismissContinueWatchingItem(kyro(target))
 
-        let cached: SectionsResponse? = ResponseCache.shared.get(CacheKey.homeSections)
+        let cached: KyroHomeDocument? = ResponseCache.shared.get(CacheKey.homeSections)
         XCTAssertEqual(continueWatchingCalls, 0)
         XCTAssertEqual(receivedContentId, "target")
         XCTAssertEqual(receivedSeriesId, "series-1")
         // The emptied Next Up row leaves Home rather than showing a bare header.
         XCTAssertEqual(viewModel.sections.map(\.id), ["continue", "trending"])
         XCTAssertEqual(viewModel.sections.map { $0.items.map(\.contentId) }, [["other"], ["target"]])
-        XCTAssertEqual(cached?.sections.map { $0.items.map(\.contentId) }, [["other"], [], ["target"]])
+        XCTAssertEqual(cached?.rows.map { $0.items.map(\.contentId) }, [["other"], [], ["target"]])
         XCTAssertNil(viewModel.actionError)
     }
 
@@ -226,7 +226,7 @@ final class HomeSectionsMutationTests: XCTestCase {
             makeSection(id: "next", type: "next_up", totalCount: 2, items: [nextUp, otherShow]),
             makeSection(id: "trending", type: "trending", totalCount: 1, items: [show]),
         ]
-        ResponseCache.shared.set(SectionsResponse(sections: sections), for: CacheKey.homeSections)
+        ResponseCache.shared.set(document(sections), for: CacheKey.homeSections)
         defer { ResponseCache.shared.remove(CacheKey.homeSections) }
 
         var receivedSeriesId: String?
@@ -238,12 +238,12 @@ final class HomeSectionsMutationTests: XCTestCase {
 
         await viewModel.dismissContinueWatchingItem(kyro(nextUp))
 
-        let cached: SectionsResponse? = ResponseCache.shared.get(CacheKey.homeSections)
+        let cached: KyroHomeDocument? = ResponseCache.shared.get(CacheKey.homeSections)
         let expected = [["movie"], ["s2e2"], ["series-1"]]
         XCTAssertEqual(receivedSeriesId, "series-1")
         XCTAssertEqual(viewModel.sections.map { $0.items.map(\.contentId) }, expected)
         XCTAssertEqual(viewModel.sections.map(\.totalCount), [1, 1, 1])
-        XCTAssertEqual(cached?.sections.map { $0.items.map(\.contentId) }, expected)
+        XCTAssertEqual(cached?.rows.map { $0.items.map(\.contentId) }, expected)
     }
 
     func testBookDismissalLeavesOtherBooksOfItsSeries() throws {
@@ -252,7 +252,7 @@ final class HomeSectionsMutationTests: XCTestCase {
         let sequel = try makeItem(contentId: "book-2", type: "audiobook", seriesId: "saga")
         let section = makeSection(id: "continue", type: "continue_watching", totalCount: 2, items: [target, sequel])
 
-        let result = HomeSectionsMutation.removingDismissedItem(target, from: [section])
+        let result = HomeSectionsMutation.removingDismissedItem(kyro(target), from: [section])
 
         XCTAssertEqual(result[0].items.map(\.contentId), ["book-2"])
     }
@@ -278,7 +278,7 @@ final class HomeSectionsMutationTests: XCTestCase {
         let kept = try makeItem(contentId: "s2e2", type: "episode", progressUpdatedAt: nil, seriesId: "series-2")
         let refill = try makeItem(contentId: "s3e2", type: "episode", progressUpdatedAt: nil, seriesId: "series-3")
         let sections = [makeSection(id: "next", type: "next_up", totalCount: 2, items: [dismissed, kept])]
-        ResponseCache.shared.set(SectionsResponse(sections: sections), for: CacheKey.homeSections)
+        ResponseCache.shared.set(document(sections), for: CacheKey.homeSections)
         defer { ResponseCache.shared.remove(CacheKey.homeSections) }
 
         let viewModel = HomeViewModel(
@@ -286,7 +286,7 @@ final class HomeSectionsMutationTests: XCTestCase {
             fetchHomeRows: {
                 [
                     self.makeSection(id: "next", type: "next_up", totalCount: 2, items: [kept, refill]),
-                ].map(SiloDomainMapping.homeRow(from:))
+                ]
             }
         )
 
@@ -313,7 +313,7 @@ final class HomeSectionsMutationTests: XCTestCase {
         let sections = [
             makeSection(id: "continue", type: "continue_watching", totalCount: 1, items: [target]),
         ]
-        ResponseCache.shared.set(SectionsResponse(sections: sections), for: CacheKey.homeSections)
+        ResponseCache.shared.set(document(sections), for: CacheKey.homeSections)
         defer { ResponseCache.shared.remove(CacheKey.homeSections) }
 
         let viewModel = HomeViewModel(
@@ -323,9 +323,9 @@ final class HomeSectionsMutationTests: XCTestCase {
 
         await viewModel.dismissContinueWatchingItem(kyro(target))
 
-        let cached: SectionsResponse? = ResponseCache.shared.get(CacheKey.homeSections)
+        let cached: KyroHomeDocument? = ResponseCache.shared.get(CacheKey.homeSections)
         XCTAssertEqual(viewModel.sections[0].items.map(\.contentId), ["target"])
-        XCTAssertEqual(cached?.sections[0].items.map(\.contentId), ["target"])
+        XCTAssertEqual(cached?.rows[0].items.map(\.contentId), ["target"])
         XCTAssertNil(viewModel.actionError)
     }
 
@@ -335,7 +335,7 @@ final class HomeSectionsMutationTests: XCTestCase {
         let sections = [
             makeSection(id: "continue", type: "continue_watching", totalCount: 1, items: [target]),
         ]
-        ResponseCache.shared.set(SectionsResponse(sections: sections), for: CacheKey.homeSections)
+        ResponseCache.shared.set(document(sections), for: CacheKey.homeSections)
         defer { ResponseCache.shared.remove(CacheKey.homeSections) }
 
         let viewModel = HomeViewModel(
@@ -346,9 +346,9 @@ final class HomeSectionsMutationTests: XCTestCase {
 
         await viewModel.dismissContinueWatchingItem(kyro(target))
 
-        let cached: SectionsResponse? = ResponseCache.shared.get(CacheKey.homeSections)
+        let cached: KyroHomeDocument? = ResponseCache.shared.get(CacheKey.homeSections)
         XCTAssertEqual(viewModel.sections[0].items.map(\.contentId), ["target"])
-        XCTAssertEqual(cached?.sections[0].items.map(\.contentId), ["target"])
+        XCTAssertEqual(cached?.rows[0].items.map(\.contentId), ["target"])
         XCTAssertNotNil(viewModel.actionError)
         XCTAssertTrue(viewModel.isShowingActionError)
     }
@@ -361,7 +361,7 @@ final class HomeSectionsMutationTests: XCTestCase {
             makeSection(id: "next", type: "next_up", totalCount: 2, items: [target, other]),
             makeSection(id: "trending", type: "trending", totalCount: 1, items: [target]),
         ]
-        ResponseCache.shared.set(SectionsResponse(sections: sections), for: CacheKey.homeSections)
+        ResponseCache.shared.set(document(sections), for: CacheKey.homeSections)
         defer { ResponseCache.shared.remove(CacheKey.homeSections) }
 
         var receivedContentId: String?
@@ -380,16 +380,16 @@ final class HomeSectionsMutationTests: XCTestCase {
 
         let succeeded = await viewModel.setWatched(kyro(target), played: true)
 
-        let cached: SectionsResponse? = ResponseCache.shared.get(CacheKey.homeSections)
+        let cached: KyroHomeDocument? = ResponseCache.shared.get(CacheKey.homeSections)
         XCTAssertTrue(succeeded)
         XCTAssertEqual(receivedContentId, "target")
         XCTAssertEqual(receivedPlayed, true)
         XCTAssertEqual(viewModel.sections[0].items.map(\.contentId), ["other"])
         XCTAssertEqual(viewModel.sections[0].totalCount, 1)
         XCTAssertEqual(viewModel.sections[1].items.map(\.contentId), ["target"])
-        XCTAssertEqual(cached?.sections[0].items.map(\.contentId), ["other"])
-        XCTAssertEqual(cached?.sections[0].totalCount, 1)
-        XCTAssertEqual(cached?.sections[1].items.map(\.contentId), ["target"])
+        XCTAssertEqual(cached?.rows[0].items.map(\.contentId), ["other"])
+        XCTAssertEqual(cached?.rows[0].totalCount, 1)
+        XCTAssertEqual(cached?.rows[1].items.map(\.contentId), ["target"])
         XCTAssertNil(viewModel.actionError)
     }
 
@@ -399,7 +399,7 @@ final class HomeSectionsMutationTests: XCTestCase {
         let sections = [
             makeSection(id: "next", type: "next_up", totalCount: 1, items: [target]),
         ]
-        ResponseCache.shared.set(SectionsResponse(sections: sections), for: CacheKey.homeSections)
+        ResponseCache.shared.set(document(sections), for: CacheKey.homeSections)
         defer { ResponseCache.shared.remove(CacheKey.homeSections) }
 
         let viewModel = HomeViewModel(
@@ -410,10 +410,10 @@ final class HomeSectionsMutationTests: XCTestCase {
 
         let succeeded = await viewModel.setWatched(kyro(target), played: true)
 
-        let cached: SectionsResponse? = ResponseCache.shared.get(CacheKey.homeSections)
+        let cached: KyroHomeDocument? = ResponseCache.shared.get(CacheKey.homeSections)
         XCTAssertFalse(succeeded)
         XCTAssertEqual(viewModel.sections[0].items.map(\.contentId), ["target"])
-        XCTAssertEqual(cached?.sections[0].items.map(\.contentId), ["target"])
+        XCTAssertEqual(cached?.rows[0].items.map(\.contentId), ["target"])
         XCTAssertNotNil(viewModel.actionError)
         XCTAssertTrue(viewModel.isShowingActionError)
     }
@@ -422,24 +422,24 @@ final class HomeSectionsMutationTests: XCTestCase {
     func testPlaybackWriteRefreshReloadsResumeAndSuccessorWithoutManualRefresh() async throws {
         for (contentId, position) in [("episode-one", 450), ("episode-two", 30)] {
             let oldItem = try makeItem(contentId: "episode-one")
-            let stale = SectionsResponse(sections: [makeSection(
+            let stale = [makeSection(
                 id: "continue", type: "continue_watching", totalCount: 1, items: [oldItem]
-            )])
+            )]
             let updated = try JSONDecoder().decode(SectionItem.self, from: Data(
                 "{\"contentId\":\"\(contentId)\",\"type\":\"episode\",\"title\":\"Synthetic episode\",\"positionSeconds\":\(position),\"durationSeconds\":1200}".utf8
             ))
-            let fresh = SectionsResponse(sections: [makeSection(
+            let fresh = [makeSection(
                 id: "continue", type: "continue_watching", totalCount: 1, items: [updated]
-            )])
-            ResponseCache.shared.set(stale, for: CacheKey.homeSections)
-            let model = HomeViewModel(fetchHomeRows: { fresh.sections.map(SiloDomainMapping.homeRow(from:)) })
+            )]
+            ResponseCache.shared.set(document(stale), for: CacheKey.homeSections)
+            let model = HomeViewModel(fetchHomeRows: { fresh })
             let refresh = StartupContentPrefetcher.homeRefreshAfterPlaybackWrite()
             let received = expectation(description: "Home refresh after \(contentId) progress write")
             let observer = NotificationCenter.default.addObserver(
                 forName: .homeSectionsShouldRefresh, object: nil, queue: .main
             ) { _ in
                 MainActor.assumeIsolated {
-                    let cached: SectionsResponse? = ResponseCache.shared.get(CacheKey.homeSections)
+                    let cached: KyroHomeDocument? = ResponseCache.shared.get(CacheKey.homeSections)
                     XCTAssertNil(cached, "Invalidate stale cache before notifying the visible Home view")
                     Task { @MainActor in
                         await model.loadSections()
@@ -453,7 +453,7 @@ final class HomeSectionsMutationTests: XCTestCase {
             }
             // Capturing the completion must not refresh before the write.
             XCTAssertEqual(model.sections.first?.items.first?.contentId, "episode-one")
-            XCTAssertNotNil(ResponseCache.shared.get(CacheKey.homeSections, as: SectionsResponse.self))
+            XCTAssertNotNil(ResponseCache.shared.get(CacheKey.homeSections, as: KyroHomeDocument.self))
             refresh()
             await fulfillment(of: [received], timeout: 2)
             XCTAssertEqual(model.sections.first?.items.first?.contentId, contentId)
@@ -466,20 +466,20 @@ final class HomeSectionsMutationTests: XCTestCase {
     /// refresh, and library grids must not repaint their old badges.
     @MainActor
     func testWatchedChangeRefreshesMountedHomeAndDropsLibraryGrids() async throws {
-        let stale = SectionsResponse(sections: [makeSection(
+        let stale = [makeSection(
             id: "continue", type: "continue_watching", totalCount: 1,
             items: [try makeItem(contentId: "episode-s2e1", seriesId: "series-one")]
-        )])
-        let fresh = SectionsResponse(sections: [makeSection(
+        )]
+        let fresh = [makeSection(
             id: "continue", type: "continue_watching", totalCount: 1,
             items: [try makeItem(contentId: "other-episode")]
-        )])
+        )]
         let browseKey = CacheKey.browse(libraryId: 9_001, filterKey: "home-refresh-test")
         let gridKey = CacheKey.tvLibrary(libraryId: 9_001, filterKey: "home-refresh-test")
-        ResponseCache.shared.set(stale, for: CacheKey.homeSections)
+        ResponseCache.shared.set(document(stale), for: CacheKey.homeSections)
         ResponseCache.shared.set("stale-browse", for: browseKey)
         ResponseCache.shared.set("stale-grid", for: gridKey)
-        let model = HomeViewModel(fetchHomeRows: { fresh.sections.map(SiloDomainMapping.homeRow(from:)) })
+        let model = HomeViewModel(fetchHomeRows: { fresh })
         XCTAssertEqual(model.sections.first?.items.first?.contentId, "episode-s2e1")
 
         let refreshed = expectation(description: "mounted Home re-reads its rows")
@@ -487,7 +487,7 @@ final class HomeSectionsMutationTests: XCTestCase {
             forName: .homeSectionsShouldRefresh, object: nil, queue: .main
         ) { _ in
             MainActor.assumeIsolated {
-                XCTAssertNil(ResponseCache.shared.get(CacheKey.homeSections, as: SectionsResponse.self),
+                XCTAssertNil(ResponseCache.shared.get(CacheKey.homeSections, as: KyroHomeDocument.self),
                              "Drop the stale rows before asking Home to re-read them")
                 Task { @MainActor in
                     await model.loadSections()
@@ -529,11 +529,11 @@ final class HomeSectionsMutationTests: XCTestCase {
     func testLatePlaybackWriteCannotInvalidateAnotherProfileHome() throws {
         let refresh = StartupContentPrefetcher.homeRefreshAfterPlaybackWrite()
         StartupContentPrefetcher.resetProfileScopedPrefetches()
-        let current = SectionsResponse(sections: [makeSection(
+        let current = [makeSection(
             id: "new-profile", type: "continue_watching", totalCount: 1,
             items: [try makeItem(contentId: "new-profile-item")]
-        )])
-        ResponseCache.shared.set(current, for: CacheKey.homeSections)
+        )]
+        ResponseCache.shared.set(document(current), for: CacheKey.homeSections)
         var notifications = 0
         let observer = NotificationCenter.default.addObserver(
             forName: .homeSectionsShouldRefresh, object: nil, queue: .main
@@ -544,8 +544,8 @@ final class HomeSectionsMutationTests: XCTestCase {
         }
         refresh()
         XCTAssertEqual(notifications, 0)
-        let cached: SectionsResponse? = ResponseCache.shared.get(CacheKey.homeSections)
-        XCTAssertEqual(cached?.sections.first?.items.first?.contentId, "new-profile-item")
+        let cached: KyroHomeDocument? = ResponseCache.shared.get(CacheKey.homeSections)
+        XCTAssertEqual(cached?.rows.first?.items.first?.contentId, "new-profile-item")
     }
 
     /// A Home load that fails while the app is in the background (cut off
@@ -559,7 +559,7 @@ final class HomeSectionsMutationTests: XCTestCase {
                                   items: [try makeItem(contentId: "target")])
         let replies: [Result<[KyroHomeRow], Error>] = [
             .failure(URLError(.networkConnectionLost)),
-            .success([section].map(SiloDomainMapping.homeRow(from:))),
+            .success([section]),
         ]
         var fetches = 0
         let viewModel = HomeViewModel(fetchHomeRows: {
@@ -592,7 +592,7 @@ final class HomeSectionsMutationTests: XCTestCase {
                                   items: [try makeItem(contentId: "target")])
         let replies: [Result<[KyroHomeRow], Error>] = [
             .failure(APIv2Error.httpStatus(404)),
-            .success([section].map(SiloDomainMapping.homeRow(from:))),
+            .success([section]),
         ]
         var fetches = 0
         let viewModel = HomeViewModel(fetchHomeRows: {
@@ -636,7 +636,7 @@ final class HomeSectionsMutationTests: XCTestCase {
                     cutOffRequestStarted?.resume()
                 }
             default:
-                return [section].map(SiloDomainMapping.homeRow(from:))
+                return [section]
             }
         })
         let firstLoad = Task { await viewModel.loadSections() }
@@ -684,8 +684,8 @@ final class HomeSectionsMutationTests: XCTestCase {
         type: String,
         totalCount: Int?,
         items: [SectionItem]
-    ) -> ResolvedSection {
-        ResolvedSection(
+    ) -> KyroHomeRow {
+        SiloDomainMapping.homeRow(from: ResolvedSection(
             id: id,
             sectionType: type,
             title: id,
@@ -695,7 +695,7 @@ final class HomeSectionsMutationTests: XCTestCase {
             isCustom: false,
             customized: false,
             items: items
-        )
+        ))
     }
 
     private func makeKyroSection(
@@ -704,8 +704,10 @@ final class HomeSectionsMutationTests: XCTestCase {
         totalCount: Int?,
         items: [SectionItem]
     ) -> KyroHomeRow {
-        SiloDomainMapping.homeRow(from: makeSection(
-            id: id, type: type, totalCount: totalCount, items: items
-        ))
+        makeSection(id: id, type: type, totalCount: totalCount, items: items)
+    }
+
+    private func document(_ sections: [KyroHomeRow]) -> KyroHomeDocument {
+        KyroHomeDocument(rows: sections)
     }
 }
