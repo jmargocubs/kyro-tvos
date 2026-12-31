@@ -34,7 +34,7 @@ Classification unchanged (path / lineage based):
 | Total lines | **306,756** (+121 vs Round 28) |
 | **silo_derived** | **862 files / 270,457 lines (88.2%)** |
 | **jon_original** | **105 files / 36,299 lines (11.8%)** |
-| Round 29 HEAD | `f654dc02` (person/audiobook/video/extra/subtitle-signature nests); docs tip `5bb5c037` |
+| Round 29 HEAD | `f654dc02` (person/audiobook/video/extra/subtitle-signature nests); docs tip follows |
 | Branding | Re-verified **Kyro X** / `TVAppIcon` / `AppBrand.name` (source; no local build this round) |
 | `Networking/` still Silo-derived | **102 files / 26,672 lines** (−314; cold `APIv2Catalog*` OpenAPI DTOs kept; app-tree Person/audiobook/video/extra/subtitle-signature deleted; card `OverlaySummary` kept) |
 | Files with `MediaServerGate.silo` | **27** |
@@ -69,7 +69,7 @@ Branding is **not** counted as clean-room ownership progress.
 | Check | Result |
 | --- | --- |
 | Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk; cloud Actions only) |
-| Push / cloud build | Attempted each round; prior rounds blocked by `git-push-guard` allowlist (`main` only for `jmargocubs/kyro-tvos`). Re-attempt this tip. |
+| Push / cloud build | **Blocked** — `git-push-guard` allowlist permits only `main` for `jmargocubs/kyro-tvos` (blocks `grok/**`). Commits local through tip docs; cloud “Grok unsigned build” not triggered until allowlist includes `grok/**` |
 | Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
 | Simulator / IPA / main | **Not run / not done** |
 
