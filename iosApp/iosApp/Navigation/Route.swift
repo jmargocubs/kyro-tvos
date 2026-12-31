@@ -114,7 +114,7 @@ enum KyroTVPage: Hashable {
 
 /// Card metadata that lets tvOS paint a branded detail frame before the
 /// authoritative item response arrives. Series selection lives on the route.
-/// Playback, personal state, selectors, and actions still wait for `ItemDetail`.
+/// Playback, personal state, selectors, and actions still wait for detail load (`KyroItemDetail`).
 struct TVItemDetailRouteSeed: Hashable {
     let mediaType: String
     let title: String

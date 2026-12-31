@@ -298,8 +298,9 @@ class ItemDetailViewModel {
             if let fetchDetail {
                 item = try await fetchDetail(contentId)
             } else if coalescesMetadataRequests {
-                item = SiloDomainMapping.itemDetail(
-                    from: try await MetadataRequestPool.shared.itemDetail(contentId: contentId, libraryId: libraryId)
+                item = try await MetadataRequestPool.shared.itemDetail(
+                    contentId: contentId,
+                    libraryId: libraryId
                 )
             } else {
                 item = try await MediaServerGate.kyroItemDetail(contentId: contentId, libraryId: libraryId)
@@ -1742,84 +1743,4 @@ private extension EpisodesResponse {
     }
 }
 
-extension ItemDetail {
-    /// Whether `/watch` adds versions and tracks to this item's page. Series,
-    /// seasons and episodes carry theirs on the episode rows instead.
-    var supportsPlaybackMetadata: Bool {
-        type != "series" && type != "season" && type != "episode"
-    }
 
-    /// This catalog payload with the playback-only fields of `watchDetail`
-    /// folded in, as a detail page shows it once `/watch` answers.
-    /// Kept for Control / Downloads / Prewarmer paths that still store
-    /// `ItemDetail`; Detail VM/UI uses `KyroItemDetail.applyingPlaybackMetadata`.
-    func applyingPlaybackMetadata(_ watchDetail: WatchDetail) -> ItemDetail {
-        ItemDetail(
-            contentId: contentId,
-            type: type,
-            status: status,
-            title: title,
-            sortTitle: sortTitle,
-            originalTitle: originalTitle,
-            originalLanguage: originalLanguage,
-            showStatus: showStatus,
-            year: year,
-            overview: overview,
-            tagline: tagline,
-            runtime: runtime,
-            contentRating: contentRating,
-            advisoryAge: advisoryAge,
-            advisorySource: advisorySource,
-            genres: genres,
-            ratingImdb: ratingImdb,
-            ratingTmdb: ratingTmdb,
-            ratingRtCritic: ratingRtCritic,
-            ratingRtAudience: ratingRtAudience,
-            ratings: ratings,
-            imdbId: imdbId,
-            tmdbId: tmdbId,
-            tvdbId: tvdbId,
-            cast: cast,
-            crew: crew,
-            studios: studios,
-            networks: networks,
-            countries: countries,
-            releaseDate: releaseDate,
-            firstAirDate: firstAirDate,
-            lastAirDate: lastAirDate,
-            posterIsEpisodeStill: posterIsEpisodeStill,
-            backdropIsEpisodeStill: backdropIsEpisodeStill,
-            posterUrl: posterUrl,
-            posterThumbhash: posterThumbhash,
-            backdropUrl: backdropUrl,
-            backdropThumbhash: backdropThumbhash,
-            logoUrl: logoUrl,
-            seasonCount: seasonCount,
-            seriesId: seriesId,
-            seriesTitle: seriesTitle,
-            seasonNumber: seasonNumber,
-            episodeNumber: episodeNumber,
-            episodeCount: episodeCount,
-            airDate: airDate,
-            isSpecials: isSpecials,
-            userData: userData,
-            versions: watchDetail.versions,
-            playbackVariants: playbackVariants,
-            subtitles: watchDetail.subtitles,
-            intro: watchDetail.intro,
-            credits: watchDetail.credits,
-            effectiveSubtitleLanguage: watchDetail.effectiveSubtitleLanguage,
-            hasWatchDetailSubtitlePolicy: true,
-            effectiveSubtitleMode: watchDetail.effectiveSubtitleMode,
-            effectiveShowForcedSubtitles: watchDetail.effectiveShowForcedSubtitles,
-            effectiveSubtitleTrackSignature: watchDetail.effectiveSubtitleTrackSignature,
-            overlaySummary: overlaySummary,
-            audiobook: audiobook,
-            pendingTranslationLanguage: pendingTranslationLanguage,
-            videos: videos,
-            extras: extras,
-            machineTranslatedFields: machineTranslatedFields,
-            themes: themes
-        )
-    }
-}

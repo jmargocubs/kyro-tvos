@@ -71,8 +71,10 @@ actor SiloMediaServerAdapter: MediaServerClient {
         return SiloDomainMapping.item(from: detail)
     }
 
-    func itemDetailDocument(contentId: String, libraryId: Int?) async throws -> ItemDetail {
-        try await catalog.itemDetailDocument(contentId: contentId, libraryId: libraryId)
+    func itemDetailDocument(contentId: String, libraryId: Int?) async throws -> KyroItemDetail {
+        SiloDomainMapping.itemDetail(
+            from: try await catalog.itemDetailDocument(contentId: contentId, libraryId: libraryId)
+        )
     }
 
     func search(query: String, limit: Int) async throws -> [KyroMediaItem] {

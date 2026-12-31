@@ -113,7 +113,7 @@ final class MetadataRequestPool: Sendable {
         let contentID: String
     }
 
-    private let itemDetailFlights = MetadataSingleFlight<ItemDetailKey, ItemDetail>()
+    private let itemDetailFlights = MetadataSingleFlight<ItemDetailKey, KyroItemDetail>()
     private let seasonsFlights = MetadataSingleFlight<SeasonsKey, SeasonsResponse>()
     private let episodesFlights = MetadataSingleFlight<EpisodesKey, EpisodesResponse>()
     private let watchDetailFlights = MetadataSingleFlight<WatchDetailKey, WatchDetail>()
@@ -130,14 +130,19 @@ final class MetadataRequestPool: Sendable {
         contentId: String,
         libraryId: Int? = nil,
         freshnessDiscriminator: String? = nil
-    ) async throws -> ItemDetail {
+    ) async throws -> KyroItemDetail {
         let key = ItemDetailKey(
             scope: await requestScope(libraryId: libraryId),
             contentID: contentId,
             freshnessDiscriminator: freshnessDiscriminator
         )
         return try await itemDetailFlights.value(for: key) {
-            try await self.catalog.itemDetailDocument(contentId: contentId, libraryId: libraryId)
+            SiloDomainMapping.itemDetail(
+                from: try await self.catalog.itemDetailDocument(
+                    contentId: contentId,
+                    libraryId: libraryId
+                )
+            )
         }
     }
 

@@ -127,11 +127,6 @@ extension WatchPartySelectedItem {
                   episodeWatchState: EpisodeWatchState(detail.userData, playedOverride: detail.userData?.played ?? detail.userState?.played))
     }
 
-    /// Transitional bridge for callers still holding wire `ItemDetail`.
-    init(previewing detail: ItemDetail) {
-        self.init(previewing: SiloDomainMapping.itemDetail(from: detail))
-    }
-
     /// Shaped like the loaded episode: series and code as the subtitle, and
     /// the season's poster (else the series') in the portrait slot.
     init(previewing episode: EpisodeListItem, series: KyroItemDetail, seasons: [Season]) {
@@ -146,10 +141,6 @@ extension WatchPartySelectedItem {
                   runtimeMinutes: episode.runtime, overview: episode.overview,
                   posterIsEpisodeStill: false, backdropIsEpisodeStill: false,
                   episodeWatchState: EpisodeWatchState(episode.userData))
-    }
-
-    init(previewing episode: EpisodeListItem, series: ItemDetail, seasons: [Season]) {
-        self.init(previewing: episode, series: SiloDomainMapping.itemDetail(from: series), seasons: seasons)
     }
 }
 

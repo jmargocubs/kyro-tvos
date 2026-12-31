@@ -421,7 +421,7 @@ final class TVContinueWatchingPlaybackMetadataStore {
         }
 
         requestedRevisionByCacheKey[key] = revision
-        guard let wire = try? await MetadataRequestPool.shared.itemDetail(
+        guard let detail = try? await MetadataRequestPool.shared.itemDetail(
             contentId: contentId,
             libraryId: libraryId,
             // Always key the flight by progress revision. An initial request
@@ -431,7 +431,6 @@ final class TVContinueWatchingPlaybackMetadataStore {
             freshnessDiscriminator: "continue-watching:\(revision)"
         ), requestedRevisionByCacheKey[key] == revision else { return nil }
 
-        let detail = SiloDomainMapping.itemDetail(from: wire)
         ResponseCache.shared.set(detail, for: key)
         commit(
             detail: detail,
@@ -1026,11 +1025,11 @@ final class TVFocusMarqueeModel {
                     baseOverlayData: candidate.baseOverlayData,
                     libraryId: libraryId
                 )
-            } else if let wire = try? await MetadataRequestPool.shared.itemDetail(
+            } else if let detail = try? await MetadataRequestPool.shared.itemDetail(
                 contentId: contentId,
                 libraryId: libraryId
             ) {
-                fetchedDetail = SiloDomainMapping.itemDetail(from: wire)
+                fetchedDetail = detail
             } else {
                 fetchedDetail = nil
             }
@@ -1089,10 +1088,13 @@ final class TVFocusMarqueeModel {
         let cached: KyroItemDetail? = ResponseCache.shared.get(CacheKey.itemDetail(seriesId, libraryId: libraryId))
         guard itemContentId != seriesId,
               cached == nil,
-              let wire = try? await MetadataRequestPool.shared.itemDetail(contentId: seriesId, libraryId: libraryId),
+              let detail = try? await MetadataRequestPool.shared.itemDetail(
+                contentId: seriesId,
+                libraryId: libraryId
+              ),
               !Task.isCancelled else { return }
         ResponseCache.shared.set(
-            SiloDomainMapping.itemDetail(from: wire),
+            detail,
             for: CacheKey.itemDetail(seriesId, libraryId: libraryId)
         )
     }

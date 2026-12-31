@@ -36,8 +36,8 @@ protocol MediaServerClient: Actor {
     /// Transitional library list for screens still on `LibrariesResponse`.
     func librariesDocument() async throws -> LibrariesResponse
     func item(id: KyroItemID) async throws -> KyroMediaItem
-    /// Transitional detail document for screens still on `ItemDetail`.
-    func itemDetailDocument(contentId: String, libraryId: Int?) async throws -> ItemDetail
+    /// Catalog item detail as Kyro; adapter maps wire `ItemDetail` / OpenAPI document.
+    func itemDetailDocument(contentId: String, libraryId: Int?) async throws -> KyroItemDetail
     func search(query: String, limit: Int) async throws -> [KyroMediaItem]
     func searchPage(query: String, type: String?, limit: Int, cursor: String?) async throws -> KyroCatalogPage
     func similarItems(id: KyroItemID, limit: Int) async throws -> [KyroMediaItem]
@@ -266,7 +266,7 @@ actor UnsupportedMediaServerClient: MediaServerClient {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
-    func itemDetailDocument(contentId: String, libraryId: Int?) async throws -> ItemDetail {
+    func itemDetailDocument(contentId: String, libraryId: Int?) async throws -> KyroItemDetail {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 

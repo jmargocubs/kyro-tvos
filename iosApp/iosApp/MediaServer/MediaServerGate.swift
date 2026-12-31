@@ -74,12 +74,6 @@ enum MediaServerGate {
         try await client.item(id: id)
     }
 
-    /// Transitional item detail (`ItemDetail`) via clean-room transport.
-    @MainActor
-    static func itemDetail(contentId: String, libraryId: Int? = nil) async throws -> ItemDetail {
-        try await client.itemDetailDocument(contentId: contentId, libraryId: libraryId)
-    }
-
     @MainActor
     static func search(query: String, limit: Int = 40) async throws -> [KyroMediaItem] {
         try await client.search(query: query, limit: limit)
@@ -161,12 +155,10 @@ enum MediaServerGate {
         try await client.libraryRows(libraryId: libraryId)
     }
 
-    /// Transitional detail mapped to Kyro at the gate (cache/transport still `ItemDetail`).
+    /// Catalog item detail as Kyro (adapter maps wire document).
     @MainActor
     static func kyroItemDetail(contentId: String, libraryId: Int? = nil) async throws -> KyroItemDetail {
-        SiloDomainMapping.itemDetail(
-            from: try await client.itemDetailDocument(contentId: contentId, libraryId: libraryId)
-        )
+        try await client.itemDetailDocument(contentId: contentId, libraryId: libraryId)
     }
 
     /// Transitional library Collections tab via clean-room transport.

@@ -208,7 +208,7 @@ actor SiloCatalogTransport {
 
     // MARK: - Transitional catalog documents (UI still on Silo DTOs)
 
-    /// OpenAPI `GET /api/v2/catalog/items/{id}` → transitional `ItemDetail`.
+    /// OpenAPI `GET /api/v2/catalog/items/{id}` → wire `ItemDetail` (adapter maps to Kyro).
     func itemDetailDocument(contentId: String, libraryId: Int? = nil) async throws -> ItemDetail {
         let auth = try await captureAuth()
         var query = await ImageSizeCapability.shared.requestQueryForImageRequest(.detail)

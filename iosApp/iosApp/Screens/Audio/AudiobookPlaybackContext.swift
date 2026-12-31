@@ -87,11 +87,6 @@ struct AudiobookPlaybackContext {
         self.chapters = chapters.sorted { $0.startSeconds < $1.startSeconds }
     }
 
-    /// Transitional bridge for callers still holding wire `ItemDetail`.
-    init?(detail: ItemDetail) {
-        self.init(detail: SiloDomainMapping.itemDetail(from: detail))
-    }
-
     /// The playable audio parts of an audiobook detail, in book order.
     /// Shared with the detail screen so the "Parts"/"Chapters" lists there
     /// match the player's timeline exactly.
@@ -107,10 +102,6 @@ struct AudiobookPlaybackContext {
                 if leftIndex != rightIndex { return leftIndex < rightIndex }
                 return lhs.fileId < rhs.fileId
             }
-    }
-
-    static func audioParts(of detail: ItemDetail) -> [FileVersion] {
-        audioParts(of: SiloDomainMapping.itemDetail(from: detail))
     }
 
     /// Probe duration when present, otherwise the furthest chapter edge —
