@@ -327,6 +327,11 @@ enum MediaServerGate {
     }
 
     @MainActor
+    static func recommendationsDiscoverRows() async throws -> [KyroHomeRow] {
+        try await client.recommendationsDiscoverRows()
+    }
+
+    @MainActor
     static func calendarEvents(
         start: String,
         end: String,

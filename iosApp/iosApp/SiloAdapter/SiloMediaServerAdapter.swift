@@ -265,6 +265,11 @@ actor SiloMediaServerAdapter: MediaServerClient {
         try await catalog.recommendationsDiscover()
     }
 
+    func recommendationsDiscoverRows() async throws -> [KyroHomeRow] {
+        let response = try await catalog.recommendationsDiscover()
+        return response.sections.map(SiloDomainMapping.homeRow(from:))
+    }
+
     func calendarEvents(
         start: String,
         end: String,

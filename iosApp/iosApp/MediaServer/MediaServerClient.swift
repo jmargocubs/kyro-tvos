@@ -101,6 +101,8 @@ protocol MediaServerClient: Actor {
     func themeSongsCapability() async throws -> APIv2ThemeSongsCapability
     func themePlayback(ownerId: String, themeId: String) async throws -> ThemeMusicGrant
     func recommendationsDiscover() async throws -> SectionsResponse
+    /// Clean-room For You rows; maps the transitional discover document.
+    func recommendationsDiscoverRows() async throws -> [KyroHomeRow]
     func calendarEvents(
         start: String,
         end: String,
@@ -433,6 +435,10 @@ actor UnsupportedMediaServerClient: MediaServerClient {
     }
 
     func recommendationsDiscover() async throws -> SectionsResponse {
+        throw MediaServerClientError.unsupportedServer(serverKind)
+    }
+
+    func recommendationsDiscoverRows() async throws -> [KyroHomeRow] {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
