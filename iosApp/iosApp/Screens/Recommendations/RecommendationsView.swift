@@ -127,11 +127,12 @@ struct RecommendationsView: View {
     /// For You uses the exact Skyline page shell as Home. Recommendation
     /// sections supply only the content; the shared feed owns the backdrop,
     /// marquee, rail geometry, focus hand-off, and vertical scrolling.
+    /// Feed still takes `ResolvedSection` this round — map at the call site.
     @ViewBuilder
     private var tvOSPageContent: some View {
         if !viewModel.sections.isEmpty {
             TVSkylineSectionFeed(
-                sections: viewModel.sections,
+                sections: viewModel.sections.map(SiloDomainMapping.resolvedSection(from:)),
                 focusRequest: focusRequest,
                 isTopMenuFocused: isTopMenuFocused,
                 onItemTap: { destinationContentId, item in
@@ -180,7 +181,7 @@ struct RecommendationsView: View {
         initialMarqueeItems.map(\.contentId).joined(separator: "|")
     }
 
-    private var initialMarqueeItems: [SectionItem] {
+    private var initialMarqueeItems: [KyroMediaItem] {
         viewModel.sections.prefix(2).flatMap { section in
             Array(section.items.prefix(8))
         }
@@ -280,23 +281,25 @@ struct RecommendationsView: View {
                 shortcutsRow
                     .padding(.horizontal, KyroLayout.padding)
 
-                ForEach(viewModel.sections) { section in
-                    SectionRow(
-                        section: SiloDomainMapping.homeRow(from: section),
-                        onItemTap: { destinationContentId, item in
-                            router.navigate(
-                                to: .itemDetail(
-                                    destinationContentId: destinationContentId,
-                                    sectionItem: SectionItem(kyro: item)
-                                )
-                            )
-                        }
-                    )
-                }
+                ForEach(viewModel.sections) { recommendationRow($0) }
             }
             .padding(.bottom, KyroLayout.largePadding)
         }
         .reportsPageChromeScroll()
+    }
+
+    private func recommendationRow(_ section: KyroHomeRow) -> some View {
+        SectionRow(
+            section: section,
+            onItemTap: { destinationContentId, item in
+                router.navigate(
+                    to: .itemDetail(
+                        destinationContentId: destinationContentId,
+                        sectionItem: SectionItem(kyro: item)
+                    )
+                )
+            }
+        )
     }
 
     /// Shown when the server has no recommendation sections: rather than an
