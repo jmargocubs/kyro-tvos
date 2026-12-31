@@ -771,31 +771,6 @@ struct AudiobookNarration: Codable, Identifiable, Hashable {
     var id: String { contentId }
 }
 
-struct CastMember: Codable, Identifiable, Hashable {
-    let name: String
-    let character: String?
-    let order: Int?
-    let personId: String?
-    let tmdbId: String?
-    let tvdbId: String?
-    let imdbId: String?
-    @ArtworkURL var photoUrl: String? = nil
-    let photoThumbhash: String?
-    var id: String { personId ?? "\(name)-\(character ?? "")" }
-}
-
-struct CrewMember: Codable, Identifiable, Hashable {
-    let name: String
-    let job: String?
-    let personId: String?
-    let tmdbId: String?
-    let tvdbId: String?
-    let imdbId: String?
-    @ArtworkURL var photoUrl: String? = nil
-    let photoThumbhash: String?
-    var id: String { "\(personId ?? name)-\(job ?? "")" }
-}
-
 struct Person: Identifiable, Hashable {
     let id: String
     let name: String
@@ -810,89 +785,10 @@ struct Person: Identifiable, Hashable {
     let tvdbId: String?
 }
 
-struct SeasonUserData: Codable, Hashable {
-    let played: Bool
-    let watchedCount: Int?
-    let unplayedCount: Int?
-    let inProgressCount: Int?
-
-    init(
-        played: Bool = false,
-        watchedCount: Int? = nil,
-        unplayedCount: Int? = nil,
-        inProgressCount: Int? = nil
-    ) {
-        self.played = played
-        self.watchedCount = watchedCount
-        self.unplayedCount = unplayedCount
-        self.inProgressCount = inProgressCount
-    }
-
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        played = try c.decodeIfPresent(Bool.self, forKey: .played) ?? false
-        watchedCount = try c.decodeIfPresent(Int.self, forKey: .watchedCount)
-        unplayedCount = try c.decodeIfPresent(Int.self, forKey: .unplayedCount)
-        inProgressCount = try c.decodeIfPresent(Int.self, forKey: .inProgressCount)
-    }
-}
-
-struct EpisodeFile: Codable, Hashable {
-    let fileId: Int
-    let resolution: String?
-    let codecVideo: String?
-    let hdr: Bool?
-    let audioChannels: Int?
-    let container: String?
-    let fileSize: Int64?
-}
-
-// File / track / marker / playback-variant models live in
-// `MediaServer/KyroFileModels.swift` (clean-room). OpenAPI maps in
-// `SiloAdapter/SiloDomainMapping.swift`.
-
-struct SubtitleInfoBasic: Codable, Hashable {
-    let source: String?
-    let language: String?
-    let codec: String?
-    let forced: Bool?
-    let title: String?
-}
-
-struct LeafItemUserData: Codable, Hashable {
-    let played: Bool
-    let isInProgress: Bool?
-    let positionSeconds: Double?
-    let durationSeconds: Double?
-    let lastFileId: Int?
-    let lastResolution: String?
-
-    init(
-        played: Bool = false,
-        isInProgress: Bool? = nil,
-        positionSeconds: Double? = nil,
-        durationSeconds: Double? = nil,
-        lastFileId: Int? = nil,
-        lastResolution: String? = nil
-    ) {
-        self.played = played
-        self.isInProgress = isInProgress
-        self.positionSeconds = positionSeconds
-        self.durationSeconds = durationSeconds
-        self.lastFileId = lastFileId
-        self.lastResolution = lastResolution
-    }
-
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        played = try c.decodeIfPresent(Bool.self, forKey: .played) ?? false
-        isInProgress = try c.decodeIfPresent(Bool.self, forKey: .isInProgress)
-        positionSeconds = try c.decodeIfPresent(Double.self, forKey: .positionSeconds)
-        durationSeconds = try c.decodeIfPresent(Double.self, forKey: .durationSeconds)
-        lastFileId = try c.decodeIfPresent(Int.self, forKey: .lastFileId)
-        lastResolution = try c.decodeIfPresent(String.self, forKey: .lastResolution)
-    }
-}
+// Cast/crew / season+leaf user-data / episode-file / subtitle-info nests live in
+// `MediaServer/KyroDetailNests.swift` (clean-room). File / track / marker /
+// playback-variant models live in `MediaServer/KyroFileModels.swift`. OpenAPI
+// maps in `SiloAdapter/SiloDomainMapping.swift`.
 
 // MARK: - Playback
 

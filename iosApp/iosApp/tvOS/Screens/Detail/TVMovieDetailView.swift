@@ -289,7 +289,7 @@ struct TVMovieDetailView: View {
     // MARK: - Cast
 
     @ViewBuilder
-    private func castSection(cast: [CastMember]) -> some View {
+    private func castSection(cast: [KyroCastMember]) -> some View {
         VStack(alignment: .leading, spacing: TVDetailLayout.sectionHeaderSpacing) {
             TVSectionHeader(title: "Cast & Crew")
             TVDetailCastRail(cast: cast, onTap: onPersonTap)

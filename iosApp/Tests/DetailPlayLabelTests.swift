@@ -25,7 +25,7 @@ final class DetailPlayLabelTests: XCTestCase {
 
     /// Builds watch state the way the detail reads do: the server's
     /// snake_case `user_data` through the production decoder and projection.
-    private func userData(position: Double?, duration: Double?) throws -> LeafItemUserData {
+    private func userData(position: Double?, duration: Double?) throws -> KyroLeafItemUserData {
         var object: [String: Any] = [
             "played": false, "watched_count": 0, "unplayed_count": 1,
             "in_progress_count": position == nil ? 0 : 1,
@@ -37,7 +37,7 @@ final class DetailPlayLabelTests: XCTestCase {
         if let duration { object["duration_seconds"] = duration }
         let data = try JSONSerialization.data(withJSONObject: object)
         let wire = try HTTPClient.makeJSONDecoder().decode(APIv2CatalogRead.WatchRollup.self, from: data)
-        return try LeafItemUserData(catalog: wire)
+        return try SiloDomainMapping.leafItemUserData(from: wire)
     }
 
     private func episode(position: Double?, duration: Double?) throws -> KyroEpisode {

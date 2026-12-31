@@ -344,14 +344,14 @@ enum SiloDomainMapping {
             isSpecials: isSpecials,
             posterURL: url(value.posterUrl),
             posterThumbhash: value.posterThumbhash,
-            userData: try value.userData.map { try SeasonUserData(catalog: $0) },
+            userData: try value.userData.map { try seasonUserData(from: $0) },
             machineTranslatedFields: value.machineTranslatedFields
         )
     }
 
     static func episode(from episode: SiloWireEpisode, seriesID: KyroItemID) -> KyroEpisode {
         let userData = episode.userData.map {
-            LeafItemUserData(
+            KyroLeafItemUserData(
                 played: $0.played ?? false,
                 isInProgress: nil,
                 positionSeconds: $0.positionSeconds,
@@ -396,8 +396,8 @@ enum SiloDomainMapping {
             stillIsEpisodeStill: value.stillIsEpisodeStill,
             posterURL: url(value.stillUrl),
             stillThumbhash: value.stillThumbhash,
-            userData: try value.userData.map { try LeafItemUserData(catalog: $0) },
-            files: try value.files.map { try $0.map { try EpisodeFile(catalog: $0) } },
+            userData: try value.userData.map { try leafItemUserData(from: $0) },
+            files: try value.files.map { try $0.map { try episodeFile(from: $0) } },
             machineTranslatedFields: value.machineTranslatedFields,
             pendingTranslationLanguage: value.pendingTranslationLanguage
         )
@@ -406,7 +406,7 @@ enum SiloDomainMapping {
     static func watchDetail(from detail: SiloWireWatchDetail) -> KyroWatchDetail {
         let preferred = detail.versions.first
         let userData = detail.userData.map {
-            LeafItemUserData(
+            KyroLeafItemUserData(
                 played: $0.played ?? false,
                 positionSeconds: $0.positionSeconds,
                 durationSeconds: $0.durationSeconds
@@ -421,8 +421,8 @@ enum SiloDomainMapping {
     }
 
     /// OpenAPI `WatchDetail` → clean-room `KyroWatchDetail`. File / track /
-    /// marker nests map here; cast/crew / user-data / subtitle-info DTOs still
-    /// use transitional projection helpers until those nests are rewritten.
+    /// marker / user-data / subtitle-info nests map here; audiobook / overlay
+    /// / Person still use transitional projection helpers where needed.
     static func watchDetail(from value: APIv2CatalogRead.WatchDetail) throws -> KyroWatchDetail {
         let versions = try value.versions.map { try fileVersion(from: $0) }
         return KyroWatchDetail(
@@ -432,11 +432,11 @@ enum SiloDomainMapping {
             year: value.year,
             overview: value.overview,
             versions: versions,
-            subtitles: value.subtitles.map { SubtitleInfoBasic(catalog: $0) },
+            subtitles: value.subtitles.map { subtitleInfoBasic(from: $0) },
             intro: value.intro.map { timeRange(from: $0) },
             credits: value.credits.map { timeRange(from: $0) },
             recap: value.recap.map { timeRange(from: $0) },
-            userData: try value.userData.map { try LeafItemUserData(catalog: $0) },
+            userData: try value.userData.map { try leafItemUserData(from: $0) },
             seriesID: value.seriesId.map(KyroItemID.init(rawValue:)),
             seriesTitle: value.seriesTitle,
             seasonNumber: value.seasonNumber,
@@ -452,8 +452,8 @@ enum SiloDomainMapping {
     }
 
     /// OpenAPI `CatalogItemDetail` → clean-room `KyroItemDetail`. File / track /
-    /// marker / playback-variant nests map here; cast/crew / user-data /
-    /// audiobook / overlay still use transitional projection helpers.
+    /// marker / cast/crew / user-data nests map here; audiobook / overlay /
+    /// Person / ItemVideo / ItemExtra still use transitional projection helpers.
     static func itemDetail(from value: APIv2CatalogRead.CatalogItemDetail) throws -> KyroItemDetail {
         let state = value.userState
         return KyroItemDetail(
@@ -484,8 +484,8 @@ enum SiloDomainMapping {
             imdbId: value.imdbId,
             tmdbId: value.tmdbId,
             tvdbId: value.tvdbId,
-            cast: try value.cast.map { try CastMember(catalog: $0) },
-            crew: value.crew.map { CrewMember(catalog: $0) },
+            cast: try value.cast.map { try castMember(from: $0) },
+            crew: value.crew.map { crewMember(from: $0) },
             studios: value.studios,
             networks: value.networks,
             countries: value.countries,
@@ -507,12 +507,12 @@ enum SiloDomainMapping {
             episodeCount: try value.episodeCount.map { try catalogLegacyInt($0) },
             airDate: value.airDate,
             isSpecials: value.isSpecials,
-            userData: try value.userData.map { try LeafItemUserData(catalog: $0) },
+            userData: try value.userData.map { try leafItemUserData(from: $0) },
             versions: try value.versions.map { try fileVersion(from: $0) },
             playbackVariants: try value.playbackVariants.map { variants in
                 try variants.map { try playbackVariant(from: $0) }
             },
-            subtitles: value.subtitles.map { SubtitleInfoBasic(catalog: $0) },
+            subtitles: value.subtitles.map { subtitleInfoBasic(from: $0) },
             intro: value.intro.map { timeRange(from: $0) },
             credits: value.credits.map { timeRange(from: $0) },
             effectiveSubtitleMode: value.effectiveSubtitleMode,
@@ -531,6 +531,77 @@ enum SiloDomainMapping {
             isFavorite: state?.isFavorite ?? false,
             inWatchlist: state?.inWatchlist ?? false,
             hasUserState: state != nil
+        )
+    }
+
+    // MARK: - Detail nest OpenAPI → Kyro
+
+    static func seasonUserData(from value: APIv2CatalogRead.WatchRollup) throws -> KyroSeasonUserData {
+        KyroSeasonUserData(
+            played: value.played,
+            watchedCount: try catalogLegacyInt(value.watchedCount),
+            unplayedCount: try catalogLegacyInt(value.unplayedCount),
+            inProgressCount: try catalogLegacyInt(value.inProgressCount)
+        )
+    }
+
+    static func leafItemUserData(from value: APIv2CatalogRead.WatchRollup) throws -> KyroLeafItemUserData {
+        KyroLeafItemUserData(
+            played: value.played,
+            isInProgress: value.isInProgress,
+            positionSeconds: value.positionSeconds,
+            durationSeconds: value.durationSeconds,
+            lastFileId: try value.lastFileId.map { try catalogLegacyID($0) },
+            lastResolution: value.lastResolution
+        )
+    }
+
+    static func episodeFile(from value: APIv2CatalogRead.EpisodeFile) throws -> KyroEpisodeFile {
+        KyroEpisodeFile(
+            fileId: try catalogLegacyID(value.fileId),
+            resolution: value.resolution,
+            codecVideo: value.codecVideo,
+            hdr: value.hdr,
+            audioChannels: try value.audioChannels.map { try catalogLegacyInt($0) },
+            container: value.container,
+            fileSize: value.fileSize
+        )
+    }
+
+    static func subtitleInfoBasic(from value: APIv2CatalogRead.SubtitleInfo) -> KyroSubtitleInfoBasic {
+        KyroSubtitleInfoBasic(
+            source: value.source,
+            language: value.language,
+            codec: value.codec,
+            forced: value.forced,
+            title: value.title
+        )
+    }
+
+    static func castMember(from value: APIv2CatalogRead.CastCredit) throws -> KyroCastMember {
+        KyroCastMember(
+            name: value.name,
+            character: value.character,
+            order: try catalogLegacyInt(value.order),
+            personId: value.personId,
+            tmdbId: value.tmdbId,
+            tvdbId: value.tvdbId,
+            imdbId: value.imdbId,
+            photoUrl: value.photoUrl,
+            photoThumbhash: value.photoThumbhash
+        )
+    }
+
+    static func crewMember(from value: APIv2CatalogRead.CrewCredit) -> KyroCrewMember {
+        KyroCrewMember(
+            name: value.name,
+            job: value.job,
+            personId: value.personId,
+            tmdbId: value.tmdbId,
+            tvdbId: value.tvdbId,
+            imdbId: value.imdbId,
+            photoUrl: value.photoUrl,
+            photoThumbhash: value.photoThumbhash
         )
     }
 

@@ -663,8 +663,8 @@ final class EpisodeSpoilerMarqueeTests: XCTestCase {
 
 // MARK: - Fixtures
 
-private func userData(_ json: String) throws -> LeafItemUserData {
-    try JSONDecoder().decode(LeafItemUserData.self, from: Data(json.utf8))
+private func userData(_ json: String) throws -> KyroLeafItemUserData {
+    try JSONDecoder().decode(KyroLeafItemUserData.self, from: Data(json.utf8))
 }
 
 private func episodeItem(

@@ -345,7 +345,7 @@ struct AudiobookDetailContent<BelowOverview: View>: View {
 
     // MARK: - Authors & narrators
 
-    private func creditsSection(_ credits: [CastMember]) -> some View {
+    private func creditsSection(_ credits: [KyroCastMember]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             PhoneSectionHeader(title: creditsTitle)
                 .padding(.horizontal, KyroLayout.safePadding)
@@ -366,7 +366,7 @@ struct AudiobookDetailContent<BelowOverview: View>: View {
     /// Authors then narrators as cast-rail entries, with each person's role
     /// in the caption. Someone who both wrote and reads the book appears
     /// once, as "Author & Narrator".
-    private var creditMembers: [CastMember] {
+    private var creditMembers: [KyroCastMember] {
         var people: [(person: AudiobookPerson, roles: [String])] = []
         var indexById: [String: Int] = [:]
         let credited = (detail.audiobook?.authors ?? []).map { ($0, "Author") }
@@ -382,7 +382,7 @@ struct AudiobookDetailContent<BelowOverview: View>: View {
             }
         }
         return people.enumerated().map { order, entry in
-            CastMember(
+            KyroCastMember(
                 name: entry.person.name,
                 character: entry.roles.joined(separator: " & "),
                 order: order,

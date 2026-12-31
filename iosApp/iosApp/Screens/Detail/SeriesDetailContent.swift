@@ -692,7 +692,7 @@ struct SeriesDetailContent<BelowOverview: View>: View {
     // MARK: - Cast
 
     @ViewBuilder
-    private func castSection(cast: [CastMember]) -> some View {
+    private func castSection(cast: [KyroCastMember]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             PhoneSectionHeader(title: "Cast & Crew")
                 .padding(.horizontal, KyroLayout.safePadding)

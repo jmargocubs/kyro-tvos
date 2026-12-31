@@ -337,6 +337,7 @@
 		166A7D7551BBF019245CE753 /* LiveSubtitleCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60101E99D314F678C1F99C46 /* LiveSubtitleCoordinatorTests.swift */; };
 		166E4D843538020C06A413C6 /* AppleDecodeCapabilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90787C0A3A41A0BF0B448E88 /* AppleDecodeCapabilities.swift */; };
 		167E428A72309872CC69D413 /* TopShelfHTTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D454578A2C108CDD67F86BC4 /* TopShelfHTTPClient.swift */; };
+		169150E3877AC68F999F8E4D /* KyroFileModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3CD75E87FB41C9EDB9D5076 /* KyroFileModels.swift */; };
 		169991623EA9AAF2596D2412 /* PlayerAnimationSuppression.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E3CF9CE60248BA216C7B592 /* PlayerAnimationSuppression.swift */; };
 		169F4A48F28A4DFD24795FA6 /* LiveTVChannelSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25115E618F9A5ACF650CA239 /* LiveTVChannelSnapshotTests.swift */; };
 		16A534AD88178AFD8768BF9A /* AdaptiveLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90EDFA1263DB86E91047900C /* AdaptiveLayout.swift */; };
@@ -1258,6 +1259,7 @@
 		550957E4A1FC33C9302CC5CD /* playback_capability_unconfigured.json in Resources */ = {isa = PBXBuildFile; fileRef = 45D73D80A37A3B83F0F503DC /* playback_capability_unconfigured.json */; };
 		550D38DAEE237B9894D6CDFD /* ArtworkRetryPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BAFDC36A436C7F0EA4B3B19 /* ArtworkRetryPolicy.swift */; };
 		550F9BB22D80C9943DD4225D /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7791EC9A2FCD711C46F57AF /* Typography.swift */; };
+		55132C38776D7C910D838876 /* KyroDetailNests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 941CBC9E14B46073A4237BA1 /* KyroDetailNests.swift */; };
 		554CA77B1F50B79B05ABC2D7 /* FormError.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2127FF8FA8132D5B492FE5F /* FormError.swift */; };
 		55591045BFC3817EB89CF711 /* AccountSessionPersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77073CF05A0A259824E8582B /* AccountSessionPersistence.swift */; };
 		55613C704427BB9BAEE7FB51 /* LiveTVPlaybackTransitionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48D649545D2357FF1D2C019C /* LiveTVPlaybackTransitionTests.swift */; };
@@ -1284,6 +1286,7 @@
 		57377256D338DC4E28AD0D5F /* DeviceApprovalLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79AC7C232E7752C3133707CE /* DeviceApprovalLink.swift */; };
 		5748386CCF04FB35BAED02E8 /* PictureInPictureCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28AA6F1CC2A30C770C9DBC81 /* PictureInPictureCoordinator.swift */; };
 		575E09DECE735CABE213B69D /* StartupSplashAnimation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0606A54E7FC38192BAA4F2 /* StartupSplashAnimation.swift */; };
+		576869128AECF8224C575FC8 /* KyroDetailNests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 941CBC9E14B46073A4237BA1 /* KyroDetailNests.swift */; };
 		576EC0241EF7C4713A3197B8 /* TVSportsExtendedSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 813A96BA18E18A413D833172 /* TVSportsExtendedSchedule.swift */; };
 		5792C06A1D746516E0337ECE /* OnboardingTourPresentation+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = F56A23D36C106EECE4606B92 /* OnboardingTourPresentation+iOS.swift */; };
 		57ABD02E73ED8E518A34592C /* SystemWebAuthenticationRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB89623B56058DDEE19A9BD0 /* SystemWebAuthenticationRunner.swift */; };
@@ -1549,6 +1552,7 @@
 		68C07706D7101B89559E38F4 /* SiloTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B087E68778AF6861C8C0A7E0 /* SiloTabBar.swift */; };
 		68C0B7B47549EDAF5214515D /* MyRequestsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C7D7EBCAD4D5E19DBA5E772 /* MyRequestsView.swift */; };
 		68C1B011359F66265FF290D8 /* SwiftAssRenderer in Frameworks */ = {isa = PBXBuildFile; productRef = E0FD0D3D92AD3D6DBD824855 /* SwiftAssRenderer */; };
+		68C8F53F149F222292CC6C4D /* KyroFileModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3CD75E87FB41C9EDB9D5076 /* KyroFileModels.swift */; };
 		68DC018B2E51BFE8B830E133 /* LegalNoticesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E338F6DB5A9A1EEDD7FA27DD /* LegalNoticesTests.swift */; };
 		68E731C8CEA45E19D1A23023 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A7DFBF9E52C352E9464AC99 /* HistoryView.swift */; };
 		68E8090E4BAFD78E81A2C45C /* AetherPlaybackStatsProjection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0AD99AFE0C28F968E134257 /* AetherPlaybackStatsProjection.swift */; };
@@ -2751,6 +2755,7 @@
 		BCD509B5FC908AC7B05940F2 /* PlaybackV2SessionAuthority.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8DEDEC81AB7826241EE34AC /* PlaybackV2SessionAuthority.swift */; };
 		BCEFB677D8DF08765DA5F79D /* ServerNeedsSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30E45D6AA3EABD50B7BF2751 /* ServerNeedsSetupView.swift */; };
 		BCF32687A5A064F67AD095F7 /* KyroSportsHubStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3F164B7EED934B90E965FE9 /* KyroSportsHubStoreTests.swift */; };
+		BCF5C43A11A2AE062336E20B /* KyroFileModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3CD75E87FB41C9EDB9D5076 /* KyroFileModels.swift */; };
 		BD1530A0F7EEE6053CBF3BDF /* ASSImageCompositor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFA3661FD89BCABFF98E1814 /* ASSImageCompositor.swift */; };
 		BD58EE05AF572092B19F38C7 /* WatchPartyRecentStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E001281E4631FF519F4BDFF1 /* WatchPartyRecentStore.swift */; };
 		BD5EFFDA43381BBB1DA99177 /* KyroClassicNavigationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5E71805214C666E2FA648A5 /* KyroClassicNavigationUITests.swift */; };
@@ -3130,6 +3135,7 @@
 		D4399FEE5042399AF6440D24 /* KyroSportsWatchingTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89DACE88CD4C0B3297D4B7F3 /* KyroSportsWatchingTab.swift */; };
 		D461C1A9CE6077A7472D300A /* TVAudiobookViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CC8580D9E1C268C683BDF64 /* TVAudiobookViewModel.swift */; };
 		D464293E6187A1F0001F5EAA /* list_progress_offset_rejected.json in Resources */ = {isa = PBXBuildFile; fileRef = 80E18B9DC746D74D00E25A31 /* list_progress_offset_rejected.json */; };
+		D4771AEF3D449C2ABD871180 /* KyroDetailNests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 941CBC9E14B46073A4237BA1 /* KyroDetailNests.swift */; };
 		D479C205C17AD175452CAE74 /* KyroESPNLeagueWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA92C64679266E28CE43953C /* KyroESPNLeagueWindowTests.swift */; };
 		D47A52641AE0115BE4DCBF24 /* TVIntroSkipPill.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5D97BDE39210212A642D622 /* TVIntroSkipPill.swift */; };
 		D49B4457AAD4FF1BF2E158EE /* AetherSubtitleRenderStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6671B71A58D3A157927182C0 /* AetherSubtitleRenderStyle.swift */; };
@@ -4728,6 +4734,7 @@
 		93C2FD8173055073DB84DF0C /* EPGSQLiteStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EPGSQLiteStoreTests.swift; sourceTree = "<group>"; };
 		93CDD189B8A2E48B73BFA95C /* ServerBranding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerBranding.swift; sourceTree = "<group>"; };
 		940F1FA0439D53B33CB40AD1 /* KyroRadioBrowserClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KyroRadioBrowserClient.swift; sourceTree = "<group>"; };
+		941CBC9E14B46073A4237BA1 /* KyroDetailNests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KyroDetailNests.swift; sourceTree = "<group>"; };
 		942F444FAB514BD3A0C28CC8 /* TVRadioComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVRadioComponents.swift; sourceTree = "<group>"; };
 		94350A20FEAE595C32844041 /* TennisSupplementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TennisSupplementTests.swift; sourceTree = "<group>"; };
 		9437524B0B566D9EF87D6F34 /* APIv2ExternalSignInModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIv2ExternalSignInModels.swift; sourceTree = "<group>"; };
@@ -5239,6 +5246,7 @@
 		E3891CC75B885638002086E8 /* PhoneEpisodeCarousel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneEpisodeCarousel.swift; sourceTree = "<group>"; };
 		E398A223F5B01EC57FE148E7 /* KyroSoccerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KyroSoccerTests.swift; sourceTree = "<group>"; };
 		E3A2045E2D37CA501330F83F /* AuroraStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraStyle.swift; sourceTree = "<group>"; };
+		E3CD75E87FB41C9EDB9D5076 /* KyroFileModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KyroFileModels.swift; sourceTree = "<group>"; };
 		E3F5ACAC445DF47B83E2D49F /* KyroTVLiveTVBrowseFocusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KyroTVLiveTVBrowseFocusTests.swift; sourceTree = "<group>"; };
 		E435255C6DC57CC959684261 /* TVLiveTVPageLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVLiveTVPageLayout.swift; sourceTree = "<group>"; };
 		E482A6183485F6160936A7DC /* PlayerStallPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerStallPresentationTests.swift; sourceTree = "<group>"; };
@@ -6244,6 +6252,8 @@
 		5471D0E50F260CB69F5E4969 /* MediaServer */ = {
 			isa = PBXGroup;
 			children = (
+				941CBC9E14B46073A4237BA1 /* KyroDetailNests.swift */,
+				E3CD75E87FB41C9EDB9D5076 /* KyroFileModels.swift */,
 				349923D2B3C7ECBBEB13413A /* KyroMediaModels.swift */,
 				29D19DF6AF9233F63DCECFBE /* MediaServerCapabilities.swift */,
 				C14B6F89E885A57D670CF6D5 /* MediaServerClient.swift */,
@@ -10095,6 +10105,8 @@
 				EEAA01CF54F5196270BD51FB /* ItemDetailViewModel.swift in Sources */,
 				FCDE6673523A8C3B9B022300 /* KeychainAudience.swift in Sources */,
 				9B5C474D9BFBF8E1587A9F34 /* KyroButtonStyles.swift in Sources */,
+				D4771AEF3D449C2ABD871180 /* KyroDetailNests.swift in Sources */,
+				68C8F53F149F222292CC6C4D /* KyroFileModels.swift in Sources */,
 				1ACAE6167F87C0B9A07A3970 /* KyroLayout.swift in Sources */,
 				C6B18F98DA848B118E6EFF93 /* KyroLifecycleJournal.swift in Sources */,
 				F65E53418595C7876A35C0D3 /* KyroLiveTVEntry.swift in Sources */,
@@ -10825,6 +10837,8 @@
 				A86D32BCACF1F4189533D772 /* KyroDebugLiveTVFixtureRoute.swift in Sources */,
 				4E7846D666B7F0471154D594 /* KyroDebugMediaShellRoute.swift in Sources */,
 				21C82879CEDCC3C19AF52EE7 /* KyroDebugSettingsRoute.swift in Sources */,
+				55132C38776D7C910D838876 /* KyroDetailNests.swift in Sources */,
+				169150E3877AC68F999F8E4D /* KyroFileModels.swift in Sources */,
 				06258806E6E3B5E40BE4C27D /* KyroGlass.swift in Sources */,
 				C18F9456C42EAF85910FD433 /* KyroGlassSymbols.swift in Sources */,
 				C857953B7A13E7C9D1B038DF /* KyroGlobalNavigation.swift in Sources */,
@@ -11775,6 +11789,8 @@
 				F4B698D5C65CF5A4CFD0ECEC /* ItemDetailViewModel.swift in Sources */,
 				3DB98FA0F32F1665DD6666AE /* KeychainAudience.swift in Sources */,
 				A3169BCAA4D428130088BC60 /* KyroButtonStyles.swift in Sources */,
+				576869128AECF8224C575FC8 /* KyroDetailNests.swift in Sources */,
+				BCF5C43A11A2AE062336E20B /* KyroFileModels.swift in Sources */,
 				6B9FCB61CE1EFAE461514591 /* KyroIPTVAudioEngine.swift in Sources */,
 				3D22CB26BCD18D8FAD3B16E1 /* KyroIPTVMusicClassifier.swift in Sources */,
 				1958298ACFB3CEBBC0CE4F57 /* KyroIPTVMusicLibrary.swift in Sources */,

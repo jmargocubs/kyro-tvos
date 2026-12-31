@@ -617,7 +617,7 @@ struct TVItemDetailView: View {
     private func playWithFreshResumePosition(
         contentId id: String,
         startFromBeginning: Bool,
-        cached: LeafItemUserData?,
+        cached: KyroLeafItemUserData?,
         play: @escaping (_ resumePosition: Double?) -> Void
     ) {
         resumeLookupTask?.cancel()

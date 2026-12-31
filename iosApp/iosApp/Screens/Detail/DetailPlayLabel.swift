@@ -6,12 +6,12 @@ import Foundation
 /// saved watch state. The tap re-reads the server, so after another device
 /// moved on the prompt can offer a newer position than the title implies.
 enum DetailPlayLabel {
-    static func resumePosition(_ userData: LeafItemUserData?) -> Double? {
+    static func resumePosition(_ userData: KyroLeafItemUserData?) -> Double? {
         PlaybackResumePoint.position(userData?.positionSeconds, duration: userData?.durationSeconds)
     }
 
     /// "Resume" or "Play" for a movie or a single episode's own page.
-    static func item(_ userData: LeafItemUserData?) -> String {
+    static func item(_ userData: KyroLeafItemUserData?) -> String {
         resumePosition(userData) == nil ? "Play" : "Resume"
     }
 

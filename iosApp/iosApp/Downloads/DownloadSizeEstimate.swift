@@ -30,7 +30,7 @@ struct DownloadSizeEstimate {
     }
 
     /// Auto-quality disclosure from bare candidate sizes — episode cards only
-    /// carry `EpisodeFile` metadata, not full versions, and their one-tap path
+    /// carry `KyroEpisodeFile` metadata, not full versions, and their one-tap path
     /// never pins a specific file.
     static func estimate(fileSizes: [Int64]) -> DownloadSizeEstimate? {
         let sizes = fileSizes.filter { $0 > 0 }

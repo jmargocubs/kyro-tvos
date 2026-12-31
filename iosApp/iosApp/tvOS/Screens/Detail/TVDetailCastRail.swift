@@ -4,7 +4,7 @@ import SwiftUI
 /// Horizontal cast rail used on the tvOS item detail screen. Each card is
 /// a focus-liftable portrait with the actor's name and character label.
 struct TVDetailCastRail: View {
-    let cast: [CastMember]
+    let cast: [KyroCastMember]
     let onTap: (String) -> Void
     /// Non-zero changes explicitly hand focus into the first cast card from
     /// the composite Series episode carousel.
@@ -50,7 +50,7 @@ struct TVDetailCastRail: View {
 }
 
 struct TVCastCard: View {
-    let member: CastMember
+    let member: KyroCastMember
     let photoSize: CGSize
     let onTap: (String) -> Void
 
@@ -77,7 +77,7 @@ struct TVCastCard: View {
 /// Card body rendered per-focus-state via `@Environment(\.isFocused)`
 /// from the button style's makeBody context.
 private struct CastCardLabel: View {
-    let member: CastMember
+    let member: KyroCastMember
     let photoSize: CGSize
 
     @Environment(\.isFocused) private var isFocused

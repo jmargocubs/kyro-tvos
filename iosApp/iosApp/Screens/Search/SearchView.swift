@@ -773,7 +773,7 @@ struct SearchView: View {
 
     /// Matching actors, directors, and other credited people. Each opens the person's page.
     private var peopleSection: some View {
-        let people = viewModel.people.map(CastMember.init(searchResult:))
+        let people = viewModel.people.map(KyroCastMember.init(searchResult:))
         let openPerson: (String) -> Void = { router.navigate(to: .personDetail(personId: $0)) }
         #if os(tvOS)
         return VStack(alignment: .leading, spacing: TVDetailLayout.sectionHeaderSpacing) {
@@ -1011,7 +1011,7 @@ private struct SearchTitleResultsGrid: View {
     #endif
 }
 
-private extension CastMember {
+private extension KyroCastMember {
     /// A people search result shown on a cast rail: no role, just the person.
     init(searchResult person: Person) {
         self.init(

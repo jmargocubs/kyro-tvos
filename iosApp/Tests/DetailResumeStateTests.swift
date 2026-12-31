@@ -9,7 +9,7 @@ final class DetailResumeStateTests: XCTestCase {
 
     /// Builds watch state the way `watchDetail` does: the server's
     /// snake_case `user_data` through the production decoder and projection.
-    private func userData(position: Double?, duration: Double? = 2700) throws -> LeafItemUserData {
+    private func userData(position: Double?, duration: Double? = 2700) throws -> KyroLeafItemUserData {
         var object: [String: Any] = [
             "played": false, "watched_count": 0, "unplayed_count": 1, "in_progress_count": 0,
         ]
@@ -17,7 +17,7 @@ final class DetailResumeStateTests: XCTestCase {
         if let duration { object["duration_seconds"] = duration }
         let data = try JSONSerialization.data(withJSONObject: object)
         let wire = try HTTPClient.makeJSONDecoder().decode(APIv2CatalogRead.WatchRollup.self, from: data)
-        return try LeafItemUserData(catalog: wire)
+        return try SiloDomainMapping.leafItemUserData(from: wire)
     }
 
     // MARK: - resumePosition(cached:)

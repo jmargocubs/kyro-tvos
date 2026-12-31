@@ -37,57 +37,8 @@ extension Person {
     }
 }
 
-extension CastMember {
-    init(catalog value: APIv2CatalogRead.CastCredit) throws {
-        self.name = value.name
-        self.character = value.character
-        self.order = try catalogLegacyInt(value.order)
-        self.personId = value.personId
-        self.tmdbId = value.tmdbId
-        self.tvdbId = value.tvdbId
-        self.imdbId = value.imdbId
-        self.photoThumbhash = value.photoThumbhash
-        self.photoUrl = value.photoUrl
-    }
-}
-
-extension CrewMember {
-    init(catalog value: APIv2CatalogRead.CrewCredit) {
-        self.name = value.name
-        self.job = value.job
-        self.personId = value.personId
-        self.tmdbId = value.tmdbId
-        self.tvdbId = value.tvdbId
-        self.imdbId = value.imdbId
-        self.photoThumbhash = value.photoThumbhash
-        self.photoUrl = value.photoUrl
-    }
-}
-
-extension LeafItemUserData {
-    init(catalog value: APIv2CatalogRead.WatchRollup) throws {
-        self.played = value.played
-        self.isInProgress = value.isInProgress
-        self.positionSeconds = value.positionSeconds
-        self.durationSeconds = value.durationSeconds
-        self.lastFileId = try value.lastFileId.map { try catalogLegacyID($0) }
-        self.lastResolution = value.lastResolution
-    }
-}
-
-
-
-
-extension SubtitleInfoBasic {
-    init(catalog value: APIv2CatalogRead.SubtitleInfo) {
-        self.source = value.source
-        self.language = value.language
-        self.codec = value.codec
-        self.forced = value.forced
-        self.title = value.title
-    }
-}
-
+// Cast/crew / leaf+season user-data / subtitle-info / episode-file OpenAPI →
+// Kyro mapping lives in `SiloAdapter/SiloDomainMapping.swift`.
 
 extension SubtitleTrackSignature {
     init(catalog value: APIv2CatalogRead.WatchSubtitleSignature) {
@@ -150,31 +101,6 @@ extension ItemExtra {
         self.stillThumbhash = value.stillThumbhash
     }
 }
-
-extension SeasonUserData {
-    init(catalog value: APIv2CatalogRead.WatchRollup) throws {
-        self.played = value.played
-        self.watchedCount = try catalogLegacyInt(value.watchedCount)
-        self.unplayedCount = try catalogLegacyInt(value.unplayedCount)
-        self.inProgressCount = try catalogLegacyInt(value.inProgressCount)
-    }
-}
-
-extension EpisodeFile {
-    init(catalog value: APIv2CatalogRead.EpisodeFile) throws {
-        self.fileId = try catalogLegacyID(value.fileId)
-        self.resolution = value.resolution
-        self.codecVideo = value.codecVideo
-        self.hdr = value.hdr
-        self.audioChannels = try value.audioChannels.map { try catalogLegacyInt($0) }
-        self.container = value.container
-        self.fileSize = value.fileSize
-    }
-}
-
-
-
-
 
 extension AudiobookPerson {
     init(catalog value: APIv2CatalogRead.AudiobookPerson) {

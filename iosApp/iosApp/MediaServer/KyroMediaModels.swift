@@ -238,8 +238,7 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
 }
 
 /// Series season row for detail rails / download pickers.
-/// Nested `SeasonUserData` remains a transitional Silo DTO; ownership of the
-/// stored season model is Kyro's.
+/// Nested watch rollup is Kyro-owned (`KyroSeasonUserData`).
 struct KyroSeasonSummary: Identifiable, Hashable, Sendable, Codable {
     var id: KyroItemID
     var seriesID: KyroItemID?
@@ -252,7 +251,7 @@ struct KyroSeasonSummary: Identifiable, Hashable, Sendable, Codable {
     var isSpecials: Bool?
     var posterURL: URL?
     var posterThumbhash: String?
-    var userData: SeasonUserData?
+    var userData: KyroSeasonUserData?
     var machineTranslatedFields: [String]?
 
     /// Wire/content id used by existing detail and download call sites.
@@ -280,7 +279,7 @@ struct KyroSeasonSummary: Identifiable, Hashable, Sendable, Codable {
         isSpecials: Bool? = nil,
         posterURL: URL? = nil,
         posterThumbhash: String? = nil,
-        userData: SeasonUserData? = nil,
+        userData: KyroSeasonUserData? = nil,
         machineTranslatedFields: [String]? = nil
     ) {
         self.id = id
@@ -300,7 +299,7 @@ struct KyroSeasonSummary: Identifiable, Hashable, Sendable, Codable {
 }
 
 /// Episode row for series detail / rails.
-/// Nested `LeafItemUserData` / `EpisodeFile` remain transitional Silo DTOs.
+/// Nested user-data / episode-file summaries are Kyro-owned.
 struct KyroEpisode: Identifiable, Hashable, Sendable, Codable {
     var id: KyroItemID
     var seriesID: KyroItemID?
@@ -317,8 +316,8 @@ struct KyroEpisode: Identifiable, Hashable, Sendable, Codable {
     var stillIsEpisodeStill: Bool?
     var posterURL: URL?
     var stillThumbhash: String?
-    var userData: LeafItemUserData?
-    var files: [EpisodeFile]?
+    var userData: KyroLeafItemUserData?
+    var files: [KyroEpisodeFile]?
     var machineTranslatedFields: [String]?
     var pendingTranslationLanguage: String?
 
@@ -345,8 +344,8 @@ struct KyroEpisode: Identifiable, Hashable, Sendable, Codable {
         stillIsEpisodeStill: Bool? = nil,
         posterURL: URL? = nil,
         stillThumbhash: String? = nil,
-        userData: LeafItemUserData? = nil,
-        files: [EpisodeFile]? = nil,
+        userData: KyroLeafItemUserData? = nil,
+        files: [KyroEpisodeFile]? = nil,
         machineTranslatedFields: [String]? = nil,
         pendingTranslationLanguage: String? = nil
     ) {
@@ -433,8 +432,9 @@ extension Array where Element == KyroEpisode {
 }
 
 /// Full catalog detail for a title page (movie / series / audiobook / …).
-/// File / track nests are Kyro-owned (`KyroFileVersion`, …). Cast/crew,
-/// `AudiobookDetail`, and related nests remain transitional Silo DTOs.
+/// File / track / cast/crew / user-data / subtitle-info nests are Kyro-owned.
+/// `AudiobookDetail`, `OverlaySummary`, `Person`, `ItemVideo` / `ItemExtra`
+/// remain transitional Silo DTOs.
 struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
     var id: KyroItemID
     var kind: KyroMediaKind
@@ -463,8 +463,8 @@ struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
     var imdbId: String?
     var tmdbId: String?
     var tvdbId: String?
-    var cast: [CastMember]?
-    var crew: [CrewMember]?
+    var cast: [KyroCastMember]?
+    var crew: [KyroCrewMember]?
     var studios: [String]?
     var networks: [String]?
     var countries: [String]?
@@ -493,10 +493,10 @@ struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
     var episodeCount: Int?
     var airDate: String?
     var isSpecials: Bool?
-    var userData: LeafItemUserData?
+    var userData: KyroLeafItemUserData?
     var versions: [KyroFileVersion]?
     var playbackVariants: [KyroPlaybackVariant]?
-    var subtitles: [SubtitleInfoBasic]?
+    var subtitles: [KyroSubtitleInfoBasic]?
     var intro: KyroTimeRange?
     var credits: KyroTimeRange?
     var effectiveSubtitleLanguage: String?
@@ -549,8 +549,8 @@ struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
         imdbId: String? = nil,
         tmdbId: String? = nil,
         tvdbId: String? = nil,
-        cast: [CastMember]? = nil,
-        crew: [CrewMember]? = nil,
+        cast: [KyroCastMember]? = nil,
+        crew: [KyroCrewMember]? = nil,
         studios: [String]? = nil,
         networks: [String]? = nil,
         countries: [String]? = nil,
@@ -578,10 +578,10 @@ struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
         episodeCount: Int? = nil,
         airDate: String? = nil,
         isSpecials: Bool? = nil,
-        userData: LeafItemUserData? = nil,
+        userData: KyroLeafItemUserData? = nil,
         versions: [KyroFileVersion]? = nil,
         playbackVariants: [KyroPlaybackVariant]? = nil,
-        subtitles: [SubtitleInfoBasic]? = nil,
+        subtitles: [KyroSubtitleInfoBasic]? = nil,
         intro: KyroTimeRange? = nil,
         credits: KyroTimeRange? = nil,
         effectiveSubtitleLanguage: String? = nil,
@@ -748,9 +748,8 @@ struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
     }
 }
 
-/// Watch / playback-prep document. Versions / markers are Kyro-owned
-/// (`KyroFileVersion`, `KyroTimeRange`). `SubtitleInfoBasic` / user-data nests
-/// remain transitional until rewritten.
+/// Watch / playback-prep document. Versions / markers / subtitle-info /
+/// user-data nests are Kyro-owned.
 struct KyroWatchDetail: Hashable, Sendable, Codable {
     var itemID: KyroItemID
     var mediaTypeKey: String
@@ -758,11 +757,11 @@ struct KyroWatchDetail: Hashable, Sendable, Codable {
     var year: Int?
     var overview: String?
     var versions: [KyroFileVersion]
-    var subtitles: [SubtitleInfoBasic]?
+    var subtitles: [KyroSubtitleInfoBasic]?
     var intro: KyroTimeRange?
     var credits: KyroTimeRange?
     var recap: KyroTimeRange?
-    var userData: LeafItemUserData?
+    var userData: KyroLeafItemUserData?
     var seriesID: KyroItemID?
     var seriesTitle: String?
     var seasonNumber: Int?
@@ -791,11 +790,11 @@ struct KyroWatchDetail: Hashable, Sendable, Codable {
         year: Int? = nil,
         overview: String? = nil,
         versions: [KyroFileVersion] = [],
-        subtitles: [SubtitleInfoBasic]? = nil,
+        subtitles: [KyroSubtitleInfoBasic]? = nil,
         intro: KyroTimeRange? = nil,
         credits: KyroTimeRange? = nil,
         recap: KyroTimeRange? = nil,
-        userData: LeafItemUserData? = nil,
+        userData: KyroLeafItemUserData? = nil,
         seriesID: KyroItemID? = nil,
         seriesTitle: String? = nil,
         seasonNumber: Int? = nil,

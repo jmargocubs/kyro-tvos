@@ -424,7 +424,7 @@ final class CatalogV2Tests: XCTestCase {
         XCTAssertEqual(try Person(catalog: person).id, "person:23", "person IDs stay opaque strings")
     }
 
-    func testReadProjectionPreservesEpisodeFilesAndSeasonOrdering() throws {
+    func testReadProjectionPreservesKyroEpisodeFilesAndSeasonOrdering() throws {
         let decoder = HTTPClient.makeJSONDecoder()
         let seasons = try decoder.decode(APIv2CatalogReadCollection<APIv2CatalogRead.Season>.self, from: Data(
             #"{"items":[{"content_id":"season2","season_number":2,"title":"Two","episode_count":1},{"content_id":"specials","season_number":0,"is_specials":true,"title":"Specials","episode_count":1},{"content_id":"season1","season_number":1,"title":"One","episode_count":2}]}"#.utf8))

@@ -94,9 +94,9 @@ final class SeriesEpisodeWindowTests: XCTestCase {
     }
 
     func testResumeEpisodePrefersInProgressThenFirstUnwatched() throws {
-        let watched = episode(1, 1, userData: LeafItemUserData(played: true))
+        let watched = episode(1, 1, userData: KyroLeafItemUserData(played: true))
         let skipped = episode(1, 2)
-        let inProgress = episode(1, 3, userData: LeafItemUserData(played: false, isInProgress: true))
+        let inProgress = episode(1, 3, userData: KyroLeafItemUserData(played: false, isInProgress: true))
         XCTAssertEqual([watched, skipped, inProgress].preferredResumeEpisode()?.contentId, "s1e3")
         XCTAssertEqual([watched, skipped].preferredResumeEpisode()?.contentId, "s1e2")
         XCTAssertEqual([watched].preferredResumeEpisode()?.contentId, "s1e1")
@@ -138,7 +138,7 @@ final class SeriesEpisodeWindowTests: XCTestCase {
         )
     }
 
-    private func episode(_ season: Int, _ number: Int, userData: LeafItemUserData? = nil) -> KyroEpisode {
+    private func episode(_ season: Int, _ number: Int, userData: KyroLeafItemUserData? = nil) -> KyroEpisode {
         KyroEpisode(
             id: KyroItemID(rawValue: "s\(season)e\(number)"),
             seasonNumber: season,

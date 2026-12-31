@@ -6,7 +6,7 @@ import SwiftUI
 /// `TVDetailCastRail` semantics — the same data source, scaled down
 /// for touch.
 struct PhoneCastRail: View {
-    let cast: [CastMember]
+    let cast: [KyroCastMember]
     let onTap: (String) -> Void
 
     private let cardSpacing: CGFloat = 14
@@ -31,7 +31,7 @@ struct PhoneCastRail: View {
 }
 
 private struct PhoneCastCard: View {
-    let member: CastMember
+    let member: KyroCastMember
     let onTap: (String) -> Void
 
     private let photoSize: CGFloat = 76

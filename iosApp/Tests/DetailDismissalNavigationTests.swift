@@ -227,14 +227,14 @@ final class DetailDismissalNavigationTests: XCTestCase {
                 seasonNumber: 1,
                 name: "Season 1",
                 episodeCount: 8,
-                userData: SeasonUserData(played: true, watchedCount: 8)
+                userData: KyroSeasonUserData(played: true, watchedCount: 8)
             ),
             KyroSeasonSummary(
                 id: KyroItemID(rawValue: "season-2"),
                 seasonNumber: 2,
                 name: "Season 2",
                 episodeCount: 8,
-                userData: SeasonUserData(played: true, watchedCount: 8)
+                userData: KyroSeasonUserData(played: true, watchedCount: 8)
             ),
         ]
         let model = ItemDetailViewModel()

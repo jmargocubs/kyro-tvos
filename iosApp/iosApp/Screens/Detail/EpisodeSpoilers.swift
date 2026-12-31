@@ -29,7 +29,7 @@ struct EpisodeWatchState: Hashable, Sendable {
     }
 
     /// Missing user data means the profile has never touched the episode.
-    init(_ userData: LeafItemUserData?, playedOverride: Bool? = nil) {
+    init(_ userData: KyroLeafItemUserData?, playedOverride: Bool? = nil) {
         self.init(
             played: playedOverride ?? userData?.played ?? false,
             isInProgress: userData?.isInProgress,

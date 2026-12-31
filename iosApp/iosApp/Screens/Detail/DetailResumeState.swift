@@ -10,7 +10,7 @@ import Synchronization
 /// the fallback when the server can't answer (offline, error, or slow).
 enum DetailResumeState: Equatable {
     /// The server's current watch state; nil means it has none for the item.
-    case refreshed(LeafItemUserData?)
+    case refreshed(KyroLeafItemUserData?)
     /// The server read was skipped, failed, or timed out.
     case unavailable
 
@@ -21,8 +21,8 @@ enum DetailResumeState: Equatable {
     /// The position to offer and resume from, or nil to play without a
     /// resume prompt. Fresh server state wins over the page snapshot, even
     /// when the server reports no progress at all.
-    func resumePosition(cached: LeafItemUserData?) -> Double? {
-        let userData: LeafItemUserData?
+    func resumePosition(cached: KyroLeafItemUserData?) -> Double? {
+        let userData: KyroLeafItemUserData?
         switch self {
         case .refreshed(let fresh): userData = fresh
         case .unavailable: userData = cached
@@ -42,7 +42,7 @@ enum DetailResumeState: Equatable {
     /// flight) would hold the tap past the timeout.
     static func load(
         timeout: Duration = defaultTimeout,
-        fetch: @escaping @Sendable () async throws -> LeafItemUserData?
+        fetch: @escaping @Sendable () async throws -> KyroLeafItemUserData?
     ) async -> DetailResumeState {
         let answer = FirstAnswer()
         let fetchTask = Task {
