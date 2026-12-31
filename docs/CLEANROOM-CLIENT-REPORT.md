@@ -67,7 +67,7 @@ Branding is **not** counted as clean-room ownership progress.
 | Check | Result |
 | --- | --- |
 | Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk low ~12 GiB; cloud Actions only) |
-| Push / cloud build | **Attempted** each round — see push result below |
+| Push / cloud build | **Pending** — `git-push-guard` allowlist permits only `main` for `jmargocubs/kyro-tvos` (blocks `grok/**`). Commits local through `830e0057`; cloud “Grok unsigned build” not triggered until push is allowed |
 | Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
 | Simulator / IPA / main | **Not run / not done** |
 
