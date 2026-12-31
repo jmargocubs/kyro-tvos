@@ -237,15 +237,15 @@ struct TVMyStuffView: View {
         shelf(destination, items?.map(ShelfItem.init))
     }
 
-    private static func shelf(_ destination: TVMyStuffDestination, _ response: CatalogResponse?) -> Shelf? {
-        shelf(destination, response?.items.map(ShelfItem.init))
+    private static func shelf(_ destination: TVMyStuffDestination, _ document: KyroCatalogDocument?) -> Shelf? {
+        shelf(destination, kyro: document?.items)
     }
 
     /// The lists other pages already cached, so the shelves appear with the page.
     private static func cachedShelves() -> [Shelf] {
         let watchlist: [KyroMediaItem]? = ResponseCache.shared.get(CacheKey.watchlist)
         let favorites: [KyroMediaItem]? = ResponseCache.shared.get(CacheKey.favorites)
-        let history: CatalogResponse? = ResponseCache.shared.get(CacheKey.history)
+        let history: KyroCatalogDocument? = ResponseCache.shared.get(CacheKey.history)
         return [shelf(.watchlist, kyro: watchlist),
                 shelf(.favorites, kyro: favorites),
                 shelf(.history, history)].compactMap { $0 }
@@ -255,7 +255,7 @@ struct TVMyStuffView: View {
         isLoading = shelves.isEmpty
         async let watchlist = try? MediaServerGate.watchlistItems()
         async let favorites = try? MediaServerGate.favoriteItems()
-        async let history = try? MediaServerGate.catalogPage(.history(limit: 60)).response
+        async let history = try? MediaServerGate.catalogPage(.history(limit: 60)).document
         let (saved, loved, watched) = await (watchlist, favorites, history)
         guard !Task.isCancelled else { return }
         if let saved {

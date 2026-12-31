@@ -30,7 +30,7 @@ enum PersonMediaFilter: String, CaseIterable, Identifiable {
 final class PersonDetailViewModel {
     let personId: String
     var person: Person?
-    var items: [BrowseItem] = []
+    var items: [KyroMediaItem] = []
     var isLoadingPerson = false
     var isLoadingItems = false
     var error: ErrorState?
@@ -261,7 +261,7 @@ final class PersonDetailViewModel {
         do {
             let nextPage = reset ? nil : continuation
             let startsOver = nextPage == nil
-            let page: CatalogListPage
+            let page: KyroCatalogListPage
             if let nextPage {
                 page = try await MediaServerGate.nextCatalogPage(nextPage)
             } else {
@@ -272,11 +272,11 @@ final class PersonDetailViewModel {
             guard currentGeneration == generation else { return }
 
             if startsOver || page.startsOver {
-                items = page.response.items
+                items = page.items
             } else {
-                items.append(contentsOf: page.response.items)
+                items.append(contentsOf: page.items)
             }
-            totalItems = page.response.total
+            totalItems = page.total
             continuation = page.continuation
             hasMore = page.continuation != nil
         } catch {
@@ -301,10 +301,10 @@ final class PersonDetailViewModel {
     /// remains visible rather than hiding content based on a network error.
     private func catalogHasItems(type: String) async -> Bool? {
         do {
-            let response = try await MediaServerGate.catalogPage(
+            let page = try await MediaServerGate.catalogPage(
                 .personCredits(personId: personId, type: type, limit: 1)
-            ).response
-            return !response.items.isEmpty || (response.total ?? 0) > 0
+            )
+            return !page.items.isEmpty || (page.total ?? 0) > 0
         } catch {
             return nil
         }
@@ -421,7 +421,7 @@ private struct TVPersonDetailContent: View {
                         .frame(maxWidth: .infinity, minHeight: 420)
                     } else {
                         TVCatalogGrid(
-                            items: viewModel.items.map(SiloDomainMapping.item(from:)),
+                            items: viewModel.items,
                             isLoading: viewModel.isLoadingItems,
                             hasMore: viewModel.hasMore,
                             onItemTap: { item in
@@ -546,7 +546,7 @@ private struct PhonePersonDetailContent: View {
                         .frame(maxWidth: .infinity, minHeight: 260)
                     } else {
                         CatalogGrid(
-                            items: viewModel.items.map(SiloDomainMapping.item(from:)),
+                            items: viewModel.items,
                             isLoading: viewModel.isLoadingItems,
                             hasMore: viewModel.hasMore,
                             onItemTap: { item in

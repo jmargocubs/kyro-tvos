@@ -810,7 +810,7 @@ struct LibraryCollectionDetailView: View {
                 #endif
 
                 CatalogGrid(
-                    items: viewModel.items.map(SiloDomainMapping.item(from:)),
+                    items: viewModel.items,
                     isLoading: viewModel.isLoading,
                     hasMore: viewModel.hasMore,
                     forcesThreeColumnsOnPhone: true,

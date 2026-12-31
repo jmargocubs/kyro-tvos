@@ -4,7 +4,7 @@ import Foundation
 @Observable
 @MainActor
 final class LibraryCollectionDetailViewModel {
-    private(set) var items: [BrowseItem] = []
+    private(set) var items: [KyroMediaItem] = []
     private(set) var isLoading = false
     private(set) var error: ErrorState?
     private(set) var hasMore = true
@@ -24,7 +24,7 @@ final class LibraryCollectionDetailViewModel {
 
     private struct CachedPage {
         let owner: CapturedOrdinaryRequestAuth
-        let response: CatalogResponse
+        let document: KyroCatalogDocument
     }
 
     private let tokens: TokenStore
@@ -70,14 +70,14 @@ final class LibraryCollectionDetailViewModel {
             if resetsPage, items.isEmpty,
                let cached: CachedPage = ResponseCache.shared.get(requested.cacheKey),
                cached.owner.sameCredentialIdentity(as: requestOwner) {
-                items = cached.response.items
-                totalItems = cached.response.totalExact == false ? nil : cached.response.total
-                hasMore = cached.response.hasMore ?? false
+                items = cached.document.items
+                totalItems = cached.document.totalExact == false ? nil : cached.document.total
+                hasMore = cached.document.hasMore ?? false
             }
 
             // Cached rows have no live cursor. Their next load starts at page one.
             let nextPage = resetsPage ? nil : continuation
-            let page: CatalogListPage
+            let page: KyroCatalogListPage
             if let nextPage {
                 page = try await MediaServerGate.nextCatalogPage(nextPage)
             } else {
@@ -93,13 +93,15 @@ final class LibraryCollectionDetailViewModel {
             guard stillOwnsRequest else { throw HTTPError.requestIdentityChanged }
 
             if nextPage != nil, !page.startsOver {
-                items.append(contentsOf: page.response.items)
+                items.append(contentsOf: page.items)
             } else {
-                items = page.response.items
-                ResponseCache.shared.set(CachedPage(owner: requestOwner, response: page.response),
-                                         for: requested.cacheKey)
+                items = page.items
+                ResponseCache.shared.set(
+                    CachedPage(owner: requestOwner, document: page.document),
+                    for: requested.cacheKey
+                )
             }
-            totalItems = page.response.totalExact == false ? nil : page.response.total
+            totalItems = page.totalExact == false ? nil : page.total
             continuation = page.continuation
             hasMore = page.continuation != nil
         } catch {

@@ -111,13 +111,13 @@ final class TVProgramArtworkService {
         let title = input.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard title.count >= 3 else { return nil }
         if let page = try? await MediaServerGate.catalogPage(.search(title, type: nil, limit: 8)), !Task.isCancelled {
-            let candidates = page.response.items.compactMap { item -> (TVCatalogCandidate, URL)? in
+            let candidates = page.items.compactMap { item -> (TVCatalogCandidate, URL)? in
                 guard item.type == "movie" || item.type == "series",
-                      item.backdropIsEpisodeStill != true,
-                      let raw = item.backdropUrl, let url = URL(string: raw) else { return nil }
+                      item.posterIsEpisodeStill != true,
+                      let url = item.backdropURL else { return nil }
                 return (TVCatalogCandidate(id: item.contentId, kind: item.type == "movie" ? .movie : .series,
                                            title: item.title, year: item.year, imageURL: url,
-                                           runtimeMinutes: item.runtime), url)
+                                           runtimeMinutes: item.runtimeMinutes), url)
             }
             if case .match(let hit, _) = TVProgramIdentityResolver.resolve(input, candidates: candidates.map(\.0)),
                let url = TVProgramArtworkPolicy.displayableCatalogURL(hit.imageURL, source: .library) {

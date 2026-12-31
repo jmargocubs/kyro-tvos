@@ -329,7 +329,7 @@ struct TVLetterboxdEntryView: View {
         // Requests may be off on this server. Search only finds candidates; a candidate opens only
         // when its own TMDB ID matches. At most three detail reads.
         let page = try? await MediaServerGate.catalogPage(.search(entry.title, type: "movie", limit: 8))
-        let candidates = (page?.response.items ?? []).filter {
+        let candidates = (page?.items ?? []).filter {
             $0.type == "movie" && $0.title.compare(entry.title, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
         }
         for candidate in candidates.prefix(3) {
