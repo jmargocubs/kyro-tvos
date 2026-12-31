@@ -302,9 +302,7 @@ class ItemDetailViewModel {
                     from: try await MetadataRequestPool.shared.itemDetail(contentId: contentId, libraryId: libraryId)
                 )
             } else {
-                item = SiloDomainMapping.itemDetail(
-                    from: try await MediaServerGate.itemDetail(contentId: contentId, libraryId: libraryId)
-                )
+                item = try await MediaServerGate.kyroItemDetail(contentId: contentId, libraryId: libraryId)
             }
             // The v2 detail carries the viewer's flags, so favorite and
             // watchlist need no extra round trips. Independent of the detail
@@ -402,7 +400,7 @@ class ItemDetailViewModel {
         _ = beginDetailWrite()
         detail = item
         ResponseCache.shared.set(
-            SiloDomainMapping.itemDetailDocument(from: item),
+            item,
             for: CacheKey.itemDetail(contentId, libraryId: libraryId)
         )
     }
@@ -425,7 +423,7 @@ class ItemDetailViewModel {
         // Non-blocking: the movie cast portraits join the already-installed
         // shared image pipeline as soon as the existing catalog payload lands.
         // No metadata request or navigation gate is added here.
-        PosterImageCache.prefetchVisibleMovieCast(for: ItemDetail(kyro: item))
+        PosterImageCache.prefetchVisibleMovieCast(for: item)
         #endif
 
         let initial: KyroItemDetail
@@ -440,7 +438,7 @@ class ItemDetailViewModel {
 
         detail = initial
         ResponseCache.shared.set(
-            SiloDomainMapping.itemDetailDocument(from: initial),
+            initial,
             for: CacheKey.itemDetail(contentId, libraryId: libraryId)
         )
 
@@ -458,7 +456,7 @@ class ItemDetailViewModel {
 
             self.detail = enriched
             ResponseCache.shared.set(
-                SiloDomainMapping.itemDetailDocument(from: enriched),
+                enriched,
                 for: CacheKey.itemDetail(contentId, libraryId: libraryId)
             )
             self.playbackEnrichmentTask = nil
@@ -552,12 +550,11 @@ class ItemDetailViewModel {
     /// returning visit never starts from a blank state.
     func hydrateFromCache(contentId: String) {
         if detail == nil,
-           let cachedDocument: ItemDetail = ResponseCache.shared.get(CacheKey.itemDetail(contentId, libraryId: libraryId)) {
-            let cached = SiloDomainMapping.itemDetail(from: cachedDocument)
+           let cached: KyroItemDetail = ResponseCache.shared.get(CacheKey.itemDetail(contentId, libraryId: libraryId)) {
             #if os(tvOS)
             // Start a disk/memory-cache promotion before the cached detail is
             // published into the first body evaluation.
-            PosterImageCache.prefetchVisibleMovieCast(for: cachedDocument)
+            PosterImageCache.prefetchVisibleMovieCast(for: cached)
             #endif
             detail = cached
             isWatched = cached.userData?.played ?? false
@@ -661,9 +658,7 @@ class ItemDetailViewModel {
             fetchDetail: { [weak self, libraryId] in
                 let contentId = try self?.pinnedTrailerFetchContentId()
                 guard let contentId else { throw ItemDetailViewModelError.noItemLoaded }
-                return SiloDomainMapping.itemDetail(
-                    from: try await MediaServerGate.itemDetail(contentId: contentId, libraryId: libraryId)
-                )
+                return try await MediaServerGate.kyroItemDetail(contentId: contentId, libraryId: libraryId)
             }
         )
         trailerFetchStorage = coordinator

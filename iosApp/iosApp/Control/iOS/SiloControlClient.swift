@@ -475,14 +475,14 @@ final class SiloControlClient {
     /// offer waits at most `offerTitleWait`; a slower lookup is cancelled and
     /// not awaited (a task group would wait for it to finish).
     private static func offerTitle(contentId: String) async -> String? {
-        if let cached: ItemDetail = ResponseCache.shared.get(CacheKey.itemDetail(contentId)) {
+        if let cached: KyroItemDetail = ResponseCache.shared.get(CacheKey.itemDetail(contentId)) {
             return SiloControlOfferTitle.make(for: cached)
         }
         let wait = offerTitleWait
         return await withCheckedContinuation { continuation in
             let first = FirstResult(continuation)
             let lookup = Task {
-                first.resume((try? await MediaServerGate.itemDetail(contentId: contentId)).flatMap(SiloControlOfferTitle.make(for:)))
+                first.resume((try? await MediaServerGate.kyroItemDetail(contentId: contentId)).flatMap(SiloControlOfferTitle.make(for:)))
             }
             Task {
                 try? await Task.sleep(for: wait)
@@ -1106,14 +1106,14 @@ final class SiloControlClient {
         nowPlayingArtworkContentId = contentId
         nowPlayingArtworkTask?.cancel()
 
-        if let cached: ItemDetail = ResponseCache.shared.get(CacheKey.itemDetail(contentId)) {
+        if let cached: KyroItemDetail = ResponseCache.shared.get(CacheKey.itemDetail(contentId)) {
             applyNowPlayingArtwork(from: cached)
             return
         }
 
         nowPlayingArtworkTask = Task { [weak self] in
             do {
-                let detail = try await MediaServerGate.itemDetail(contentId: contentId)
+                let detail = try await MediaServerGate.kyroItemDetail(contentId: contentId)
                 try Task.checkCancellation()
                 self?.applyNowPlayingArtwork(from: detail)
             } catch is CancellationError {
@@ -1124,7 +1124,7 @@ final class SiloControlClient {
         }
     }
 
-    private func applyNowPlayingArtwork(from detail: ItemDetail) {
+    private func applyNowPlayingArtwork(from detail: KyroItemDetail) {
         let poster = detail.posterUrl?.trimmingCharacters(in: .whitespacesAndNewlines)
         let backdrop = detail.backdropUrl?.trimmingCharacters(in: .whitespacesAndNewlines)
         let candidate = [poster, backdrop].compactMap { value -> String? in

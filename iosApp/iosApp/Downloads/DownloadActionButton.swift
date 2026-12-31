@@ -59,21 +59,6 @@ struct DownloadActionButton: View {
         _showOptions = showOptions
     }
 
-    /// Transitional bridge for callers still holding wire `ItemDetail`.
-    init(
-        detail: ItemDetail,
-        versions: [FileVersion],
-        selectedVersionFileId: Int?,
-        showOptions: Binding<Bool>
-    ) {
-        self.init(
-            detail: SiloDomainMapping.itemDetail(from: detail),
-            versions: versions,
-            selectedVersionFileId: selectedVersionFileId,
-            showOptions: showOptions
-        )
-    }
-
     var body: some View {
         // One registry lookup per evaluation; the body re-runs on every
         // progress publish.

@@ -345,7 +345,7 @@ final class TVContinueWatchingPlaybackMetadataStore {
 
     private var slots: [String: Slot] = [:]
     private var loadedRevisionByCacheKey: [String: String] = [:]
-    private var detailByCacheKey: [String: ItemDetail] = [:]
+    private var detailByCacheKey: [String: KyroItemDetail] = [:]
     private var requestedRevisionByCacheKey: [String: String] = [:]
     /// Server and profile the values above belong to. AuthService purges the
     /// shared detail cache on identity changes but not this store.
@@ -381,7 +381,7 @@ final class TVContinueWatchingPlaybackMetadataStore {
     }
 
     @discardableResult
-    func load(item: SectionItem, libraryId: Int? = nil) async -> ItemDetail? {
+    func load(item: SectionItem, libraryId: Int? = nil) async -> KyroItemDetail? {
         await load(
             contentId: item.contentId,
             progressUpdatedAt: item.progressUpdatedAt,
@@ -396,7 +396,7 @@ final class TVContinueWatchingPlaybackMetadataStore {
         progressUpdatedAt: String?,
         baseOverlayData: OverlayData?,
         libraryId: Int? = nil
-    ) async -> ItemDetail? {
+    ) async -> KyroItemDetail? {
         resetIfIdentityChanged()
         let revision = progressUpdatedAt ?? ""
         let key = CacheKey.itemDetail(contentId, libraryId: libraryId)
@@ -410,7 +410,7 @@ final class TVContinueWatchingPlaybackMetadataStore {
         // paint can still reuse the normal shared detail cache immediately.
         let hasChangedRevision = loadedRevisionByCacheKey[key].map { $0 != revision } ?? false
         if !hasChangedRevision,
-           let cached: ItemDetail = ResponseCache.shared.get(key) {
+           let cached: KyroItemDetail = ResponseCache.shared.get(key) {
             commit(
                 detail: cached,
                 cacheKey: key,
@@ -421,7 +421,7 @@ final class TVContinueWatchingPlaybackMetadataStore {
         }
 
         requestedRevisionByCacheKey[key] = revision
-        guard let detail = try? await MetadataRequestPool.shared.itemDetail(
+        guard let wire = try? await MetadataRequestPool.shared.itemDetail(
             contentId: contentId,
             libraryId: libraryId,
             // Always key the flight by progress revision. An initial request
@@ -431,6 +431,7 @@ final class TVContinueWatchingPlaybackMetadataStore {
             freshnessDiscriminator: "continue-watching:\(revision)"
         ), requestedRevisionByCacheKey[key] == revision else { return nil }
 
+        let detail = SiloDomainMapping.itemDetail(from: wire)
         ResponseCache.shared.set(detail, for: key)
         commit(
             detail: detail,
@@ -442,7 +443,7 @@ final class TVContinueWatchingPlaybackMetadataStore {
     }
 
     private func commit(
-        detail: ItemDetail,
+        detail: KyroItemDetail,
         cacheKey key: String,
         revision: String,
         baseOverlayData: OverlayData?
@@ -460,7 +461,7 @@ final class TVContinueWatchingPlaybackMetadataStore {
     }
 
     private static func presentation(
-        detail: ItemDetail,
+        detail: KyroItemDetail,
         baseOverlayData: OverlayData
     ) -> TVContinueWatchingPlaybackPresentation? {
         guard let lastFileId = detail.userData?.lastFileId,
@@ -589,7 +590,7 @@ struct TVMarqueeEnrichment: Equatable {
 
     let backdropIsEpisodeStill: Bool?
 
-    init(detail: ItemDetail) {
+    init(detail: KyroItemDetail) {
         backdropUrl = detail.backdropUrl
         backdropThumbhash = detail.backdropThumbhash
         backdropIsEpisodeStill = detail.backdropIsEpisodeStill
@@ -993,7 +994,7 @@ final class TVFocusMarqueeModel {
         // cache synchronously so rating/runtime/logo-adjacent metadata paints
         // on the first focused frame instead of repeating the same request.
         if !candidate.prefersLastUsedPlaybackMetadata,
-           let cachedDetail: ItemDetail = ResponseCache.shared.get(
+           let cachedDetail: KyroItemDetail = ResponseCache.shared.get(
                CacheKey.itemDetail(contentId, libraryId: libraryId)
            ) {
             let cached = TVMarqueeEnrichment(detail: cachedDetail)
@@ -1017,7 +1018,7 @@ final class TVFocusMarqueeModel {
             // structure concurrently instead of starting it after navigation.
             // Continue Watching episodes warm the same parent context.
             async let seriesContextWarmup: Void = Self.warmSeriesContext(for: candidate, libraryId: libraryId)
-            let fetchedDetail: ItemDetail?
+            let fetchedDetail: KyroItemDetail?
             if candidate.prefersLastUsedPlaybackMetadata {
                 fetchedDetail = await TVContinueWatchingPlaybackMetadataStore.shared.load(
                     contentId: contentId,
@@ -1025,11 +1026,13 @@ final class TVFocusMarqueeModel {
                     baseOverlayData: candidate.baseOverlayData,
                     libraryId: libraryId
                 )
+            } else if let wire = try? await MetadataRequestPool.shared.itemDetail(
+                contentId: contentId,
+                libraryId: libraryId
+            ) {
+                fetchedDetail = SiloDomainMapping.itemDetail(from: wire)
             } else {
-                fetchedDetail = try? await MetadataRequestPool.shared.itemDetail(
-                    contentId: contentId,
-                    libraryId: libraryId
-                )
+                fetchedDetail = nil
             }
 
             if let detail = fetchedDetail {
@@ -1083,12 +1086,15 @@ final class TVFocusMarqueeModel {
         itemContentId: String?,
         libraryId: Int?
     ) async {
-        let cached: ItemDetail? = ResponseCache.shared.get(CacheKey.itemDetail(seriesId, libraryId: libraryId))
+        let cached: KyroItemDetail? = ResponseCache.shared.get(CacheKey.itemDetail(seriesId, libraryId: libraryId))
         guard itemContentId != seriesId,
               cached == nil,
-              let detail = try? await MetadataRequestPool.shared.itemDetail(contentId: seriesId, libraryId: libraryId),
+              let wire = try? await MetadataRequestPool.shared.itemDetail(contentId: seriesId, libraryId: libraryId),
               !Task.isCancelled else { return }
-        ResponseCache.shared.set(detail, for: CacheKey.itemDetail(seriesId, libraryId: libraryId))
+        ResponseCache.shared.set(
+            SiloDomainMapping.itemDetail(from: wire),
+            for: CacheKey.itemDetail(seriesId, libraryId: libraryId)
+        )
     }
 
     private static func warmSeriesHierarchy(

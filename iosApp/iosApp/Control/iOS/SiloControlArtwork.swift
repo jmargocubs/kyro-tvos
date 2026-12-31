@@ -24,8 +24,8 @@ final class SiloControlArtworkResolver {
         }
         guard contentId != resolvedContentId else { return }
 
-        let detail: ItemDetail
-        if let cached: ItemDetail = ResponseCache.shared.get(CacheKey.itemDetail(contentId)) {
+        let detail: KyroItemDetail
+        if let cached: KyroItemDetail = ResponseCache.shared.get(CacheKey.itemDetail(contentId)) {
             detail = cached
         } else {
             // Drop the previous title's artwork while this one loads.
@@ -34,7 +34,7 @@ final class SiloControlArtworkResolver {
             tilePosterURL = nil
             resolvedContentId = nil
             do {
-                detail = try await MediaServerGate.itemDetail(contentId: contentId)
+                detail = try await MediaServerGate.kyroItemDetail(contentId: contentId)
                 try Task.checkCancellation()
             } catch {
                 // Degrade silently: the remote simply shows the flat background.
@@ -53,16 +53,16 @@ final class SiloControlArtworkResolver {
         resolvedContentId = contentId
     }
 
-    private func seriesPosterURL(for detail: ItemDetail) async -> String? {
+    private func seriesPosterURL(for detail: KyroItemDetail) async -> String? {
         guard SiloMediaType.isEpisode(detail.type),
               let seriesId = detail.seriesId, !seriesId.isEmpty else { return nil }
         let key = CacheKey.itemDetail(seriesId)
-        let series: ItemDetail
-        if let cached: ItemDetail = ResponseCache.shared.get(key) {
+        let series: KyroItemDetail
+        if let cached: KyroItemDetail = ResponseCache.shared.get(key) {
             series = cached
         } else {
             let writeToken = ResponseCache.shared.writeToken
-            guard let fetched = try? await MetadataRequestPool.shared.itemDetail(contentId: seriesId) else {
+            guard let fetched = try? await MediaServerGate.kyroItemDetail(contentId: seriesId) else {
                 return nil
             }
             ResponseCache.shared.set(fetched, for: key, fetchedAt: writeToken)

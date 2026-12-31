@@ -144,10 +144,7 @@ extension ItemDetailViewModel {
 
     private func itemTranslationFetch(_ key: DescriptionTranslationCoordinator.Key) -> @MainActor () async -> KyroItemDetail? {
         { [libraryId] in
-            guard let document = try? await MediaServerGate.itemDetail(contentId: key.contentId, libraryId: libraryId) else {
-                return nil
-            }
-            return SiloDomainMapping.itemDetail(from: document)
+            try? await MediaServerGate.kyroItemDetail(contentId: key.contentId, libraryId: libraryId)
         }
     }
 

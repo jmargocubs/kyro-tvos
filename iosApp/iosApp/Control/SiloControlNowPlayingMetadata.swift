@@ -156,7 +156,6 @@ final class SiloControlNowPlayingMetadataResolver {
 
     /// Cache first, so the TV usually adds no request; the network when the
     /// cached copy is missing or its poster URL is close to expiring.
-    /// ResponseCache still stores transitional `ItemDetail`; map to Kyro here.
     static func loadFromCatalog(contentId: String, allowCached: Bool) async -> SiloControlNowPlayingMetadata? {
         guard let item = await kyroItemDetail(contentId, allowCached: allowCached) else { return nil }
         var series: KyroItemDetail?
@@ -172,15 +171,15 @@ final class SiloControlNowPlayingMetadataResolver {
 
     private static func kyroItemDetail(_ contentId: String, allowCached: Bool) async -> KyroItemDetail? {
         let key = CacheKey.itemDetail(contentId)
-        if allowCached, let cached: ItemDetail = ResponseCache.shared.get(key),
+        if allowCached, let cached: KyroItemDetail = ResponseCache.shared.get(key),
            SiloControlArtworkExpiry.isFresh(cached.posterUrl) {
-            return SiloDomainMapping.itemDetail(from: cached)
+            return cached
         }
         let writeToken = ResponseCache.shared.writeToken
-        guard let fetched = try? await MetadataRequestPool.shared.itemDetail(contentId: contentId) else {
+        guard let fetched = try? await MediaServerGate.kyroItemDetail(contentId: contentId) else {
             return nil
         }
         ResponseCache.shared.set(fetched, for: key, fetchedAt: writeToken)
-        return SiloDomainMapping.itemDetail(from: fetched)
+        return fetched
     }
 }

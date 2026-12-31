@@ -796,10 +796,9 @@ struct TVItemDetailView: View {
             return
         }
 
-        let cachedDocument: ItemDetail? = ResponseCache.shared.get(
+        let cached: KyroItemDetail? = ResponseCache.shared.get(
             CacheKey.itemDetail(nextUp.contentId, libraryId: libraryId)
         )
-        let cached = cachedDocument.map(SiloDomainMapping.itemDetail(from:))
         let usableCached = cached?.versions?.isEmpty == false ? cached : nil
         nextUpPlaybackDetail = usableCached
         preferredNextUpFileId = nil
@@ -827,11 +826,9 @@ struct TVItemDetailView: View {
                 contentId: nextUp.contentId,
                 libraryId: libraryId
             )
-            let item = SiloDomainMapping.itemDetail(
-                from: try await MetadataRequestPool.shared.itemDetail(
-                    contentId: nextUp.contentId,
-                    libraryId: libraryId
-                )
+            let item = try await MediaServerGate.kyroItemDetail(
+                contentId: nextUp.contentId,
+                libraryId: libraryId
             )
             guard !Task.isCancelled else { return }
             let watch = await watchDetail
@@ -840,7 +837,7 @@ struct TVItemDetailView: View {
             let resolved: KyroItemDetail?
             if let enriched, enriched.versions?.isEmpty == false {
                 ResponseCache.shared.set(
-                    SiloDomainMapping.itemDetailDocument(from: enriched),
+                    enriched,
                     for: CacheKey.itemDetail(nextUp.contentId, libraryId: libraryId)
                 )
                 resolved = enriched
@@ -894,24 +891,22 @@ struct TVItemDetailView: View {
         for neighborIndex in neighborIndices {
             guard !Task.isCancelled else { return }
             let neighbor = episodes[neighborIndex]
-            let cachedDocument: ItemDetail? = ResponseCache.shared.get(
+            let cached: KyroItemDetail? = ResponseCache.shared.get(
                 CacheKey.itemDetail(neighbor.contentId, libraryId: libraryId)
             )
-            let cached = cachedDocument.map(SiloDomainMapping.itemDetail(from:))
             if cached?.versions?.isEmpty == false { continue }
 
-            guard let document = try? await MetadataRequestPool.shared.itemDetail(
+            guard let item = try? await MediaServerGate.kyroItemDetail(
                 contentId: neighbor.contentId,
                 libraryId: libraryId
             ), !Task.isCancelled else { continue }
-            let item = SiloDomainMapping.itemDetail(from: document)
             guard let enriched = await enrichPlaybackMetadata(
                 for: item,
                 contentId: neighbor.contentId
             ), enriched.versions?.isEmpty == false else { continue }
             guard !Task.isCancelled else { return }
             ResponseCache.shared.set(
-                SiloDomainMapping.itemDetailDocument(from: enriched),
+                enriched,
                 for: CacheKey.itemDetail(neighbor.contentId, libraryId: libraryId)
             )
         }

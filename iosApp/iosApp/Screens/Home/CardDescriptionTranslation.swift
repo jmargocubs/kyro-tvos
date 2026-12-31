@@ -43,13 +43,13 @@ final class CardDescriptionTranslation {
     /// Coordinator lookups are not observed, so views re-read through this.
     private var revision = 0
     private let makeCoordinator: @MainActor () -> DescriptionTranslationCoordinator
-    private let fetchDetail: @MainActor (String, Int?) async -> ItemDetail?
+    private let fetchDetail: @MainActor (String, Int?) async -> KyroItemDetail?
     private let onViewMode: @MainActor () -> MetadataAIStatus.OnViewMode
 
     init(
         makeCoordinator: @escaping @MainActor () -> DescriptionTranslationCoordinator = { DescriptionTranslationCoordinator() },
-        fetchDetail: @escaping @MainActor (String, Int?) async -> ItemDetail? = { contentId, libraryId in
-            try? await MediaServerGate.itemDetail(contentId: contentId, libraryId: libraryId)
+        fetchDetail: @escaping @MainActor (String, Int?) async -> KyroItemDetail? = { contentId, libraryId in
+            try? await MediaServerGate.kyroItemDetail(contentId: contentId, libraryId: libraryId)
         },
         onViewMode: @escaping @MainActor () -> MetadataAIStatus.OnViewMode = { AICapabilities.shared.metadataOnView }
     ) {
@@ -162,10 +162,10 @@ final class CardDescriptionTranslation {
         // profile's language changed before its section reloaded) would
         // otherwise hold the coordinator until its cap.
         if coordinator.isRunning, coordinator.key != key { coordinator.cancel() }
-        let fetch: @MainActor () async -> ItemDetail? = { [fetchDetail] in
+        let fetch: @MainActor () async -> KyroItemDetail? = { [fetchDetail] in
             await fetchDetail(contentId, libraryId)
         }
-        let apply: @MainActor (ItemDetail) -> Bool = { [weak self] detail in
+        let apply: @MainActor (KyroItemDetail) -> Bool = { [weak self] detail in
             guard detail.pendingTranslationLanguage == nil else { return false }
             ResponseCache.shared.set(detail, for: CacheKey.itemDetail(contentId, libraryId: libraryId))
             self?.localized[contentId] = Localized(

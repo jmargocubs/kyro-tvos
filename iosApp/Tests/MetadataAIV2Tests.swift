@@ -184,7 +184,7 @@ final class MetadataAIV2Tests: XCTestCase {
 
     @MainActor
     func testSeriesPageTranslatesTheSelectedSeasonWhenAnEpisodeIsMissing() throws {
-        let series = try Self.detail(#","pending_translation_language":"de""#)
+        let series = SiloDomainMapping.itemDetail(from: try Self.detail(#","pending_translation_language":"de""#))
         let selected = try Self.season(1)
         let targets = ItemDetailViewModel.DescriptionTranslationTargets.make(
             detail: series,
@@ -197,7 +197,7 @@ final class MetadataAIV2Tests: XCTestCase {
 
         // Nothing pending: nothing to translate.
         let settled = ItemDetailViewModel.DescriptionTranslationTargets.make(
-            detail: try Self.detail(""), selectedSeason: selected, episodes: [try Self.episode(1)])
+            detail: SiloDomainMapping.itemDetail(from: try Self.detail("")), selectedSeason: selected, episodes: [try Self.episode(1)])
         XCTAssertTrue(settled.isEmpty)
     }
 
@@ -216,7 +216,7 @@ final class MetadataAIV2Tests: XCTestCase {
         let season = DescriptionTranslationCoordinator(api: SiloAI(v2: api), schedule: [.seconds(60)],
                                                        sleep: { try await Task.sleep(for: $0) })
         let viewModel = ItemDetailViewModel(seasonDescriptionTranslation: season)
-        viewModel.detail = try Self.detail(#","machine_translated_fields":["overview"]"#)
+        viewModel.detail = SiloDomainMapping.itemDetail(from: try Self.detail(#","machine_translated_fields":["overview"]"#))
         viewModel.selectedSeason = try Self.season(1)
         viewModel.episodes = [try Self.episode(1, extra: #","pending_translation_language":"de""#)]
 
@@ -320,7 +320,7 @@ final class MetadataAIV2Tests: XCTestCase {
         let (api, _) = try await client()
         stub.reply(202, Self.job)
         var mode = MetadataAIStatus.OnViewMode.button
-        let landed = try Self.detail(#","machine_translated_fields":["overview"]"#)
+        let landed = SiloDomainMapping.itemDetail(from: try Self.detail(#","machine_translated_fields":["overview"]"#))
         let store = CardDescriptionTranslation(
             makeCoordinator: { DescriptionTranslationCoordinator(api: SiloAI(v2: api), schedule: [.zero], sleep: { _ in }) },
             fetchDetail: { _, _ in landed },
