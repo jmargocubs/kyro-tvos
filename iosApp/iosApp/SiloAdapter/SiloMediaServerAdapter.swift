@@ -51,12 +51,9 @@ actor SiloMediaServerAdapter: MediaServerClient {
     }
 
     func homeRows() async throws -> [KyroHomeRow] {
-        let sections = try await catalog.homeSections()
-        return sections.map(SiloDomainMapping.homeRow(from:))
-    }
-
-    func homeSectionsDocument() async throws -> SectionsResponse {
-        try await catalog.homeSectionsDocument()
+        // Artwork-sized OpenAPI home document, mapped at the adapter boundary.
+        let document = try await catalog.homeSectionsDocument()
+        return document.sections.map(SiloDomainMapping.homeRow(from:))
     }
 
     func libraries() async throws -> [KyroLibrary] {
@@ -131,12 +128,12 @@ actor SiloMediaServerAdapter: MediaServerClient {
         )
     }
 
-    func catalogPageDocument(_ query: APIv2CatalogQuery) async throws -> CatalogListPage {
-        try await catalog.catalogPageDocument(query)
+    func catalogPageDocument(_ query: APIv2CatalogQuery) async throws -> KyroCatalogListPage {
+        SiloDomainMapping.catalogListPage(from: try await catalog.catalogPageDocument(query))
     }
 
-    func nextCatalogPageDocument(_ continuation: APIv2CatalogContinuation) async throws -> CatalogListPage {
-        try await catalog.nextCatalogPageDocument(continuation)
+    func nextCatalogPageDocument(_ continuation: APIv2CatalogContinuation) async throws -> KyroCatalogListPage {
+        SiloDomainMapping.catalogListPage(from: try await catalog.nextCatalogPageDocument(continuation))
     }
 
     func librarySectionsDocument(libraryId: Int) async throws -> APIv2LibrarySectionsRead {
@@ -261,11 +258,8 @@ actor SiloMediaServerAdapter: MediaServerClient {
         try await catalog.themePlayback(ownerId: ownerId, themeId: themeId)
     }
 
-    func recommendationsDiscover() async throws -> SectionsResponse {
-        try await catalog.recommendationsDiscover()
-    }
-
     func recommendationsDiscoverRows() async throws -> [KyroHomeRow] {
+        // Discover shelves stay wire-shaped inside the adapter; UI gets Kyro rows.
         let response = try await catalog.recommendationsDiscover()
         return response.sections.map(SiloDomainMapping.homeRow(from:))
     }

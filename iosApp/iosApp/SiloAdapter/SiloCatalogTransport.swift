@@ -66,7 +66,7 @@ actor SiloCatalogTransport {
     }
 
     /// Full Home document (OpenAPI `/api/v2/home/sections`) with artwork
-    /// sizing. Used by Home UI until rows are `KyroHomeRow`-native.
+    /// sizing. Adapter-internal: `homeRows()` maps to `KyroHomeRow` at the boundary.
     /// tvOS does not send `item_limit` / SectionRowLimit (platform difference).
     func homeSectionsDocument() async throws -> SectionsResponse {
         let wireSession = try await session(requiresProfile: true)
@@ -871,7 +871,7 @@ actor SiloCatalogTransport {
         return ThemeMusicGrant(url: url, isConverted: playback.delivery == "converted")
     }
 
-    /// Discover shelves → transitional `SectionsResponse`.
+    /// Discover shelves → wire `SectionsResponse` (adapter maps to Kyro rows).
     /// tvOS `ResolvedSection` has no `titleKey` / `titleArgs` (iOS AppLanguage).
     func recommendationsDiscover() async throws -> SectionsResponse {
         let auth = try await captureAuth()

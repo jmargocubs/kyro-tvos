@@ -32,8 +32,6 @@ protocol MediaServerClient: Actor {
     // MARK: Library / browse / search
 
     func homeRows() async throws -> [KyroHomeRow]
-    /// Transitional Home document for screens still on `SectionsResponse`.
-    func homeSectionsDocument() async throws -> SectionsResponse
     func libraries() async throws -> [KyroLibrary]
     /// Transitional library list for screens still on `LibrariesResponse`.
     func librariesDocument() async throws -> LibrariesResponse
@@ -52,8 +50,8 @@ protocol MediaServerClient: Actor {
     /// Transitional episodes document for screens still on `EpisodesResponse`.
     func episodesDocument(seriesId: String, seasonNumber: Int, libraryId: Int?) async throws -> EpisodesResponse
     /// First / next catalog list page (browse, history, person, collection, …).
-    func catalogPageDocument(_ query: APIv2CatalogQuery) async throws -> CatalogListPage
-    func nextCatalogPageDocument(_ continuation: APIv2CatalogContinuation) async throws -> CatalogListPage
+    func catalogPageDocument(_ query: APIv2CatalogQuery) async throws -> KyroCatalogListPage
+    func nextCatalogPageDocument(_ continuation: APIv2CatalogContinuation) async throws -> KyroCatalogListPage
     /// Library shelf document (`APIv2LibrarySectionsRead`).
     func librarySectionsDocument(libraryId: Int) async throws -> APIv2LibrarySectionsRead
     /// Library Collections tab document.
@@ -100,8 +98,7 @@ protocol MediaServerClient: Actor {
     func requestTrailersRefresh(contentId: String) async throws -> TrailerRefreshResponse
     func themeSongsCapability() async throws -> APIv2ThemeSongsCapability
     func themePlayback(ownerId: String, themeId: String) async throws -> ThemeMusicGrant
-    func recommendationsDiscover() async throws -> SectionsResponse
-    /// Clean-room For You rows; maps the transitional discover document.
+    /// Clean-room For You rows; adapter maps the wire discover document.
     func recommendationsDiscoverRows() async throws -> [KyroHomeRow]
     func calendarEvents(
         start: String,
@@ -257,10 +254,6 @@ actor UnsupportedMediaServerClient: MediaServerClient {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
-    func homeSectionsDocument() async throws -> SectionsResponse {
-        throw MediaServerClientError.unsupportedServer(serverKind)
-    }
-
     func libraries() async throws -> [KyroLibrary] {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
@@ -313,11 +306,11 @@ actor UnsupportedMediaServerClient: MediaServerClient {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
-    func catalogPageDocument(_ query: APIv2CatalogQuery) async throws -> CatalogListPage {
+    func catalogPageDocument(_ query: APIv2CatalogQuery) async throws -> KyroCatalogListPage {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
-    func nextCatalogPageDocument(_ continuation: APIv2CatalogContinuation) async throws -> CatalogListPage {
+    func nextCatalogPageDocument(_ continuation: APIv2CatalogContinuation) async throws -> KyroCatalogListPage {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
@@ -431,10 +424,6 @@ actor UnsupportedMediaServerClient: MediaServerClient {
     }
 
     func themePlayback(ownerId: String, themeId: String) async throws -> ThemeMusicGrant {
-        throw MediaServerClientError.unsupportedServer(serverKind)
-    }
-
-    func recommendationsDiscover() async throws -> SectionsResponse {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 

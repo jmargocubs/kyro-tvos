@@ -53,12 +53,6 @@ enum MediaServerGate {
         try await client.homeRows()
     }
 
-    /// Transitional Home document (`SectionsResponse`) via clean-room transport.
-    @MainActor
-    static func homeSections() async throws -> SectionsResponse {
-        try await client.homeSectionsDocument()
-    }
-
     @MainActor
     static func libraries() async throws -> [KyroLibrary] {
         try await client.libraries()
@@ -149,16 +143,16 @@ enum MediaServerGate {
         )
     }
 
-    /// Catalog list page mapped to Kyro items at the gate (browse / history / …).
+    /// Catalog list page (browse / history / …); adapter maps wire `CatalogListPage`.
     @MainActor
     static func catalogPage(_ query: APIv2CatalogQuery) async throws -> KyroCatalogListPage {
-        SiloDomainMapping.catalogListPage(from: try await client.catalogPageDocument(query))
+        try await client.catalogPageDocument(query)
     }
 
-    /// Next catalog list page mapped to Kyro items at the gate.
+    /// Next catalog list page; adapter maps wire `CatalogListPage`.
     @MainActor
     static func nextCatalogPage(_ continuation: APIv2CatalogContinuation) async throws -> KyroCatalogListPage {
-        SiloDomainMapping.catalogListPage(from: try await client.nextCatalogPageDocument(continuation))
+        try await client.nextCatalogPageDocument(continuation)
     }
 
     @MainActor
@@ -321,11 +315,6 @@ enum MediaServerGate {
     @MainActor
     static func themePlayback(ownerId: String, themeId: String) async throws -> ThemeMusicGrant {
         try await client.themePlayback(ownerId: ownerId, themeId: themeId)
-    }
-
-    @MainActor
-    static func recommendationsDiscover() async throws -> SectionsResponse {
-        try await client.recommendationsDiscover()
     }
 
     @MainActor
