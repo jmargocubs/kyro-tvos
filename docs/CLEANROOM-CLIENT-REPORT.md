@@ -17,6 +17,74 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 29 — Person / audiobook / video / extra / subtitle-signature nests
+
+### Inventory (measured at HEAD `f654dc02`)
+
+Classification unchanged (path / lineage based):
+
+| Class | Rule |
+| --- | --- |
+| `jon_original` | `Kyro/`, `MediaServer/`, `KyroTheme/`, clean-room `SiloAdapter/` |
+| `silo_derived` | Classic Silo Apple trees (`Networking/`, `Screens/`, …) |
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **967** (unchanged vs Round 28; nests appended to `KyroDetailNests.swift`) |
+| Total lines | **306,756** (+121 vs Round 28) |
+| **silo_derived** | **862 files / 270,457 lines (88.2%)** |
+| **jon_original** | **105 files / 36,299 lines (11.8%)** |
+| Round 29 HEAD | `f654dc02` (person/audiobook/video/extra/subtitle-signature nests) |
+| Branding | Re-verified **Kyro X** / `TVAppIcon` / `AppBrand.name` (source; no local build this round) |
+| `Networking/` still Silo-derived | **102 files / 26,672 lines** (−314; cold `APIv2Catalog*` OpenAPI DTOs kept; app-tree Person/audiobook/video/extra/subtitle-signature deleted; card `OverlaySummary` kept) |
+| Files with `MediaServerGate.silo` | **27** |
+| Literal `MediaServerGate.silo.` call sites | **65** |
+| Core `SiloAPI.swift` | **73 lines** (session accessors only) |
+| Nest ownership | **`KyroPerson`** / **`KyroItemVideo`** / **`KyroItemExtra`** / **`KyroSubtitleTrackSignature`** / **`KyroAudiobook*`** in `MediaServer/KyroDetailNests.swift`; detail overlay uses existing **`KyroTechOverlay`** |
+| Deleted | App-tree `Person` / `ItemVideo` / `ItemExtra` / `AudiobookDetail` (+ related) / `SubtitleTrackSignature`; matching `APIv2CatalogReadProjection` extensions |
+| Kept transitional | Card-level `OverlaySummary` on `BrowseItem` / `SectionItem`; cold OpenAPI `APIv2CatalogRead.*` wire DTOs; `AudioTrackSignature` prefs wire |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~88% of tvOS app Swift lines. Round 29 does **not** claim “not a fork” or
+license clearance. Path-based derived % is essentially flat (Detail/Player/
+Search screens remain classified `silo_derived` even when they store Kyro
+nests); ~314 Networking lines of Silo-derived nest definitions / projections
+deleted and replaced by Jon-owned `MediaServer` + adapter mapping from OpenAPI.
+Branding is **not** counted as clean-room ownership progress.
+
+### Clean-room slice landed
+
+| Change | Detail |
+| --- | --- |
+| `MediaServer/KyroDetailNests.swift` | Clean-room person, item video/extra, subtitle-track signature, audiobook nest cluster (OpenAPI field semantics; Codable compatible with prior caches) |
+| `SiloDomainMapping` | OpenAPI `Person` / `ItemVideoInfo` / `ItemExtraInfo` / `WatchSubtitleSignature` / `AudiobookDetailExtension` / `CatalogItemOverlay` → Kyro (no app-tree projection inits) |
+| `KyroItemDetail` / `KyroWatchDetail` | Store Kyro nests; detail `overlaySummary` typed as `KyroTechOverlay` |
+| Gate / Search / Person / Trailer / Player / prefs | Call sites speak `KyroPerson` / `KyroItemVideo` / `KyroItemExtra` / `KyroSubtitleTrackSignature` / `KyroAudiobook*` |
+| `OverlayExtractors` | Dedicated `from(KyroItemDetail)` applying `KyroTechOverlay` |
+| Deleted | Silo structs in `Networking/Models.swift` + `SubtitleTrackSignature` in `PlaybackPrefsModels`; nest-cluster extensions in `APIv2CatalogReadProjection` |
+| Left transitional | Card `OverlaySummary`; cold `APIv2Catalog*`; `AudioTrackSignature` |
+
+### Build evidence (Round 29)
+
+| Check | Result |
+| --- | --- |
+| Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk; cloud Actions only) |
+| Push / cloud build | Attempted each round; prior rounds blocked by `git-push-guard` allowlist (`main` only for `jmargocubs/kyro-tvos`). Re-attempt this tip. |
+| Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
+| Simulator / IPA / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Shrink cold `APIv2Catalog*` once transport owns decode without app-tree
+   projection helpers; replace card-level `OverlaySummary` on
+   `BrowseItem` / `SectionItem` (or delete those wire card DTOs when Home/
+   Browse fully speak Kyro); migrate `AudioTrackSignature` if practical.
+2. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`).
+3. Playback session / Live TV (beyond watch document).
+4. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 28 — Cast/crew / user-data / episode-file / subtitle-info nests
 
 ### Inventory (measured at HEAD `d5a75309`)
