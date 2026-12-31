@@ -17,6 +17,58 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 16 — Recommendations / library shelves → KyroHomeRow (+ Kyro X branding verify)
+
+### Inventory (measured at HEAD `424fa55c`)
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **965** (unchanged vs Round 15) |
+| Total lines | **306,777** |
+| **silo_derived** | **862 files / 271,855 lines (88.6%)** |
+| **jon_original** | **103 files / 34,922 lines (11.4%)** |
+| Round 16 HEAD | `424fa55c` (after `76dc1a44` / `5c178b11` / `83c2b5d2` / TVLibraryBrowse) |
+| Branding | Re-verified **Kyro X** / `TVAppIcon` / `KyroXWordmark` / cast **Kyro X TV** (not ownership progress; no branding code change this round) |
+| `Networking/` still Silo-derived | **102 files / 27,922 lines** (`SectionsResponse` / `CatalogListPage` / `ItemDetail` / cold `APIv2Client*` kept) |
+| Files with `MediaServerGate.silo` | **27** |
+| Literal `MediaServerGate.silo.` call sites | **67** |
+| Core `SiloAPI.swift` | **73 lines** (session accessors only) |
+| For You VM | `RecommendationsViewModel.sections: [KyroHomeRow]`; cache/gate document still `SectionsResponse` |
+| Library shelves | `TVLibraryBrowseView` stores `[KyroHomeRow]`; `TVSkylineSectionFeed` still `ResolvedSection` at boundary |
+| Kept | `ItemDetail` / `CatalogListPage` / `SectionsResponse` / `TVSkylineSectionFeed` ResolvedSection API |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~89% of tvOS app Swift lines. Round 16 does **not** claim “not a fork” or
+license clearance. Path-based derived % is flat. For You and library browse
+store/render via `KyroHomeRow`; transport/cache/skyline remain Silo-shaped.
+Branding is **not** counted as clean-room ownership progress.
+
+### Clean-room slice landed
+
+Mirrored iOS Round 16: Kyro not-interested overload; `recommendationsDiscoverRows()`;
+Recommendations/For You on `KyroHomeRow`; `TVLibraryBrowseView` Kyro storage with
+map only at `TVSkylineSectionFeed`. Branding already **Kyro X** / `TVAppIcon`
+(no chrome commit required).
+
+### Build evidence (Round 16)
+
+| Check | Result |
+| --- | --- |
+| Unsigned tvOS | **PASS** — `scheme KyroTV` generic tvOS `CODE_SIGNING_ALLOWED=NO` `-jobs 2` → `** BUILD SUCCEEDED **` (log `/tmp/kyro-tvos-r16-build.log`; HEAD `424fa55c`; sequenced after iOS) |
+| DerivedData cleanup | Targeted trash of this build’s Products/Intermediates under Kyro DerivedData |
+| Simulator / IPA / push / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Prefer `homeRows()` / `recommendationsDiscoverRows()` end-to-end; migrate
+   `TVSkylineSectionFeed` off `ResolvedSection`; delete unused catalog
+   transport; continue shrinking `ItemDetail` bridges.
+2. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`).
+3. Playback + Live TV.
+4. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 15 — Detail → KyroItemDetail (+ Kyro X branding verify)
 
 ### Inventory (measured at HEAD `6bf60560`)
