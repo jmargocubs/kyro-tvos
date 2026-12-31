@@ -7,14 +7,17 @@ import Foundation
 
 enum SiloDomainMapping {
     static func mediaKind(from type: String?) -> KyroMediaKind {
-        switch type?.lowercased() {
-        case "movie": return .movie
-        case "series", "show", "tvshow": return .series
-        case "episode": return .episode
-        case "season": return .season
+        let normalized = type?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+        switch normalized {
+        case "movie", "movies": return .movie
+        case "series", "show", "shows", "tv", "tvshows", "tvshow": return .series
+        case "episode", "episodes": return .episode
+        case "season", "seasons": return .season
         case "album", "musicalbum": return .musicAlbum
         case "track", "audio", "song": return .musicTrack
-        case "audiobook", "book": return .audiobook
+        case "audiobook", "audiobooks", "book", "books": return .audiobook
         case "podcast", "podcastseries", "podcastepisode": return .podcast
         case "channel", "live", "livetv": return .liveChannel
         case "collection", "boxset", "box_set": return .collection
@@ -57,14 +60,17 @@ enum SiloDomainMapping {
             durationSeconds: card.durationSeconds ?? card.userData?.durationSeconds,
             progressUpdatedAt: card.progressUpdatedAt,
             posterIsEpisodeStill: card.posterIsEpisodeStill,
+            backdropIsEpisodeStill: card.backdropIsEpisodeStill,
+            pendingTranslationLanguage: card.pendingTranslationLanguage,
+            machineTranslatedFields: card.machineTranslatedFields,
             showStatus: card.showStatus,
             lastAirDate: card.lastAirDate
         )
     }
 
     /// Maps an OpenAPI catalog page result into Kyro items + paging handles.
-    /// Wire `APIv2CatalogPage` still decodes transitional `BrowseItem` cards;
-    /// mapping happens here so app/transport boundaries speak Kyro only.
+    /// `APIv2CatalogPage` decodes ``SiloWireCatalogItem``; mapping happens here
+    /// so app/transport boundaries speak Kyro only.
     static func catalogListPage(
         from result: APIv2CatalogResult,
         startsOver: Bool = false
@@ -115,6 +121,7 @@ enum SiloDomainMapping {
             durationSeconds: browse.durationSeconds,
             progressUpdatedAt: browse.progressUpdatedAt,
             posterIsEpisodeStill: browse.posterIsEpisodeStill,
+            backdropIsEpisodeStill: browse.backdropIsEpisodeStill,
             showStatus: browse.showStatus,
             lastAirDate: browse.lastAirDate
         )
@@ -262,6 +269,9 @@ enum SiloDomainMapping {
             durationSeconds: sectionItem.durationSeconds,
             progressUpdatedAt: sectionItem.progressUpdatedAt,
             posterIsEpisodeStill: sectionItem.posterIsEpisodeStill,
+            backdropIsEpisodeStill: sectionItem.backdropIsEpisodeStill,
+            pendingTranslationLanguage: sectionItem.pendingTranslationLanguage,
+            machineTranslatedFields: sectionItem.machineTranslatedFields,
             showStatus: sectionItem.showStatus
         )
     }

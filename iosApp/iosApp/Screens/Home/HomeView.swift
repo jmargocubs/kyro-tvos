@@ -79,15 +79,9 @@ struct HomeView: View {
                     detailReturnFocusRequest: detailReturnFocusRequest,
                     isTopMenuFocused: isTopMenuFocused,
                     showsLiveRow: true,
-                    onItemTap: { destinationContentId, item in
-                        navigateToDetail(destinationContentId, SiloDomainMapping.item(from: item))
-                    },
-                    onRemoveFromContinueWatching: { item in
-                        dismissContinueWatching(SiloDomainMapping.item(from: item))
-                    },
-                    onSetWatched: { item, played in
-                        await setWatched(SiloDomainMapping.item(from: item), played: played)
-                    }
+                    onItemTap: navigateToDetail,
+                    onRemoveFromContinueWatching: dismissContinueWatching,
+                    onSetWatched: setWatched
                 )
             } else if let error = viewModel.error {
                 ErrorView(
@@ -345,7 +339,7 @@ struct HomeView: View {
         router.navigate(
             to: .itemDetail(
                 destinationContentId: destinationContentId,
-                sectionItem: SectionItem(kyro: item)
+                kyroItem: item
             )
         )
     }

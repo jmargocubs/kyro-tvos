@@ -4,8 +4,14 @@ import Foundation
 //
 // Source of truth: Silo public OpenAPI (`contracts/api/v2/openapi.json`) and
 // `/api/v2` behavior — NOT Silo Apple client source. Field names match the
-// published JSON contract. Types here are Kyro-authored decoder shapes for
-// that contract; they intentionally do not mirror Silo Apple's APIv2* layout.
+// published JSON contract after ``JSONDecoder.keyDecodingStrategy =
+// .convertFromSnakeCase`` (used by ``SiloWireHTTP`` and `HTTPClient`).
+// Types here are Kyro-authored decoder shapes for that contract; they
+// intentionally do not mirror Silo Apple's APIv2* layout.
+//
+// CodingKeys must use camelCase stringValues (synthesized or explicit without
+// snake_case raw values). Pairing snake_case raw values with
+// convertFromSnakeCase fails key lookup.
 
 // MARK: - Account
 
@@ -23,12 +29,6 @@ struct SiloWireUserLibrary: Decodable, Sendable {
     let type: String
     let sortOrder: Int?
     let posterUrl: String?
-
-    enum CodingKeys: String, CodingKey {
-        case id, name, type
-        case sortOrder = "sort_order"
-        case posterUrl = "poster_url"
-    }
 }
 
 struct SiloWireUserLibraryPage: Decodable, Sendable {
@@ -42,24 +42,12 @@ struct SiloWireUserState: Decodable, Sendable {
     let played: Bool?
     let isFavorite: Bool?
     let inWatchlist: Bool?
-
-    enum CodingKeys: String, CodingKey {
-        case played
-        case isFavorite = "is_favorite"
-        case inWatchlist = "in_watchlist"
-    }
 }
 
 struct SiloWireWatchRollup: Decodable, Sendable {
     let played: Bool?
     let positionSeconds: Double?
     let durationSeconds: Double?
-
-    enum CodingKeys: String, CodingKey {
-        case played
-        case positionSeconds = "position_seconds"
-        case durationSeconds = "duration_seconds"
-    }
 }
 
 /// OpenAPI overlay summary on catalog cards (`overlay_summary`).
@@ -75,16 +63,6 @@ struct SiloWireOverlaySummary: Decodable, Sendable {
     let edition: String?
     let multiAudio: Bool?
     let multiSub: Bool?
-
-    enum CodingKeys: String, CodingKey {
-        case resolution, hdr, audio, container, edition
-        case audioChannels = "audio_channels"
-        case videoCodec = "video_codec"
-        case aspectRatio = "aspect_ratio"
-        case releaseType = "release_type"
-        case multiAudio = "multi_audio"
-        case multiSub = "multi_sub"
-    }
 }
 
 /// Subset of OpenAPI `CatalogItem` / section card fields Kyro needs today.
@@ -126,38 +104,6 @@ struct SiloWireCatalogItem: Decodable, Sendable {
     var lastAirDate: String? = nil
     var pendingTranslationLanguage: String? = nil
     var machineTranslatedFields: [String]? = nil
-
-    enum CodingKeys: String, CodingKey {
-        case contentId = "content_id"
-        case type, title, year, overview, runtime, genres, tagline
-        case seriesTitle = "series_title"
-        case seriesId = "series_id"
-        case posterUrl = "poster_url"
-        case backdropUrl = "backdrop_url"
-        case stillUrl = "still_url"
-        case logoUrl = "logo_url"
-        case posterThumbhash = "poster_thumbhash"
-        case backdropThumbhash = "backdrop_thumbhash"
-        case contentRating = "content_rating"
-        case ratingImdb = "rating_imdb"
-        case ratingTmdb = "rating_tmdb"
-        case ratingRtCritic = "rating_rt_critic"
-        case ratingRtAudience = "rating_rt_audience"
-        case overlaySummary = "overlay_summary"
-        case userState = "user_state"
-        case userData = "user_data"
-        case seasonNumber = "season_number"
-        case episodeNumber = "episode_number"
-        case positionSeconds = "position_seconds"
-        case durationSeconds = "duration_seconds"
-        case progressUpdatedAt = "progress_updated_at"
-        case posterIsEpisodeStill = "poster_is_episode_still"
-        case backdropIsEpisodeStill = "backdrop_is_episode_still"
-        case showStatus = "show_status"
-        case lastAirDate = "last_air_date"
-        case pendingTranslationLanguage = "pending_translation_language"
-        case machineTranslatedFields = "machine_translated_fields"
-    }
 }
 
 struct SiloWireCatalogItemPage: Decodable, Sendable {
@@ -168,11 +114,6 @@ struct SiloWireCatalogItemPage: Decodable, Sendable {
 struct SiloWirePageInfo: Decodable, Sendable {
     let hasMore: Bool
     let nextCursor: String?
-
-    enum CodingKeys: String, CodingKey {
-        case hasMore = "has_more"
-        case nextCursor = "next_cursor"
-    }
 }
 
 // MARK: - Home
@@ -215,17 +156,6 @@ struct SiloWireHomeSection: Decodable, Sendable {
         self.titleArgs = titleArgs
         self.items = items
     }
-
-    enum CodingKeys: String, CodingKey {
-        case id, title, featured, items
-        case sectionType = "section_type"
-        case itemLimit = "item_limit"
-        case totalCount = "total_count"
-        case isCustom = "is_custom"
-        case customized
-        case titleKey = "title_key"
-        case titleArgs = "title_args"
-    }
 }
 
 struct SiloWireHomeSectionsResponse: Decodable, Sendable {
@@ -238,11 +168,6 @@ struct SiloWireCatalogSearchPage: Decodable, Sendable {
     let total: Int?
     let totalExact: Bool?
     let page: SiloWirePageInfo?
-
-    enum CodingKeys: String, CodingKey {
-        case items, total, page
-        case totalExact = "total_exact"
-    }
 }
 
 // MARK: - Detail / seasons / episodes / watch
@@ -259,14 +184,6 @@ struct SiloWireCatalogItemDetail: Decodable, Sendable {
     let runtime: Int?
     let genres: [String]?
     let userState: SiloWireUserState?
-
-    enum CodingKeys: String, CodingKey {
-        case contentId = "content_id"
-        case type, title, tagline, year, overview, runtime, genres
-        case posterUrl = "poster_url"
-        case backdropUrl = "backdrop_url"
-        case userState = "user_state"
-    }
 }
 
 struct SiloWireSeason: Decodable, Sendable {
@@ -276,15 +193,6 @@ struct SiloWireSeason: Decodable, Sendable {
     let episodeCount: Int?
     let isSpecials: Bool?
     let posterUrl: String?
-
-    enum CodingKeys: String, CodingKey {
-        case contentId = "content_id"
-        case seasonNumber = "season_number"
-        case title
-        case episodeCount = "episode_count"
-        case isSpecials = "is_specials"
-        case posterUrl = "poster_url"
-    }
 }
 
 struct SiloWireSeasonPage: Decodable, Sendable {
@@ -301,15 +209,6 @@ struct SiloWireEpisode: Decodable, Sendable {
     let runtime: Int?
     let stillUrl: String?
     let userData: SiloWireWatchRollup?
-
-    enum CodingKeys: String, CodingKey {
-        case contentId = "content_id"
-        case seasonNumber = "season_number"
-        case episodeNumber = "episode_number"
-        case title, overview, runtime
-        case stillUrl = "still_url"
-        case userData = "user_data"
-    }
 }
 
 struct SiloWireEpisodePage: Decodable, Sendable {
@@ -320,11 +219,6 @@ struct SiloWireEpisodePage: Decodable, Sendable {
 struct SiloWireWatchFileVersion: Decodable, Sendable {
     let fileId: String
     let durationSeconds: Int?
-
-    enum CodingKeys: String, CodingKey {
-        case fileId = "file_id"
-        case durationSeconds = "duration_seconds"
-    }
 }
 
 struct SiloWireWatchDetail: Decodable, Sendable {
@@ -332,12 +226,6 @@ struct SiloWireWatchDetail: Decodable, Sendable {
     let title: String
     let versions: [SiloWireWatchFileVersion]
     let userData: SiloWireWatchRollup?
-
-    enum CodingKeys: String, CodingKey {
-        case contentId = "content_id"
-        case title, versions
-        case userData = "user_data"
-    }
 }
 
 // MARK: - Catalog query body
@@ -350,18 +238,8 @@ struct SiloWireCatalogQueryBody: Encodable, Sendable {
 }
 
 /// OpenAPI `HomeDismissal` body for `PUT /api/v2/home/dismissals/{surface}/{item_id}`.
+/// Encoded via ``SiloWireHTTP.encodeSnakeCaseBody`` (convertToSnakeCase).
 struct SiloWireHomeDismissal: Encodable, Sendable {
     var progressUpdatedAt: String?
     var seriesId: String?
-
-    enum CodingKeys: String, CodingKey {
-        case progressUpdatedAt = "progress_updated_at"
-        case seriesId = "series_id"
-    }
-
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodeIfPresent(progressUpdatedAt, forKey: .progressUpdatedAt)
-        try container.encodeIfPresent(seriesId, forKey: .seriesId)
-    }
 }

@@ -246,9 +246,10 @@ final class DisplayRatingTests: XCTestCase {
         XCTAssertNil(TVMarqueeContent(item: episode, rowTitle: "Next Up").rating)
     }
 
-    private func decodeSectionItem(_ fields: String) throws -> SectionItem {
-        try JSONDecoder().decode(SectionItem.self, from: Data(
+    private func decodeSectionItem(_ fields: String) throws -> KyroMediaItem {
+        let section = try JSONDecoder().decode(SectionItem.self, from: Data(
             #"{"contentId":"marquee-rating","title":"Synthetic",\#(fields)}"#.utf8))
+        return SiloDomainMapping.item(from: section)
     }
     #endif
 

@@ -9,7 +9,7 @@ import SwiftUI
 /// On tvOS the image sits inside a `.card` button for focus lift/parallax and
 /// a FocusState binding drives the title highlight.
 struct EpisodeThumbCard: View {
-    let item: SectionItem
+    let item: KyroMediaItem
     var showProgress: Bool = false
     let action: () -> Void
     /// Some hosts use thumbnail taps for an immediate action rather than
@@ -256,7 +256,7 @@ struct EpisodeThumbCard: View {
     private var imageUrl: String { Self.imageURL(for: item) }
 
     /// The still a card shows: the backdrop, else the poster.
-    static func imageURL(for item: SectionItem) -> String {
+    static func imageURL(for item: KyroMediaItem) -> String {
         if let backdrop = item.backdropUrl, !backdrop.isEmpty {
             return backdrop
         }
@@ -411,7 +411,7 @@ struct EpisodeThumbCard: View {
             }
         }
     }
-    private var hasPersonalActions: Bool { item.userState != nil }
+    private var hasPersonalActions: Bool { true }
     private var isFavorite: Bool { personalState.isFavorite(item.userState) }
     private var inWatchlist: Bool { personalState.inWatchlist(item.userState) }
 

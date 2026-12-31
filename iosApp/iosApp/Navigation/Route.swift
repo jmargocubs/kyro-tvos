@@ -133,21 +133,21 @@ struct TVItemDetailRouteSeed: Hashable {
     /// Set only for episode seeds.
     let episodeWatchState: EpisodeWatchState?
 
-    init(_ item: SectionItem) {
-        mediaType = item.type
+    init(_ item: KyroMediaItem) {
+        mediaType = item.mediaTypeKey
         title = item.title
         year = item.year
         overview = item.overview
-        runtime = item.runtime
+        runtime = item.runtimeMinutes
         contentRating = item.contentRating
-        genre = item.genres?.first
+        genre = item.genres.first
         logoUrl = item.logoUrl
         posterUrl = item.posterUrl
         posterThumbhash = item.posterThumbhash
         backdropUrl = item.backdropUrl
         backdropThumbhash = item.backdropThumbhash
         backdropIsEpisodeStill = item.backdropIsEpisodeStill
-        episodeWatchState = item.isEpisodeItem ? EpisodeWatchState(sectionItem: item) : nil
+        episodeWatchState = item.isEpisodeItem ? EpisodeWatchState(kyro: item) : nil
     }
 
     init(_ item: BrowseItem) {
@@ -169,7 +169,7 @@ struct TVItemDetailRouteSeed: Hashable {
 
     /// Continue Watching episodes open their parent Series. Keep the immediate
     /// title/logo, but do not promote episode metadata into the Series frame.
-    fileprivate init(parentSeriesFrom episode: SectionItem) {
+    fileprivate init(parentSeriesFrom episode: KyroMediaItem) {
         let seriesTitle = episode.seriesTitle?
             .trimmingCharacters(in: .whitespacesAndNewlines)
         mediaType = "series"
@@ -190,23 +190,22 @@ struct TVItemDetailRouteSeed: Hashable {
 }
 
 extension Route {
-    /// Section cards carry the same Series selection on every platform.
-    /// tvOS additionally uses card artwork to paint its loading frame.
+    /// Clean-room home / library / Discover cards. tvOS paints the loading
+    /// frame from the card; iOS/macOS ignore the seed.
     static func itemDetail(
         destinationContentId: String,
-        sectionItem: SectionItem,
+        kyroItem: KyroMediaItem,
         libraryId: Int? = nil
     ) -> Route {
-        let context = SeriesDetailContext(item: sectionItem)
+        let context = SeriesDetailContext(kyro: kyroItem)
         let isSeriesLink = context?.seriesContentId == destinationContentId
-        let isEpisodeLink = context != nil && destinationContentId == sectionItem.contentId
+        let isEpisodeLink = context != nil && destinationContentId == kyroItem.contentId
         let entryContext = isSeriesLink || isEpisodeLink ? context : nil
         let resolvedID = entryContext?.seriesContentId ?? destinationContentId
         #if os(tvOS)
-        // An entry context means the card links to its parent Series.
         let seed: TVItemDetailRouteSeed? = entryContext == nil
-            ? TVItemDetailRouteSeed(sectionItem)
-            : TVItemDetailRouteSeed(parentSeriesFrom: sectionItem)
+            ? TVItemDetailRouteSeed(kyroItem)
+            : TVItemDetailRouteSeed(parentSeriesFrom: kyroItem)
         #else
         let seed: TVItemDetailRouteSeed? = nil
         #endif
@@ -221,9 +220,9 @@ extension Route {
     static func itemDetail(browseItem: BrowseItem, libraryId: Int? = nil) -> Route {
         // An episode card (a search result) opens its Series on that episode,
         // as Home's episode cards do, without first loading the episode.
-        let card = SectionItem(browseItem: browseItem)
-        if SeriesDetailContext(item: card) != nil {
-            return itemDetail(destinationContentId: browseItem.contentId, sectionItem: card, libraryId: libraryId)
+        let kyro = SiloDomainMapping.item(from: browseItem)
+        if SeriesDetailContext(kyro: kyro) != nil {
+            return itemDetail(destinationContentId: browseItem.contentId, kyroItem: kyro, libraryId: libraryId)
         }
         #if os(tvOS)
         return .itemDetail(
@@ -238,14 +237,13 @@ extension Route {
 
     /// Clean-room catalog card → detail route (same episode→series behavior as browse).
     static func itemDetail(kyroItem: KyroMediaItem, libraryId: Int? = nil) -> Route {
-        let card = SectionItem(kyro: kyroItem)
-        if SeriesDetailContext(item: card) != nil {
-            return itemDetail(destinationContentId: kyroItem.contentId, sectionItem: card, libraryId: libraryId)
+        if SeriesDetailContext(kyro: kyroItem) != nil {
+            return itemDetail(destinationContentId: kyroItem.contentId, kyroItem: kyroItem, libraryId: libraryId)
         }
         #if os(tvOS)
         return .itemDetail(
             contentId: kyroItem.contentId,
-            tvSeed: TVItemDetailRouteSeed(card),
+            tvSeed: TVItemDetailRouteSeed(kyroItem),
             libraryId: libraryId
         )
         #else

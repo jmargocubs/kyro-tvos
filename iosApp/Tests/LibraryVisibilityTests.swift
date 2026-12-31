@@ -56,7 +56,7 @@ final class LibraryVisibilityTests: XCTestCase {
         }
         """
         let decoder = JSONDecoder()
-        // SiloWire catalog cards use explicit snake_case CodingKeys (no convertFromSnakeCase).
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
         let response = try decoder.decode(SiloWireHomeSectionsResponse.self, from: Data(json.utf8))
         let rows = SiloDomainMapping.homeRows(from: response)
 
@@ -70,6 +70,7 @@ final class LibraryVisibilityTests: XCTestCase {
         { "content_id": "e1", "type": "ebook", "title": "An Ebook" }
         """
         let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
         let item = try decoder.decode(SiloWireCatalogItem.self, from: Data(itemJson.utf8))
         let section = SiloWireHomeSection(
             id: "discover_0_similar",

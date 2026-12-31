@@ -28,12 +28,12 @@ struct TVSkylineSectionFeed: View {
     var showsLiveRow: Bool = false
     /// Home's own Kyro rows (Live Now, Radio, Friends on Letterboxd) hold the marquee through row refreshes.
     private static let kyroRowIDs: Set<String> = [TVHomeLiveRow.rowID, TVHomeRadioRow.rowID, TVHomeLetterboxdRow.rowID]
-    /// Open a content item (detail). Router still seeds with `SectionItem`.
-    let onItemTap: (_ destinationContentId: String, _ item: SectionItem) -> Void
+    /// Open a content item (detail). Skyline speaks clean-room `KyroMediaItem`.
+    let onItemTap: (_ destinationContentId: String, _ item: KyroMediaItem) -> Void
     /// Optional Home-only action. Library feeds leave this nil.
-    var onRemoveFromContinueWatching: ((SectionItem) -> Void)? = nil
+    var onRemoveFromContinueWatching: ((KyroMediaItem) -> Void)? = nil
     /// Optional Home-only watched-state mutation. Library feeds leave this nil.
-    var onSetWatched: ((SectionItem, Bool) async -> Bool)? = nil
+    var onSetWatched: ((KyroMediaItem, Bool) async -> Bool)? = nil
 
     /// Immediate foreground content with a separately delayed backdrop.
     @State private var marqueeModel: TVFocusMarqueeModel
@@ -60,9 +60,9 @@ struct TVSkylineSectionFeed: View {
         detailReturnFocusRequest: Int = 0,
         isTopMenuFocused: Bool = false,
         showsLiveRow: Bool = false,
-        onItemTap: @escaping (String, SectionItem) -> Void,
-        onRemoveFromContinueWatching: ((SectionItem) -> Void)? = nil,
-        onSetWatched: ((SectionItem, Bool) async -> Bool)? = nil
+        onItemTap: @escaping (String, KyroMediaItem) -> Void,
+        onRemoveFromContinueWatching: ((KyroMediaItem) -> Void)? = nil,
+        onSetWatched: ((KyroMediaItem, Bool) async -> Bool)? = nil
     ) {
         self.sections = sections
         self.marqueeScale = marqueeScale
@@ -220,15 +220,9 @@ struct TVSkylineSectionFeed: View {
         let isFirstRow = index == 0
         SectionRow(
             section: section,
-            onItemTap: { destinationContentId, item in
-                onItemTap(destinationContentId, SectionItem(kyro: item))
-            },
-            onRemoveFromContinueWatching: onRemoveFromContinueWatching.map { action in
-                { item in action(SectionItem(kyro: item)) }
-            },
-            onSetWatched: onSetWatched.map { action in
-                { item, played in await action(SectionItem(kyro: item), played) }
-            },
+            onItemTap: onItemTap,
+            onRemoveFromContinueWatching: onRemoveFromContinueWatching,
+            onSetWatched: onSetWatched,
             // Cold entry: let the engine's *initial* focus resolution land on
             // the first card so it renders already focused instead of growing
             // a few frames after the page paints. `.automatic` keeps d-pad
@@ -319,9 +313,8 @@ struct TVSkylineSectionFeed: View {
     }
 
     private func marqueeContent(for item: KyroMediaItem, in section: KyroHomeRow) -> TVMarqueeContent {
-        // Marquee still builds from SectionItem; map only at this edge.
         TVMarqueeContent(
-            item: SectionItem(kyro: item),
+            item: item,
             rowId: section.id,
             rowTitle: section.title,
             isContinueWatching: section.isContinueWatchingSection,

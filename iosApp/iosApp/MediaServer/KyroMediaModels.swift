@@ -89,6 +89,12 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
     var durationSeconds: Double?
     var progressUpdatedAt: String?
     var posterIsEpisodeStill: Bool?
+    /// Whether `backdropURL` is this episode's still (vs series art).
+    var backdropIsEpisodeStill: Bool?
+    /// Profile metadata language still missing on this card's description.
+    var pendingTranslationLanguage: String?
+    /// Localized fields ("overview", "tagline") machine-translated by AI.
+    var machineTranslatedFields: [String]?
     /// Transitional box-set payload when a card stands for a collection.
     var boxSet: CatalogBoxSet?
     /// Series airing state for year-range captions (`returning` / `ended` / …).
@@ -128,6 +134,9 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
         durationSeconds: Double? = nil,
         progressUpdatedAt: String? = nil,
         posterIsEpisodeStill: Bool? = nil,
+        backdropIsEpisodeStill: Bool? = nil,
+        pendingTranslationLanguage: String? = nil,
+        machineTranslatedFields: [String]? = nil,
         boxSet: CatalogBoxSet? = nil,
         showStatus: String? = nil,
         lastAirDate: String? = nil
@@ -163,6 +172,9 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
         self.durationSeconds = durationSeconds
         self.progressUpdatedAt = progressUpdatedAt
         self.posterIsEpisodeStill = posterIsEpisodeStill
+        self.backdropIsEpisodeStill = backdropIsEpisodeStill
+        self.pendingTranslationLanguage = pendingTranslationLanguage
+        self.machineTranslatedFields = machineTranslatedFields
         self.boxSet = boxSet
         self.showStatus = showStatus
         self.lastAirDate = lastAirDate

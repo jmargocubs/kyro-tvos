@@ -751,8 +751,8 @@ final class AppRouter {
         #endif
     }
 
-    func presentContinueWatchingDetail(for item: SectionItem, libraryId: Int? = nil) {
-        if let context = SeriesDetailContext(item: item) {
+    func presentContinueWatchingDetail(for item: KyroMediaItem, libraryId: Int? = nil) {
+        if let context = SeriesDetailContext(kyro: item) {
             presentItemDetail(contentId: context.seriesContentId, libraryId: libraryId, resumeContext: context)
             return
         }

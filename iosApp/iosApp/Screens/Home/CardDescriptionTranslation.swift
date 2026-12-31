@@ -100,8 +100,8 @@ final class CardDescriptionTranslation {
         presentation(
             contentId: item.contentId,
             overview: item.overview,
-            pendingLanguage: nil,
-            machineTranslatedFields: nil
+            pendingLanguage: item.pendingTranslationLanguage,
+            machineTranslatedFields: item.machineTranslatedFields
         )
     }
 

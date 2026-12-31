@@ -154,7 +154,7 @@ struct TVMarqueeContent: Equatable {
 
 extension TVMarqueeContent {
     init(
-        item: SectionItem,
+        item: KyroMediaItem,
         rowId: String? = nil,
         rowTitle: String,
         isContinueWatching: Bool = false,
@@ -165,10 +165,10 @@ extension TVMarqueeContent {
         // Drop the unwatched episode's description and stills. Keep series
         // artwork in either slot while detail enrichment resolves the hero.
         let hidesSynopsis = spoilers.hidesOverview(for: item)
-        let state = EpisodeWatchState(sectionItem: item)
+        let state = EpisodeWatchState(kyro: item)
         let hidesBackdrop = isEpisode && spoilers.hidesImage(for: state, isEpisodeStill: item.backdropIsEpisodeStill)
         let hidesPoster = isEpisode && spoilers.hidesImage(for: state, isEpisodeStill: item.posterIsEpisodeStill)
-        let isSeries = SiloMediaType.isSeries(item.type)
+        let isSeries = item.kind == .series
 
         var meta: [String] = []
         if isEpisode {
@@ -178,12 +178,12 @@ extension TVMarqueeContent {
             meta.append(item.title)
         } else {
             if let year = item.year, year > 0 { meta.append(String(year)) }
-            if let genre = item.genres?.first(where: { !$0.isEmpty }) { meta.append(genre) }
+            if let genre = item.genres.first(where: { !$0.isEmpty }) { meta.append(genre) }
         }
 
         let runtimeMetaIndex = meta.count
         let runtimeText = Self.lengthText(
-            runtimeMinutes: item.runtime,
+            runtimeMinutes: item.runtimeMinutes,
             durationSeconds: item.durationSeconds
         )
         if let runtimeText { meta.append(runtimeText) }
@@ -202,7 +202,7 @@ extension TVMarqueeContent {
             trailingMeta.append(timeLeft)
         }
 
-        let badges = Self.badges(from: item.overlaySummary)
+        let badges = Self.badges(from: item.overlay)
         let contentRatingBadge = Self.nonEmpty(item.contentRating)?.uppercased()
 
         self.init(
@@ -381,7 +381,7 @@ final class TVContinueWatchingPlaybackMetadataStore {
     }
 
     @discardableResult
-    func load(item: SectionItem, libraryId: Int? = nil) async -> KyroItemDetail? {
+    func load(item: KyroMediaItem, libraryId: Int? = nil) async -> KyroItemDetail? {
         await load(
             contentId: item.contentId,
             progressUpdatedAt: item.progressUpdatedAt,

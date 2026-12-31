@@ -375,7 +375,7 @@ struct MacFeaturedHero: View {
 
     private func openDetail(_ item: KyroMediaItem) {
         router.navigate(
-            to: .itemDetail(destinationContentId: item.contentId, sectionItem: item)
+            to: .itemDetail(destinationContentId: item.contentId, kyroItem: item)
         )
     }
 

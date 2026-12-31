@@ -1,9 +1,10 @@
 import Foundation
 
 /// Catalog envelopes are distinct from the legacy offset/snapshot response.
-/// Cards retain the shared presentation model used by personal v2 collections.
+/// Cards decode via clean-room ``SiloWireCatalogItem`` (OpenAPI shape);
+/// transport maps to ``KyroMediaItem`` at the boundary.
 struct APIv2CatalogPage: Decodable {
-    let items: [BrowseItem]
+    let items: [SiloWireCatalogItem]
     let page: APIv2Page
     let total: Int
     let totalExact: Bool

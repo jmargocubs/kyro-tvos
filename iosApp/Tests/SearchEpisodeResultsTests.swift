@@ -64,7 +64,7 @@ final class SearchEpisodeResultsTests: XCTestCase {
 
     private let movieJSON = #"{"content_id":"movie-1","type":"movie","title":"Heat","year":1995}"#
 
-    func testBrowseItemDecodesEpisodeContext() throws {
+    func testCatalogPageDecodesEpisodeContextViaSiloWire() throws {
         let episode = try XCTUnwrap(try page(episodeJSON).items.first)
         XCTAssertEqual(episode.seriesId, "series-1")
         XCTAssertEqual(episode.seriesTitle, "Breaking Bad")
@@ -79,21 +79,22 @@ final class SearchEpisodeResultsTests: XCTestCase {
     }
 
     func testEpisodeResultIsCaptionedWithSeriesAndEpisodeCode() throws {
-        let episode = try XCTUnwrap(try page(episodeJSON).items.first)
+        let wire = try XCTUnwrap(try page(episodeJSON).items.first)
+        let episode = SiloDomainMapping.item(from: wire)
         XCTAssertEqual(EpisodeCardCaption.cardTitle(for: episode), "Breaking Bad")
         XCTAssertEqual(EpisodeCardCaption.line(for: episode), "S01E01 · Pilot")
         XCTAssertEqual(EpisodeCardCaption.accessibilityLabel(for: episode), "Season 1, Episode 1, Pilot")
 
-        // The same caption a Home row gives the episode.
-        let homeCard = SectionItem(browseItem: episode)
-        XCTAssertEqual(EpisodeCardCaption.cardTitle(for: homeCard), "Breaking Bad")
-        XCTAssertEqual(EpisodeCardCaption.line(for: homeCard), "S01E01 · Pilot")
+        // Home row cards speak the same Kyro caption surface.
+        XCTAssertEqual(EpisodeCardCaption.cardTitle(for: episode), "Breaking Bad")
+        XCTAssertEqual(EpisodeCardCaption.line(for: episode), "S01E01 · Pilot")
     }
 
     func testEpisodeWithoutSeriesTitleKeepsItsOwnTitle() throws {
-        let episode = try XCTUnwrap(try page(
+        let wire = try XCTUnwrap(try page(
             #"{"content_id":"ep-2","type":"episode","title":"Pilot","season_number":2,"episode_number":3}"#
         ).items.first)
+        let episode = SiloDomainMapping.item(from: wire)
         XCTAssertEqual(EpisodeCardCaption.cardTitle(for: episode), "Pilot")
         XCTAssertEqual(EpisodeCardCaption.line(for: episode), "S02E03 · Pilot")
     }
@@ -108,8 +109,9 @@ final class SearchEpisodeResultsTests: XCTestCase {
     // MARK: Routing
 
     func testEpisodeResultOpensItsSeriesOnThatEpisode() throws {
-        let episode = try XCTUnwrap(try page(episodeJSON).items.first)
-        guard case .itemDetail(let id, _, _, let context) = Route.itemDetail(browseItem: episode) else {
+        let wire = try XCTUnwrap(try page(episodeJSON).items.first)
+        let episode = SiloDomainMapping.item(from: wire)
+        guard case .itemDetail(let id, _, _, let context) = Route.itemDetail(kyroItem: episode) else {
             return XCTFail("Expected item detail")
         }
         XCTAssertEqual(id, "series-1")
@@ -118,8 +120,9 @@ final class SearchEpisodeResultsTests: XCTestCase {
     }
 
     func testMovieResultOpensItself() throws {
-        let movie = try XCTUnwrap(try page(movieJSON).items.first)
-        guard case .itemDetail(let id, _, _, let context) = Route.itemDetail(browseItem: movie) else {
+        let wire = try XCTUnwrap(try page(movieJSON).items.first)
+        let movie = SiloDomainMapping.item(from: wire)
+        guard case .itemDetail(let id, _, _, let context) = Route.itemDetail(kyroItem: movie) else {
             return XCTFail("Expected item detail")
         }
         XCTAssertEqual(id, "movie-1")

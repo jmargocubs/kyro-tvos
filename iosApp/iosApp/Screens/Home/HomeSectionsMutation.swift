@@ -21,27 +21,8 @@ enum HomeDismissal: Equatable {
         }
     }
 
-    /// Transitional SectionItem cards (EpisodeThumbCard / cache) until those
-    /// surfaces move fully onto KyroMediaItem.
-    init?(_ item: SectionItem) {
-        if let progressUpdatedAt = item.progressUpdatedAt, !progressUpdatedAt.isEmpty {
-            self = .continueWatching(progressUpdatedAt: progressUpdatedAt)
-        } else if let seriesId = item.seriesId, !seriesId.isEmpty {
-            self = .nextUp(seriesId: seriesId)
-        } else {
-            return nil
-        }
-    }
-
     /// The long-press label names the list the card is removed from.
     static func menuTitle(for item: KyroMediaItem) -> String {
-        if case .nextUp = HomeDismissal(item) {
-            return "Remove from Next Up"
-        }
-        return "Remove from Continue Watching"
-    }
-
-    static func menuTitle(for item: SectionItem) -> String {
         if case .nextUp = HomeDismissal(item) {
             return "Remove from Next Up"
         }

@@ -103,10 +103,11 @@ final class SeriesEpisodeWindowTests: XCTestCase {
     }
 
     func testParentSeriesRouteRetainsExactEpisodeAcrossCopies() throws {
-        let item = try JSONDecoder().decode(SectionItem.self, from: Data(
+        let section = try JSONDecoder().decode(SectionItem.self, from: Data(
             #"{"contentId":"episode-38-1","type":"episode","title":"Episode","seriesId":"series","seriesTitle":"Series","seasonNumber":38,"episodeNumber":1}"#.utf8
         ))
-        let route = Route.itemDetail(destinationContentId: "series", sectionItem: item)
+        let item = SiloDomainMapping.item(from: section)
+        let route = Route.itemDetail(destinationContentId: "series", kyroItem: item)
         let routeCopy = route
         guard case .itemDetail(let id, _, _, let context) = routeCopy else {
             return XCTFail("Expected item detail")
@@ -119,11 +120,12 @@ final class SeriesEpisodeWindowTests: XCTestCase {
     }
 
     func testUnrelatedDestinationDoesNotReceiveEpisodeIntent() throws {
-        let item = try JSONDecoder().decode(SectionItem.self, from: Data(
+        let section = try JSONDecoder().decode(SectionItem.self, from: Data(
             #"{"contentId":"episode","type":"episode","title":"Episode","seriesId":"series","seasonNumber":4,"episodeNumber":1}"#.utf8
         ))
+        let item = SiloDomainMapping.item(from: section)
         guard case .itemDetail(let id, _, _, let context) = Route.itemDetail(
-            destinationContentId: "other", sectionItem: item
+            destinationContentId: "other", kyroItem: item
         ) else { return XCTFail("Expected item detail") }
         XCTAssertEqual(id, "other")
         XCTAssertNil(context)

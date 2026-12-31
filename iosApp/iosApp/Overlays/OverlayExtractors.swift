@@ -64,6 +64,11 @@ extension OverlayData {
         return data
     }
 
+    /// Clean-room catalog / home cards (`KyroMediaItem.cardOverlayData`).
+    static func from(_ item: KyroMediaItem) -> OverlayData {
+        item.cardOverlayData
+    }
+
     static func from(_ item: KyroItemDetail) -> OverlayData {
         var data = OverlayData()
         applyTechOverlay(item.overlaySummary, into: &data)

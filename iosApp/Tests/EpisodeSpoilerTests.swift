@@ -30,12 +30,16 @@ final class EpisodeWatchStateTests: XCTestCase {
         XCTAssertTrue(EpisodeWatchState(try userData(#"{"played":true}"#), playedOverride: false).isUnwatched)
     }
 
-    func testSectionItemsReadPlayedStateAndResumePosition() throws {
-        XCTAssertTrue(EpisodeWatchState(sectionItem: try episodeItem()).isUnwatched)
-        XCTAssertFalse(EpisodeWatchState(sectionItem: try episodeItem(played: true)).isUnwatched)
-        XCTAssertFalse(EpisodeWatchState(sectionItem: try episodeItem(positionSeconds: 30)).isUnwatched)
-        XCTAssertFalse(EpisodeWatchState(sectionItem: try episodeItem(), playedOverride: true).isUnwatched)
-        XCTAssertTrue(EpisodeWatchState(sectionItem: try episodeItem(played: true), playedOverride: false).isUnwatched)
+    func testKyroCardsReadPlayedStateAndResumePosition() throws {
+        XCTAssertTrue(EpisodeWatchState(kyro: try episodeItem()).isUnwatched)
+        XCTAssertFalse(EpisodeWatchState(kyro: try episodeItem(played: true)).isUnwatched)
+        XCTAssertFalse(EpisodeWatchState(kyro: try episodeItem(positionSeconds: 30)).isUnwatched)
+        var overridden = EpisodeWatchState(kyro: try episodeItem())
+        overridden.played = true
+        XCTAssertFalse(overridden.isUnwatched)
+        var cleared = EpisodeWatchState(kyro: try episodeItem(played: true))
+        cleared.played = false
+        XCTAssertTrue(cleared.isUnwatched)
     }
 }
 
@@ -103,7 +107,7 @@ final class EpisodeSpoilerSettingsTests: XCTestCase {
     func testProvenancePreservesSeriesArtworkAndProtectsLegacyPayloads() throws {
         let all = EpisodeSpoilerSettings(hidesImages: true, hidesOverviews: true)
         var item = try episodeItem()
-        item.backdropUrl = "https://example.invalid/series.jpg"
+        item.backdropURL = URL(string: "https://example.invalid/series.jpg")
         item.backdropIsEpisodeStill = false
         XCTAssertFalse(all.hidesImage(for: item))
         XCTAssertTrue(all.hidesOverview(for: item))
@@ -111,7 +115,7 @@ final class EpisodeSpoilerSettingsTests: XCTestCase {
         XCTAssertTrue(all.hidesImage(for: item))
         item.backdropIsEpisodeStill = nil
         XCTAssertTrue(all.hidesImage(for: item))
-        item.backdropUrl = nil
+        item.backdropURL = nil
         item.posterIsEpisodeStill = false
         XCTAssertFalse(all.hidesImage(for: item))
         item.posterIsEpisodeStill = true
@@ -675,7 +679,7 @@ private func episodeItem(
     overview: String? = nil,
     backdropUrl: String? = nil,
     posterUrl: String? = nil
-) throws -> SectionItem {
+) throws -> KyroMediaItem {
     var fields: [String: Any] = [
         "contentId": contentId,
         "type": type,
@@ -693,7 +697,8 @@ private func episodeItem(
     if let backdropUrl { fields["backdropUrl"] = backdropUrl }
     if let posterUrl { fields["posterUrl"] = posterUrl }
     let data = try JSONSerialization.data(withJSONObject: fields)
-    return try JSONDecoder().decode(SectionItem.self, from: data)
+    let section = try JSONDecoder().decode(SectionItem.self, from: data)
+    return SiloDomainMapping.item(from: section)
 }
 
 private func spoilerCapabilities(

@@ -267,8 +267,9 @@ final class LibraryDetailScopeTests: XCTestCase {
         let id = "marquee-scope-\(UUID().uuidString)"
         let cache = ResponseCache.shared
         defer { cache.removeItemMetadata(contentId: id) }
-        let item = try JSONDecoder().decode(SectionItem.self, from: Data(
+        let section = try JSONDecoder().decode(SectionItem.self, from: Data(
             #"{"contentId":"\#(id)","type":"movie","title":"Movie"}"#.utf8))
+        let item = SiloDomainMapping.item(from: section)
         let store = TVContinueWatchingPlaybackMetadataStore.shared
         for libraryId: Int? in [nil, 7, 8] {
             let label = libraryId.map(String.init) ?? "global"

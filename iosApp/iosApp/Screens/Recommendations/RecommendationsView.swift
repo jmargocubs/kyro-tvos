@@ -138,7 +138,7 @@ struct RecommendationsView: View {
                     router.navigate(
                         to: .itemDetail(
                             destinationContentId: destinationContentId,
-                            sectionItem: item
+                            kyroItem: item
                         )
                     )
                 }
@@ -294,7 +294,7 @@ struct RecommendationsView: View {
                 router.navigate(
                     to: .itemDetail(
                         destinationContentId: destinationContentId,
-                        sectionItem: SectionItem(kyro: item)
+                        kyroItem: item
                     )
                 )
             }

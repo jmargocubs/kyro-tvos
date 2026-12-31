@@ -64,7 +64,7 @@ struct TVLibraryBrowseView: View {
                         router.navigate(
                             to: .itemDetail(
                                 destinationContentId: destinationContentId,
-                                sectionItem: item,
+                                kyroItem: item,
                                 libraryId: library.id
                             )
                         )

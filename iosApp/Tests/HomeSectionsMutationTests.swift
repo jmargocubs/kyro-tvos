@@ -264,10 +264,10 @@ final class HomeSectionsMutationTests: XCTestCase {
         let blankStamp = try makeItem(contentId: "s1e5", type: "episode", progressUpdatedAt: "", seriesId: "series-1")
         let neither = try makeItem(contentId: "movie", progressUpdatedAt: nil)
 
-        XCTAssertEqual(HomeDismissal(inProgress), .continueWatching(progressUpdatedAt: "2026-07-10T12:00:00Z"))
-        XCTAssertEqual(HomeDismissal(nextUp), .nextUp(seriesId: "series-1"))
-        XCTAssertEqual(HomeDismissal(blankStamp), .nextUp(seriesId: "series-1"))
-        XCTAssertNil(HomeDismissal(neither))
+        XCTAssertEqual(HomeDismissal(kyro(inProgress)), .continueWatching(progressUpdatedAt: "2026-07-10T12:00:00Z"))
+        XCTAssertEqual(HomeDismissal(kyro(nextUp)), .nextUp(seriesId: "series-1"))
+        XCTAssertEqual(HomeDismissal(kyro(blankStamp)), .nextUp(seriesId: "series-1"))
+        XCTAssertNil(HomeDismissal(kyro(neither)))
     }
 
     @MainActor

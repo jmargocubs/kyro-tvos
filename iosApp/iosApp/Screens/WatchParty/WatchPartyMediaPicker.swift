@@ -83,7 +83,7 @@ private struct WatchPartyMediaChoice: Hashable {
 
     /// A resume-row episode. Home rows carry the series poster and the
     /// episode's backdrop, so the confirmation keeps portrait art.
-    init(episode item: SectionItem) {
+    init(episode item: KyroMediaItem) {
         contentId = item.contentId
         type = "episode"
         title = item.seriesTitle ?? item.title
@@ -99,8 +99,8 @@ private struct WatchPartyMediaChoice: Hashable {
         backdropThumbhash = item.backdropThumbhash
         overview = item.overview
         backdropIsEpisodeStill = item.backdropIsEpisodeStill
-        episodeWatchState = EpisodeWatchState(sectionItem: item)
-        if let runtime = MediaTextFormatting.runtime(minutes: item.runtime) { facts = [runtime] }
+        episodeWatchState = EpisodeWatchState(kyro: item)
+        if let runtime = MediaTextFormatting.runtime(minutes: item.runtimeMinutes) { facts = [runtime] }
         lobbyTitle = item.title
         seasonNumber = item.seasonNumber
         if let seriesId = item.seriesId, !seriesId.isEmpty {
@@ -119,7 +119,7 @@ private struct WatchPartyMediaChoice: Hashable {
         } else {
             lobbySubtitle = item.seriesTitle
         }
-        runtimeMinutes = item.runtime
+        runtimeMinutes = item.runtimeMinutes
     }
 
     init(series: BrowseItem, nextUp: WatchPartyPickerNextUp) {
@@ -383,21 +383,17 @@ struct WatchPartyMediaPicker: View {
             ?? session.picker?.watchlistUnion.first { $0.item.contentId == contentId }?.item
     }
 
-    /// Skyline still delivers `SectionItem` at the tap boundary; lift into a
-    /// `BrowseItem` so the confirmation page has facts and art. A resume
-    /// episode goes straight to its confirmation.
-    private func openSection(_ item: SectionItem) {
-        if item.type == "episode" {
+    /// Skyline delivers clean-room cards; lift into a `BrowseItem` so the
+    /// confirmation page has facts and art. A resume episode goes straight
+    /// to its confirmation.
+    private func openSection(_ item: KyroMediaItem) {
+        if item.isEpisode {
             destination = .choice(WatchPartyMediaChoice(episode: item))
         } else if let browse = browseItem(for: item.contentId) {
             open(browse)
         } else {
-            open(BrowseItem(sectionItem: item))
+            open(BrowseItem(kyroSearchResult: item))
         }
-    }
-
-    private func openSection(_ item: KyroMediaItem) {
-        openSection(SectionItem(kyro: item))
     }
 
     // MARK: - tvOS
