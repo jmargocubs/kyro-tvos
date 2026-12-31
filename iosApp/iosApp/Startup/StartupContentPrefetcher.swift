@@ -152,8 +152,9 @@ enum StartupContentPrefetcher {
             #if os(iOS) || os(tvOS)
             probe.finish(error: nil)
             #endif
-            ResponseCache.shared.set(response, for: CacheKey.homeSections, fetchedAt: writeToken)
-            prefetchHomeArtwork(for: response)
+            let rows = response.sections.map(SiloDomainMapping.homeRow(from:))
+            ResponseCache.shared.set(KyroHomeDocument(rows: rows), for: CacheKey.homeSections, fetchedAt: writeToken)
+            prefetchHomeArtwork(for: rows)
             return response
         } catch {
             homeSections.finish(task, value: nil)
@@ -173,8 +174,8 @@ enum StartupContentPrefetcher {
         }
     }
 
-    /// Home VM boundary: reuses single-flight `fetchHomeSections()` and maps
-    /// to Kyro rows. Cache write stays `SectionsResponse` for other consumers.
+    /// Home VM boundary: reuses single-flight wire fetch, maps once, and
+    /// caches `KyroHomeDocument` (not transitional `SectionsResponse`).
     static func fetchHomeRows() async throws -> [KyroHomeRow] {
         let response = try await fetchHomeSections()
         return response.sections.map(SiloDomainMapping.homeRow(from:))
@@ -345,10 +346,11 @@ enum StartupContentPrefetcher {
             #if os(iOS) || os(tvOS)
             probe.finish(error: nil)
             #endif
-            ResponseCache.shared.set(response, for: CacheKey.recommendations, fetchedAt: writeToken)
-            prefetchSectionArtwork(for: response, maxCount: maxSectionArtworkURLs)
+            let rows = response.sections.map(SiloDomainMapping.homeRow(from:))
+            ResponseCache.shared.set(KyroHomeDocument(rows: rows), for: CacheKey.recommendations, fetchedAt: writeToken)
+            prefetchSectionArtwork(for: rows, maxCount: maxSectionArtworkURLs)
             #if os(tvOS)
-            prefetchRecommendationLogos(for: response)
+            prefetchRecommendationLogos(for: rows)
             #endif
             return response
         } catch {
@@ -360,8 +362,8 @@ enum StartupContentPrefetcher {
         }
     }
 
-    /// For You VM boundary: reuses single-flight `fetchRecommendations()` and
-    /// maps to Kyro rows. Cache write stays `SectionsResponse` this round.
+    /// For You VM boundary: reuses single-flight wire fetch, maps once, and
+    /// caches `KyroHomeDocument` (not transitional `SectionsResponse`).
     static func fetchRecommendationsRows() async throws -> [KyroHomeRow] {
         let response = try await fetchRecommendations()
         return response.sections.map(SiloDomainMapping.homeRow(from:))
@@ -701,8 +703,8 @@ enum StartupContentPrefetcher {
     /// Home renders under the startup splash and loads what it shows. Warm
     /// the bytes of the leading cards of its rows, and the first card's
     /// marquee logo, so scrolling and focus moves paint from local data.
-    private static func prefetchHomeArtwork(for response: SectionsResponse) {
-        let sections = response.sections.filter { !$0.items.isEmpty }
+    private static func prefetchHomeArtwork(for rows: [KyroHomeRow]) {
+        let sections = rows.filter { !$0.items.isEmpty }
         PosterImageCache.prefetchArtworkData(homeArtworkURLs(for: sections))
         #if os(tvOS)
         // A profile that turned title art off never shows the logo.
@@ -715,7 +717,7 @@ enum StartupContentPrefetcher {
 
     /// Rows hold up to 100 items, so each row contributes only its first
     /// screen; otherwise the budget would go to the first row's far end.
-    static func homeArtworkURLs(for sections: [ResolvedSection]) -> [URL] {
+    static func homeArtworkURLs(for sections: [KyroHomeRow]) -> [URL] {
         let cards = sections.lazy.flatMap { section in
             section.items.prefix(ArtworkLookahead.cardsAhead).lazy.map {
                 rowCardArtwork(for: $0, in: section, onHome: true)?.url
@@ -724,15 +726,19 @@ enum StartupContentPrefetcher {
         return uniqueURLs(cards, limit: maxHomeArtworkURLs)
     }
 
+    /// Transitional library landings still arrive as `SectionsResponse`.
+    static func homeArtworkURLs(for sections: [ResolvedSection]) -> [URL] {
+        homeArtworkURLs(for: sections.map(SiloDomainMapping.homeRow(from:)))
+    }
+
     /// Landing rows of a tab the user has not opened yet: decode their first
     /// posters at the size the row cards draw them, and warm episode stills
     /// as bytes.
-    private static func prefetchSectionArtwork(for response: SectionsResponse, maxCount: Int) {
+    private static func prefetchSectionArtwork(for rows: [KyroHomeRow], maxCount: Int) {
         var posters: [CardArtwork] = []
         var stills: [String?] = []
-        for section in response.sections where !section.isFeatured && !section.items.isEmpty {
-            let row = SiloDomainMapping.homeRow(from: section)
-            let showsStills = SectionRow.layout(for: row) == .thumbnail
+        for section in rows where !section.isFeatured && !section.items.isEmpty {
+            let showsStills = SectionRow.layout(for: section) == .thumbnail
             for item in section.items {
                 guard let card = rowCardArtwork(for: item, in: section, onHome: false) else { continue }
                 if showsStills {
@@ -747,20 +753,23 @@ enum StartupContentPrefetcher {
         PosterImageCache.prefetchArtworkData(uniqueURLs(stills, limit: maxCount))
     }
 
+    /// Library landing path still caches transitional `SectionsResponse`.
+    private static func prefetchSectionArtwork(for response: SectionsResponse, maxCount: Int) {
+        prefetchSectionArtwork(for: response.sections.map(SiloDomainMapping.homeRow(from:)), maxCount: maxCount)
+    }
+
     /// The artwork a card in `section`'s row draws, by the rules that row
     /// uses: Skyline rows on tvOS, Home's rows or `SectionRow` elsewhere.
-    private static func rowCardArtwork(for item: SectionItem, in section: ResolvedSection, onHome: Bool) -> CardArtwork? {
-        let row = SiloDomainMapping.homeRow(from: section)
-        let kyroItem = SiloDomainMapping.item(from: item)
+    private static func rowCardArtwork(for item: KyroMediaItem, in section: KyroHomeRow, onHome: Bool) -> CardArtwork? {
         #if os(tvOS)
-        return MediaRow.cardArtwork(for: kyroItem, layout: SectionRow.layout(for: row), cardWidth: KyroLayout.Skyline.densePosterCardWidth)
+        return MediaRow.cardArtwork(for: item, layout: SectionRow.layout(for: section), cardWidth: KyroLayout.Skyline.densePosterCardWidth)
         #else
-        if onHome || row.isContinueWatchingSection {
-            return HomeFeedRow.cardArtwork(for: kyroItem, in: row)
+        if onHome || section.isContinueWatchingSection {
+            return HomeFeedRow.cardArtwork(for: item, in: section)
         }
         return MediaRow.cardArtwork(
-            for: kyroItem,
-            layout: SectionRow.layout(for: row),
+            for: item,
+            layout: SectionRow.layout(for: section),
             cardWidth: nil,
             thumbnailCardWidth: SectionRow.thumbnailCardWidth
         )
@@ -770,10 +779,10 @@ enum StartupContentPrefetcher {
     #if os(tvOS)
     /// Match `RecommendationsViewModel` ordering so the first two rows the
     /// user can actually focus are the ones whose logo art is ready first.
-    private static func prefetchRecommendationLogos(for response: SectionsResponse) {
+    private static func prefetchRecommendationLogos(for rows: [KyroHomeRow]) {
         // A profile that turned title art off never shows these logos.
         guard TitleArtPreferences.shared.showsTitleArt else { return }
-        let nonEmpty = response.sections.filter { !$0.items.isEmpty }
+        let nonEmpty = rows.filter { !$0.items.isEmpty }
         let forYou = nonEmpty.filter { $0.title.lowercased() == "for you" }
         let others = nonEmpty.filter { $0.title.lowercased() != "for you" }
         let logos = (forYou + others).prefix(2).flatMap { $0.items.prefix(8).map(\.logoUrl) }

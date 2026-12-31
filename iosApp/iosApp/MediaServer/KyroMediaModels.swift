@@ -63,6 +63,7 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
     var overview: String?
     var posterURL: URL?
     var backdropURL: URL?
+    var logoURL: URL?
     var posterThumbhash: String?
     var backdropThumbhash: String?
     var runtimeMinutes: Int?
@@ -104,6 +105,7 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
         overview: String? = nil,
         posterURL: URL? = nil,
         backdropURL: URL? = nil,
+        logoURL: URL? = nil,
         posterThumbhash: String? = nil,
         backdropThumbhash: String? = nil,
         runtimeMinutes: Int? = nil,
@@ -138,6 +140,7 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
         self.overview = overview
         self.posterURL = posterURL
         self.backdropURL = backdropURL
+        self.logoURL = logoURL
         self.posterThumbhash = posterThumbhash
         self.backdropThumbhash = backdropThumbhash
         self.runtimeMinutes = runtimeMinutes
@@ -194,6 +197,7 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
     var posterUrl: String? { posterURL?.absoluteString }
     var backdropURLString: String? { backdropURL?.absoluteString }
     var backdropUrl: String? { backdropURL?.absoluteString }
+    var logoUrl: String? { logoURL?.absoluteString }
 
     var userState: MediaItemUserState {
         MediaItemUserState(played: played, isFavorite: isFavorite, inWatchlist: inWatchlist)
@@ -583,6 +587,12 @@ struct KyroWatchDetail: Hashable, Sendable, Codable {
     var startPositionSeconds: Double
     var runtimeSeconds: Double?
     var mediaSourceID: String?
+}
+
+/// Clean-room Home / For You / library shelf document for ResponseCache + snapshots.
+struct KyroHomeDocument: Codable, Sendable, Equatable {
+    var rows: [KyroHomeRow]
+    init(rows: [KyroHomeRow]) { self.rows = rows }
 }
 
 struct KyroHomeRow: Identifiable, Hashable, Sendable, Codable {

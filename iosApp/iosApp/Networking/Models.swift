@@ -230,7 +230,7 @@ struct SectionItem: Codable, Identifiable, Hashable {
         posterThumbhash = item.posterThumbhash
         backdropUrl = item.backdropUrl
         backdropThumbhash = item.backdropThumbhash
-        logoUrl = nil
+        logoUrl = item.logoUrl
         userState = item.userState
         overlaySummary = item.overlay.map {
             OverlaySummary(

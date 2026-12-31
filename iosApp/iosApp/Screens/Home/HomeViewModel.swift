@@ -80,11 +80,8 @@ class HomeViewModel {
 
         // Hydrate from the shared cache so the first render after a
         // navigation paints last-known data without any network wait.
-        // Transitional: cache still stores SectionsResponse this round.
-        if let cached: SectionsResponse = ResponseCache.shared.get(CacheKey.homeSections) {
-            sections = cached.sections
-                .map(SiloDomainMapping.homeRow(from:))
-                .filter(\.hasCards)
+        if let cached: KyroHomeDocument = ResponseCache.shared.get(CacheKey.homeSections) {
+            sections = cached.rows.filter(\.hasCards)
         }
     }
 
@@ -172,11 +169,8 @@ class HomeViewModel {
             // Dismissing a row's last card removes the row.
             sections = HomeSectionsMutation.removingDismissedItem(item, from: sections)
                 .filter(\.hasCards)
-            let cacheItem = SectionItem(kyro: item)
-            ResponseCache.shared.update(CacheKey.homeSections, as: SectionsResponse.self) { response in
-                response = SectionsResponse(
-                    sections: HomeSectionsMutation.removingDismissedItem(cacheItem, from: response.sections)
-                )
+            ResponseCache.shared.update(CacheKey.homeSections, as: KyroHomeDocument.self) { document in
+                document.rows = HomeSectionsMutation.removingDismissedItem(item, from: document.rows)
             }
         } catch {
             actionError = ErrorState(error)
@@ -212,12 +206,10 @@ class HomeViewModel {
                     contentId: item.contentId,
                     from: sections
                 ).filter(\.hasCards)
-                ResponseCache.shared.update(CacheKey.homeSections, as: SectionsResponse.self) { response in
-                    response = SectionsResponse(
-                        sections: HomeSectionsMutation.removingCompletedItem(
-                            contentId: item.contentId,
-                            from: response.sections
-                        )
+                ResponseCache.shared.update(CacheKey.homeSections, as: KyroHomeDocument.self) { document in
+                    document.rows = HomeSectionsMutation.removingCompletedItem(
+                        contentId: item.contentId,
+                        from: document.rows
                     )
                 }
             }

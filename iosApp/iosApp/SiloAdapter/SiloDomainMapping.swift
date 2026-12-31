@@ -205,6 +205,7 @@ enum SiloDomainMapping {
             overview: sectionItem.overview,
             posterURL: url(sectionItem.posterUrl),
             backdropURL: url(sectionItem.backdropUrl),
+            logoURL: url(sectionItem.logoUrl),
             posterThumbhash: sectionItem.posterThumbhash,
             backdropThumbhash: sectionItem.backdropThumbhash,
             runtimeMinutes: sectionItem.runtime,
@@ -247,21 +248,6 @@ enum SiloDomainMapping {
             titleArgs: nil,
             collections: [],
             items: section.items.map(item(from:))
-        )
-    }
-
-    /// Reconstruct transitional cache rows from clean-room home rows.
-    static func resolvedSection(from row: KyroHomeRow) -> ResolvedSection {
-        ResolvedSection(
-            id: row.id,
-            sectionType: row.sectionType,
-            title: row.title,
-            featured: row.featured,
-            itemLimit: row.itemLimit,
-            totalCount: row.totalCount,
-            isCustom: row.isCustom,
-            customized: row.customized,
-            items: row.items.map { SectionItem(kyro: $0) }
         )
     }
 

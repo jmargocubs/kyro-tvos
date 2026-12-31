@@ -13,8 +13,6 @@ class RecommendationsViewModel {
     /// server's order.
     private static let forYouTitle = "for you"
 
-    /// Live fetch returns Kyro rows; cache hydrate still maps from
-    /// `SectionsResponse` this round (prefetcher cache write unchanged).
     typealias FetchRecommendations = () async throws -> [KyroHomeRow]
     private let fetchRecommendations: FetchRecommendations
     /// Loads now running, and the titles marked Not interested while any of
@@ -29,7 +27,7 @@ class RecommendationsViewModel {
     var isFresh: Bool {
         #if os(iOS)
         guard let loadedAt, -loadedAt.timeIntervalSinceNow < 60, !sections.isEmpty else { return false }
-        return (ResponseCache.shared.get(CacheKey.recommendations) as SectionsResponse?) != nil
+        return (ResponseCache.shared.get(CacheKey.recommendations) as KyroHomeDocument?) != nil
         #else
         return false
         #endif
@@ -37,9 +35,8 @@ class RecommendationsViewModel {
 
     init(fetchRecommendations: @escaping FetchRecommendations = StartupContentPrefetcher.fetchRecommendationsRows) {
         self.fetchRecommendations = fetchRecommendations
-        // Transitional: cache still stores SectionsResponse this round.
-        if let cached: SectionsResponse = ResponseCache.shared.get(CacheKey.recommendations) {
-            sections = sortedNonEmptySections(from: cached.sections.map(SiloDomainMapping.homeRow(from:)))
+        if let cached: KyroHomeDocument = ResponseCache.shared.get(CacheKey.recommendations) {
+            sections = sortedNonEmptySections(from: cached.rows)
         }
     }
 
