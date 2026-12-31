@@ -3423,7 +3423,7 @@ class PlayerViewModel {
         }
 
         do {
-            let detail = try await MediaServerGate.itemDetail(contentId: item.contentId)
+            let detail = try await MediaServerGate.kyroItemDetail(contentId: item.contentId)
             if let backdropUrl = nonEmpty(detail.backdropUrl) {
                 return (backdropUrl, detail.backdropThumbhash)
             }
@@ -4902,9 +4902,9 @@ class PlayerViewModel {
             return
         }
         Task { [weak self, libraryId] in
-            let detail: ItemDetail
+            let detail: KyroItemDetail
             do {
-                detail = try await MediaServerGate.itemDetail(contentId: contentId, libraryId: libraryId)
+                detail = try await MediaServerGate.kyroItemDetail(contentId: contentId, libraryId: libraryId)
             } catch {
                 Self.logger.warning(
                     "NowPlaying artwork itemDetail fetch failed for \(contentId, privacy: .public): \(String(describing: error), privacy: .public)"

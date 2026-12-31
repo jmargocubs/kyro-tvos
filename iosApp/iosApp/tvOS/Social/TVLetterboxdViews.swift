@@ -334,7 +334,7 @@ struct TVLetterboxdEntryView: View {
         }
         for candidate in candidates.prefix(3) {
             guard !Task.isCancelled, scope == store.scope else { return }
-            let item = try? await MediaServerGate.itemDetail(contentId: candidate.contentId)
+            let item = try? await MediaServerGate.kyroItemDetail(contentId: candidate.contentId)
             if item?.tmdbId.flatMap(Int.init) == id { match = .library(candidate.contentId); return }
         }
         guard !Task.isCancelled else { return }

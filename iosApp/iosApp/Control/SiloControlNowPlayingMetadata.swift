@@ -11,7 +11,7 @@ struct SiloControlNowPlayingMetadata: Equatable, Sendable {
     /// 2:3 artwork: an episode's own poster is its 16:9 still, which spoiler
     /// protection may hide, so episodes send only the series poster. The
     /// synopsis falls back to the series when the episode has none.
-    init(item: ItemDetail, series: ItemDetail?) {
+    init(item: KyroItemDetail, series: KyroItemDetail?) {
         posterUrl = SiloMediaType.isEpisode(item.type)
             ? Self.nonEmpty(series?.posterUrl)
             : Self.nonEmpty(item.posterUrl)
@@ -156,30 +156,31 @@ final class SiloControlNowPlayingMetadataResolver {
 
     /// Cache first, so the TV usually adds no request; the network when the
     /// cached copy is missing or its poster URL is close to expiring.
+    /// ResponseCache still stores transitional `ItemDetail`; map to Kyro here.
     static func loadFromCatalog(contentId: String, allowCached: Bool) async -> SiloControlNowPlayingMetadata? {
-        guard let item = await itemDetail(contentId, allowCached: allowCached) else { return nil }
-        var series: ItemDetail?
+        guard let item = await kyroItemDetail(contentId, allowCached: allowCached) else { return nil }
+        var series: KyroItemDetail?
         if SiloMediaType.isEpisode(item.type), let seriesId = item.seriesId, !seriesId.isEmpty {
             // A failed series lookup counts as a failed load, so the resolver
             // retries it (or keeps the last result) instead of settling for
             // an episode without its poster.
-            guard let fetched = await itemDetail(seriesId, allowCached: allowCached) else { return nil }
+            guard let fetched = await kyroItemDetail(seriesId, allowCached: allowCached) else { return nil }
             series = fetched
         }
         return SiloControlNowPlayingMetadata(item: item, series: series)
     }
 
-    private static func itemDetail(_ contentId: String, allowCached: Bool) async -> ItemDetail? {
+    private static func kyroItemDetail(_ contentId: String, allowCached: Bool) async -> KyroItemDetail? {
         let key = CacheKey.itemDetail(contentId)
         if allowCached, let cached: ItemDetail = ResponseCache.shared.get(key),
            SiloControlArtworkExpiry.isFresh(cached.posterUrl) {
-            return cached
+            return SiloDomainMapping.itemDetail(from: cached)
         }
         let writeToken = ResponseCache.shared.writeToken
         guard let fetched = try? await MetadataRequestPool.shared.itemDetail(contentId: contentId) else {
             return nil
         }
         ResponseCache.shared.set(fetched, for: key, fetchedAt: writeToken)
-        return fetched
+        return SiloDomainMapping.itemDetail(from: fetched)
     }
 }

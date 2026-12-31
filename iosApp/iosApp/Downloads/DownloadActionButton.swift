@@ -35,9 +35,9 @@ struct DownloadActionButton: View {
     @State private var startFeedbackCount = 0
     @State private var failFeedbackCount = 0
 
-    /// Detail action-row button, driven by the screen's `ItemDetail`.
+    /// Detail action-row button, driven by the screen's `KyroItemDetail`.
     init(
-        detail: ItemDetail,
+        detail: KyroItemDetail,
         versions: [FileVersion],
         selectedVersionFileId: Int?,
         showOptions: Binding<Bool>
@@ -59,16 +59,15 @@ struct DownloadActionButton: View {
         _showOptions = showOptions
     }
 
-    /// Detail VM/UI stores `KyroItemDetail`; downloads still key off the
-    /// transitional catalog document.
+    /// Transitional bridge for callers still holding wire `ItemDetail`.
     init(
-        detail: KyroItemDetail,
+        detail: ItemDetail,
         versions: [FileVersion],
         selectedVersionFileId: Int?,
         showOptions: Binding<Bool>
     ) {
         self.init(
-            detail: ItemDetail(kyro: detail),
+            detail: SiloDomainMapping.itemDetail(from: detail),
             versions: versions,
             selectedVersionFileId: selectedVersionFileId,
             showOptions: showOptions

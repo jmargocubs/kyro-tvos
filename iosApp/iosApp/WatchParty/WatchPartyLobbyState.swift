@@ -117,7 +117,7 @@ struct WatchPartySelectedItem: Equatable, Sendable {
 }
 
 extension WatchPartySelectedItem {
-    init(previewing detail: ItemDetail) {
+    init(previewing detail: KyroItemDetail) {
         self.init(previewContentId: detail.contentId, type: detail.type, title: detail.title,
                   posterUrl: detail.posterUrl, posterThumbhash: detail.posterThumbhash,
                   backdropUrl: detail.backdropUrl, backdropThumbhash: detail.backdropThumbhash,
@@ -127,15 +127,14 @@ extension WatchPartySelectedItem {
                   episodeWatchState: EpisodeWatchState(detail.userData, playedOverride: detail.userData?.played ?? detail.userState?.played))
     }
 
-    /// Detail VM/UI store `KyroItemDetail`; WatchParty still keys off the
-    /// transitional catalog document.
-    init(previewing detail: KyroItemDetail) {
-        self.init(previewing: ItemDetail(kyro: detail))
+    /// Transitional bridge for callers still holding wire `ItemDetail`.
+    init(previewing detail: ItemDetail) {
+        self.init(previewing: SiloDomainMapping.itemDetail(from: detail))
     }
 
     /// Shaped like the loaded episode: series and code as the subtitle, and
     /// the season's poster (else the series') in the portrait slot.
-    init(previewing episode: EpisodeListItem, series: ItemDetail, seasons: [Season]) {
+    init(previewing episode: EpisodeListItem, series: KyroItemDetail, seasons: [Season]) {
         let season = seasons.first { $0.seasonNumber == episode.seasonNumber }
         let seasonPoster = season?.posterUrl?.nilIfEmpty
         self.init(previewContentId: episode.contentId, type: "episode",
@@ -149,8 +148,8 @@ extension WatchPartySelectedItem {
                   episodeWatchState: EpisodeWatchState(episode.userData))
     }
 
-    init(previewing episode: EpisodeListItem, series: KyroItemDetail, seasons: [Season]) {
-        self.init(previewing: episode, series: ItemDetail(kyro: series), seasons: seasons)
+    init(previewing episode: EpisodeListItem, series: ItemDetail, seasons: [Season]) {
+        self.init(previewing: episode, series: SiloDomainMapping.itemDetail(from: series), seasons: seasons)
     }
 }
 

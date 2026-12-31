@@ -1196,7 +1196,7 @@ struct ContentView: View {
         identity: DeepLinkIdentity
     ) async {
         do {
-            let detail = try await MediaServerGate.itemDetail(contentId: contentId)
+            let detail = try await MediaServerGate.kyroItemDetail(contentId: contentId)
             guard canCompletePlayDeepLink(revision: revision, identity: identity) else {
                 return
             }
