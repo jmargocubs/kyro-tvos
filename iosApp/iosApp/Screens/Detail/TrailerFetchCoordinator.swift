@@ -132,7 +132,7 @@ final class TrailerFetchCoordinator {
     /// (the owning view model's current `contentId`) inside them without
     /// hopping; the awaited work itself still happens on the API actor.
     private let request: @MainActor () async throws -> TrailerRefreshResponse
-    private let fetchDetail: @MainActor () async throws -> ItemDetail
+    private let fetchDetail: @MainActor () async throws -> KyroItemDetail
     private let pollInterval: Duration
     private let windowSeconds: TimeInterval
     private let settledPollCount: Int
@@ -155,7 +155,7 @@ final class TrailerFetchCoordinator {
     /// `@MainActor` type. Tests pass a millisecond cadence.
     init(
         request: @MainActor @escaping () async throws -> TrailerRefreshResponse,
-        fetchDetail: @MainActor @escaping () async throws -> ItemDetail,
+        fetchDetail: @MainActor @escaping () async throws -> KyroItemDetail,
         pollInterval: Duration? = nil,
         windowSeconds: TimeInterval? = nil,
         settledPollCount: Int? = nil,
@@ -194,9 +194,9 @@ final class TrailerFetchCoordinator {
     ///     directly rather than spending a second round trip on it.
     ///     No-op if a run is already in flight.
     func start(
-        baseline: ItemDetail?,
+        baseline: KyroItemDetail?,
         remoteVideosDisplayable: Bool = true,
-        onFound: (@MainActor (ItemDetail) async -> Void)? = nil
+        onFound: (@MainActor (KyroItemDetail) async -> Void)? = nil
     ) {
         guard task == nil else { return }
         let context = PollContext(
@@ -301,7 +301,7 @@ final class TrailerFetchCoordinator {
         let baselineVideoKeys: Set<String>
         let baselineExtraIds: Set<String>
         let remoteVideosDisplayable: Bool
-        let onFound: (@MainActor (ItemDetail) async -> Void)?
+        let onFound: (@MainActor (KyroItemDetail) async -> Void)?
     }
 
     /// The v2 client reports a `429` as a problem document, or as a bare
@@ -495,7 +495,7 @@ final class TrailerFetchCoordinator {
     /// cannot see, which is neither ``Outcome/found`` nor ``Outcome/nothing``.
     /// Local extras always count — they play natively everywhere.
     static func outcome(
-        detail: ItemDetail,
+        detail: KyroItemDetail,
         baselineVideoKeys: Set<String>,
         baselineExtraIds: Set<String>,
         remoteVideosDisplayable: Bool = true
@@ -508,9 +508,9 @@ final class TrailerFetchCoordinator {
     }
 
     /// The cheap "did anything about this item change" probe behind the
-    /// settle counter. `ItemDetail` is not `Equatable`, and comparing it
-    /// whole would be the wrong test anyway — this covers the fields a
-    /// metadata refresh rewrites as it progresses.
+    /// settle counter. Comparing the whole detail would be the wrong test
+    /// anyway — this covers the fields a metadata refresh rewrites as it
+    /// progresses.
     private struct DetailSignature: Equatable {
         /// Identities rather than counts, for the same reason ``outcome``
         /// compares them: a swapped-out video leaves the count untouched, and
@@ -527,7 +527,7 @@ final class TrailerFetchCoordinator {
         let ratingTmdb: Double?
         let ratingImdb: Double?
 
-        init(_ detail: ItemDetail) {
+        init(_ detail: KyroItemDetail) {
             videoKeys = Set((detail.videos ?? []).map { "\($0.site.lowercased()):\($0.siteKey)" })
             extraIds = Set((detail.extras ?? []).map(\.contentId))
             overview = detail.overview

@@ -15,7 +15,7 @@ class ItemDetailViewModel {
         self.seasonDescriptionTranslation = seasonDescriptionTranslation ?? DescriptionTranslationCoordinator()
     }
 
-    var detail: ItemDetail?
+    var detail: KyroItemDetail?
     var error: ErrorState?
 
     // Catalog metadata and the hierarchy finish independently. An empty array
@@ -224,7 +224,7 @@ class ItemDetailViewModel {
         contentId: String,
         preserveSeasonSelection: Bool = false,
         coalescesMetadataRequests: Bool = true,
-        fetchDetail: (@Sendable (String) async throws -> ItemDetail)? = nil
+        fetchDetail: (@Sendable (String) async throws -> KyroItemDetail)? = nil
     ) async {
         guard !Task.isCancelled else { return }
         detailLoadGeneration += 1
@@ -294,13 +294,17 @@ class ItemDetailViewModel {
             let userStateGeneration = userStateMutationGeneration
             personalStateOwner = await TokenStore.shared.captureOrdinaryRequestAuth()
 
-            let item: ItemDetail
+            let item: KyroItemDetail
             if let fetchDetail {
                 item = try await fetchDetail(contentId)
             } else if coalescesMetadataRequests {
-                item = try await MetadataRequestPool.shared.itemDetail(contentId: contentId, libraryId: libraryId)
+                item = SiloDomainMapping.itemDetail(
+                    from: try await MetadataRequestPool.shared.itemDetail(contentId: contentId, libraryId: libraryId)
+                )
             } else {
-                item = try await MediaServerGate.itemDetail(contentId: contentId, libraryId: libraryId)
+                item = SiloDomainMapping.itemDetail(
+                    from: try await MediaServerGate.itemDetail(contentId: contentId, libraryId: libraryId)
+                )
             }
             // The v2 detail carries the viewer's flags, so favorite and
             // watchlist need no extra round trips. Independent of the detail
@@ -394,10 +398,13 @@ class ItemDetailViewModel {
     /// with it so an in-flight load can't land its older copy afterwards.
     /// Used by the description translator, which polls the catalog directly
     /// and (deliberately) skips playback enrichment.
-    func publishRefetchedDetail(_ item: ItemDetail, contentId: String) {
+    func publishRefetchedDetail(_ item: KyroItemDetail, contentId: String) {
         _ = beginDetailWrite()
         detail = item
-        ResponseCache.shared.set(item, for: CacheKey.itemDetail(contentId, libraryId: libraryId))
+        ResponseCache.shared.set(
+            SiloDomainMapping.itemDetailDocument(from: item),
+            for: CacheKey.itemDetail(contentId, libraryId: libraryId)
+        )
     }
 
     /// Publish and cache the catalog payload immediately, then fill in
@@ -407,34 +414,37 @@ class ItemDetailViewModel {
     /// Returns `nil` — publishing nothing — when a newer write claimed the
     /// slot before this catalog payload arrived.
     private func adoptDetail(
-        _ item: ItemDetail,
+        _ item: KyroItemDetail,
         contentId: String,
         generation: Int,
         coalescesMetadataRequest: Bool = true
-    ) async -> ItemDetail? {
+    ) async -> KyroItemDetail? {
         guard !Task.isCancelled, generation == detailGeneration else { return nil }
 
         #if os(tvOS)
         // Non-blocking: the movie cast portraits join the already-installed
         // shared image pipeline as soon as the existing catalog payload lands.
         // No metadata request or navigation gate is added here.
-        PosterImageCache.prefetchVisibleMovieCast(for: item)
+        PosterImageCache.prefetchVisibleMovieCast(for: ItemDetail(kyro: item))
         #endif
 
-        let initial: ItemDetail
-        if supportsPlaybackMetadata(item),
+        let initial: KyroItemDetail
+        if item.supportsPlaybackMetadata,
            let cachedWatchDetail: WatchDetail = ResponseCache.shared.get(
                CacheKey.itemWatchDetail(contentId, libraryId: libraryId)
            ) {
-            initial = applyingPlaybackMetadata(cachedWatchDetail, to: item)
+            initial = item.applyingPlaybackMetadata(cachedWatchDetail)
         } else {
             initial = item
         }
 
         detail = initial
-        ResponseCache.shared.set(initial, for: CacheKey.itemDetail(contentId, libraryId: libraryId))
+        ResponseCache.shared.set(
+            SiloDomainMapping.itemDetailDocument(from: initial),
+            for: CacheKey.itemDetail(contentId, libraryId: libraryId)
+        )
 
-        guard supportsPlaybackMetadata(item) else { return initial }
+        guard item.supportsPlaybackMetadata else { return initial }
 
         playbackEnrichmentTask = Task { [weak self] in
             guard let self,
@@ -447,7 +457,10 @@ class ItemDetailViewModel {
                   generation == self.detailGeneration else { return }
 
             self.detail = enriched
-            ResponseCache.shared.set(enriched, for: CacheKey.itemDetail(contentId, libraryId: libraryId))
+            ResponseCache.shared.set(
+                SiloDomainMapping.itemDetailDocument(from: enriched),
+                for: CacheKey.itemDetail(contentId, libraryId: libraryId)
+            )
             self.playbackEnrichmentTask = nil
         }
 
@@ -458,7 +471,7 @@ class ItemDetailViewModel {
     ///
     /// Only Series owns the season list and episode browser.
     private func loadRelatedStructure(
-        for enriched: ItemDetail,
+        for enriched: KyroItemDetail,
         contentId: String,
         preserveSeasonSelection: Bool,
         coalescesMetadataRequests: Bool = true
@@ -484,7 +497,7 @@ class ItemDetailViewModel {
 
     #if os(tvOS)
     private func loadRelatedStructureFromCacheIfAvailable(
-        _ cachedDetail: ItemDetail?,
+        _ cachedDetail: KyroItemDetail?,
         contentId: String,
         preserveSeasonSelection: Bool,
         coalescesMetadataRequests: Bool
@@ -514,7 +527,7 @@ class ItemDetailViewModel {
     /// still suspended in enrichment from landing its older, trailer-less
     /// payload on top of this one afterwards.
     private func apply(
-        item: ItemDetail,
+        item: KyroItemDetail,
         contentId: String,
         preserveSeasonSelection: Bool,
         watchedGeneration: Int
@@ -539,11 +552,12 @@ class ItemDetailViewModel {
     /// returning visit never starts from a blank state.
     func hydrateFromCache(contentId: String) {
         if detail == nil,
-           let cached: ItemDetail = ResponseCache.shared.get(CacheKey.itemDetail(contentId, libraryId: libraryId)) {
+           let cachedDocument: ItemDetail = ResponseCache.shared.get(CacheKey.itemDetail(contentId, libraryId: libraryId)) {
+            let cached = SiloDomainMapping.itemDetail(from: cachedDocument)
             #if os(tvOS)
             // Start a disk/memory-cache promotion before the cached detail is
             // published into the first body evaluation.
-            PosterImageCache.prefetchVisibleMovieCast(for: cached)
+            PosterImageCache.prefetchVisibleMovieCast(for: cachedDocument)
             #endif
             detail = cached
             isWatched = cached.userData?.played ?? false
@@ -594,10 +608,10 @@ class ItemDetailViewModel {
     }
 
     private func enrichPlaybackMetadata(
-        for item: ItemDetail,
+        for item: KyroItemDetail,
         contentId: String,
         coalescesMetadataRequest: Bool
-    ) async -> ItemDetail? {
+    ) async -> KyroItemDetail? {
         do {
             let watchDetail: WatchDetail
             if coalescesMetadataRequest {
@@ -606,90 +620,10 @@ class ItemDetailViewModel {
                 watchDetail = try await MediaServerGate.watchDetail(contentId: contentId, libraryId: libraryId)
             }
             ResponseCache.shared.set(watchDetail, for: CacheKey.itemWatchDetail(contentId, libraryId: libraryId))
-            return applyingPlaybackMetadata(watchDetail, to: item)
+            return item.applyingPlaybackMetadata(watchDetail)
         } catch {
             return nil
         }
-    }
-
-    private func supportsPlaybackMetadata(_ item: ItemDetail) -> Bool {
-        item.type != "series" && item.type != "season" && item.type != "episode"
-    }
-
-    private func applyingPlaybackMetadata(
-        _ watchDetail: WatchDetail,
-        to item: ItemDetail
-    ) -> ItemDetail {
-        ItemDetail(
-                contentId: item.contentId,
-                type: item.type,
-                status: item.status,
-                title: item.title,
-                sortTitle: item.sortTitle,
-                originalTitle: item.originalTitle,
-                originalLanguage: item.originalLanguage,
-                showStatus: item.showStatus,
-                year: item.year,
-                overview: item.overview,
-                tagline: item.tagline,
-                runtime: item.runtime,
-                contentRating: item.contentRating,
-                advisoryAge: item.advisoryAge,
-                advisorySource: item.advisorySource,
-                genres: item.genres,
-                ratingImdb: item.ratingImdb,
-                ratingTmdb: item.ratingTmdb,
-                ratingRtCritic: item.ratingRtCritic,
-                ratingRtAudience: item.ratingRtAudience,
-                ratings: item.ratings,
-                imdbId: item.imdbId,
-                tmdbId: item.tmdbId,
-                tvdbId: item.tvdbId,
-                cast: item.cast,
-                crew: item.crew,
-                studios: item.studios,
-                networks: item.networks,
-                countries: item.countries,
-                releaseDate: item.releaseDate,
-                firstAirDate: item.firstAirDate,
-                lastAirDate: item.lastAirDate,
-                posterIsEpisodeStill: item.posterIsEpisodeStill,
-                backdropIsEpisodeStill: item.backdropIsEpisodeStill,
-                posterUrl: item.posterUrl,
-                posterThumbhash: item.posterThumbhash,
-                backdropUrl: item.backdropUrl,
-                backdropThumbhash: item.backdropThumbhash,
-                logoUrl: item.logoUrl,
-                seasonCount: item.seasonCount,
-                seriesId: item.seriesId,
-                seriesTitle: item.seriesTitle,
-                seasonNumber: item.seasonNumber,
-                episodeNumber: item.episodeNumber,
-                episodeCount: item.episodeCount,
-                airDate: item.airDate,
-                isSpecials: item.isSpecials,
-                userData: item.userData,
-                versions: watchDetail.versions,
-                playbackVariants: item.playbackVariants,
-                subtitles: watchDetail.subtitles,
-                intro: watchDetail.intro,
-                credits: watchDetail.credits,
-                effectiveSubtitleLanguage: watchDetail.effectiveSubtitleLanguage,
-                hasWatchDetailSubtitlePolicy: true,
-                effectiveSubtitleMode: watchDetail.effectiveSubtitleMode,
-                effectiveShowForcedSubtitles: watchDetail.effectiveShowForcedSubtitles,
-                effectiveSubtitleTrackSignature: watchDetail.effectiveSubtitleTrackSignature,
-                overlaySummary: item.overlaySummary,
-                audiobook: item.audiobook,
-                pendingTranslationLanguage: item.pendingTranslationLanguage,
-                // Catalog-only fields: the watch detail knows nothing about
-                // them, so they must be carried across or the trailers rail
-                // would disappear the moment enrichment succeeds.
-                videos: item.videos,
-                extras: item.extras,
-                machineTranslatedFields: item.machineTranslatedFields,
-                themes: item.themes
-            )
     }
 
     // MARK: - Trailer fetch
@@ -727,7 +661,9 @@ class ItemDetailViewModel {
             fetchDetail: { [weak self, libraryId] in
                 let contentId = try self?.pinnedTrailerFetchContentId()
                 guard let contentId else { throw ItemDetailViewModelError.noItemLoaded }
-                return try await MediaServerGate.itemDetail(contentId: contentId, libraryId: libraryId)
+                return SiloDomainMapping.itemDetail(
+                    from: try await MediaServerGate.itemDetail(contentId: contentId, libraryId: libraryId)
+                )
             }
         )
         trailerFetchStorage = coordinator
@@ -1808,5 +1744,87 @@ struct UserItemState {
 private extension EpisodesResponse {
     var sortedEpisodes: [EpisodeListItem] {
         episodes.sorted { $0.episodeNumber < $1.episodeNumber }
+    }
+}
+
+extension ItemDetail {
+    /// Whether `/watch` adds versions and tracks to this item's page. Series,
+    /// seasons and episodes carry theirs on the episode rows instead.
+    var supportsPlaybackMetadata: Bool {
+        type != "series" && type != "season" && type != "episode"
+    }
+
+    /// This catalog payload with the playback-only fields of `watchDetail`
+    /// folded in, as a detail page shows it once `/watch` answers.
+    /// Kept for Control / Downloads / Prewarmer paths that still store
+    /// `ItemDetail`; Detail VM/UI uses `KyroItemDetail.applyingPlaybackMetadata`.
+    func applyingPlaybackMetadata(_ watchDetail: WatchDetail) -> ItemDetail {
+        ItemDetail(
+            contentId: contentId,
+            type: type,
+            status: status,
+            title: title,
+            sortTitle: sortTitle,
+            originalTitle: originalTitle,
+            originalLanguage: originalLanguage,
+            showStatus: showStatus,
+            year: year,
+            overview: overview,
+            tagline: tagline,
+            runtime: runtime,
+            contentRating: contentRating,
+            advisoryAge: advisoryAge,
+            advisorySource: advisorySource,
+            genres: genres,
+            ratingImdb: ratingImdb,
+            ratingTmdb: ratingTmdb,
+            ratingRtCritic: ratingRtCritic,
+            ratingRtAudience: ratingRtAudience,
+            ratings: ratings,
+            imdbId: imdbId,
+            tmdbId: tmdbId,
+            tvdbId: tvdbId,
+            cast: cast,
+            crew: crew,
+            studios: studios,
+            networks: networks,
+            countries: countries,
+            releaseDate: releaseDate,
+            firstAirDate: firstAirDate,
+            lastAirDate: lastAirDate,
+            posterIsEpisodeStill: posterIsEpisodeStill,
+            backdropIsEpisodeStill: backdropIsEpisodeStill,
+            posterUrl: posterUrl,
+            posterThumbhash: posterThumbhash,
+            backdropUrl: backdropUrl,
+            backdropThumbhash: backdropThumbhash,
+            logoUrl: logoUrl,
+            seasonCount: seasonCount,
+            seriesId: seriesId,
+            seriesTitle: seriesTitle,
+            seasonNumber: seasonNumber,
+            episodeNumber: episodeNumber,
+            episodeCount: episodeCount,
+            airDate: airDate,
+            isSpecials: isSpecials,
+            userData: userData,
+            versions: watchDetail.versions,
+            playbackVariants: playbackVariants,
+            subtitles: watchDetail.subtitles,
+            intro: watchDetail.intro,
+            credits: watchDetail.credits,
+            effectiveSubtitleLanguage: watchDetail.effectiveSubtitleLanguage,
+            hasWatchDetailSubtitlePolicy: true,
+            effectiveSubtitleMode: watchDetail.effectiveSubtitleMode,
+            effectiveShowForcedSubtitles: watchDetail.effectiveShowForcedSubtitles,
+            effectiveSubtitleTrackSignature: watchDetail.effectiveSubtitleTrackSignature,
+            overlaySummary: overlaySummary,
+            audiobook: audiobook,
+            pendingTranslationLanguage: pendingTranslationLanguage,
+            videos: videos,
+            extras: extras,
+            machineTranslatedFields: machineTranslatedFields,
+            themes: themes
+        )
     }
 }

@@ -24,7 +24,7 @@ extension ItemDetailViewModel {
         var isEmpty: Bool { item == nil && season == nil }
 
         static func make(
-            detail: ItemDetail?,
+            detail: KyroItemDetail?,
             selectedSeason: Season?,
             episodes: [EpisodeListItem]
         ) -> DescriptionTranslationTargets {
@@ -142,13 +142,16 @@ extension ItemDetailViewModel {
 
     // MARK: Item
 
-    private func itemTranslationFetch(_ key: DescriptionTranslationCoordinator.Key) -> @MainActor () async -> ItemDetail? {
+    private func itemTranslationFetch(_ key: DescriptionTranslationCoordinator.Key) -> @MainActor () async -> KyroItemDetail? {
         { [libraryId] in
-            try? await MediaServerGate.itemDetail(contentId: key.contentId, libraryId: libraryId)
+            guard let document = try? await MediaServerGate.itemDetail(contentId: key.contentId, libraryId: libraryId) else {
+                return nil
+            }
+            return SiloDomainMapping.itemDetail(from: document)
         }
     }
 
-    private func itemTranslationApply(_ key: DescriptionTranslationCoordinator.Key) -> @MainActor (ItemDetail) -> Bool {
+    private func itemTranslationApply(_ key: DescriptionTranslationCoordinator.Key) -> @MainActor (KyroItemDetail) -> Bool {
         { [weak self] refreshed in
             // The page moved on to another item (tvOS reuses view models):
             // nothing here shows this item any more.
