@@ -96,7 +96,7 @@ enum StartupContentPrefetcher {
 
     static func prefetchHomeSections() {
         Task {
-            _ = try? await fetchHomeSections()
+            _ = try? await fetchHomeRows()
         }
     }
 
@@ -328,7 +328,7 @@ enum StartupContentPrefetcher {
 
     static func prefetchRecommendations() {
         Task {
-            _ = try? await fetchRecommendations()
+            _ = try? await fetchRecommendationsRows()
         }
     }
 
