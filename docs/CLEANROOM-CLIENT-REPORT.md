@@ -17,6 +17,75 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 22 — ResponseCache `itemDetail` → `KyroItemDetail`
+
+### Inventory (measured at HEAD `b53165a9`)
+
+Classification unchanged (path / lineage based):
+
+| Class | Rule |
+| --- | --- |
+| `jon_original` | `Kyro/`, `MediaServer/`, `KyroTheme/`, clean-room `SiloAdapter/` |
+| `silo_derived` | Classic Silo Apple trees (`Networking/`, `Screens/`, …) |
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **965** (unchanged vs Round 21) |
+| Total lines | **306,677** (−104 vs Round 21) |
+| **silo_derived** | **862 files / 271,792 lines (88.6%)** |
+| **jon_original** | **103 files / 34,885 lines (11.4%)** |
+| Round 22 HEAD | `b53165a9` (ResponseCache + Recommendations/CardDescription/Control/marquee/TV warm; docs follow) |
+| Branding | Re-verified **Kyro X** / `TVAppIcon` / `AppBrand.name` (source; no local build this round) |
+| `Networking/` still Silo-derived | **102 files / 27,922 lines** (wire `ItemDetail` DTO / `CatalogListPage` / `SectionsResponse` / cold `APIv2Client*` kept) |
+| Files with `MediaServerGate.silo` | **27** |
+| Literal `MediaServerGate.silo.` call sites | **67** |
+| Core `SiloAPI.swift` | **73 lines** (session accessors only) |
+| ResponseCache `CacheKey.itemDetail` | Stores **`KyroItemDetail`** (Detail VM / Recommendations / CardDescriptionTranslation / Control / marquee / TV next-up / startup) |
+| Deleted | Kyro→`ItemDetail` reverse bridge (`itemDetailDocument` / `ItemDetail(kyro:)`); `DownloadActionButton` wire init |
+| Kept wire | `ItemDetail` as MetadataRequestPool / transport / `MediaServerGate.itemDetail` document; Audiobook/WatchParty/`SeriesDetailContext` forward bridges; cold `APIv2Catalog*` |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~89% of tvOS app Swift lines. Round 22 does **not** claim “not a fork” or
+license clearance. Path-based derived % is flat (screens remain classified
+`silo_derived`). Shared detail cache and its warm paths now speak Kyro at the
+app boundary; wire `ItemDetail` remains adapter/pool transport. Branding is
+**not** counted as clean-room ownership progress.
+
+### Clean-room slice landed
+
+| Change | Detail |
+| --- | --- |
+| ResponseCache | `CacheKey.itemDetail` get/set `KyroItemDetail` only |
+| Detail VM | Hydrate/publish/enrich write Kyro; cast prefetch takes Kyro; trailer + non-pool fetch via `kyroItemDetail()` |
+| Recommendations / CardDescriptionTranslation | Warm + translate fetch/apply Kyro |
+| Control Now Playing + iOS artwork/offer/NP artwork | Cache + gate Kyro |
+| TV marquee / Continue Watching store | Enrichment + ResponseCache Kyro; map pool wire at write |
+| TV next-up / neighbor warm / startup series prefetch | Cache Kyro |
+| Deleted | Reverse Kyro→`ItemDetail` bridge; DownloadActionButton `ItemDetail` init |
+| Left transitional | Wire `ItemDetail` in pool/transport/gate document; Audiobook/WatchParty/`SeriesDetailContext` ItemDetail inits; cold `APIv2Catalog*` |
+
+### Build evidence (Round 22)
+
+| Check | Result |
+| --- | --- |
+| Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk low ~10 GiB; cloud Actions only) |
+| Push / cloud build | **Pending** — `git-push-guard` allowlist permits only `main` for `jmargocubs/kyro-tvos` (blocks `grok/**`). Commits local through Round 22 docs; cloud “Grok unsigned build” not triggered until push is allowed |
+| Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
+| Simulator / IPA / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Delete wire `ItemDetail` once MetadataRequestPool / transport / gate
+   `itemDetailDocument` return Kyro (or live only inside adapter); remove
+   Audiobook/WatchParty/`SeriesDetailContext` ItemDetail forward bridges;
+   shrink cold `APIv2Catalog*` once transport owns wire-only DTOs without
+   app-tree copies.
+2. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`).
+3. Playback + Live TV.
+4. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 21 — Library sections → `KyroLibrarySectionsPage`; ItemDetail bridges shrink
 
 ### Inventory (measured at HEAD `f37701cc`)
