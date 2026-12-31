@@ -29,7 +29,7 @@ enum StartupContentPrefetcher {
     /// Most screens read the library list as they appear; reuse a result this
     /// fresh instead of repeating the request at launch.
     private static let userLibraries = SharedFetch<LibrariesResponse>(reuseWindow: .seconds(15))
-    private static var librarySections: [Int: SharedFetch<APIv2LibrarySectionsRead>] = [:]
+    private static var librarySections: [Int: SharedFetch<KyroLibrarySectionsPage>] = [:]
     private static var browseFirstPages: [String: SharedFetch<KyroCatalogListPage>] = [:]
     #if os(tvOS)
     /// One bounded cold-start warmup for the Series library the top-level tab
@@ -407,7 +407,7 @@ enum StartupContentPrefetcher {
 
     static func prefetchLibrarySections(libraryId: Int) {
         Task {
-            _ = try? await fetchLibrarySectionsRead(libraryId: libraryId)
+            _ = try? await fetchLibrarySectionsPage(libraryId: libraryId)
         }
     }
 
@@ -429,10 +429,10 @@ enum StartupContentPrefetcher {
                 }
             }
 
-            guard let read = try? await fetchLibrarySectionsRead(libraryId: libraryId),
+            guard let page = try? await fetchLibrarySectionsPage(libraryId: libraryId),
                   !Task.isCancelled,
                   profileScopedGeneration == generation,
-                  let item = firstSeriesItem(in: read.response.sections.map(SiloDomainMapping.homeRow(from:))) else { return }
+                  let item = firstSeriesItem(in: page.rows) else { return }
 
             let key = CacheKey.itemDetail(item.contentId)
             if let _: ItemDetail = ResponseCache.shared.get(key) { return }
@@ -486,15 +486,15 @@ enum StartupContentPrefetcher {
 
     /// Library shelves as Kyro rows plus the wire auth handle for owner checks.
     static func fetchLibraryRows(libraryId: Int) async throws -> (rows: [KyroHomeRow], auth: CapturedOrdinaryRequestAuth) {
-        let read = try await fetchLibrarySectionsRead(libraryId: libraryId)
-        return (read.response.sections.map(SiloDomainMapping.homeRow(from:)), read.auth)
+        let page = try await fetchLibrarySectionsPage(libraryId: libraryId)
+        return (page.rows, page.auth)
     }
 
-    /// Share the in-flight fetch while retaining its owner for follow-up section paging.
-    static func fetchLibrarySectionsRead(libraryId: Int) async throws -> APIv2LibrarySectionsRead {
+    /// Share the in-flight library shelves fetch (Kyro rows; wire map at adapter).
+    static func fetchLibrarySectionsPage(libraryId: Int) async throws -> KyroLibrarySectionsPage {
         let generation = profileScopedGeneration
         let flight = librarySections[libraryId] ?? {
-            let flight = SharedFetch<APIv2LibrarySectionsRead>()
+            let flight = SharedFetch<KyroLibrarySectionsPage>()
             librarySections[libraryId] = flight
             return flight
         }()
@@ -508,27 +508,26 @@ enum StartupContentPrefetcher {
             isOriginator: !flight.isInFlight
         )
         #endif
-        let task = flight.join { try await MediaServerGate.librarySections(libraryId: libraryId) }
+        let task = flight.join { try await MediaServerGate.libraryRows(libraryId: libraryId) }
         let writeToken = flight.writeToken
         do {
-            let read = try await task.value
+            let page = try await task.value
             // Sections belong to the profile they were fetched for. Never
             // cache or show them once the session acts as someone else.
-            let isCurrentOwner = await MediaServerGate.isCurrentOwner(read.auth)
+            let isCurrentOwner = await MediaServerGate.isCurrentOwner(page.auth)
             try validateProfileScopedGeneration(generation)
             guard isCurrentOwner else { throw HTTPError.requestIdentityChanged }
             flight.finish(task, value: nil)
             #if os(iOS) || os(tvOS)
             probe.finish(error: nil)
             #endif
-            let rows = read.response.sections.map(SiloDomainMapping.homeRow(from:))
             ResponseCache.shared.set(
-                KyroHomeDocument(rows: rows),
+                KyroHomeDocument(rows: page.rows),
                 for: CacheKey.librarySections(libraryId),
                 fetchedAt: writeToken
             )
-            prefetchSectionArtwork(for: rows, maxCount: maxSectionArtworkURLs)
-            return read
+            prefetchSectionArtwork(for: page.rows, maxCount: maxSectionArtworkURLs)
+            return page
         } catch {
             flight.finish(task, value: nil)
             #if os(iOS) || os(tvOS)

@@ -52,8 +52,8 @@ protocol MediaServerClient: Actor {
     /// First / next catalog list page (browse, history, person, collection, …).
     func catalogPageDocument(_ query: APIv2CatalogQuery) async throws -> KyroCatalogListPage
     func nextCatalogPageDocument(_ continuation: APIv2CatalogContinuation) async throws -> KyroCatalogListPage
-    /// Library shelf document (`APIv2LibrarySectionsRead`).
-    func librarySectionsDocument(libraryId: Int) async throws -> APIv2LibrarySectionsRead
+    /// Library shelves as Kyro rows (adapter maps wire `APIv2LibrarySectionsRead`).
+    func libraryRows(libraryId: Int) async throws -> KyroLibrarySectionsPage
     /// Library Collections tab document.
     func libraryCollectionsDocument(libraryId: Int) async throws -> LibraryCollectionsResponse
     /// Personal collections list document.
@@ -314,7 +314,7 @@ actor UnsupportedMediaServerClient: MediaServerClient {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
-    func librarySectionsDocument(libraryId: Int) async throws -> APIv2LibrarySectionsRead {
+    func libraryRows(libraryId: Int) async throws -> KyroLibrarySectionsPage {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 

@@ -742,6 +742,13 @@ struct KyroCatalogListPage: Sendable {
     }
 }
 
+/// Library shelf rows plus the wire auth handle for owner checks during refill.
+/// Maps at the adapter; wire `APIv2LibrarySectionsRead` stays transport-only.
+struct KyroLibrarySectionsPage: Sendable {
+    var rows: [KyroHomeRow]
+    var auth: CapturedOrdinaryRequestAuth
+}
+
 struct KyroAuthSession: Hashable, Sendable, Codable {
     var serverURL: String
     var serverKind: MediaServerKind

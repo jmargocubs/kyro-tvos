@@ -155,9 +155,18 @@ enum MediaServerGate {
         try await client.nextCatalogPageDocument(continuation)
     }
 
+    /// Library shelves as Kyro rows; adapter maps wire sections document.
     @MainActor
-    static func librarySections(libraryId: Int) async throws -> APIv2LibrarySectionsRead {
-        try await client.librarySectionsDocument(libraryId: libraryId)
+    static func libraryRows(libraryId: Int) async throws -> KyroLibrarySectionsPage {
+        try await client.libraryRows(libraryId: libraryId)
+    }
+
+    /// Transitional detail mapped to Kyro at the gate (cache/transport still `ItemDetail`).
+    @MainActor
+    static func kyroItemDetail(contentId: String, libraryId: Int? = nil) async throws -> KyroItemDetail {
+        SiloDomainMapping.itemDetail(
+            from: try await client.itemDetailDocument(contentId: contentId, libraryId: libraryId)
+        )
     }
 
     /// Transitional library Collections tab via clean-room transport.
