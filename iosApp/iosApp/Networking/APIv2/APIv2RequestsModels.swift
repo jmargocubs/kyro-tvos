@@ -6,6 +6,7 @@ import Foundation
 /// page. The server omits `page` because the collection is bounded.
 struct APIv2DiscoverSectionCollection: Decodable {
     let items: [RequestDiscoverySection]
+    let rowOrder: [RequestDiscoverRowRef]?
 }
 
 /// `GET /api/v2/requests/mine` page. `page` is absent only on a bounded

@@ -1457,7 +1457,10 @@ actor SiloCatalogTransport {
         let collection: APIv2DiscoverSectionCollection = try await requestsCall(
             "GET", path: "/api/v2/requests/discover", expected: 200
         )
-        return RequestDiscoverLayout(sections: collection.items, rowOrder: collection.rowOrder ?? [])
+        return RequestDiscoverLayout(
+            sections: collection.items,
+            rowOrder: collection.rowOrder ?? []
+        )
     }
 
     func requestsDiscoverRow(key: String, page: Int) async throws -> RequestDiscoverySection {

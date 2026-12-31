@@ -182,6 +182,22 @@ struct RequestDiscoverySection: Codable, Identifiable {
     var id: String { key }
 }
 
+/// Discover layout wrapper (sections + optional row order). tvOS hub uses
+/// `sections` via `RequestCarouselMerge`; row order is iOS see-all parity.
+struct RequestDiscoverRowRef: Codable, Hashable {
+    let key: String
+    /// `tmdb_chart`, `tmdb_discover`, `tmdb_list` or `mdblist` for a row of
+    /// titles; `studios`, `networks` or `genres` for a brand row the apps do
+    /// not draw. The server may add more.
+    let type: String
+    let title: String
+}
+
+struct RequestDiscoverLayout {
+    let sections: [RequestDiscoverySection]
+    let rowOrder: [RequestDiscoverRowRef]
+}
+
 // MARK: - Detail
 
 /// Full TMDB detail for a requestable title, annotated like `RequestMediaResult`.
