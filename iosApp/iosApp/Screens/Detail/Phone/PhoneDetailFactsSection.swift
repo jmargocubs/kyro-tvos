@@ -7,7 +7,7 @@ import SwiftUI
 /// dates) — but laid out as a phone-friendly inset list with thin
 /// dividers and tight rows.
 struct PhoneDetailFactsSection: View {
-    let detail: ItemDetail
+    let detail: KyroItemDetail
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The label column grows with its text so "FIRST AIRED" and "NARRATORS"
@@ -68,7 +68,7 @@ struct PhoneDetailFactsSection: View {
 #endif
 
 struct DetailFacts {
-    let detail: ItemDetail
+    let detail: KyroItemDetail
     private let maxCreditNames = 3
 
     struct Fact {

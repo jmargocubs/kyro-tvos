@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Resolves legacy catalog links without pushing an intermediate detail page.
 struct SeriesDetailResolutionView: View {
-    let detail: ItemDetail
+    let detail: KyroItemDetail
     let onResolve: ((SeriesDetailContext) -> Void)?
     let onRetry: () -> Void
 

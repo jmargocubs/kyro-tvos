@@ -16,7 +16,7 @@ enum PlaybackResumePoint {
 /// Pure, SwiftUI-free progress/timeline decisions for the audiobook detail
 /// screens. `AudiobookPlaybackContext` already stitches parts and chapters
 /// onto one whole-book timeline; this enum layers the pure "where am I"
-/// rules on top so they can be unit tested without an `ItemDetail` fixture.
+/// rules on top so they can be unit tested without a detail fixture.
 ///
 /// Both the tvOS page (`TVAudiobookViewModel`) and the phone/iPad/Mac page
 /// (`BookDetailPresentation`) route Resume / Play Again through these rules.

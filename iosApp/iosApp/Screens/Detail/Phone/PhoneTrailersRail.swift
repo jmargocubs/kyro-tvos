@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Horizontal rail of trailer / extra cards for the phone detail pages.
 ///
-/// Pure presentation: the entries arrive with the `ItemDetail` the page
+/// Pure presentation: the entries arrive with the `KyroItemDetail` the page
 /// already loaded (`TrailerRail.entries` owns the merge and filter rules)
 /// and every tap is handed straight back to the caller. The section header
 /// lives in here so an item with no trailers renders nothing at all rather

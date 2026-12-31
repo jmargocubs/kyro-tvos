@@ -9,11 +9,11 @@ enum TVAudiobookStyle {
 }
 
 /// Derives everything the Lounge screen, chapter picker, and info screen need
-/// from an `ItemDetail`, in one place. It reuses `AudiobookPlaybackContext`
+/// from a `KyroItemDetail`, in one place. It reuses `AudiobookPlaybackContext`
 /// for the stitched timeline and `AudiobookProgress` for the pure decisions,
 /// so the three views stay consistent and carry no timeline math of their own.
 struct TVAudiobookViewModel {
-    let detail: ItemDetail
+    let detail: KyroItemDetail
 
     /// Stitched at init: `AudiobookPlaybackContext(detail:)` walks every part
     /// and chapter, so computing it per property access would make nearly the
@@ -25,7 +25,7 @@ struct TVAudiobookViewModel {
     let parts: [FileVersion]
 
     @MainActor
-    init(detail: ItemDetail) {
+    init(detail: KyroItemDetail) {
         self.detail = detail
         let timeline = Timeline.resolve(for: detail)
         self.context = timeline.context
@@ -47,7 +47,7 @@ struct TVAudiobookViewModel {
         @MainActor private static var last: Timeline?
 
         @MainActor
-        static func resolve(for detail: ItemDetail) -> Timeline {
+        static func resolve(for detail: KyroItemDetail) -> Timeline {
             if let last,
                last.contentId == detail.contentId,
                last.totalDurationSeconds == detail.audiobook?.totalDurationSeconds,

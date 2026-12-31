@@ -771,7 +771,7 @@ private struct ItemDetailPhoneContent: View {
     /// True when the loaded detail is a movie or episode leaf, whose primary
     /// item maps to a single playback request. Series, season, and audiobook
     /// containers have no single "this item" to cast.
-    private func isDirectlyPlayable(_ detail: ItemDetail) -> Bool {
+    private func isDirectlyPlayable(_ detail: KyroItemDetail) -> Bool {
         !detail.isAudiobook && detail.type != "season" && detail.type != "series"
     }
 
@@ -787,7 +787,7 @@ private struct ItemDetailPhoneContent: View {
     #endif
 
     @ViewBuilder
-    private func content(for detail: ItemDetail) -> some View {
+    private func content(for detail: KyroItemDetail) -> some View {
         if detail.isAudiobook {
             AudiobookDetailContent(
                 detail: detail,
@@ -1021,7 +1021,7 @@ private struct ItemDetailPhoneContent: View {
         presentPlayerFromDetail(contentId: contentId, startFromBeginning: true, resumePosition: nil)
     }
 
-    private func playbackFileId(for detail: ItemDetail) -> Int? {
+    private func playbackFileId(for detail: KyroItemDetail) -> Int? {
         if let preferredVersionFileId {
             return preferredVersionFileId
         }
@@ -1055,7 +1055,7 @@ private struct ItemDetailPhoneContent: View {
         }
     }
 
-    private func effectiveVersion(for detail: ItemDetail, versionFileId: Int?) -> FileVersion? {
+    private func effectiveVersion(for detail: KyroItemDetail, versionFileId: Int?) -> FileVersion? {
         DetailVersionSelection.displayVersion(
             versions: detail.versions ?? [],
             selectedFileId: versionFileId,
@@ -1075,7 +1075,7 @@ private struct ItemDetailPhoneContent: View {
     }
 
     private func sanitizedAudioTrackIndex(
-        for detail: ItemDetail,
+        for detail: KyroItemDetail,
         versionFileId: Int?,
         candidate: Int?
     ) -> Int? {
@@ -1101,7 +1101,7 @@ private struct ItemDetailPhoneContent: View {
     }
 
     private func sanitizedSubtitleTrackIndex(
-        for detail: ItemDetail,
+        for detail: KyroItemDetail,
         versionFileId: Int?,
         candidate: Int?
     ) -> Int? {
@@ -1184,7 +1184,7 @@ private struct ItemDetailPhoneContent: View {
         seedSubtitleOverrideIfNeeded()
     }
 
-    private func prefKey(for detail: ItemDetail) -> String? {
+    private func prefKey(for detail: KyroItemDetail) -> String? {
         TrackSelectionPersistence.prefKey(seriesId: detail.seriesId, contentId: detail.contentId)
     }
 
@@ -1227,7 +1227,7 @@ private struct ItemDetailPhoneContent: View {
         TrackSelectionPersistence.saveSubtitle(prefKey: prefKey, request: request)
     }
 
-    private func nextUpEpisode(for detail: ItemDetail) -> EpisodeListItem? {
+    private func nextUpEpisode(for detail: KyroItemDetail) -> EpisodeListItem? {
         guard detail.type == "series" else { return nil }
         return viewModel.episodes.preferredResumeEpisode()
     }
@@ -1249,7 +1249,7 @@ private struct ItemDetailPhoneContent: View {
 
     /// The Series page's active episode: the user's card selection, else the
     /// in-progress episode, else the first unwatched one.
-    private func playbackEpisode(for detail: ItemDetail) -> EpisodeListItem? {
+    private func playbackEpisode(for detail: KyroItemDetail) -> EpisodeListItem? {
         if detail.type == "series",
            let selectedSeriesEpisodeId,
            let selected = viewModel.episodes.first(where: {
@@ -1260,7 +1260,7 @@ private struct ItemDetailPhoneContent: View {
         return nextUpEpisode(for: detail)
     }
 
-    private func loadNextUpWatchDetail(for detail: ItemDetail) async {
+    private func loadNextUpWatchDetail(for detail: KyroItemDetail) async {
         didClearNextUpSubtitleOverride = false
         guard let nextUp = playbackEpisode(for: detail) else {
             nextUpWatchDetail = nil
@@ -1338,7 +1338,7 @@ private struct ItemDetailPhoneContent: View {
         router.navigate(to: .itemDetail(contentId: contentId))
     }
 
-    private func translationView(for detail: ItemDetail) -> DescriptionTranslationView {
+    private func translationView(for detail: KyroItemDetail) -> DescriptionTranslationView {
         DescriptionTranslationView(viewModel: viewModel)
     }
 

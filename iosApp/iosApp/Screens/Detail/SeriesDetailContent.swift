@@ -8,7 +8,7 @@ import SwiftUI
 /// Mirrors `TVSeriesDetailView` semantically — same hero metadata, same
 /// next-up Play action, same horizontal episode rail — sized for touch.
 struct SeriesDetailContent<BelowOverview: View>: View {
-    let detail: ItemDetail
+    let detail: KyroItemDetail
     let isFavorite: Bool
     let inWatchlist: Bool
     let isWatched: Bool

@@ -11,7 +11,7 @@ import SwiftUI
 ///
 /// tvOS keeps its own audiobook page, `TVAudiobookDetailView`.
 struct AudiobookDetailContent<BelowOverview: View>: View {
-    let detail: ItemDetail
+    let detail: KyroItemDetail
     var libraryId: Int? = nil
     let isFavorite: Bool
     let inWatchlist: Bool

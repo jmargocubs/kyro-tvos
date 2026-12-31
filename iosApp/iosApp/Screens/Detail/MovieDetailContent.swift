@@ -4,7 +4,7 @@ import SwiftUI
 /// Phone movie detail: artwork hero, then cast, trailers, Details and More
 /// Like This. Mirrors TVMovieDetailView's metadata and actions, sized for touch.
 struct MovieDetailContent<BelowOverview: View>: View {
-    let detail: ItemDetail
+    let detail: KyroItemDetail
     let isFavorite: Bool
     let inWatchlist: Bool
     let isWatched: Bool

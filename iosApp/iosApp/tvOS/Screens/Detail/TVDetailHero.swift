@@ -634,7 +634,7 @@ enum TVHeroFactToken: Hashable {
 enum TVHeroMetadata {
     // Source row (type · genres)
 
-    static func movieSourceTokens(from detail: ItemDetail) -> [String] {
+    static func movieSourceTokens(from detail: KyroItemDetail) -> [String] {
         if detail.type == "episode" {
             if let label = episodeNumberLabel(from: detail) {
                 return [label]
@@ -648,8 +648,8 @@ enum TVHeroMetadata {
     }
 
     /// "Season 3 · Episode 8" (or "Specials · Episode 5" / "Episode 5")
-    /// for an episode `ItemDetail`.
-    private static func episodeNumberLabel(from detail: ItemDetail) -> String? {
+    /// for an episode `KyroItemDetail`.
+    private static func episodeNumberLabel(from detail: KyroItemDetail) -> String? {
         let seasonPart: String?
         if let season = detail.seasonNumber {
             seasonPart = season == 0 ? "Specials" : "Season \(season)"
@@ -666,14 +666,14 @@ enum TVHeroMetadata {
         }
     }
 
-    static func seriesSourceTokens(from detail: ItemDetail) -> [String] {
+    static func seriesSourceTokens(from detail: KyroItemDetail) -> [String] {
         if let genres = detail.genres, !genres.isEmpty {
             return [genres.prefix(2).joined(separator: ", ")]
         }
         return []
     }
 
-    static func contentRatingChip(from detail: ItemDetail) -> String? {
+    static func contentRatingChip(from detail: KyroItemDetail) -> String? {
         guard let rating = detail.contentRating?
             .trimmingCharacters(in: .whitespaces), !rating.isEmpty
         else { return nil }
@@ -682,7 +682,7 @@ enum TVHeroMetadata {
 
     // Movie/episode year or air date and runtime; series year and season count.
 
-    static func movieFactsLine(from detail: ItemDetail, version selectedVersion: FileVersion? = nil) -> [TVHeroFactToken] {
+    static func movieFactsLine(from detail: KyroItemDetail, version selectedVersion: FileVersion? = nil) -> [TVHeroFactToken] {
         var tokens: [TVHeroFactToken] = []
         if detail.type == "episode",
            let airDate = DetailDateFormatting.abbreviatedDate(detail.airDate) {
@@ -699,7 +699,7 @@ enum TVHeroMetadata {
 
     /// `seasons` is the season list the page loaded from the library; the
     /// count stays off the line until it arrives.
-    static func seriesFactsLine(from detail: ItemDetail, seasons: [Season]) -> [TVHeroFactToken] {
+    static func seriesFactsLine(from detail: KyroItemDetail, seasons: [Season]) -> [TVHeroFactToken] {
         var tokens: [TVHeroFactToken] = []
         if let year = detail.year, year > 0 {
             tokens.append(.text(String(year)))
@@ -713,7 +713,7 @@ enum TVHeroMetadata {
 
     static func seriesEpisodeFactsLine(
         episode: EpisodeListItem,
-        playbackDetail: ItemDetail?,
+        playbackDetail: KyroItemDetail?,
         selectedVersion: FileVersion?
     ) -> [TVHeroFactToken] {
         var tokens: [TVHeroFactToken] = []
@@ -731,7 +731,7 @@ enum TVHeroMetadata {
 
     // Starring (first 3 cast names)
 
-    static func starringText(from detail: ItemDetail) -> String? {
+    static func starringText(from detail: KyroItemDetail) -> String? {
         if detail.type == "movie" {
             let directors = detail.crew?
                 .filter { $0.job?.caseInsensitiveCompare("Director") == .orderedSame }

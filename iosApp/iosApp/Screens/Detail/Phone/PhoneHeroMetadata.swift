@@ -10,14 +10,14 @@ enum PhoneHeroFactToken: Hashable {
 }
 
 /// Builds the eyebrow / source / facts / starring strings shown by the
-/// phone hero from an `ItemDetail`. Mirrors `TVHeroMetadata` — the same
+/// phone hero from a `KyroItemDetail`. Mirrors `TVHeroMetadata` — the same
 /// editorial logic, just exposed under an iOS-only namespace so the
 /// tvOS surface doesn't leak across.
 enum PhoneHeroMetadata {
 
     // MARK: - Source row
 
-    static func movieSourceTokens(from detail: ItemDetail) -> [String] {
+    static func movieSourceTokens(from detail: KyroItemDetail) -> [String] {
         if detail.type == "episode" {
             var tokens: [String] = []
             if let label = episodeNumberLabel(from: detail) { tokens.append(label) }
@@ -32,14 +32,14 @@ enum PhoneHeroMetadata {
         return []
     }
 
-    static func seriesSourceTokens(from detail: ItemDetail) -> [String] {
+    static func seriesSourceTokens(from detail: KyroItemDetail) -> [String] {
         if let genres = detail.genres, !genres.isEmpty {
             return [genres.prefix(2).joined(separator: ", ")]
         }
         return []
     }
 
-    static func contentRatingChip(from detail: ItemDetail) -> String? {
+    static func contentRatingChip(from detail: KyroItemDetail) -> String? {
         guard let rating = detail.contentRating?
             .trimmingCharacters(in: .whitespaces), !rating.isEmpty
         else { return nil }
@@ -48,7 +48,7 @@ enum PhoneHeroMetadata {
 
     // MARK: - Facts row
 
-    static func movieFactsLine(from detail: ItemDetail, version selectedVersion: FileVersion? = nil) -> [PhoneHeroFactToken] {
+    static func movieFactsLine(from detail: KyroItemDetail, version selectedVersion: FileVersion? = nil) -> [PhoneHeroFactToken] {
         var tokens: [PhoneHeroFactToken] = []
         if detail.type == "episode",
            let airDate = DetailDateFormatting.abbreviatedDate(detail.airDate) {
@@ -66,7 +66,7 @@ enum PhoneHeroMetadata {
 
     /// `seasons` is the season list the page loaded from the library; the
     /// count stays off the line until it arrives.
-    static func seriesFactsLine(from detail: ItemDetail, seasons: [Season]) -> [PhoneHeroFactToken] {
+    static func seriesFactsLine(from detail: KyroItemDetail, seasons: [Season]) -> [PhoneHeroFactToken] {
         var tokens: [PhoneHeroFactToken] = []
         if let year = detail.year, year > 0 { tokens.append(.text(String(year))) }
         let count = seasons.librarySeasonCount
@@ -79,7 +79,7 @@ enum PhoneHeroMetadata {
 
     // MARK: - Eyebrow
 
-    static func eyebrow(from detail: ItemDetail) -> String? {
+    static func eyebrow(from detail: KyroItemDetail) -> String? {
         if detail.type == "episode" {
             if let seriesTitle = detail.seriesTitle?
                 .trimmingCharacters(in: .whitespaces), !seriesTitle.isEmpty {
@@ -107,7 +107,7 @@ enum PhoneHeroMetadata {
 
     // MARK: - Credits
 
-    static func creditText(from detail: ItemDetail) -> String? {
+    static func creditText(from detail: KyroItemDetail) -> String? {
         if detail.type == "movie" {
             let directors = detail.crew?
                 .filter { $0.job?.caseInsensitiveCompare("Director") == .orderedSame }
@@ -141,7 +141,7 @@ enum PhoneHeroMetadata {
 
     // MARK: - Helpers
 
-    private static func episodeNumberLabel(from detail: ItemDetail) -> String? {
+    private static func episodeNumberLabel(from detail: KyroItemDetail) -> String? {
         let seasonPart: String?
         if let season = detail.seasonNumber {
             seasonPart = season == 0 ? "Specials" : "Season \(season)"
@@ -158,7 +158,7 @@ enum PhoneHeroMetadata {
         }
     }
 
-    private static func qualityTokens(from detail: ItemDetail, version selectedVersion: FileVersion? = nil) -> [PhoneHeroFactToken] {
+    private static func qualityTokens(from detail: KyroItemDetail, version selectedVersion: FileVersion? = nil) -> [PhoneHeroFactToken] {
         guard let version = selectedVersion ?? preferredVersion(from: detail) else { return [] }
         var tokens: [PhoneHeroFactToken] = []
         if let res = resolutionLabel(version.resolution) { tokens.append(.chip(res)) }
@@ -170,7 +170,7 @@ enum PhoneHeroMetadata {
         return tokens
     }
 
-    private static func preferredVersion(from detail: ItemDetail) -> FileVersion? {
+    private static func preferredVersion(from detail: KyroItemDetail) -> FileVersion? {
         guard let versions = detail.versions, !versions.isEmpty else { return nil }
         if let lastId = detail.userData?.lastFileId,
            let lastVersion = versions.first(where: { $0.fileId == lastId }) {

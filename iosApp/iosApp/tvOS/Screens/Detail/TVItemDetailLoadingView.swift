@@ -1,7 +1,7 @@
 #if os(tvOS)
 import SwiftUI
 
-/// Passive first frame for an item route whose authoritative `ItemDetail` has
+/// Passive first frame for an item route whose authoritative `KyroItemDetail` has
 /// not arrived yet. Card routes can brand the frame from their lightweight
 /// route seed; ID-only deep links and cold trailer restores use the same fixed
 /// geometry with quiet placeholders. Nothing here participates in focus — the

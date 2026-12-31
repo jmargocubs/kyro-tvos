@@ -27,7 +27,7 @@ struct TVItemDetailView: View {
     /// the selector must stop feeding it to the "Auto: …" preview.
     @State private var didClearSubtitleOverride = false
     @State private var didClearNextUpSubtitleOverride = false
-    @State private var nextUpPlaybackDetail: ItemDetail?
+    @State private var nextUpPlaybackDetail: KyroItemDetail?
     /// The next-up episode's catalog item. The hero reads its ratings when
     /// the playback details for that episode could not be loaded.
     /// Series owns one in-place episode selection. `nil` means the series
@@ -227,7 +227,7 @@ struct TVItemDetailView: View {
 
     /// Merged rail for the detail on screen. Remote entries are dropped
     /// when the YouTube app isn't available (see `allowRemoteTrailers`).
-    private func trailerEntries(for detail: ItemDetail) -> [TrailerRailEntry] {
+    private func trailerEntries(for detail: KyroItemDetail) -> [TrailerRailEntry] {
         TrailerRail.entries(
             videos: detail.videos,
             extras: detail.extras,
@@ -265,7 +265,7 @@ struct TVItemDetailView: View {
     }
 
     @ViewBuilder
-    private func content(for detail: ItemDetail) -> some View {
+    private func content(for detail: KyroItemDetail) -> some View {
         if detail.isAudiobook {
             TVAudiobookDetailView(
                 detail: detail,
@@ -578,7 +578,7 @@ struct TVItemDetailView: View {
         return { viewModel.translateDescriptions() }
     }
 
-    private func playbackFileId(for detail: ItemDetail) -> Int? {
+    private func playbackFileId(for detail: KyroItemDetail) -> Int? {
         if let preferredVersionFileId {
             return preferredVersionFileId
         }
@@ -642,7 +642,7 @@ struct TVItemDetailView: View {
         }
     }
 
-    private func effectiveVersion(for detail: ItemDetail, versionFileId: Int?) -> FileVersion? {
+    private func effectiveVersion(for detail: KyroItemDetail, versionFileId: Int?) -> FileVersion? {
         DetailVersionSelection.displayVersion(
             versions: detail.versions ?? [],
             selectedFileId: versionFileId,
@@ -651,13 +651,13 @@ struct TVItemDetailView: View {
         )
     }
 
-    private func effectiveVersion(for detail: ItemDetail?, versionFileId: Int?) -> FileVersion? {
+    private func effectiveVersion(for detail: KyroItemDetail?, versionFileId: Int?) -> FileVersion? {
         guard let detail else { return nil }
         return effectiveVersion(for: detail, versionFileId: versionFileId)
     }
 
     private func sanitizedAudioTrackIndex(
-        for detail: ItemDetail,
+        for detail: KyroItemDetail,
         versionFileId: Int?,
         candidate: Int?
     ) -> Int? {
@@ -670,7 +670,7 @@ struct TVItemDetailView: View {
     }
 
     private func sanitizedSubtitleTrackIndex(
-        for detail: ItemDetail,
+        for detail: KyroItemDetail,
         versionFileId: Int?,
         candidate: Int?
     ) -> Int? {
@@ -684,7 +684,7 @@ struct TVItemDetailView: View {
     }
 
     private func sanitizedAudioTrackIndex(
-        for detail: ItemDetail?,
+        for detail: KyroItemDetail?,
         versionFileId: Int?,
         candidate: Int?
     ) -> Int? {
@@ -693,7 +693,7 @@ struct TVItemDetailView: View {
     }
 
     private func sanitizedSubtitleTrackIndex(
-        for detail: ItemDetail?,
+        for detail: KyroItemDetail?,
         versionFileId: Int?,
         candidate: Int?
     ) -> Int? {
@@ -732,7 +732,7 @@ struct TVItemDetailView: View {
         )
     }
 
-    private func prefKey(for detail: ItemDetail?) -> String? {
+    private func prefKey(for detail: KyroItemDetail?) -> String? {
         TrackSelectionPersistence.prefKey(seriesId: detail?.seriesId, contentId: detail?.contentId)
     }
 
@@ -771,7 +771,7 @@ struct TVItemDetailView: View {
         TrackSelectionPersistence.saveSubtitle(prefKey: prefKey, request: request)
     }
 
-    private func seriesNextUpEpisode(for detail: ItemDetail) -> EpisodeListItem? {
+    private func seriesNextUpEpisode(for detail: KyroItemDetail) -> EpisodeListItem? {
         guard detail.type == "series" else { return nil }
         if let activeSeriesEpisodeContentId,
            let active = viewModel.seriesEpisodeWindow.episodes.first(where: {
@@ -782,11 +782,11 @@ struct TVItemDetailView: View {
         return viewModel.episodes.preferredResumeEpisode()
     }
 
-    private func seriesNextUpEpisodeContentId(for detail: ItemDetail) -> String? {
+    private func seriesNextUpEpisodeContentId(for detail: KyroItemDetail) -> String? {
         seriesNextUpEpisode(for: detail)?.contentId
     }
 
-    private func loadSeriesNextUpPlaybackDetail(for detail: ItemDetail) async {
+    private func loadSeriesNextUpPlaybackDetail(for detail: KyroItemDetail) async {
         guard let nextUp = seriesNextUpEpisode(for: detail) else {
             nextUpPlaybackDetail = nil
             preferredNextUpFileId = nil
@@ -796,9 +796,10 @@ struct TVItemDetailView: View {
             return
         }
 
-        let cached: ItemDetail? = ResponseCache.shared.get(
+        let cachedDocument: ItemDetail? = ResponseCache.shared.get(
             CacheKey.itemDetail(nextUp.contentId, libraryId: libraryId)
         )
+        let cached = cachedDocument.map(SiloDomainMapping.itemDetail(from:))
         let usableCached = cached?.versions?.isEmpty == false ? cached : nil
         nextUpPlaybackDetail = usableCached
         preferredNextUpFileId = nil
@@ -826,14 +827,22 @@ struct TVItemDetailView: View {
                 contentId: nextUp.contentId,
                 libraryId: libraryId
             )
-            let item = try await MetadataRequestPool.shared.itemDetail(contentId: nextUp.contentId, libraryId: libraryId)
+            let item = SiloDomainMapping.itemDetail(
+                from: try await MetadataRequestPool.shared.itemDetail(
+                    contentId: nextUp.contentId,
+                    libraryId: libraryId
+                )
+            )
             guard !Task.isCancelled else { return }
             let watch = await watchDetail
             let enriched = applyingPlaybackMetadata(watch, to: item, contentId: nextUp.contentId)
             guard !Task.isCancelled else { return }
-            let resolved: ItemDetail?
+            let resolved: KyroItemDetail?
             if let enriched, enriched.versions?.isEmpty == false {
-                ResponseCache.shared.set(enriched, for: CacheKey.itemDetail(nextUp.contentId, libraryId: libraryId))
+                ResponseCache.shared.set(
+                    SiloDomainMapping.itemDetailDocument(from: enriched),
+                    for: CacheKey.itemDetail(nextUp.contentId, libraryId: libraryId)
+                )
                 resolved = enriched
             } else if let usableCached {
                 resolved = usableCached
@@ -885,22 +894,24 @@ struct TVItemDetailView: View {
         for neighborIndex in neighborIndices {
             guard !Task.isCancelled else { return }
             let neighbor = episodes[neighborIndex]
-            let cached: ItemDetail? = ResponseCache.shared.get(
+            let cachedDocument: ItemDetail? = ResponseCache.shared.get(
                 CacheKey.itemDetail(neighbor.contentId, libraryId: libraryId)
             )
+            let cached = cachedDocument.map(SiloDomainMapping.itemDetail(from:))
             if cached?.versions?.isEmpty == false { continue }
 
-            guard let item = try? await MetadataRequestPool.shared.itemDetail(
+            guard let document = try? await MetadataRequestPool.shared.itemDetail(
                 contentId: neighbor.contentId,
                 libraryId: libraryId
             ), !Task.isCancelled else { continue }
+            let item = SiloDomainMapping.itemDetail(from: document)
             guard let enriched = await enrichPlaybackMetadata(
                 for: item,
                 contentId: neighbor.contentId
             ), enriched.versions?.isEmpty == false else { continue }
             guard !Task.isCancelled else { return }
             ResponseCache.shared.set(
-                enriched,
+                SiloDomainMapping.itemDetailDocument(from: enriched),
                 for: CacheKey.itemDetail(neighbor.contentId, libraryId: libraryId)
             )
         }
@@ -909,7 +920,7 @@ struct TVItemDetailView: View {
     /// Load only the neighboring pages, walking through known empty seasons.
     /// Keep artwork warming to the cards beside each boundary, not every still
     /// in two potentially enormous seasons. The rail loads visible art lazily.
-    private func prefetchAdjacentSeriesSeasons(for detail: ItemDetail) async {
+    private func prefetchAdjacentSeriesSeasons(for detail: KyroItemDetail) async {
         guard detail.type == "series", let selected = viewModel.selectedSeason?.seasonNumber else { return }
         let order = SeriesEpisodeWindow.orderedSeasons(viewModel.seasons)
         guard let selectedIndex = order.firstIndex(where: { $0.seasonNumber == selected }) else { return }
@@ -926,7 +937,7 @@ struct TVItemDetailView: View {
     }
 
     private func prefetchSeriesSeasonNeighbor(
-        direction: Int, order: [Season], selectedIndex: Int, detail: ItemDetail
+        direction: Int, order: [Season], selectedIndex: Int, detail: KyroItemDetail
     ) async {
         let selected = order[selectedIndex].seasonNumber
         var index = selectedIndex + direction
@@ -981,7 +992,7 @@ struct TVItemDetailView: View {
         }
     }
 
-    private func enrichPlaybackMetadata(for item: ItemDetail, contentId: String) async -> ItemDetail? {
+    private func enrichPlaybackMetadata(for item: KyroItemDetail, contentId: String) async -> KyroItemDetail? {
         guard item.type != "series" else { return item }
         let watchDetail = try? await MetadataRequestPool.shared.watchDetail(contentId: contentId, libraryId: libraryId)
         return applyingPlaybackMetadata(watchDetail, to: item, contentId: contentId)
@@ -991,80 +1002,13 @@ struct TVItemDetailView: View {
     /// watch request failed. Series items need no playback fields.
     private func applyingPlaybackMetadata(
         _ watchDetail: WatchDetail?,
-        to item: ItemDetail,
+        to item: KyroItemDetail,
         contentId: String
-    ) -> ItemDetail? {
+    ) -> KyroItemDetail? {
         guard item.type != "series" else { return item }
         guard let watchDetail else { return nil }
         ResponseCache.shared.set(watchDetail, for: CacheKey.itemWatchDetail(contentId, libraryId: libraryId))
-        return ItemDetail(
-            contentId: item.contentId,
-            type: item.type,
-            status: item.status,
-            title: item.title,
-            sortTitle: item.sortTitle,
-            originalTitle: item.originalTitle,
-            originalLanguage: item.originalLanguage,
-            showStatus: item.showStatus,
-            year: item.year,
-            overview: item.overview,
-            tagline: item.tagline,
-            runtime: item.runtime,
-            contentRating: item.contentRating,
-            advisoryAge: item.advisoryAge,
-            advisorySource: item.advisorySource,
-            genres: item.genres,
-            ratingImdb: item.ratingImdb,
-            ratingTmdb: item.ratingTmdb,
-            ratingRtCritic: item.ratingRtCritic,
-            ratingRtAudience: item.ratingRtAudience,
-            ratings: item.ratings,
-            imdbId: item.imdbId,
-            tmdbId: item.tmdbId,
-            tvdbId: item.tvdbId,
-            cast: item.cast,
-            crew: item.crew,
-            studios: item.studios,
-            networks: item.networks,
-            countries: item.countries,
-            releaseDate: item.releaseDate,
-            firstAirDate: item.firstAirDate,
-            lastAirDate: item.lastAirDate,
-            posterIsEpisodeStill: item.posterIsEpisodeStill,
-            backdropIsEpisodeStill: item.backdropIsEpisodeStill,
-            posterUrl: item.posterUrl,
-            posterThumbhash: item.posterThumbhash,
-            backdropUrl: item.backdropUrl,
-            backdropThumbhash: item.backdropThumbhash,
-            logoUrl: item.logoUrl,
-            seasonCount: item.seasonCount,
-            seriesId: item.seriesId,
-            seriesTitle: item.seriesTitle,
-            seasonNumber: item.seasonNumber,
-            episodeNumber: item.episodeNumber,
-            episodeCount: item.episodeCount,
-            airDate: item.airDate,
-            isSpecials: item.isSpecials,
-            userData: item.userData,
-            versions: watchDetail.versions,
-            playbackVariants: item.playbackVariants,
-            subtitles: watchDetail.subtitles,
-            intro: watchDetail.intro,
-            credits: watchDetail.credits,
-            effectiveSubtitleMode: watchDetail.effectiveSubtitleMode,
-            effectiveShowForcedSubtitles: watchDetail.effectiveShowForcedSubtitles,
-            effectiveSubtitleTrackSignature: watchDetail.effectiveSubtitleTrackSignature,
-            overlaySummary: item.overlaySummary,
-            audiobook: item.audiobook,
-            pendingTranslationLanguage: item.pendingTranslationLanguage,
-            // Catalog-only fields: the watch detail knows nothing about
-            // them, so they must be carried across or the trailers rail
-            // would disappear the moment enrichment succeeds.
-            videos: item.videos,
-            extras: item.extras,
-            machineTranslatedFields: item.machineTranslatedFields,
-            themes: item.themes
-        )
+        return item.applyingPlaybackMetadata(watchDetail)
     }
 }
 

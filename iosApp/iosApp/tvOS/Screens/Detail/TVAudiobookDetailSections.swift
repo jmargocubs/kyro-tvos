@@ -10,13 +10,13 @@ import SwiftUI
 /// Focus: a vertical progression of native `focusSection` rows and rails;
 /// each rail lands d-pad entry on its first card (see `AudiobookCoverRail`).
 struct TVAudiobookDetailSections: View {
-    let detail: ItemDetail
+    let detail: KyroItemDetail
     let onNavigateToItem: (String) -> Void
 
     /// Whether the detail has anything to show below the fold. The parent
     /// skips the section block entirely when empty so a bare audiobook page
     /// stays a fixed single screen instead of scrolling into blank space.
-    static func hasContent(_ detail: ItemDetail) -> Bool {
+    static func hasContent(_ detail: KyroItemDetail) -> Bool {
         if let overview = detail.overview, !overview.isEmpty { return true }
         guard let audiobook = detail.audiobook else { return false }
         return !audiobook.otherNarrations.isEmpty

@@ -184,12 +184,14 @@ final class BookDetailPresentationTests: XCTestCase {
 
     // MARK: - Fixtures
 
-    private func audiobook(title: String, extra: String = "", audiobook: String = "") throws -> ItemDetail {
+    private func audiobook(title: String, extra: String = "", audiobook: String = "") throws -> KyroItemDetail {
         let json = """
         {\(extra)"content_id":"book","type":"audiobook","title":"\(title)","audiobook":{\(audiobook)}}
         """
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try decoder.decode(ItemDetail.self, from: Data(json.utf8))
+        return SiloDomainMapping.itemDetail(
+            from: try decoder.decode(ItemDetail.self, from: Data(json.utf8))
+        )
     }
 }

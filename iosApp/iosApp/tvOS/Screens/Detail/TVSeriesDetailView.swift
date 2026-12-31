@@ -7,7 +7,7 @@ import UIKit
 /// vertical episode list on the right and never scrolls, so Left and Right always cross between its
 /// halves. Resting on an episode makes it the one Play and the track menus act on; Select plays it.
 struct TVSeriesDetailView: View {
-    let detail: ItemDetail
+    let detail: KyroItemDetail
     let isFavorite: Bool
     let inWatchlist: Bool
     /// Whole-series state for More's series entry.
@@ -30,7 +30,7 @@ struct TVSeriesDetailView: View {
     let selectedNextUpFileId: Int?
     let selectedNextUpAudioTrackIndex: Int?
     let selectedNextUpSubtitleTrackIndex: Int?
-    let nextUpPlaybackDetail: ItemDetail?
+    let nextUpPlaybackDetail: KyroItemDetail?
     var nextUpSubtitleOverrideCleared = false
     let trailerEntries: [TrailerRailEntry]
     let onSelectTrailer: (TrailerRailEntry) -> Void
@@ -819,7 +819,7 @@ struct TVSeriesDetailView: View {
         displayedEpisode
     }
 
-    private var matchingPlaybackDetail: ItemDetail? {
+    private var matchingPlaybackDetail: KyroItemDetail? {
         guard let playbackEpisode,
               nextUpPlaybackDetail?.contentId == playbackEpisode.contentId else {
             return nil

@@ -37,11 +37,11 @@ enum BookDetailKind {
     var finishedLabel: String { "Finished" }
 }
 
-/// Pure, SwiftUI-free projection of an audiobook `ItemDetail` into the
+/// Pure, SwiftUI-free projection of an audiobook `KyroItemDetail` into the
 /// strings and decisions the shared detail hero needs. Kept separate from the
 /// view so the rules can be unit tested on every platform.
 struct BookDetailPresentation {
-    let detail: ItemDetail
+    let detail: KyroItemDetail
     /// The live "Finished" state from the detail view model. It wins over the
     /// payload's `played` flag so toggling Finished updates the Play label
     /// before the next detail reload.
@@ -126,7 +126,7 @@ struct BookDetailPresentation {
     /// Uses the larger of the server total and the stitched part lengths,
     /// as `AudiobookPlaybackContext` does, so a stale short total can't make
     /// a position in the last parts look finished.
-    static func totalDurationSeconds(of detail: ItemDetail) -> Double {
+    static func totalDurationSeconds(of detail: KyroItemDetail) -> Double {
         let partTotal = AudiobookPlaybackContext.audioParts(of: detail)
             .reduce(0) { $0 + AudiobookPlaybackContext.partDuration($1) }
         if let total = detail.audiobook?.totalDurationSeconds, total > 0 {

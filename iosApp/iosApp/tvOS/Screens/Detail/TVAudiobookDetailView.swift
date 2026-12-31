@@ -16,7 +16,7 @@ import SwiftUI
 /// geometry would otherwise pick the (higher) first control inconsistently.
 /// Below-fold rows/rails are ordinary vertical focus progression.
 struct TVAudiobookDetailView: View {
-    let detail: ItemDetail
+    let detail: KyroItemDetail
     let libraryId: Int?
     let onNavigateToItem: (String) -> Void
 
@@ -33,7 +33,7 @@ struct TVAudiobookDetailView: View {
     /// for every `model.` read in `body`.
     private let model: TVAudiobookViewModel
 
-    init(detail: ItemDetail, libraryId: Int? = nil, onNavigateToItem: @escaping (String) -> Void) {
+    init(detail: KyroItemDetail, libraryId: Int? = nil, onNavigateToItem: @escaping (String) -> Void) {
         self.detail = detail
         self.libraryId = libraryId
         self.onNavigateToItem = onNavigateToItem

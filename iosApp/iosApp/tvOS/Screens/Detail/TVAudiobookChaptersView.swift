@@ -12,7 +12,7 @@ import SwiftUI
 /// chapter and `defaultFocus` lands focus there — the "landing inside an
 /// already-entered scope" case from the tvOS focus playbook.
 struct TVAudiobookChaptersView: View {
-    let detail: ItemDetail
+    let detail: KyroItemDetail
     let libraryId: Int?
 
     @Environment(AudioPlaybackStore.self) private var audioStore
@@ -25,7 +25,7 @@ struct TVAudiobookChaptersView: View {
     private let rows: [Row]
     private let defaultRowId: String?
 
-    init(detail: ItemDetail, libraryId: Int? = nil) {
+    init(detail: KyroItemDetail, libraryId: Int? = nil) {
         self.detail = detail
         self.libraryId = libraryId
         let model = TVAudiobookViewModel(detail: detail)

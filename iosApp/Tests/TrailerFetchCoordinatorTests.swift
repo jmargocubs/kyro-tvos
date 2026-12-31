@@ -29,14 +29,14 @@ final class TrailerFetchCoordinatorTests: XCTestCase {
         /// The payloads handed to the found callback, so a test can assert
         /// the coordinator published what it observed rather than expecting
         /// the owner to re-fetch it.
-        var foundDetails: [ItemDetail] = []
+        var foundDetails: [KyroItemDetail] = []
         var response = TrailerRefreshResponse(status: "queued", nextAllowedAt: nil)
         var requestError: Error?
         /// Held before the request answers, so a test can catch the
         /// coordinator in `.requesting`.
         var requestDelay: Duration?
         /// Consulted per detail fetch, by 0-based fetch index.
-        var details: (Int) -> ItemDetail = { _ in trailerTestDetail() }
+        var details: (Int) -> KyroItemDetail = { _ in trailerTestDetail() }
         var detailError: Error?
     }
 
@@ -874,7 +874,7 @@ final class TrailerFetchCoordinatorTests: XCTestCase {
     }
 }
 
-/// Build an `ItemDetail` from JSON — it has no convenient memberwise call
+/// Build a `KyroItemDetail` from JSON — it has no convenient memberwise call
 /// site (dozens of fields), and decoding also exercises the real wire shape.
 /// Free function so the scripted closures can call it without capturing the
 /// test case.
@@ -883,7 +883,7 @@ private func trailerTestDetail(
     videoSite: String = "youtube",
     extraIds: [String] = [],
     overview: String = "base"
-) -> ItemDetail {
+) -> KyroItemDetail {
     let videos = videoKeys
         .map { #"{"kind":"trailer","site":"\#(videoSite)","site_key":"\#($0)","is_official":true}"# }
         .joined(separator: ",")
@@ -900,12 +900,14 @@ private func trailerTestDetail(
       "extras": [\(extras)]
     }
     """
-    return try! HTTPClient.makeJSONDecoder().decode(ItemDetail.self, from: Data(json.utf8))
+    return SiloDomainMapping.itemDetail(
+        from: try! HTTPClient.makeJSONDecoder().decode(ItemDetail.self, from: Data(json.utf8))
+    )
 }
 
 /// One unplayable (vimeo) video plus one playable (youtube) one — the case
 /// where the raw array count and the *renderable* count disagree.
-private func trailerTestDetailMixed() -> ItemDetail {
+private func trailerTestDetailMixed() -> KyroItemDetail {
     let json = """
     {
       "content_id": "movie:1",
@@ -919,5 +921,7 @@ private func trailerTestDetailMixed() -> ItemDetail {
       "extras": []
     }
     """
-    return try! HTTPClient.makeJSONDecoder().decode(ItemDetail.self, from: Data(json.utf8))
+    return SiloDomainMapping.itemDetail(
+        from: try! HTTPClient.makeJSONDecoder().decode(ItemDetail.self, from: Data(json.utf8))
+    )
 }

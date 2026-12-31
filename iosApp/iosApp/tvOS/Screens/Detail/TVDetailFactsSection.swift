@@ -7,7 +7,7 @@ import SwiftUI
 /// Data is pulled from `detail.crew`, `detail.studios`, etc. The section
 /// hides cleanly when no facts are available.
 struct TVDetailFactsSection: View {
-    let detail: ItemDetail
+    let detail: KyroItemDetail
 
     private let columnGap: CGFloat = 64
 
