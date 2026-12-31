@@ -5,13 +5,13 @@ import SwiftUI
 /// `AdaptiveColumns.widthFittedPosters`), 6 columns on tvOS. Cards
 /// handle their own focus lift on tvOS.
 struct CatalogGrid: View {
-    let items: [BrowseItem]
+    let items: [KyroMediaItem]
     let isLoading: Bool
     let hasMore: Bool
     /// Library grids stay three-up on iPhone even when the shared card
     /// preference is Large. Other CatalogGrid call sites remain adaptive.
     var forcesThreeColumnsOnPhone = false
-    let onItemTap: (BrowseItem) -> Void
+    let onItemTap: (KyroMediaItem) -> Void
     let onLoadMore: () -> Void
     @Environment(\.browseLibraryId) private var browseLibraryId
     @Environment(AppRouter.self) private var router
@@ -74,19 +74,19 @@ struct CatalogGrid: View {
                 // name and "S01E02 · Pilot", as on Home.
                 MediaCard(
                     title: EpisodeCardCaption.cardTitle(for: item),
-                    posterUrl: item.posterUrl ?? "",
+                    posterUrl: item.posterURLString,
                     thumbhash: item.posterThumbhash,
-                    episodeWatchState: item.isEpisodeItem ? EpisodeWatchState(browseItem: item) : nil,
+                    episodeWatchState: item.isEpisodeItem ? EpisodeWatchState(kyro: item) : nil,
                     imageIsEpisodeStill: item.posterIsEpisodeStill,
-                    mediaType: item.type,
+                    mediaType: item.mediaTypeKey,
                     year: item.year,
                     subtitle: EpisodeCardCaption.line(for: item),
                     userState: item.userState,
-                    overlayData: OverlayData.from(item),
+                    overlayData: item.cardOverlayData,
                     action: { onItemTap(item) },
                     playAction: playAction(for: item),
                     contentId: item.contentId,
-                    seriesContext: SeriesDetailContext(item: SectionItem(browseItem: item)),
+                    seriesContext: SeriesDetailContext(kyro: item),
                     aspect: item.isAudiobook ? .square : .poster,
                     cardWidthOverride: widthOverride,
                     episodeAccessibilityLabel: EpisodeCardCaption.accessibilityLabel(for: item),
@@ -120,9 +120,9 @@ struct CatalogGrid: View {
         }
     }
 
-    private func playAction(for item: BrowseItem) -> (() -> Void)? {
+    private func playAction(for item: KyroMediaItem) -> (() -> Void)? {
         #if os(tvOS)
-        guard SiloMediaType.isDirectlyPlayable(item.type) else { return nil }
+        guard item.isDirectlyPlayable else { return nil }
         return {
             router.presentPlayer(
                 contentId: item.contentId,
@@ -223,11 +223,11 @@ struct CatalogGrid: View {
 private struct IndexedItems: RandomAccessCollection {
     struct Entry: Identifiable {
         let index: Int
-        let item: BrowseItem
-        var id: String { item.id }
+        let item: KyroMediaItem
+        var id: String { item.id.rawValue }
     }
 
-    let items: [BrowseItem]
+    let items: [KyroMediaItem]
     var startIndex: Int { items.startIndex }
     var endIndex: Int { items.endIndex }
 

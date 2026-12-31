@@ -13,10 +13,10 @@ import SwiftUI
 ///   side-rail (alphabet jumper etc.) eats horizontal space, or the
 ///   fixed `posterCardWidth` cards start overlapping each other.
 struct TVCatalogGrid: View {
-    let items: [BrowseItem]
+    let items: [KyroMediaItem]
     let isLoading: Bool
     let hasMore: Bool
-    let onItemTap: (BrowseItem) -> Void
+    let onItemTap: (KyroMediaItem) -> Void
     let onNearEnd: (Int) -> Void
     var columnCount: Int = 6
     /// Per-card width. Defaults to the theme poster size; shrink when a
@@ -87,15 +87,15 @@ struct TVCatalogGrid: View {
                     ForEach(Array(row.enumerated()), id: \.element.id) { column, item in
                         TVMediaCard(
                             title: EpisodeCardCaption.cardTitle(for: item),
-                            posterUrl: item.posterUrl ?? "",
+                            posterUrl: item.posterURLString,
                             posterThumbhash: item.posterThumbhash,
-                            episodeWatchState: item.isEpisodeItem ? EpisodeWatchState(browseItem: item) : nil,
+                            episodeWatchState: item.isEpisodeItem ? EpisodeWatchState(kyro: item) : nil,
                             imageIsEpisodeStill: item.posterIsEpisodeStill,
-                            mediaType: item.type,
+                            mediaType: item.mediaTypeKey,
                             year: item.year,
                             subtitle: EpisodeCardCaption.line(for: item),
                             userState: item.userState,
-                            overlayData: OverlayData.from(item),
+                            overlayData: item.cardOverlayData,
                             action: { onItemTap(item) },
                             playAction: playAction(for: item),
                             cardWidth: cardWidth,
@@ -132,7 +132,7 @@ struct TVCatalogGrid: View {
         .modifier(TVCatalogGridEntryFocus(
             binding: $focusedItemId,
             target: entryFocus.flatMap {
-                tvCatalogGridDefaultFocus(mode: $0, firstItemId: items.first?.contentId,
+                tvCatalogGridDefaultFocus(mode: $0, firstItemId: items.first?.id.rawValue,
                                           lastFocusedItemId: lastFocusedItemId)
             }
         ))
@@ -150,7 +150,7 @@ struct TVCatalogGrid: View {
         }
         // A new first item means a new result set (filter, sort, letter
         // jump); pagination keeps it. The remembered card may be gone.
-        .onChange(of: items.first?.contentId) { _, _ in lastFocusedItemId = nil }
+        .onChange(of: items.first?.id.rawValue) { _, _ in lastFocusedItemId = nil }
         .onChange(of: resultSetKey) { _, _ in
             lastFocusedItemId = nil
             pendingDetailReturn = nil
@@ -161,7 +161,7 @@ struct TVCatalogGrid: View {
                 expectedRestoreFocusLoss = false
             }
         }
-        .onChange(of: items.map(\.contentId)) { _, ids in
+        .onChange(of: items.map(\.id.rawValue)) { _, ids in
             if let lastFocusedItemId, !ids.contains(lastFocusedItemId) {
                 self.lastFocusedItemId = nil
             }
@@ -171,7 +171,7 @@ struct TVCatalogGrid: View {
         .onChange(of: focusRequest) { _, request in applyFocusRequest(request) }
         .onChange(of: detailReturnRequest) { _, request in applyDetailReturn(request) }
         // Only the first item matters: a pending request lands once it exists.
-        .onChange(of: items.first?.contentId) { _, _ in applyFocusRequest(focusRequest) }
+        .onChange(of: items.first?.id.rawValue) { _, _ in applyFocusRequest(focusRequest) }
 
         if isLoading {
             HStack {
@@ -184,13 +184,13 @@ struct TVCatalogGrid: View {
         }
     }
 
-    private func rowItems(from rowStart: Int) -> [BrowseItem] {
+    private func rowItems(from rowStart: Int) -> [KyroMediaItem] {
         Array(items[rowStart..<min(rowStart + resolvedColumnCount, items.count)])
     }
 
     private func onCellAppear(index: Int, itemId: String) {
         if let claim = pendingDetailReturn,
-           detailReturnOwner?.canClaim(claim, availableIDs: items.map(\.contentId)) == true,
+           detailReturnOwner?.canClaim(claim, availableIDs: items.map(\.id.rawValue)) == true,
            claim.itemId == itemId {
             focusedItemId = itemId
         }
@@ -201,8 +201,8 @@ struct TVCatalogGrid: View {
         }
     }
 
-    private func playAction(for item: BrowseItem) -> (() -> Void)? {
-        guard allowsDirectPlayback, SiloMediaType.isDirectlyPlayable(item.type) else { return nil }
+    private func playAction(for item: KyroMediaItem) -> (() -> Void)? {
+        guard allowsDirectPlayback, item.isDirectlyPlayable else { return nil }
         return {
             router.presentPlayer(
                 contentId: item.contentId,
@@ -215,7 +215,7 @@ struct TVCatalogGrid: View {
 
     private func applyFocusRequest(_ request: Int) {
         guard request > 0, request != lastAppliedFocusRequest else { return }
-        guard let firstItemId = items.first?.contentId else { return }
+        guard let firstItemId = items.first?.id.rawValue else { return }
         lastAppliedFocusRequest = request
         focusedItemId = firstItemId
     }
@@ -227,7 +227,7 @@ struct TVCatalogGrid: View {
         lastDetailReturnRequest = request
         guard let detailReturnOwner else { return }
         let claim = TVBrowseFocusReturnClaim(generation: detailReturnOwner.generation, itemId: detailReturnItemId)
-        guard detailReturnOwner.canClaim(claim, availableIDs: items.map(\.contentId)) else { return }
+        guard detailReturnOwner.canClaim(claim, availableIDs: items.map(\.id.rawValue)) else { return }
         pendingDetailReturn = claim
         expectedRestoreFocusLoss = focusedItemId != nil
         focusedItemId = nil
@@ -235,7 +235,7 @@ struct TVCatalogGrid: View {
         // it when the parent's non-animated scroll mounts the lazy row.
         DispatchQueue.main.async {
             guard pendingDetailReturn == claim,
-                  detailReturnOwner.canClaim(claim, availableIDs: items.map(\.contentId)) else { return }
+                  detailReturnOwner.canClaim(claim, availableIDs: items.map(\.id.rawValue)) else { return }
             focusedItemId = detailReturnItemId
         }
     }
