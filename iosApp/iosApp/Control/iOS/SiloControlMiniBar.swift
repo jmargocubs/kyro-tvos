@@ -12,7 +12,7 @@ struct SiloControlMiniBar: View {
     @Environment(\.nowPlayingAccessoryIsInline) private var isInline
 
     private var targetName: String {
-        controller.activeTarget?.name ?? controller.lastTarget?.name ?? "Silo TV"
+        controller.activeTarget?.name ?? controller.lastTarget?.name ?? "Kyro X TV"
     }
 
     var body: some View {

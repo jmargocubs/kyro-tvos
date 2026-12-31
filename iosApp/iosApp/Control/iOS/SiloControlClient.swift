@@ -1059,7 +1059,7 @@ final class SiloControlClient {
 
         attachNowPlayingIfNeeded()
         nowPlaying.update(
-            title: state.title.isEmpty ? "Silo TV" : state.title,
+            title: state.title.isEmpty ? "Kyro X TV" : state.title,
             duration: state.duration,
             position: clock.displayTime(),
             isPlaying: clock.isPlaying(),

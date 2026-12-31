@@ -165,7 +165,7 @@ struct SiloControlRemoteView: View {
             Image(systemName: "appletvremote.gen4")
                 .font(.system(size: 44, weight: .medium))
                 .foregroundStyle(Color.kyroOnSurface)
-            Text("Connected to \(controller.activeTarget?.name ?? "Silo TV")")
+            Text("Connected to \(controller.activeTarget?.name ?? "Kyro X TV")")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(Color.kyroOnSurface)
             Text("Pick something from your library to start playing.")
@@ -179,7 +179,7 @@ struct SiloControlRemoteView: View {
     private var reconnectingView: some View {
         VStack(spacing: 18) {
             ProgressView()
-            Text("Reconnecting to \(controller.lastTarget?.name ?? "Silo TV")…")
+            Text("Reconnecting to \(controller.lastTarget?.name ?? "Kyro X TV")…")
                 .font(.headline)
                 .foregroundStyle(Color.kyroSecondaryText)
             Text("Make sure the TV is on and on the same network.")
@@ -222,7 +222,7 @@ struct SiloControlRemoteView: View {
                 .tint(Color.kyroOnSurface)
             } else {
                 ProgressView()
-                Text("Connecting to \(controller.activeTarget?.name ?? "Silo TV")…")
+                Text("Connecting to \(controller.activeTarget?.name ?? "Kyro X TV")…")
                     .font(.headline)
                     .foregroundStyle(Color.kyroSecondaryText)
             }
