@@ -40,22 +40,13 @@ final class DetailPlayLabelTests: XCTestCase {
         return try LeafItemUserData(catalog: wire)
     }
 
-    private func episode(position: Double?, duration: Double?) throws -> EpisodeListItem {
-        EpisodeListItem(
-            contentId: "episode-1-2",
+    private func episode(position: Double?, duration: Double?) throws -> KyroEpisode {
+        KyroEpisode(
+            id: KyroItemID(rawValue: "episode-1-2"),
             seasonNumber: 1,
             episodeNumber: 2,
             title: "Second",
-            overview: nil,
-            airDate: nil,
-            runtime: nil,
-            imdbId: nil,
-            tmdbId: nil,
-            tvdbId: nil,
-            stillUrl: nil,
-            stillThumbhash: nil,
-            userData: try userData(position: position, duration: duration),
-            files: nil
+            userData: try userData(position: position, duration: duration)
         )
     }
 }

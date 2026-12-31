@@ -53,8 +53,8 @@ class ItemDetailViewModel {
     }
 
     func retrySeriesHierarchy(
-        fetchSeasons: (@Sendable (String) async throws -> SeasonsResponse)? = nil,
-        fetchEpisodes: (@Sendable (String, Int) async throws -> EpisodesResponse)? = nil
+        fetchSeasons: (@Sendable (String) async throws -> KyroSeasonsPage)? = nil,
+        fetchEpisodes: (@Sendable (String, Int) async throws -> KyroEpisodesPage)? = nil
     ) async {
         guard let seriesId = seriesContentId else { return }
         if seasonsLoadState == .failed || selectedSeason == nil {
@@ -79,14 +79,14 @@ class ItemDetailViewModel {
     }
 
     // Series-specific state
-    var seasons: [Season] = [] {
+    var seasons: [KyroSeasonSummary] = [] {
         didSet {
             #if os(tvOS)
             updateSeriesEpisodeWindow()
             #endif
         }
     }
-    var selectedSeason: Season? {
+    var selectedSeason: KyroSeasonSummary? {
         didSet {
             #if os(tvOS)
             updateSeriesEpisodeWindow()
@@ -97,11 +97,11 @@ class ItemDetailViewModel {
     /// instead of the default pick. Cleared once that season's page loads or
     /// the user picks another.
     @ObservationIgnored var initialResumeSeasonNumber: Int?
-    var episodes: [EpisodeListItem] = []
+    var episodes: [KyroEpisode] = []
     /// Route-scoped pages already loaded while browsing seasons. This keeps
     /// chip taps and iPad page swipes instant when the user comes back to a
     /// season, while `ResponseCache` remains the longer-lived cold-start tier.
-    var episodesBySeason: [Int: [EpisodeListItem]] = [:] {
+    var episodesBySeason: [Int: [KyroEpisode]] = [:] {
         didSet {
             #if os(tvOS)
             updateSeriesEpisodeWindow()
@@ -429,7 +429,7 @@ class ItemDetailViewModel {
 
         let initial: KyroItemDetail
         if item.supportsPlaybackMetadata,
-           let cachedWatchDetail: WatchDetail = ResponseCache.shared.get(
+           let cachedWatchDetail: KyroWatchDetail = ResponseCache.shared.get(
                CacheKey.itemWatchDetail(contentId, libraryId: libraryId)
            ) {
             initial = item.applyingPlaybackMetadata(cachedWatchDetail)
@@ -570,7 +570,7 @@ class ItemDetailViewModel {
         }
         if let seriesId = seriesContentId,
            seasons.isEmpty,
-           let cached: SeasonsResponse = ResponseCache.shared.get(CacheKey.itemSeasons(seriesId, libraryId: libraryId)) {
+           let cached: KyroSeasonsPage = ResponseCache.shared.get(CacheKey.itemSeasons(seriesId, libraryId: libraryId)) {
             seasons = cached.seasons.sortedForDisplay()
             seasonsLoadState = .loaded
         }
@@ -594,7 +594,7 @@ class ItemDetailViewModel {
             // including a successful empty page. Refresh it silently afterward.
             if let seasonNumber = selectedSeason?.seasonNumber,
                episodes.isEmpty,
-               let cached: EpisodesResponse = ResponseCache.shared.get(
+               let cached: KyroEpisodesPage = ResponseCache.shared.get(
                    CacheKey.itemEpisodes(seriesId: seriesId, seasonNumber: seasonNumber, libraryId: libraryId)
                ) {
                 let sorted = cached.sortedEpisodes
@@ -611,7 +611,7 @@ class ItemDetailViewModel {
         coalescesMetadataRequest: Bool
     ) async -> KyroItemDetail? {
         do {
-            let watchDetail: WatchDetail
+            let watchDetail: KyroWatchDetail
             if coalescesMetadataRequest {
                 watchDetail = try await MetadataRequestPool.shared.watchDetail(contentId: contentId, libraryId: libraryId)
             } else {
@@ -747,8 +747,8 @@ class ItemDetailViewModel {
         contentId: String,
         seasonNumber: Int?,
         detailGeneration expectedDetailGeneration: Int? = nil,
-        fetchSeasons: (@Sendable (String) async throws -> SeasonsResponse)? = nil,
-        fetchEpisodes: (@Sendable (String, Int) async throws -> EpisodesResponse)? = nil
+        fetchSeasons: (@Sendable (String) async throws -> KyroSeasonsPage)? = nil,
+        fetchEpisodes: (@Sendable (String, Int) async throws -> KyroEpisodesPage)? = nil
     ) async -> Bool {
         guard let seasonNumber, !Task.isCancelled else { return false }
         let translationPublications = translatedEpisodePublications[seasonNumber, default: 0]
@@ -837,8 +837,8 @@ class ItemDetailViewModel {
         seriesId: String,
         autoSelectInitial: Bool = true,
         coalescesMetadataRequest: Bool = true,
-        fetchSeasons: (@Sendable (String) async throws -> SeasonsResponse)? = nil,
-        fetchEpisodes: (@Sendable (String, Int) async throws -> EpisodesResponse)? = nil
+        fetchSeasons: (@Sendable (String) async throws -> KyroSeasonsPage)? = nil,
+        fetchEpisodes: (@Sendable (String, Int) async throws -> KyroEpisodesPage)? = nil
     ) async {
         guard !Task.isCancelled else { return }
         seriesContentId = seriesId
@@ -861,7 +861,7 @@ class ItemDetailViewModel {
             }
         }
         do {
-            let response: SeasonsResponse
+            let response: KyroSeasonsPage
             if let fetchSeasons {
                 response = try await fetchSeasons(seriesId)
             } else if coalescesMetadataRequest {
@@ -923,8 +923,8 @@ class ItemDetailViewModel {
     /// selected chip, painted episode list, or loading state.
     private func startEpisodePagePrefetch(
         seriesId: String,
-        seasons: [Season],
-        selectedSeason: Season
+        seasons: [KyroSeasonSummary],
+        selectedSeason: KyroSeasonSummary
     ) {
         seasonEpisodePrefetchTask?.cancel()
 
@@ -936,7 +936,7 @@ class ItemDetailViewModel {
             }
             .map(\.element)
 
-        var missing: [Season] = []
+        var missing: [KyroSeasonSummary] = []
         for season in prioritized {
             guard episodesBySeason[season.seasonNumber] == nil else { continue }
             let key = CacheKey.itemEpisodes(
@@ -944,7 +944,7 @@ class ItemDetailViewModel {
                 seasonNumber: season.seasonNumber,
                 libraryId: libraryId
             )
-            if let cached: EpisodesResponse = ResponseCache.shared.get(key) {
+            if let cached: KyroEpisodesPage = ResponseCache.shared.get(key) {
                 episodesBySeason[season.seasonNumber] = cached.sortedEpisodes
             } else {
                 missing.append(season)
@@ -958,7 +958,7 @@ class ItemDetailViewModel {
                 let batchEnd = min(batchStart + 2, missing.count)
                 let batch = Array(missing[batchStart..<batchEnd])
                 let fetched = await withTaskGroup(
-                    of: (seasonNumber: Int, response: EpisodesResponse?).self
+                    of: (seasonNumber: Int, response: KyroEpisodesPage?).self
                 ) { group in
                     for season in batch {
                         group.addTask {
@@ -973,7 +973,7 @@ class ItemDetailViewModel {
                         }
                     }
 
-                    var results: [(Int, EpisodesResponse?)] = []
+                    var results: [(Int, KyroEpisodesPage?)] = []
                     for await result in group {
                         results.append(result)
                     }
@@ -1010,7 +1010,7 @@ class ItemDetailViewModel {
     /// episode in progress, then the first partially watched season, then the
     /// first unplayed numbered season (Specials only once every numbered
     /// season is played), then the first season.
-    func preferredInitialSeason(seasons: [Season]) -> Season? {
+    func preferredInitialSeason(seasons: [KyroSeasonSummary]) -> KyroSeasonSummary? {
         if let initialResumeSeasonNumber,
            let requested = seasons.first(where: { $0.seasonNumber == initialResumeSeasonNumber }) {
             return requested
@@ -1019,10 +1019,10 @@ class ItemDetailViewModel {
     }
 
     func selectSeason(
-        _ season: Season,
+        _ season: KyroSeasonSummary,
         forceRefresh: Bool = false,
         coalescesMetadataRequest: Bool = true,
-        fetchEpisodes: (@Sendable (String, Int) async throws -> EpisodesResponse)? = nil
+        fetchEpisodes: (@Sendable (String, Int) async throws -> KyroEpisodesPage)? = nil
     ) async {
         guard !Task.isCancelled else { return }
         // An explicit chip/page selection supersedes the one-shot resume intent.
@@ -1063,7 +1063,7 @@ class ItemDetailViewModel {
     /// closes, and return that episode. `nil` keeps the page's selection.
     func prepareSeriesPlaybackReturn(
         _ playback: SeriesPlaybackReturn,
-        fetchEpisodes: (@Sendable (String, Int) async throws -> EpisodesResponse)? = nil
+        fetchEpisodes: (@Sendable (String, Int) async throws -> KyroEpisodesPage)? = nil
     ) async -> String? {
         guard detail?.type == "series", detail?.contentId == playback.seriesContentId else { return nil }
         if let contentId = playback.episodeToSelect(in: loadedSeriesEpisodes) { return contentId }
@@ -1099,13 +1099,13 @@ class ItemDetailViewModel {
     /// publishes nothing when a concurrent refresh supersedes its request,
     /// which would drop the return. Returns whether `season` is selected.
     private func selectSeasonForPlaybackReturn(
-        _ season: Season,
-        fetchEpisodes: (@Sendable (String, Int) async throws -> EpisodesResponse)?
+        _ season: KyroSeasonSummary,
+        fetchEpisodes: (@Sendable (String, Int) async throws -> KyroEpisodesPage)?
     ) async -> Bool {
         guard let seriesId = seriesContentId else { return false }
         let choiceGeneration = seasonChoiceGeneration
         if episodesBySeason[season.seasonNumber] == nil {
-            let response: EpisodesResponse
+            let response: KyroEpisodesPage
             do {
                 if let fetchEpisodes {
                     response = try await fetchEpisodes(seriesId, season.seasonNumber)
@@ -1134,7 +1134,7 @@ class ItemDetailViewModel {
     }
 
     /// Episodes the Series page can select without loading another season.
-    private var loadedSeriesEpisodes: [EpisodeListItem] {
+    private var loadedSeriesEpisodes: [KyroEpisode] {
         #if os(tvOS)
         seriesEpisodeWindow.episodes
         #else
@@ -1151,7 +1151,7 @@ class ItemDetailViewModel {
         initialResumeSeasonNumber = number
         seriesContentId = seriesId
         selectedSeason = seasons.first { $0.seasonNumber == number }
-        let cached: EpisodesResponse? = ResponseCache.shared.get(
+        let cached: KyroEpisodesPage? = ResponseCache.shared.get(
             CacheKey.itemEpisodes(seriesId: seriesId, seasonNumber: number, libraryId: libraryId)
         )
         if let page = episodesBySeason[number] ?? cached?.sortedEpisodes {
@@ -1202,7 +1202,7 @@ class ItemDetailViewModel {
         refreshFavoriteStates: Bool = true,
         fallbackSeasonNumber: Int? = nil,
         coalescesMetadataRequest: Bool = true,
-        fetchEpisodes: (@Sendable (String, Int) async throws -> EpisodesResponse)? = nil
+        fetchEpisodes: (@Sendable (String, Int) async throws -> KyroEpisodesPage)? = nil
     ) async {
         guard !Task.isCancelled else { return }
         #if os(tvOS)
@@ -1223,7 +1223,7 @@ class ItemDetailViewModel {
         // newly-selected chip.
         var cachedEpisodes = episodesBySeason[seasonNumber]
         if cachedEpisodes == nil,
-           let cached: EpisodesResponse = ResponseCache.shared.get(key) {
+           let cached: KyroEpisodesPage = ResponseCache.shared.get(key) {
             let sorted = cached.sortedEpisodes
             episodesBySeason[seasonNumber] = sorted
             cachedEpisodes = sorted
@@ -1240,7 +1240,7 @@ class ItemDetailViewModel {
         }
 
         do {
-            let response: EpisodesResponse
+            let response: KyroEpisodesPage
             if let fetchEpisodes {
                 response = try await fetchEpisodes(seriesId, seasonNumber)
             } else if coalescesMetadataRequest {
@@ -1328,7 +1328,7 @@ class ItemDetailViewModel {
     }
 
     private func scheduleEpisodePersonalListStateRefresh(
-        for episodes: [EpisodeListItem],
+        for episodes: [KyroEpisode],
         episodeLoadGeneration: Int
     ) {
         guard !episodes.isEmpty else { return }
@@ -1353,7 +1353,7 @@ class ItemDetailViewModel {
     }
     #endif
 
-    private func refreshEpisodePersonalListStates(for episodes: [EpisodeListItem]) async {
+    private func refreshEpisodePersonalListStates(for episodes: [KyroEpisode]) async {
         let maxConcurrent = 6
         episodePersonalListRefreshGeneration += 1
         let generation = episodePersonalListRefreshGeneration
@@ -1527,7 +1527,7 @@ class ItemDetailViewModel {
 
     /// Capture the menu's season rather than consulting selection after the
     /// request: the user can keep browsing while a watched update is in flight.
-    func setSeasonWatched(_ season: Season, played: Bool) async -> PersonalStateOutcome {
+    func setSeasonWatched(_ season: KyroSeasonSummary, played: Bool) async -> PersonalStateOutcome {
         guard let seriesId = seriesContentId, !isUpdatingEpisodeWatched else { return .skipped }
         isUpdatingEpisodeWatched = true
         defer { isUpdatingEpisodeWatched = false }
@@ -1641,7 +1641,7 @@ class ItemDetailViewModel {
     /// personal state. The generation is not bumped, since it also gates
     /// season selection and hierarchy loads already in flight.
     func publishTranslatedEpisodes(
-        _ response: EpisodesResponse,
+        _ response: KyroEpisodesPage,
         seriesId: String,
         seasonNumber: Int,
         readGeneration: Int
@@ -1737,10 +1737,5 @@ struct UserItemState {
     let inWatchlist: Bool
 }
 
-private extension EpisodesResponse {
-    var sortedEpisodes: [EpisodeListItem] {
-        episodes.sorted { $0.episodeNumber < $1.episodeNumber }
-    }
-}
 
 

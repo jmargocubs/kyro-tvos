@@ -6,14 +6,14 @@ import TVServices
 #endif
 
 struct PreparedPlayback {
-    let watchDetail: WatchDetail
+    let watchDetail: KyroWatchDetail
     let selectedVersion: FileVersion
     let session: PlaybackSessionResponse
     let activeQualityId: String
     let protocolV3: PreparedPlaybackV3?
 
     init(
-        watchDetail: WatchDetail,
+        watchDetail: KyroWatchDetail,
         selectedVersion: FileVersion,
         session: PlaybackSessionResponse,
         activeQualityId: String = ApplePlaybackQuality.autoId,
@@ -41,7 +41,7 @@ struct PreparedPlayback {
     }
 
     /// Build the hero-strip metadata bundle for the tvOS overlay. Reads
-    /// everything off the already-fetched `WatchDetail` + `FileVersion` so
+    /// everything off the already-fetched `KyroWatchDetail` + `FileVersion` so
     /// the overlay doesn't need a second API call — we only transform the
     /// shapes the server already gave us into display strings.
     func playerMetadata(primaryAudioLayout: String? = nil) -> PlayerMetadata {
@@ -1038,7 +1038,7 @@ actor PlaybackSessionBridge {
     }
 
     private func startProtocolV3(
-        watchDetail: WatchDetail,
+        watchDetail: KyroWatchDetail,
         selectedVersion: FileVersion,
         profileId: String,
         qualityPreference: String?,
@@ -1092,7 +1092,7 @@ actor PlaybackSessionBridge {
     }
 
     private func stageProtocolV3Start(
-        watchDetail: WatchDetail,
+        watchDetail: KyroWatchDetail,
         selectedVersion: FileVersion,
         profileId: String,
         qualityPreference: String?,
@@ -1286,7 +1286,7 @@ actor PlaybackSessionBridge {
 
     private func adoptProtocolV3Start(
         _ staged: StagedProtocolV3Start,
-        watchDetail: WatchDetail
+        watchDetail: KyroWatchDetail
     ) -> PreparedPlayback {
         stageProtocolV3Transition(
             candidateSessionId: staged.sessionId,
@@ -1479,7 +1479,7 @@ actor PlaybackSessionBridge {
     }
 
     func replanProtocolV3(
-        watchDetail: WatchDetail,
+        watchDetail: KyroWatchDetail,
         position: Double,
         classification: String,
         message: String,
@@ -2001,7 +2001,7 @@ actor PlaybackSessionBridge {
         startFromBeginning: Bool,
         explicitResumePosition: Double?,
         storedResumePosition: Double?,
-        watchDetail: WatchDetail,
+        watchDetail: KyroWatchDetail,
         selectedVersion: FileVersion,
         allowNearEndResume: Bool
     ) -> Double? {

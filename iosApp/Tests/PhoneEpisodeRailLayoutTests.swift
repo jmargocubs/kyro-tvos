@@ -68,22 +68,13 @@ final class PhoneEpisodeRailLayoutTests: XCTestCase {
         return nil
     }
 
-    private func episode(_ number: Int) -> EpisodeListItem {
-        EpisodeListItem(
-            contentId: "episode-\(number)",
+    private func episode(_ number: Int) -> KyroEpisode {
+        KyroEpisode(
+            id: KyroItemID(rawValue: "episode-\(number)"),
             seasonNumber: 1,
             episodeNumber: number,
             title: "Episode \(number)",
-            overview: nil,
-            airDate: nil,
-            runtime: 50,
-            imdbId: nil,
-            tmdbId: nil,
-            tvdbId: nil,
-            stillUrl: nil,
-            stillThumbhash: nil,
-            userData: nil,
-            files: nil
+            runtimeMinutes: 50
         )
     }
 }

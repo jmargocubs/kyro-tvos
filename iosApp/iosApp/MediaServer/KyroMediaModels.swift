@@ -237,28 +237,199 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
     }
 }
 
+/// Series season row for detail rails / download pickers.
+/// Nested `SeasonUserData` remains a transitional Silo DTO (like `FileVersion`
+/// on `KyroItemDetail`); ownership of the stored season model is Kyro's.
 struct KyroSeasonSummary: Identifiable, Hashable, Sendable, Codable {
     var id: KyroItemID
     var seriesID: KyroItemID?
     var seasonNumber: Int
     var name: String
-    var episodeCount: Int?
+    var title: String?
+    var overview: String?
+    var airDate: String?
+    var episodeCount: Int
+    var isSpecials: Bool?
     var posterURL: URL?
+    var posterThumbhash: String?
+    var userData: SeasonUserData?
+    var machineTranslatedFields: [String]?
+
+    /// Wire/content id used by existing detail and download call sites.
+    var contentId: String { id.rawValue }
+
+    var posterUrl: String? { posterURL?.absoluteString }
+
+    /// Consistent label for season pickers and episode-section headings.
+    var downloadDisplayName: String {
+        if isSpecials == true || seasonNumber == 0 {
+            return title ?? name
+        }
+        return name
+    }
+
+    init(
+        id: KyroItemID,
+        seriesID: KyroItemID? = nil,
+        seasonNumber: Int,
+        name: String,
+        title: String? = nil,
+        overview: String? = nil,
+        airDate: String? = nil,
+        episodeCount: Int = 0,
+        isSpecials: Bool? = nil,
+        posterURL: URL? = nil,
+        posterThumbhash: String? = nil,
+        userData: SeasonUserData? = nil,
+        machineTranslatedFields: [String]? = nil
+    ) {
+        self.id = id
+        self.seriesID = seriesID
+        self.seasonNumber = seasonNumber
+        self.name = name
+        self.title = title
+        self.overview = overview
+        self.airDate = airDate
+        self.episodeCount = episodeCount
+        self.isSpecials = isSpecials
+        self.posterURL = posterURL
+        self.posterThumbhash = posterThumbhash
+        self.userData = userData
+        self.machineTranslatedFields = machineTranslatedFields
+    }
 }
 
+/// Episode row for series detail / rails.
+/// Nested `LeafItemUserData` / `EpisodeFile` remain transitional Silo DTOs.
 struct KyroEpisode: Identifiable, Hashable, Sendable, Codable {
     var id: KyroItemID
     var seriesID: KyroItemID?
     var seriesTitle: String?
-    var seasonNumber: Int?
-    var episodeNumber: Int?
+    var seasonNumber: Int
+    var episodeNumber: Int
     var title: String
     var overview: String?
+    var airDate: String?
     var runtimeMinutes: Int?
+    var imdbId: String?
+    var tmdbId: String?
+    var tvdbId: String?
+    var stillIsEpisodeStill: Bool?
     var posterURL: URL?
-    var positionSeconds: Double?
-    var durationSeconds: Double?
-    var played: Bool
+    var stillThumbhash: String?
+    var userData: LeafItemUserData?
+    var files: [EpisodeFile]?
+    var machineTranslatedFields: [String]?
+    var pendingTranslationLanguage: String?
+
+    var contentId: String { id.rawValue }
+    var runtime: Int? { runtimeMinutes }
+    var stillUrl: String? { posterURL?.absoluteString }
+    var positionSeconds: Double? { userData?.positionSeconds }
+    var durationSeconds: Double? { userData?.durationSeconds }
+    var played: Bool { userData?.played ?? false }
+
+    init(
+        id: KyroItemID,
+        seriesID: KyroItemID? = nil,
+        seriesTitle: String? = nil,
+        seasonNumber: Int,
+        episodeNumber: Int,
+        title: String,
+        overview: String? = nil,
+        airDate: String? = nil,
+        runtimeMinutes: Int? = nil,
+        imdbId: String? = nil,
+        tmdbId: String? = nil,
+        tvdbId: String? = nil,
+        stillIsEpisodeStill: Bool? = nil,
+        posterURL: URL? = nil,
+        stillThumbhash: String? = nil,
+        userData: LeafItemUserData? = nil,
+        files: [EpisodeFile]? = nil,
+        machineTranslatedFields: [String]? = nil,
+        pendingTranslationLanguage: String? = nil
+    ) {
+        self.id = id
+        self.seriesID = seriesID
+        self.seriesTitle = seriesTitle
+        self.seasonNumber = seasonNumber
+        self.episodeNumber = episodeNumber
+        self.title = title
+        self.overview = overview
+        self.airDate = airDate
+        self.runtimeMinutes = runtimeMinutes
+        self.imdbId = imdbId
+        self.tmdbId = tmdbId
+        self.tvdbId = tvdbId
+        self.stillIsEpisodeStill = stillIsEpisodeStill
+        self.posterURL = posterURL
+        self.stillThumbhash = stillThumbhash
+        self.userData = userData
+        self.files = files
+        self.machineTranslatedFields = machineTranslatedFields
+        self.pendingTranslationLanguage = pendingTranslationLanguage
+    }
+}
+
+/// Cached seasons collection for a series (ResponseCache / snapshots).
+struct KyroSeasonsPage: Codable, Sendable, Equatable {
+    var seasons: [KyroSeasonSummary]
+    init(seasons: [KyroSeasonSummary]) { self.seasons = seasons }
+}
+
+/// Cached episodes collection for one season.
+struct KyroEpisodesPage: Codable, Sendable, Equatable {
+    var episodes: [KyroEpisode]
+    init(episodes: [KyroEpisode]) { self.episodes = episodes }
+
+    var sortedEpisodes: [KyroEpisode] {
+        episodes.sorted { $0.episodeNumber < $1.episodeNumber }
+    }
+}
+
+extension Array where Element == KyroSeasonSummary {
+    var librarySeasonCount: Int {
+        filter { $0.isSpecials != true && $0.seasonNumber != 0 }.count
+    }
+
+    func sortedForDisplay() -> [KyroSeasonSummary] {
+        sorted { lhs, rhs in
+            let lhsSpecials = lhs.isSpecials == true || lhs.seasonNumber == 0
+            let rhsSpecials = rhs.isSpecials == true || rhs.seasonNumber == 0
+            if lhsSpecials != rhsSpecials { return lhsSpecials }
+            if lhs.seasonNumber != rhs.seasonNumber { return lhs.seasonNumber < rhs.seasonNumber }
+            if (lhs.title ?? "") != (rhs.title ?? "") { return (lhs.title ?? "") < (rhs.title ?? "") }
+            return lhs.contentId < rhs.contentId
+        }
+    }
+
+    func preferredResumeSeason() -> KyroSeasonSummary? {
+        if let inProgress = first(where: { ($0.userData?.inProgressCount ?? 0) > 0 }) {
+            return inProgress
+        }
+        if let partial = first(where: {
+            guard let ud = $0.userData else { return false }
+            let watched = ud.watchedCount ?? 0
+            return watched > 0 && watched < $0.episodeCount
+        }) {
+            return partial
+        }
+        let regular = filter { !($0.isSpecials == true || $0.seasonNumber == 0) }
+        let isUnplayed: (KyroSeasonSummary) -> Bool = { !($0.userData?.played ?? false) }
+        if let firstUnplayed = regular.first(where: isUnplayed) ?? first(where: isUnplayed) {
+            return firstUnplayed
+        }
+        return regular.first ?? first
+    }
+}
+
+extension Array where Element == KyroEpisode {
+    func preferredResumeEpisode() -> KyroEpisode? {
+        first { $0.userData?.isInProgress == true }
+            ?? first { !($0.userData?.played ?? false) }
+            ?? first
+    }
 }
 
 /// Full catalog detail for a title page (movie / series / audiobook / …).
@@ -562,7 +733,7 @@ struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
     }
 
     /// Catalog payload with playback-only fields from `watchDetail` folded in.
-    func applyingPlaybackMetadata(_ watchDetail: WatchDetail) -> KyroItemDetail {
+    func applyingPlaybackMetadata(_ watchDetail: KyroWatchDetail) -> KyroItemDetail {
         var copy = self
         copy.versions = watchDetail.versions
         copy.subtitles = watchDetail.subtitles
@@ -577,16 +748,88 @@ struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
     }
 }
 
-/// Lightweight playback-prep payload (stream URL + resume position).
-/// Full Silo `WatchDetail` / APIv2 session wiring remains behind
-/// ``MediaServerGate/silo`` until the player path is rewritten.
+/// Watch / playback-prep document. Nested `FileVersion` / subtitle DTOs remain
+/// transitional Silo types; ownership of the stored watch model is Kyro's.
+/// Player session wiring may still read wire `WatchDetail` until that path
+/// is rewritten.
 struct KyroWatchDetail: Hashable, Sendable, Codable {
     var itemID: KyroItemID
+    var mediaTypeKey: String
     var title: String
+    var year: Int?
+    var overview: String?
+    var versions: [FileVersion]
+    var subtitles: [SubtitleInfoBasic]?
+    var intro: TimeRange?
+    var credits: TimeRange?
+    var recap: TimeRange?
+    var userData: LeafItemUserData?
+    var seriesID: KyroItemID?
+    var seriesTitle: String?
+    var seasonNumber: Int?
+    var episodeNumber: Int?
+    var effectiveSubtitleLanguage: String?
+    var effectiveSubtitleMode: String?
+    var effectiveShowForcedSubtitles: Bool?
+    var effectiveSubtitleTrackSignature: SubtitleTrackSignature?
     var streamURL: URL?
-    var startPositionSeconds: Double
-    var runtimeSeconds: Double?
     var mediaSourceID: String?
+
+    var contentId: String { itemID.rawValue }
+    var type: String { mediaTypeKey }
+    var seriesId: String? { seriesID?.rawValue }
+    var startPositionSeconds: Double { userData?.positionSeconds ?? 0 }
+    var runtimeSeconds: Double? {
+        userData?.durationSeconds
+            ?? versions.first?.duration.map(Double.init)
+    }
+    var showsForcedSubtitles: Bool { effectiveShowForcedSubtitles ?? true }
+
+    init(
+        itemID: KyroItemID,
+        mediaTypeKey: String = "",
+        title: String,
+        year: Int? = nil,
+        overview: String? = nil,
+        versions: [FileVersion] = [],
+        subtitles: [SubtitleInfoBasic]? = nil,
+        intro: TimeRange? = nil,
+        credits: TimeRange? = nil,
+        recap: TimeRange? = nil,
+        userData: LeafItemUserData? = nil,
+        seriesID: KyroItemID? = nil,
+        seriesTitle: String? = nil,
+        seasonNumber: Int? = nil,
+        episodeNumber: Int? = nil,
+        effectiveSubtitleLanguage: String? = nil,
+        effectiveSubtitleMode: String? = nil,
+        effectiveShowForcedSubtitles: Bool? = nil,
+        effectiveSubtitleTrackSignature: SubtitleTrackSignature? = nil,
+        streamURL: URL? = nil,
+        mediaSourceID: String? = nil
+    ) {
+        self.itemID = itemID
+        self.mediaTypeKey = mediaTypeKey
+        self.title = title
+        self.year = year
+        self.overview = overview
+        self.versions = versions
+        self.subtitles = subtitles
+        self.intro = intro
+        self.credits = credits
+        self.recap = recap
+        self.userData = userData
+        self.seriesID = seriesID
+        self.seriesTitle = seriesTitle
+        self.seasonNumber = seasonNumber
+        self.episodeNumber = episodeNumber
+        self.effectiveSubtitleLanguage = effectiveSubtitleLanguage
+        self.effectiveSubtitleMode = effectiveSubtitleMode
+        self.effectiveShowForcedSubtitles = effectiveShowForcedSubtitles
+        self.effectiveSubtitleTrackSignature = effectiveSubtitleTrackSignature
+        self.streamURL = streamURL
+        self.mediaSourceID = mediaSourceID
+    }
 }
 
 /// Clean-room Home / For You / library shelf document for ResponseCache + snapshots.

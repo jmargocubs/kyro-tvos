@@ -89,9 +89,12 @@ final class PlayerSurfaceLayoutTests: XCTestCase {
     }
 
     private func nextUpFixture() throws -> PlayerViewModel {
-        let episode = try JSONDecoder().decode(EpisodeListItem.self, from: Data(
-            #"{"contentId":"synthetic-episode-b","seasonNumber":1,"episodeNumber":2,"title":"The next chapter"}"#.utf8
-        ))
+        let episode = KyroEpisode(
+            id: KyroItemID(rawValue: "synthetic-episode-b"),
+            seasonNumber: 1,
+            episodeNumber: 2,
+            title: "The next chapter"
+        )
         let model = PlayerViewModel()
         model.nextUpEpisode = PlayerNextUpEpisode(episode: episode, seriesId: "synthetic-series", seriesTitle: "Playback regression fixture")
         model.nextUpCountdownSeconds = 5
@@ -144,9 +147,13 @@ final class PlayerSurfaceLayoutTests: XCTestCase {
         let model = try nextUpFixture()
         // A non-nil still exercises the complete background-artwork branch.
         // Empty URL paints its placeholder without contacting any server.
-        let episode = try JSONDecoder().decode(EpisodeListItem.self, from: Data(
-            #"{"contentId":"synthetic-episode","seasonNumber":1,"episodeNumber":2,"title":"A longer episode title for a narrow screen","stillUrl":""}"#.utf8
-        ))
+        let episode = KyroEpisode(
+            id: KyroItemID(rawValue: "synthetic-episode"),
+            seasonNumber: 1,
+            episodeNumber: 2,
+            title: "A longer episode title for a narrow screen",
+            posterURL: URL(string: "about:blank")
+        )
         model.nextUpEpisode = PlayerNextUpEpisode(episode: episode, seriesId: "fixture", seriesTitle: "Synthetic series title")
         model.nextUpOnDeckItems = try (0..<8).map { index in
             let item = SiloDomainMapping.item(from: try JSONDecoder().decode(SectionItem.self, from: Data(

@@ -5,7 +5,7 @@ import SwiftUI
 /// reports it, and Select plays it. Entering from the tabs or the actions lands on the current
 /// episode, which the list has already scrolled into view.
 struct TVEpisodeList: View {
-    let episodes: [EpisodeListItem]
+    let episodes: [KyroEpisode]
     let currentContentId: String?
     /// Non-zero changes move the list, and focus if the list has it, to the target episode.
     let selectionRequest: Int
@@ -148,8 +148,11 @@ enum TVEpisodeRowMetrics {
     }
 }
 
-extension EpisodeListItem {
-    var tvRowTitle: String { "\(episodeNumber). \(title ?? "Episode \(episodeNumber)")" }
+extension KyroEpisode {
+    var tvRowTitle: String {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return "\(episodeNumber). \(trimmed.isEmpty ? "Episode \(episodeNumber)" : trimmed)"
+    }
 }
 
 /// Keeps the list's shape while a season loads.

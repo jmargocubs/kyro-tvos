@@ -699,7 +699,7 @@ enum TVHeroMetadata {
 
     /// `seasons` is the season list the page loaded from the library; the
     /// count stays off the line until it arrives.
-    static func seriesFactsLine(from detail: KyroItemDetail, seasons: [Season]) -> [TVHeroFactToken] {
+    static func seriesFactsLine(from detail: KyroItemDetail, seasons: [KyroSeasonSummary]) -> [TVHeroFactToken] {
         var tokens: [TVHeroFactToken] = []
         if let year = detail.year, year > 0 {
             tokens.append(.text(String(year)))
@@ -712,7 +712,7 @@ enum TVHeroMetadata {
     }
 
     static func seriesEpisodeFactsLine(
-        episode: EpisodeListItem,
+        episode: KyroEpisode,
         playbackDetail: KyroItemDetail?,
         selectedVersion: FileVersion?
     ) -> [TVHeroFactToken] {

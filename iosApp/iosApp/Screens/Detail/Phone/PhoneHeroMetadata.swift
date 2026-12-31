@@ -66,7 +66,7 @@ enum PhoneHeroMetadata {
 
     /// `seasons` is the season list the page loaded from the library; the
     /// count stays off the line until it arrives.
-    static func seriesFactsLine(from detail: KyroItemDetail, seasons: [Season]) -> [PhoneHeroFactToken] {
+    static func seriesFactsLine(from detail: KyroItemDetail, seasons: [KyroSeasonSummary]) -> [PhoneHeroFactToken] {
         var tokens: [PhoneHeroFactToken] = []
         if let year = detail.year, year > 0 { tokens.append(.text(String(year))) }
         let count = seasons.librarySeasonCount

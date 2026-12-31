@@ -196,13 +196,11 @@ final class DetailDismissalNavigationTests: XCTestCase {
     }
 
     func testContinueWatchingSeasonIntentWinsWithoutChangingPosterDefaults() throws {
-        let seasons = try JSONDecoder().decode([Season].self, from: Data(#"""
-        [
-          {"contentId":"season-1","seasonNumber":1,"episodeCount":8},
-          {"contentId":"season-3","seasonNumber":3,"episodeCount":8},
-          {"contentId":"specials","seasonNumber":0,"episodeCount":1}
+        let seasons = [
+            KyroSeasonSummary(id: KyroItemID(rawValue: "season-1"), seasonNumber: 1, name: "Season 1", episodeCount: 8),
+            KyroSeasonSummary(id: KyroItemID(rawValue: "season-3"), seasonNumber: 3, name: "Season 3", episodeCount: 8),
+            KyroSeasonSummary(id: KyroItemID(rawValue: "specials"), seasonNumber: 0, name: "Specials", episodeCount: 1),
         ]
-        """#.utf8))
         let model = ItemDetailViewModel()
         XCTAssertEqual(model.preferredInitialSeason(seasons: seasons)?.seasonNumber, 1)
         model.initialResumeSeasonNumber = 3
@@ -216,27 +214,62 @@ final class DetailDismissalNavigationTests: XCTestCase {
     }
 
     func testPreferredInitialSeasonFallsBackToUnplayedSpecials() throws {
-        let seasons = try JSONDecoder().decode([Season].self, from: Data(#"""
-        [
-          {"contentId":"specials","seasonNumber":0,"isSpecials":true,"episodeCount":1},
-          {"contentId":"season-1","seasonNumber":1,"episodeCount":8,"userData":{"played":true,"watchedCount":8}},
-          {"contentId":"season-2","seasonNumber":2,"episodeCount":8,"userData":{"played":true,"watchedCount":8}}
+        let seasons = [
+            KyroSeasonSummary(
+                id: KyroItemID(rawValue: "specials"),
+                seasonNumber: 0,
+                name: "Specials",
+                episodeCount: 1,
+                isSpecials: true
+            ),
+            KyroSeasonSummary(
+                id: KyroItemID(rawValue: "season-1"),
+                seasonNumber: 1,
+                name: "Season 1",
+                episodeCount: 8,
+                userData: SeasonUserData(played: true, watchedCount: 8)
+            ),
+            KyroSeasonSummary(
+                id: KyroItemID(rawValue: "season-2"),
+                seasonNumber: 2,
+                name: "Season 2",
+                episodeCount: 8,
+                userData: SeasonUserData(played: true, watchedCount: 8)
+            ),
         ]
-        """#.utf8))
         let model = ItemDetailViewModel()
         XCTAssertEqual(model.preferredInitialSeason(seasons: seasons)?.seasonNumber, 0)
     }
 
-    private func resumeLoadFixture() throws -> (KyroItemDetail, SeasonsResponse, EpisodesResponse) {
-        let decoder = JSONDecoder()
-        return (
+    private func resumeLoadFixture() -> (KyroItemDetail, KyroSeasonsPage, KyroEpisodesPage) {
+        (
             KyroItemDetail(
                 id: KyroItemID(rawValue: "resume-speed-series"),
                 kind: .series,
                 title: "Synthetic series"
             ),
-            SeasonsResponse(seasons: try decoder.decode([Season].self, from: Data(#"[{"contentId":"resume-speed-season","seasonNumber":3,"episodeCount":2}]"#.utf8))),
-            EpisodesResponse(episodes: try decoder.decode([EpisodeListItem].self, from: Data(#"[{"contentId":"resume-speed-e2","seasonNumber":3,"episodeNumber":2},{"contentId":"resume-speed-e1","seasonNumber":3,"episodeNumber":1}]"#.utf8)))
+            KyroSeasonsPage(seasons: [
+                KyroSeasonSummary(
+                    id: KyroItemID(rawValue: "resume-speed-season"),
+                    seasonNumber: 3,
+                    name: "Season 3",
+                    episodeCount: 2
+                ),
+            ]),
+            KyroEpisodesPage(episodes: [
+                KyroEpisode(
+                    id: KyroItemID(rawValue: "resume-speed-e2"),
+                    seasonNumber: 3,
+                    episodeNumber: 2,
+                    title: "Episode 2"
+                ),
+                KyroEpisode(
+                    id: KyroItemID(rawValue: "resume-speed-e1"),
+                    seasonNumber: 3,
+                    episodeNumber: 1,
+                    title: "Episode 1"
+                ),
+            ])
         )
     }
 
@@ -245,7 +278,7 @@ final class DetailDismissalNavigationTests: XCTestCase {
     }
 
     func testContinueWatchingCachedSeasonAndEpisodesPaintWithoutAwaitingNetwork() throws {
-        let (detail, seasons, episodes) = try resumeLoadFixture()
+        let (detail, seasons, episodes) = resumeLoadFixture()
         defer { clearResumeLoadFixture() }
         ResponseCache.shared.set(detail, for: CacheKey.itemDetail(detail.contentId))
         ResponseCache.shared.set(seasons, for: CacheKey.itemSeasons(detail.contentId))
@@ -268,7 +301,7 @@ final class DetailDismissalNavigationTests: XCTestCase {
     }
 
     func testContinueWatchingRequestsBothResourcesBeforeEitherResponseReturns() async throws {
-        let (detail, seasons, episodes) = try resumeLoadFixture()
+        let (detail, seasons, episodes) = resumeLoadFixture()
         defer { clearResumeLoadFixture() }
         let seasonStarted = expectation(description: "Seasons dispatched")
         let episodesStarted = expectation(description: "Episodes dispatched")
@@ -298,7 +331,7 @@ final class DetailDismissalNavigationTests: XCTestCase {
     }
 
     func testContinueWatchingRefreshDoesNotRebuildUnchangedScrollContent() async throws {
-        let (detail, seasons, episodes) = try resumeLoadFixture()
+        let (detail, seasons, episodes) = resumeLoadFixture()
         defer { clearResumeLoadFixture() }
         let model = ItemDetailViewModel()
         model.seasons = seasons.seasons
@@ -325,7 +358,7 @@ final class DetailDismissalNavigationTests: XCTestCase {
     }
 
     func testContinueWatchingHierarchySuccessDoesNotConsumePendingCatalogIntent() async throws {
-        let (detail, seasons, episodes) = try resumeLoadFixture()
+        let (detail, seasons, episodes) = resumeLoadFixture()
         defer { clearResumeLoadFixture() }
         let model = ItemDetailViewModel()
         model.initialResumeSeasonNumber = 3
@@ -341,7 +374,7 @@ final class DetailDismissalNavigationTests: XCTestCase {
     }
 
     func testContinueWatchingHierarchyFailuresRetainTheRequestedSeasonForRetry() async throws {
-        let (detail, seasons, episodes) = try resumeLoadFixture()
+        let (detail, seasons, episodes) = resumeLoadFixture()
         defer { clearResumeLoadFixture() }
         for failedResource in ["seasons", "episodes", "both"] {
             let model = ItemDetailViewModel()
@@ -370,16 +403,19 @@ final class DetailDismissalNavigationTests: XCTestCase {
     }
 
     func testContinueWatchingEntryCannotOverwriteASeasonTapWhileRequestsArePending() async throws {
-        let (detail, seasons, episodes) = try resumeLoadFixture()
+        let (detail, seasons, episodes) = resumeLoadFixture()
         defer { clearResumeLoadFixture() }
         let started = expectation(description: "Entry request started")
         let gate = ContinueWatchingResponseGate()
         let model = ItemDetailViewModel()
         model.initialResumeSeasonNumber = 3
         // A cached manually selected page uses the existing instant tap path.
-        let manualSeason = try JSONDecoder().decode(Season.self, from: Data(
-            #"{"contentId":"manual-season","seasonNumber":1,"episodeCount":0}"#.utf8
-        ))
+        let manualSeason = KyroSeasonSummary(
+            id: KyroItemID(rawValue: "manual-season"),
+            seasonNumber: 1,
+            name: "Season 1",
+            episodeCount: 0
+        )
         model.episodesBySeason[1] = []
         let load = Task {
             await model.loadContinueWatchingStructure(
@@ -401,7 +437,7 @@ final class DetailDismissalNavigationTests: XCTestCase {
     }
 
     func testContinueWatchingFailedRefreshKeepsTheCachedPageAndCancellationPublishesNothing() async throws {
-        let (detail, seasons, episodes) = try resumeLoadFixture()
+        let (detail, seasons, episodes) = resumeLoadFixture()
         defer { clearResumeLoadFixture() }
         let model = ItemDetailViewModel()
         model.seasons = seasons.seasons

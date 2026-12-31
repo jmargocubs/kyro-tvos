@@ -6,8 +6,8 @@ final class SeriesSeasonSelectionTests: XCTestCase {
     func testCompletedChoiceRemainsAuthoritativeBeforeTheSelectorRedraws() async throws {
         let selection = SeriesSeasonSelection()
         let load = DeferredLoad()
-        let displayedSeason = try season(1)
-        let newSeason = try season(2)
+        let displayedSeason = season(1)
+        let newSeason = season(2)
         selection.select(newSeason, load: load.load) { _ in }
         await fulfillment(of: [load.started], timeout: 2)
         load.finish("s2e1")
@@ -15,9 +15,9 @@ final class SeriesSeasonSelectionTests: XCTestCase {
 
         // A queued focus callback can still hold the previous rendered season.
         // Returning to S1 must not be mistaken for a no-op after S2 completes.
-        let latestChoice = selection.latestSeasonId ?? displayedSeason.id
-        XCTAssertNotEqual(latestChoice, displayedSeason.id)
-        XCTAssertEqual(latestChoice, newSeason.id)
+        let latestChoice = selection.latestSeasonId ?? displayedSeason.contentId
+        XCTAssertNotEqual(latestChoice, displayedSeason.contentId)
+        XCTAssertEqual(latestChoice, newSeason.contentId)
     }
 
     func testRapidReversalOnlyScrollsToLatestChoice() async throws {
@@ -26,8 +26,8 @@ final class SeriesSeasonSelectionTests: XCTestCase {
         let first = DeferredLoad()
         let second = DeferredLoad()
         let returned = DeferredLoad()
-        let season1 = try season(1)
-        let season2 = try season(2)
+        let season1 = season(1)
+        let season2 = season(2)
 
         selection.select(season1, load: first.load) { destinations.append($0) }
         await fulfillment(of: [first.started], timeout: 2)
@@ -39,7 +39,7 @@ final class SeriesSeasonSelectionTests: XCTestCase {
         // An old completion cannot clear the newer request, even for the same season.
         first.finish("old-s1e1")
         await fulfillment(of: [first.finished], timeout: 2)
-        XCTAssertEqual(selection.latestSeasonId, season1.id)
+        XCTAssertEqual(selection.latestSeasonId, season1.contentId)
         XCTAssertTrue(destinations.isEmpty)
 
         returned.finish("s1e1")
@@ -47,14 +47,14 @@ final class SeriesSeasonSelectionTests: XCTestCase {
         second.finish("s2e1")
         await fulfillment(of: [second.finished], timeout: 2)
         XCTAssertEqual(destinations, ["s1e1"])
-        XCTAssertEqual(selection.latestSeasonId, season1.id)
+        XCTAssertEqual(selection.latestSeasonId, season1.contentId)
     }
 
     func testEpisodeFocusCancelsPendingSeasonScroll() async throws {
         let selection = SeriesSeasonSelection()
         let load = DeferredLoad()
         var destinations: [String] = []
-        selection.select(try season(2), load: load.load) { destinations.append($0) }
+        selection.select(season(2), load: load.load) { destinations.append($0) }
         await fulfillment(of: [load.started], timeout: 2)
         selection.cancel()
         load.finish("s2e1")
@@ -68,7 +68,7 @@ final class SeriesSeasonSelectionTests: XCTestCase {
         let failed = DeferredLoad()
         let retry = DeferredLoad()
         var destinations: [String] = []
-        let target = try season(2)
+        let target = season(2)
         selection.select(target, load: failed.load) { destinations.append($0) }
         await fulfillment(of: [failed.started], timeout: 2)
         failed.finish(nil)
@@ -97,7 +97,7 @@ final class SeriesSeasonSelectionTests: XCTestCase {
     func testEmptyInitialHierarchyClearsEpisodeLoading() async throws {
         let model = ItemDetailViewModel()
         model.isLoadingEpisodes = true
-        let empty = SeasonsResponse(seasons: [])
+        let empty = KyroSeasonsPage(seasons: [])
 
         await model.loadSeasons(seriesId: "empty-hierarchy", fetchSeasons: { _ in empty })
 
@@ -127,7 +127,7 @@ final class SeriesSeasonSelectionTests: XCTestCase {
         defer { ResponseCache.shared.removeAll(withPrefix: "item:superseded-hierarchy") }
         model.hydrateFromCache(contentId: detail.contentId)
         model.isLoadingEpisodes = true
-        let newerSeason = try season(2)
+        let newerSeason = season(2)
         model.episodesBySeason[2] = []
 
         await model.loadSeasons(seriesId: "superseded-hierarchy", fetchSeasons: { _ in
@@ -141,10 +141,12 @@ final class SeriesSeasonSelectionTests: XCTestCase {
         XCTAssertEqual(model.selectedSeason?.seasonNumber, 2)
     }
 
-    private func season(_ number: Int) throws -> Season {
-        try JSONDecoder().decode(Season.self, from: Data(
-            "{\"contentId\":\"season-\(number)\",\"seasonNumber\":\(number)}".utf8
-        ))
+    private func season(_ number: Int) -> KyroSeasonSummary {
+        KyroSeasonSummary(
+            id: KyroItemID(rawValue: "season-\(number)"),
+            seasonNumber: number,
+            name: "Season \(number)"
+        )
     }
 
     /// Deliberately ignores cancellation, like a shared request already in flight.
@@ -153,7 +155,7 @@ final class SeriesSeasonSelectionTests: XCTestCase {
         let finished = XCTestExpectation(description: "load returned")
         private var continuation: CheckedContinuation<String?, Never>?
 
-        func load(_ season: Season) async -> String? {
+        func load(_ season: KyroSeasonSummary) async -> String? {
             let result = await withCheckedContinuation { continuation in
                 self.continuation = continuation
                 started.fulfill()

@@ -111,7 +111,7 @@ actor SiloMediaServerAdapter: MediaServerClient {
         return rows.map { SiloDomainMapping.season(from: $0, seriesID: seriesID) }
     }
 
-    func seasonsDocument(seriesId: String, libraryId: Int?) async throws -> SeasonsResponse {
+    func seasonsDocument(seriesId: String, libraryId: Int?) async throws -> KyroSeasonsPage {
         try await catalog.seasonsDocument(seriesId: seriesId, libraryId: libraryId)
     }
 
@@ -120,7 +120,7 @@ actor SiloMediaServerAdapter: MediaServerClient {
         return rows.map { SiloDomainMapping.episode(from: $0, seriesID: seriesID) }
     }
 
-    func episodesDocument(seriesId: String, seasonNumber: Int, libraryId: Int?) async throws -> EpisodesResponse {
+    func episodesDocument(seriesId: String, seasonNumber: Int, libraryId: Int?) async throws -> KyroEpisodesPage {
         try await catalog.episodesDocument(
             seriesId: seriesId,
             seasonNumber: seasonNumber,
@@ -353,7 +353,7 @@ actor SiloMediaServerAdapter: MediaServerClient {
         return SiloDomainMapping.watchDetail(from: detail)
     }
 
-    func watchDetailDocument(contentId: String, libraryId: Int?) async throws -> WatchDetail {
+    func watchDetailDocument(contentId: String, libraryId: Int?) async throws -> KyroWatchDetail {
         try await catalog.watchDetailDocument(contentId: contentId, libraryId: libraryId)
     }
 

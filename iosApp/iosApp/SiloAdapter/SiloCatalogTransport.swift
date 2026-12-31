@@ -226,8 +226,8 @@ actor SiloCatalogTransport {
         return try SiloDomainMapping.itemDetail(from: wire)
     }
 
-    /// OpenAPI seasons collection for a series → `SeasonsResponse`.
-    func seasonsDocument(seriesId: String, libraryId: Int? = nil) async throws -> SeasonsResponse {
+    /// OpenAPI seasons collection for a series → `KyroSeasonsPage`.
+    func seasonsDocument(seriesId: String, libraryId: Int? = nil) async throws -> KyroSeasonsPage {
         let auth = try await captureAuth()
         var query = await ImageSizeCapability.shared.requestQueryForImageRequest(.seasons)
         if let libraryId { query["library_id"] = String(libraryId) }
@@ -243,15 +243,18 @@ actor SiloCatalogTransport {
             )
         let seasons = try collection.completeItems()
         try await requireCurrentOwner(auth)
-        return SeasonsResponse(seasons: try seasons.map { try Season(catalog: $0) })
+        let seriesID = KyroItemID(rawValue: seriesId)
+        return KyroSeasonsPage(
+            seasons: try seasons.map { try SiloDomainMapping.season(from: $0, seriesID: seriesID) }
+        )
     }
 
-    /// OpenAPI episodes collection for one season → `EpisodesResponse`.
+    /// OpenAPI episodes collection for one season → `KyroEpisodesPage`.
     func episodesDocument(
         seriesId: String,
         seasonNumber: Int,
         libraryId: Int? = nil
-    ) async throws -> EpisodesResponse {
+    ) async throws -> KyroEpisodesPage {
         guard seasonNumber >= 0 else {
             throw SiloWireHTTPError.badStatus(code: 400, body: "invalid season number")
         }
@@ -267,11 +270,16 @@ actor SiloCatalogTransport {
             )
         let episodes = try collection.completeItems()
         try await requireCurrentOwner(auth)
-        return EpisodesResponse(episodes: try episodes.map { try EpisodeListItem(catalog: $0) })
+        let seriesID = KyroItemID(rawValue: seriesId)
+        return KyroEpisodesPage(
+            episodes: try episodes.map { try SiloDomainMapping.episode(from: $0, seriesID: seriesID) }
+        )
     }
 
-    /// OpenAPI `GET /api/v2/watch/{id}` with track-selection settlement → `WatchDetail`.
-    func watchDetailDocument(contentId: String, libraryId: Int? = nil) async throws -> WatchDetail {
+    /// OpenAPI `GET /api/v2/watch/{id}` with track-selection settlement → `KyroWatchDetail`.
+    /// Settlement still mutates a wire `WatchDetail` inside the adapter; the
+    /// app-facing document is Kyro.
+    func watchDetailDocument(contentId: String, libraryId: Int? = nil) async throws -> KyroWatchDetail {
         let auth = try await captureAuth()
         let artwork = await ImageSizeCapability.shared.requestQueryForImageRequest(.watch)
         let read: () async throws -> WatchDetail = {
@@ -285,9 +293,9 @@ actor SiloCatalogTransport {
             )
             return try WatchDetail(v2: wire)
         }
-        let detail = try await TrackSelectionPersistence.settledRead(owner: auth, read: read)
+        let settled = try await TrackSelectionPersistence.settledRead(owner: auth, read: read)
         try await requireCurrentOwner(auth)
-        return detail
+        return SiloDomainMapping.watchDetail(from: settled)
     }
 
     /// OpenAPI `GET /api/v2/library/{id}/sections` → library shelves document.

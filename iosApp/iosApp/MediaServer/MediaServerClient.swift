@@ -44,11 +44,11 @@ protocol MediaServerClient: Actor {
     func favoriteItems() async throws -> [KyroMediaItem]
     func watchlistItems() async throws -> [KyroMediaItem]
     func seasons(seriesID: KyroItemID) async throws -> [KyroSeasonSummary]
-    /// Transitional seasons document for screens still on `SeasonsResponse`.
-    func seasonsDocument(seriesId: String, libraryId: Int?) async throws -> SeasonsResponse
+    /// OpenAPI seasons collection (artwork-sized) as Kyro page.
+    func seasonsDocument(seriesId: String, libraryId: Int?) async throws -> KyroSeasonsPage
     func episodes(seriesID: KyroItemID, seasonNumber: Int) async throws -> [KyroEpisode]
-    /// Transitional episodes document for screens still on `EpisodesResponse`.
-    func episodesDocument(seriesId: String, seasonNumber: Int, libraryId: Int?) async throws -> EpisodesResponse
+    /// OpenAPI episodes collection (artwork-sized) as Kyro page.
+    func episodesDocument(seriesId: String, seasonNumber: Int, libraryId: Int?) async throws -> KyroEpisodesPage
     /// First / next catalog list page (browse, history, person, collection, …).
     func catalogPageDocument(_ query: APIv2CatalogQuery) async throws -> KyroCatalogListPage
     func nextCatalogPageDocument(_ continuation: APIv2CatalogContinuation) async throws -> KyroCatalogListPage
@@ -131,8 +131,8 @@ protocol MediaServerClient: Actor {
 
     func preparePlayback(_ request: KyroPlaybackRequest) async throws -> KyroPlaybackSession
     func watchDetail(id: KyroItemID) async throws -> KyroWatchDetail
-    /// Transitional watch document for screens still on `WatchDetail`.
-    func watchDetailDocument(contentId: String, libraryId: Int?) async throws -> WatchDetail
+    /// OpenAPI watch document (artwork-sized + track settlement) as Kyro.
+    func watchDetailDocument(contentId: String, libraryId: Int?) async throws -> KyroWatchDetail
     func watchTrickplay(contentId: String, fileId: Int) async throws -> ServerTrickplay
 
     // MARK: Settings
@@ -294,7 +294,7 @@ actor UnsupportedMediaServerClient: MediaServerClient {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
-    func seasonsDocument(seriesId: String, libraryId: Int?) async throws -> SeasonsResponse {
+    func seasonsDocument(seriesId: String, libraryId: Int?) async throws -> KyroSeasonsPage {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
@@ -302,7 +302,7 @@ actor UnsupportedMediaServerClient: MediaServerClient {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
-    func episodesDocument(seriesId: String, seasonNumber: Int, libraryId: Int?) async throws -> EpisodesResponse {
+    func episodesDocument(seriesId: String, seasonNumber: Int, libraryId: Int?) async throws -> KyroEpisodesPage {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
@@ -504,7 +504,7 @@ actor UnsupportedMediaServerClient: MediaServerClient {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
-    func watchDetailDocument(contentId: String, libraryId: Int?) async throws -> WatchDetail {
+    func watchDetailDocument(contentId: String, libraryId: Int?) async throws -> KyroWatchDetail {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 

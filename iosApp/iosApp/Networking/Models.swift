@@ -913,6 +913,18 @@ struct SeasonUserData: Codable, Hashable {
     let unplayedCount: Int?
     let inProgressCount: Int?
 
+    init(
+        played: Bool = false,
+        watchedCount: Int? = nil,
+        unplayedCount: Int? = nil,
+        inProgressCount: Int? = nil
+    ) {
+        self.played = played
+        self.watchedCount = watchedCount
+        self.unplayedCount = unplayedCount
+        self.inProgressCount = inProgressCount
+    }
+
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         played = try c.decodeIfPresent(Bool.self, forKey: .played) ?? false
@@ -1199,6 +1211,22 @@ struct LeafItemUserData: Codable, Hashable {
     let durationSeconds: Double?
     let lastFileId: Int?
     let lastResolution: String?
+
+    init(
+        played: Bool = false,
+        isInProgress: Bool? = nil,
+        positionSeconds: Double? = nil,
+        durationSeconds: Double? = nil,
+        lastFileId: Int? = nil,
+        lastResolution: String? = nil
+    ) {
+        self.played = played
+        self.isInProgress = isInProgress
+        self.positionSeconds = positionSeconds
+        self.durationSeconds = durationSeconds
+        self.lastFileId = lastFileId
+        self.lastResolution = lastResolution
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -1511,20 +1539,6 @@ struct LibraryCollectionsResponse {
             collections: collections
         )]
     }
-}
-
-// MARK: - Seasons / Episodes
-
-struct SeasonsResponse {
-    let seasons: [Season]
-
-    init(seasons: [Season]) { self.seasons = seasons }
-}
-
-struct EpisodesResponse {
-    let episodes: [EpisodeListItem]
-
-    init(episodes: [EpisodeListItem]) { self.episodes = episodes }
 }
 
 // MARK: - Collection Create

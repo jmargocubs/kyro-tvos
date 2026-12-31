@@ -9,12 +9,12 @@ final class SeriesSeasonSelection {
     @ObservationIgnored private var task: Task<Void, Never>?
 
     func select(
-        _ season: Season,
-        load: @escaping @MainActor (Season) async -> String?,
+        _ season: KyroSeasonSummary,
+        load: @escaping @MainActor (KyroSeasonSummary) async -> String?,
         didSelect: @escaping @MainActor (String) -> Void
     ) {
         cancel()
-        latestSeasonId = season.id
+        latestSeasonId = season.contentId
         task = Task { @MainActor in
             guard !Task.isCancelled else { return }
             let contentId = await load(season)

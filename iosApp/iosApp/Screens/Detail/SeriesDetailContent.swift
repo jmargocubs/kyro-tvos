@@ -12,9 +12,9 @@ struct SeriesDetailContent<BelowOverview: View>: View {
     let isFavorite: Bool
     let inWatchlist: Bool
     let isWatched: Bool
-    let seasons: [Season]
-    let selectedSeason: Season?
-    let episodes: [EpisodeListItem]
+    let seasons: [KyroSeasonSummary]
+    let selectedSeason: KyroSeasonSummary?
+    let episodes: [KyroEpisode]
     let episodeFavoriteStates: [String: Bool]
     let episodeWatchlistStates: [String: Bool]
     let isLoadingEpisodes: Bool
@@ -23,13 +23,13 @@ struct SeriesDetailContent<BelowOverview: View>: View {
     let selectedNextUpFileId: Int?
     let selectedNextUpAudioTrackIndex: Int?
     let selectedNextUpSubtitleTrackIndex: Int?
-    let nextUpWatchDetail: WatchDetail?
+    let nextUpWatchDetail: KyroWatchDetail?
     /// The viewer picked Auto for this episode, so `nextUpWatchDetail`'s
     /// effective subtitle settings no longer describe what Auto plays.
     let nextUpSubtitleOverrideCleared: Bool
     let isLoadingSelectedEpisodePlayback: Bool
     let selectedEpisodeContentId: String?
-    let onSelectSeason: (Season) -> Void
+    let onSelectSeason: (KyroSeasonSummary) -> Void
     /// `resumePosition` is the point the user was offered (nil for a
     /// restart or an episode without progress).
     let onPlayEpisode: (
@@ -45,8 +45,8 @@ struct SeriesDetailContent<BelowOverview: View>: View {
     let onToggleFavorite: () -> Void
     let onToggleWatchlist: () -> Void
     let onToggleWatched: () -> Void
-    let onSetSeasonWatched: (Season, Bool) async -> PersonalStateOutcome
-    let onSetEpisodeWatched: (EpisodeListItem, Bool) async -> PersonalStateOutcome
+    let onSetSeasonWatched: (KyroSeasonSummary, Bool) async -> PersonalStateOutcome
+    let onSetEpisodeWatched: (KyroEpisode, Bool) async -> PersonalStateOutcome
     let onSetEpisodeFavorite: (String, Bool) async -> PersonalStateOutcome
     let onSetEpisodeWatchlist: (String, Bool) async -> PersonalStateOutcome
     let onPersonTap: (String) -> Void
@@ -75,7 +75,7 @@ struct SeriesDetailContent<BelowOverview: View>: View {
     @State private var shuffleLauncher = ShuffleLauncher()
     @State private var hierarchyRetryTask: Task<Void, Never>?
     private struct PendingResume {
-        let episode: EpisodeListItem
+        let episode: KyroEpisode
         let position: Double
     }
     @State private var pendingResume: PendingResume?
@@ -369,7 +369,7 @@ struct SeriesDetailContent<BelowOverview: View>: View {
         }
         #if os(iOS)
         if let episode = nextUpEpisode {
-            WatchPartyMenuButton(contentId: episode.contentId, title: episode.title ?? "Episode", type: "episode",
+            WatchPartyMenuButton(contentId: episode.contentId, title: episode.title.isEmpty ? "Episode" : episode.title, type: "episode",
                 fileId: playbackFileId(for: episode), episode: episode)
         }
         #endif
@@ -404,7 +404,7 @@ struct SeriesDetailContent<BelowOverview: View>: View {
     }
 
     /// The selected season, when it has at least two episodes with files.
-    private var shuffleSeason: Season? {
+    private var shuffleSeason: KyroSeasonSummary? {
         guard let selectedSeason, ShuffleFeatureStore.shared.supports(.season),
               !isLoadingEpisodes else { return nil }
         let playable = episodes.filter {
@@ -413,7 +413,7 @@ struct SeriesDetailContent<BelowOverview: View>: View {
         return ShuffleAvailability.hasEnoughToShuffle(playableCount: playable.count) ? selectedSeason : nil
     }
 
-    private func handlePlayTap(for episode: EpisodeListItem) {
+    private func handlePlayTap(for episode: KyroEpisode) {
         resumeLookupTask?.cancel()
         resumeLookupTask = Task {
             let state = await refreshResumeState(episode.contentId)
@@ -438,12 +438,12 @@ struct SeriesDetailContent<BelowOverview: View>: View {
         handlePlayTap(for: nextUpEpisode)
     }
 
-    private func handleSeasonSelection(_ season: Season) {
+    private func handleSeasonSelection(_ season: KyroSeasonSummary) {
         pendingEpisodePlayRequest = nil
         onSelectSeason(season)
     }
 
-    private func setSeasonWatched(_ season: Season, _ played: Bool) {
+    private func setSeasonWatched(_ season: KyroSeasonSummary, _ played: Bool) {
         guard !isUpdatingWatched else { return }
         isUpdatingWatched = true
         Task {
@@ -467,7 +467,7 @@ struct SeriesDetailContent<BelowOverview: View>: View {
         setEpisodeWatched(episode, !isNextUpEpisodeWatched)
     }
 
-    private func setEpisodeWatched(_ episode: EpisodeListItem, _ played: Bool) {
+    private func setEpisodeWatched(_ episode: KyroEpisode, _ played: Bool) {
         guard !isUpdatingWatched else { return }
         isUpdatingWatched = true
         Task {
@@ -495,7 +495,7 @@ struct SeriesDetailContent<BelowOverview: View>: View {
     /// Next-up episode for the series Play button: prefer one in
     /// progress, then the first unwatched in the selected season,
     /// then fall back to the first episode we have.
-    private var nextUpEpisode: EpisodeListItem? {
+    private var nextUpEpisode: KyroEpisode? {
         if let selectedEpisodeContentId,
            let selected = episodes.first(where: {
                $0.contentId == selectedEpisodeContentId
@@ -507,7 +507,7 @@ struct SeriesDetailContent<BelowOverview: View>: View {
 
     /// "Resume S2·E5" when the tap offers to resume, else "Play S2·E5". The
     /// confirmation dialog still lets the user restart instead.
-    private func playButtonLabel(for episode: EpisodeListItem) -> String {
+    private func playButtonLabel(for episode: KyroEpisode) -> String {
         DetailPlayLabel.episode(episode)
     }
 
@@ -519,12 +519,12 @@ struct SeriesDetailContent<BelowOverview: View>: View {
     /// Version/audio/subtitle state belongs only to the currently selected
     /// episode. A centered Play tap on another card starts that episode using
     /// server defaults instead of leaking the selected episode's track ids.
-    private func playbackFileId(for episode: EpisodeListItem) -> Int? {
+    private func playbackFileId(for episode: KyroEpisode) -> Int? {
         guard episode.contentId == nextUpEpisode?.contentId else { return nil }
         return selectedFileId(for: episode)
     }
 
-    private func selectedFileId(for episode: EpisodeListItem) -> Int? {
+    private func selectedFileId(for episode: KyroEpisode) -> Int? {
         guard let selectedNextUpFileId else {
             return nil
         }

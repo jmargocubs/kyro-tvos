@@ -3,14 +3,14 @@ import SwiftUI
 
 /// The Series page's episode carousel, including loading and empty states.
 struct PhoneEpisodeCarousel: View {
-    let episodes: [EpisodeListItem]
+    let episodes: [KyroEpisode]
     let isLoading: Bool
     let onSelect: (String) -> Void
     var onPlay: ((String) -> Void)? = nil
     var currentContentId: String? = nil
     var selectsCenteredEpisode = false
     var captionStyleOverride: CardCaptionStyle? = nil
-    var onSetWatched: ((EpisodeListItem, Bool) -> Void)? = nil
+    var onSetWatched: ((KyroEpisode, Bool) -> Void)? = nil
     var isUpdatingWatched = false
     var favoriteStates: [String: Bool] = [:]
     var watchlistStates: [String: Bool] = [:]

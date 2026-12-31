@@ -62,7 +62,7 @@ private struct WatchPartyMediaChoice: Hashable {
         runtimeMinutes = item.runtime
     }
 
-    init(series: BrowseItem, episode: EpisodeListItem) {
+    init(series: BrowseItem, episode: KyroEpisode) {
         contentId = episode.contentId
         type = "episode"
         title = series.title
@@ -901,8 +901,8 @@ private struct WatchPartyEpisodePicker: View {
     /// The episode the viewer came from, when they browse its series.
     var initialEpisodeId: String? = nil
     let onComplete: () -> Void
-    @State private var seasons: [Season] = []
-    @State private var episodes: [EpisodeListItem] = []
+    @State private var seasons: [KyroSeasonSummary] = []
+    @State private var episodes: [KyroEpisode] = []
     @State private var seasonNumber: Int?
     @State private var isLoading = true
     @State private var errorMessage: String?
@@ -934,13 +934,13 @@ private struct WatchPartyEpisodePicker: View {
 
     /// The episode the viewer came from, else their own next episode in this
     /// season, as on the series page.
-    private var resumeEpisode: EpisodeListItem? {
+    private var resumeEpisode: KyroEpisode? {
         episodes.first { $0.contentId == initialEpisodeId } ?? episodes.preferredResumeEpisode()
     }
 
     #if os(tvOS)
     /// The hero describes the resume episode until focus reaches the rail.
-    private var focusedEpisode: EpisodeListItem? {
+    private var focusedEpisode: KyroEpisode? {
         episodes.first { $0.contentId == focusedEpisodeId } ?? resumeEpisode
     }
 
@@ -1045,7 +1045,7 @@ private struct WatchPartyEpisodePicker: View {
         .toolbar(.hidden, for: .navigationBar)
     }
 
-    private func episodeLine(_ episode: EpisodeListItem) -> String {
+    private func episodeLine(_ episode: KyroEpisode) -> String {
         var parts = ["S\(episode.seasonNumber) · E\(episode.episodeNumber)"]
         if let title = episode.title, !title.isEmpty { parts.append(title) }
         if let runtime = MediaTextFormatting.runtime(minutes: episode.runtime) { parts.append(runtime) }
@@ -1115,7 +1115,7 @@ private struct WatchPartyEpisodePicker: View {
 
     private static let stillWidth: CGFloat = 136
 
-    private func episodeRow(_ episode: EpisodeListItem) -> some View {
+    private func episodeRow(_ episode: KyroEpisode) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Group {
                 if let still = episode.stillUrl, !still.isEmpty {
@@ -1159,11 +1159,9 @@ private struct WatchPartyEpisodePicker: View {
         isLoading = true
         errorMessage = nil
         do {
-            let auth = try await session.catalogAuth()
-            let values = try await MediaServerGate.silo.apiV2Client.catalogSeasons(
-                seriesId: series.contentId, artwork: await MediaServerGate.artworkQuery(.seasons, slotWidthsOnly: true), auth: auth)
+            let page = try await MediaServerGate.seasons(seriesId: series.contentId)
             guard !Task.isCancelled, roomId == session.room?.roomId else { return }
-            seasons = try values.map { try Season(catalog: $0) }.sortedForDisplay()
+            seasons = page.seasons.sortedForDisplay()
             // A retry keeps the season being viewed; the first load opens on
             // the initial season, else where the viewer left off, as the
             // series page does.
@@ -1187,14 +1185,14 @@ private struct WatchPartyEpisodePicker: View {
         errorMessage = nil
         episodes = []
         do {
-            let auth = try await session.catalogAuth()
-            let values = try await MediaServerGate.silo.apiV2Client.catalogEpisodes(seriesId: series.contentId,
-                seasonNumber: seasonNumber, artwork: await MediaServerGate.artworkQuery(.episodes, slotWidthsOnly: true), auth: auth)
+            let page = try await MediaServerGate.episodes(
+                seriesId: series.contentId,
+                seasonNumber: seasonNumber
+            )
             guard !Task.isCancelled, roomId == session.room?.roomId, self.seasonNumber == seasonNumber else { return }
             // In episode order, as on the series page, so the resume episode is
             // the earliest unwatched one.
-            episodes = try values.map { try EpisodeListItem(catalog: $0) }
-                .sorted { $0.episodeNumber < $1.episodeNumber }
+            episodes = page.sortedEpisodes
         } catch {
             guard !Task.isCancelled, roomId == session.room?.roomId, self.seasonNumber == seasonNumber else { return }
             errorMessage = error.localizedDescription

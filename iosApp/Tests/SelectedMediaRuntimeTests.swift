@@ -126,11 +126,12 @@ final class SelectedMediaRuntimeTests: XCTestCase {
                 subtitles: "English · SRT"
             )
         )
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        let episode = try decoder.decode(
-            EpisodeListItem.self,
-            from: Data(#"{"content_id":"episode","season_number":1,"episode_number":1,"runtime":48}"#.utf8)
+        let episode = KyroEpisode(
+            id: KyroItemID(rawValue: "episode"),
+            seasonNumber: 1,
+            episodeNumber: 1,
+            title: "Episode 1",
+            runtimeMinutes: 48
         )
         XCTAssertEqual(
             TVHeroMetadata.seriesEpisodeFactsLine(

@@ -3,7 +3,7 @@
 //  Silo (iOS + tvOS)
 //
 //  Pure resolution logic that turns the server-provided
-//  `effective_subtitle_*` fields (carried on `WatchDetail`) into a
+//  `effective_subtitle_*` fields (carried on `KyroWatchDetail`) into a
 //  concrete subtitle-track selection once FFmpeg has reported the
 //  available tracks. No I/O, no actor isolation — testable in
 //  isolation from the player.

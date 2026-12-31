@@ -3,7 +3,7 @@ import Foundation
 
 /// Labels for PhoneEpisodeRail cards.
 enum PhoneEpisodeFormatting {
-    static func progressFraction(for episode: EpisodeListItem) -> Double? {
+    static func progressFraction(for episode: KyroEpisode) -> Double? {
         guard let userData = episode.userData,
               let position = userData.positionSeconds,
               let duration = userData.durationSeconds,
@@ -15,7 +15,7 @@ enum PhoneEpisodeFormatting {
     }
 
     static func accessibilityDescription(
-        for episode: EpisodeListItem,
+        for episode: KyroEpisode,
         isCurrent: Bool
     ) -> String {
         episodeRailAccessibilityLabel(

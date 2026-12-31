@@ -3,11 +3,11 @@ import Foundation
 /// A continuous run of loaded seasons. A missing page is a boundary, while
 /// a successfully loaded empty season can be crossed. Matches Android TV.
 struct SeriesEpisodeWindow {
-    let episodes: [EpisodeListItem]
+    let episodes: [KyroEpisode]
     let previousSeason: Int?
     let nextSeason: Int?
 
-    static func orderedSeasons(_ seasons: [Season]) -> [Season] {
+    static func orderedSeasons(_ seasons: [KyroSeasonSummary]) -> [KyroSeasonSummary] {
         var seen = Set<Int>()
         return seasons.sorted {
             let lhsSpecial = $0.isSpecials == true || $0.seasonNumber == 0
@@ -18,7 +18,7 @@ struct SeriesEpisodeWindow {
     }
 
     static func snapshot(
-        seasons: [Season], selected: Int?, pages: [Int: [EpisodeListItem]]
+        seasons: [KyroSeasonSummary], selected: Int?, pages: [Int: [KyroEpisode]]
     ) -> Self {
         let order = orderedSeasons(seasons).map(\.seasonNumber)
         guard let selected, let index = order.firstIndex(of: selected),
@@ -43,8 +43,8 @@ struct SeriesEpisodeWindow {
     /// Retain five nonempty season pages around the selected episode. Empty
     /// results stay as inexpensive markers so they aren't repeatedly fetched.
     static func retainedPages(
-        seasons: [Season], selected: Int, pages: [Int: [EpisodeListItem]]
-    ) -> [Int: [EpisodeListItem]] {
+        seasons: [KyroSeasonSummary], selected: Int, pages: [Int: [KyroEpisode]]
+    ) -> [Int: [KyroEpisode]] {
         let order = orderedSeasons(seasons).map(\.seasonNumber)
         guard let index = order.firstIndex(of: selected) else { return pages }
         let nearest = order.enumerated().filter { !(pages[$0.element]?.isEmpty ?? true) }

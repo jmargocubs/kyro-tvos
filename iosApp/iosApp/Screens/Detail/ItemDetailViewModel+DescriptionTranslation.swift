@@ -25,8 +25,8 @@ extension ItemDetailViewModel {
 
         static func make(
             detail: KyroItemDetail?,
-            selectedSeason: Season?,
-            episodes: [EpisodeListItem]
+            selectedSeason: KyroSeasonSummary?,
+            episodes: [KyroEpisode]
         ) -> DescriptionTranslationTargets {
             guard let detail else { return DescriptionTranslationTargets() }
             var targets = DescriptionTranslationTargets()
@@ -165,7 +165,7 @@ extension ItemDetailViewModel {
 
     /// A season page re-read, with the episode load generation it started at.
     struct TranslatedEpisodesRead {
-        let response: EpisodesResponse
+        let response: KyroEpisodesPage
         let generation: Int
     }
 

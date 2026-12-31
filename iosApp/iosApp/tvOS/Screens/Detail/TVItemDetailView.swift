@@ -771,7 +771,7 @@ struct TVItemDetailView: View {
         TrackSelectionPersistence.saveSubtitle(prefKey: prefKey, request: request)
     }
 
-    private func seriesNextUpEpisode(for detail: KyroItemDetail) -> EpisodeListItem? {
+    private func seriesNextUpEpisode(for detail: KyroItemDetail) -> KyroEpisode? {
         guard detail.type == "series" else { return nil }
         if let activeSeriesEpisodeContentId,
            let active = viewModel.seriesEpisodeWindow.episodes.first(where: {
@@ -878,7 +878,7 @@ struct TVItemDetailView: View {
     /// laterally can then swap the selector and hero from ResponseCache while
     /// the fresh request silently validates the data.
     private func prefetchAdjacentEpisodePlayback(
-        around episode: EpisodeListItem
+        around episode: KyroEpisode
     ) async {
         let episodes = viewModel.seriesEpisodeWindow.episodes
         guard let index = episodes.firstIndex(where: {
@@ -932,7 +932,7 @@ struct TVItemDetailView: View {
     }
 
     private func prefetchSeriesSeasonNeighbor(
-        direction: Int, order: [Season], selectedIndex: Int, detail: KyroItemDetail
+        direction: Int, order: [KyroSeasonSummary], selectedIndex: Int, detail: KyroItemDetail
     ) async {
         let selected = order[selectedIndex].seasonNumber
         var index = selectedIndex + direction
@@ -946,8 +946,8 @@ struct TVItemDetailView: View {
             }
             let key = CacheKey.itemEpisodes(seriesId: detail.contentId, seasonNumber: season.seasonNumber, libraryId: libraryId)
             do {
-                let response: EpisodesResponse
-                if let cached: EpisodesResponse = ResponseCache.shared.get(key) {
+                let response: KyroEpisodesPage
+                if let cached: KyroEpisodesPage = ResponseCache.shared.get(key) {
                     response = cached
                 } else if viewModel.episodePagesRevision != 0 {
                     // A watched change dropped these pages. A shared request
@@ -996,7 +996,7 @@ struct TVItemDetailView: View {
     /// The catalog item with the watch detail's playback fields; nil when the
     /// watch request failed. Series items need no playback fields.
     private func applyingPlaybackMetadata(
-        _ watchDetail: WatchDetail?,
+        _ watchDetail: KyroWatchDetail?,
         to item: KyroItemDetail,
         contentId: String
     ) -> KyroItemDetail? {

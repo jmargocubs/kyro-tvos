@@ -312,13 +312,55 @@ enum SiloDomainMapping {
             seriesID: seriesID,
             seasonNumber: season.seasonNumber,
             name: name,
-            episodeCount: season.episodeCount,
+            title: season.title,
+            episodeCount: season.episodeCount ?? 0,
+            isSpecials: season.isSpecials,
             posterURL: url(season.posterUrl)
         )
     }
 
+    /// OpenAPI `Catalog` season → clean-room `KyroSeasonSummary`.
+    static func season(
+        from value: APIv2CatalogRead.Season,
+        seriesID: KyroItemID
+    ) throws -> KyroSeasonSummary {
+        let seasonNumber = try catalogLegacyInt(value.seasonNumber)
+        let isSpecials = value.isSpecials
+        let name: String = {
+            if isSpecials == true || seasonNumber == 0 {
+                return value.title.isEmpty ? "Specials" : value.title
+            }
+            return value.title.isEmpty ? "Season \(seasonNumber)" : value.title
+        }()
+        return KyroSeasonSummary(
+            id: KyroItemID(rawValue: value.contentId),
+            seriesID: seriesID,
+            seasonNumber: seasonNumber,
+            name: name,
+            title: value.title,
+            overview: value.overview,
+            airDate: value.airDate,
+            episodeCount: try catalogLegacyInt(value.episodeCount),
+            isSpecials: isSpecials,
+            posterURL: url(value.posterUrl),
+            posterThumbhash: value.posterThumbhash,
+            userData: try value.userData.map { try SeasonUserData(catalog: $0) },
+            machineTranslatedFields: value.machineTranslatedFields
+        )
+    }
+
     static func episode(from episode: SiloWireEpisode, seriesID: KyroItemID) -> KyroEpisode {
-        KyroEpisode(
+        let userData = episode.userData.map {
+            LeafItemUserData(
+                played: $0.played ?? false,
+                isInProgress: nil,
+                positionSeconds: $0.positionSeconds,
+                durationSeconds: $0.durationSeconds,
+                lastFileId: nil,
+                lastResolution: nil
+            )
+        }
+        return KyroEpisode(
             id: KyroItemID(rawValue: episode.contentId),
             seriesID: seriesID,
             seriesTitle: nil,
@@ -328,22 +370,79 @@ enum SiloDomainMapping {
             overview: episode.overview,
             runtimeMinutes: episode.runtime,
             posterURL: url(episode.stillUrl),
-            positionSeconds: episode.userData?.positionSeconds,
-            durationSeconds: episode.userData?.durationSeconds,
-            played: episode.userData?.played ?? false
+            userData: userData
+        )
+    }
+
+    /// OpenAPI `Catalog` episode → clean-room `KyroEpisode`.
+    static func episode(
+        from value: APIv2CatalogRead.Episode,
+        seriesID: KyroItemID
+    ) throws -> KyroEpisode {
+        let episodeNumber = try catalogLegacyInt(value.episodeNumber)
+        return KyroEpisode(
+            id: KyroItemID(rawValue: value.contentId),
+            seriesID: seriesID,
+            seriesTitle: nil,
+            seasonNumber: try catalogLegacyInt(value.seasonNumber),
+            episodeNumber: episodeNumber,
+            title: value.title.isEmpty ? "Episode \(episodeNumber)" : value.title,
+            overview: value.overview,
+            airDate: value.airDate,
+            runtimeMinutes: try catalogLegacyInt(value.runtime),
+            imdbId: value.imdbId,
+            tmdbId: value.tmdbId,
+            tvdbId: value.tvdbId,
+            stillIsEpisodeStill: value.stillIsEpisodeStill,
+            posterURL: url(value.stillUrl),
+            stillThumbhash: value.stillThumbhash,
+            userData: try value.userData.map { try LeafItemUserData(catalog: $0) },
+            files: try value.files.map { try $0.map { try EpisodeFile(catalog: $0) } },
+            machineTranslatedFields: value.machineTranslatedFields,
+            pendingTranslationLanguage: value.pendingTranslationLanguage
         )
     }
 
     static func watchDetail(from detail: SiloWireWatchDetail) -> KyroWatchDetail {
         let preferred = detail.versions.first
+        let userData = detail.userData.map {
+            LeafItemUserData(
+                played: $0.played ?? false,
+                positionSeconds: $0.positionSeconds,
+                durationSeconds: $0.durationSeconds
+            )
+        }
         return KyroWatchDetail(
             itemID: KyroItemID(rawValue: detail.contentId),
             title: detail.title,
-            streamURL: nil,
-            startPositionSeconds: detail.userData?.positionSeconds ?? 0,
-            runtimeSeconds: detail.userData?.durationSeconds
-                ?? preferred?.durationSeconds.map(Double.init),
+            userData: userData,
             mediaSourceID: preferred?.fileId
+        )
+    }
+
+    /// Settled wire watch document → clean-room `KyroWatchDetail`.
+    static func watchDetail(from value: WatchDetail) -> KyroWatchDetail {
+        KyroWatchDetail(
+            itemID: KyroItemID(rawValue: value.contentId),
+            mediaTypeKey: value.type,
+            title: value.title,
+            year: value.year,
+            overview: value.overview,
+            versions: value.versions,
+            subtitles: value.subtitles,
+            intro: value.intro,
+            credits: value.credits,
+            recap: value.recap,
+            userData: value.userData,
+            seriesID: value.seriesId.map(KyroItemID.init(rawValue:)),
+            seriesTitle: value.seriesTitle,
+            seasonNumber: value.seasonNumber,
+            episodeNumber: value.episodeNumber,
+            effectiveSubtitleLanguage: value.effectiveSubtitleLanguage,
+            effectiveSubtitleMode: value.effectiveSubtitleMode,
+            effectiveShowForcedSubtitles: value.effectiveShowForcedSubtitles,
+            effectiveSubtitleTrackSignature: value.effectiveSubtitleTrackSignature,
+            mediaSourceID: value.versions.first.map { String($0.fileId) }
         )
     }
 

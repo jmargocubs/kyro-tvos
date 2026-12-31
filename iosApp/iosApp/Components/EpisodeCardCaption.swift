@@ -88,15 +88,15 @@ enum EpisodeCardCaption {
 extension EpisodeCardCaption {
     /// "S01E02 · Pilot", so a special (S00) and each episode's place in the
     /// season read at a glance. Just the code when the episode has no title.
-    static func railTitle(for episode: EpisodeListItem) -> String {
+    static func railTitle(for episode: KyroEpisode) -> String {
         let code = Self.code(season: episode.seasonNumber, episode: episode.episodeNumber)
-        guard let title = episode.title?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !title.isEmpty else { return code }
+        let title = episode.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return code }
         return "\(code) · \(title)"
     }
 
     /// "Feb 18, 2026  ·  52m", or nil when neither part is known.
-    static func railMetadata(for episode: EpisodeListItem) -> String? {
+    static func railMetadata(for episode: KyroEpisode) -> String? {
         var parts: [String] = []
         if let airDate = DetailDateFormatting.abbreviatedDate(episode.airDate) {
             parts.append(airDate)

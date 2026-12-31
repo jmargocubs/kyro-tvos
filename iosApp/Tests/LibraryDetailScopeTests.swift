@@ -204,8 +204,12 @@ final class LibraryDetailScopeTests: XCTestCase {
         let model = PlayerViewModel(libraryId: 7)
         defer { model.cleanup() }
         model.loadAndPlay(contentId: "ep-1", startFromBeginning: false)
-        let episode = try JSONDecoder().decode(EpisodeListItem.self, from: Data(
-            #"{"contentId":"ep-2","seasonNumber":1,"episodeNumber":2,"title":"Two"}"#.utf8))
+        let episode = KyroEpisode(
+            id: KyroItemID(rawValue: "ep-2"),
+            seasonNumber: 1,
+            episodeNumber: 2,
+            title: "Two"
+        )
         model.nextUpEpisode = PlayerNextUpEpisode(episode: episode, seriesId: "series", seriesTitle: "Series")
         model.playNextEpisodeNow()
         XCTAssertEqual(model.libraryId, 7)

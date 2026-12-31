@@ -6,39 +6,39 @@ final class SeriesPlaybackReturnTests: XCTestCase {
     private let seriesId = "series-playback-return"
 
     func testPartialWatchReturnsToTheSameEpisode() throws {
-        let episodes = try (1...3).map { try episode(1, $0) }
+        let episodes = (1...3).map { episode(1, $0) }
         XCTAssertEqual(playback("s1e2", completed: false).episodeToSelect(in: episodes), "s1e2")
     }
 
     func testFinishedEpisodeAdvancesToTheNextOne() throws {
-        let episodes = try (1...3).map { try episode(1, $0) }
+        let episodes = (1...3).map { episode(1, $0) }
         XCTAssertEqual(playback("s1e2", completed: true).episodeToSelect(in: episodes), "s1e3")
     }
 
     func testFinishedLastLoadedEpisodeNeedsAnotherPage() throws {
-        let episodes = try (1...3).map { try episode(1, $0) }
+        let episodes = (1...3).map { episode(1, $0) }
         XCTAssertNil(playback("s1e3", completed: true).episodeToSelect(in: episodes))
     }
 
     func testEpisodeOutsideTheListKeepsTheSelection() throws {
-        let episodes = try (1...3).map { try episode(1, $0) }
+        let episodes = (1...3).map { episode(1, $0) }
         XCTAssertNil(playback("s2e1", season: 2, completed: false).episodeToSelect(in: episodes))
     }
 
     func testFinishedRegularEpisodeDoesNotContinueIntoSpecials() throws {
         // Specials sort after the last regular season in the Apple TV window.
-        let episodes = try [episode(2, 1), episode(2, 2), episode(0, 1)]
+        let episodes = [episode(2, 1), episode(2, 2), episode(0, 1)]
         XCTAssertNil(playback("s2e2", season: 2, completed: true).episodeToSelect(in: episodes))
     }
 
     func testFinishedFinaleOfTheLastSeasonStaysOnTheFinale() async throws {
-        let model = try seriesModel(showing: 2, seasons: [0, 1, 2])
-        model.episodesBySeason[0] = try page(0, count: 1).episodes
+        let model = seriesModel(showing: 2, seasons: [0, 1, 2])
+        model.episodesBySeason[0] = page(0, count: 1).episodes
         defer { clearCache() }
 
         let selected = await model.prepareSeriesPlaybackReturn(
             playback("s2e2", season: 2, completed: true),
-            fetchEpisodes: { _, season in try self.page(season, count: 2) }
+            fetchEpisodes: { _, season in self.page(season, count: 2) }
         )
 
         XCTAssertEqual(selected, "s2e2")
@@ -46,7 +46,7 @@ final class SeriesPlaybackReturnTests: XCTestCase {
     }
 
     func testCompetingEpisodeLoadCannotDiscardTheNextSeason() async throws {
-        let model = try seriesModel(showing: 1)
+        let model = seriesModel(showing: 1)
         defer { clearCache() }
         let seriesId = self.seriesId
 
@@ -56,9 +56,9 @@ final class SeriesPlaybackReturnTests: XCTestCase {
                 // A post-playback refresh starts its own episode load mid-fetch.
                 await model.loadEpisodes(
                     seriesId: seriesId, seasonNumber: 1, refreshFavoriteStates: false,
-                    fetchEpisodes: { _, number in try self.page(number, count: 2) }
+                    fetchEpisodes: { _, number in self.page(number, count: 2) }
                 )
-                return try self.page(season, count: 2)
+                return self.page(season, count: 2)
             }
         )
 
@@ -69,15 +69,15 @@ final class SeriesPlaybackReturnTests: XCTestCase {
     /// The description translator re-reads the season page while a watched
     /// refresh reloads it; the refresh carries newer personal state and wins.
     func testTranslationReadYieldsToAnEpisodeLoadThatStartedDuringIt() async throws {
-        let model = try seriesModel(showing: 1)
+        let model = seriesModel(showing: 1)
         defer { clearCache() }
         let readGeneration = model.episodeReadGeneration
         await model.loadEpisodes(
             seriesId: seriesId, seasonNumber: 1, refreshFavoriteStates: false,
-            fetchEpisodes: { _, number in try self.page(number, count: 3) }
+            fetchEpisodes: { _, number in self.page(number, count: 3) }
         )
         XCTAssertFalse(model.publishTranslatedEpisodes(
-            try page(1, count: 2), seriesId: seriesId, seasonNumber: 1, readGeneration: readGeneration
+            page(1, count: 2), seriesId: seriesId, seasonNumber: 1, readGeneration: readGeneration
         ))
         XCTAssertEqual(model.episodes.count, 3)
 
@@ -85,7 +85,7 @@ final class SeriesPlaybackReturnTests: XCTestCase {
         // generation alone for loads still in flight.
         let laterRead = model.episodeReadGeneration
         XCTAssertTrue(model.publishTranslatedEpisodes(
-            try page(1, count: 4), seriesId: seriesId, seasonNumber: 1, readGeneration: laterRead
+            page(1, count: 4), seriesId: seriesId, seasonNumber: 1, readGeneration: laterRead
         ))
         XCTAssertEqual(model.episodes.count, 4)
         XCTAssertEqual(model.episodeReadGeneration, laterRead)
@@ -94,20 +94,20 @@ final class SeriesPlaybackReturnTests: XCTestCase {
     /// An episode load that began before a translated read was published
     /// carries the older page; it must not overwrite the translated rows.
     func testEpisodeLoadOlderThanAPublishedTranslationKeepsIt() async throws {
-        let model = try seriesModel(showing: 1)
+        let model = seriesModel(showing: 1)
         defer { clearCache() }
         let seriesId = self.seriesId
         await model.loadEpisodes(
             seriesId: seriesId, seasonNumber: 1, refreshFavoriteStates: false,
             fetchEpisodes: { _, number in
                 // The translator's read begins after this load and lands first.
-                let translated = try self.page(number, count: 4)
+                let translated = self.page(number, count: 4)
                 let readGeneration = await model.episodeReadGeneration
                 let published = await model.publishTranslatedEpisodes(
                     translated, seriesId: seriesId, seasonNumber: number, readGeneration: readGeneration
                 )
                 XCTAssertTrue(published)
-                return try self.page(number, count: 3)
+                return self.page(number, count: 3)
             }
         )
         XCTAssertEqual(model.episodes.count, 4)
@@ -116,17 +116,17 @@ final class SeriesPlaybackReturnTests: XCTestCase {
     }
 
     func testSeasonChosenDuringTheFetchWins() async throws {
-        let model = try seriesModel(showing: 1, seasons: [1, 2, 3])
+        let model = seriesModel(showing: 1, seasons: [1, 2, 3])
         defer { clearCache() }
         let chosen = try XCTUnwrap(model.seasons.first { $0.seasonNumber == 3 })
-        model.episodesBySeason[3] = try page(3, count: 2).episodes
+        model.episodesBySeason[3] = page(3, count: 2).episodes
 
         let selected = await model.prepareSeriesPlaybackReturn(
             playback("s1e2", completed: true),
             fetchEpisodes: { _, season in
                 // The user picks Season 3 while the return loads Season 2.
                 await model.selectSeason(chosen)
-                return try self.page(season, count: 2)
+                return self.page(season, count: 2)
             }
         )
 
@@ -135,12 +135,12 @@ final class SeriesPlaybackReturnTests: XCTestCase {
     }
 
     func testFinishedSeasonFinaleContinuesWithTheNextSeason() async throws {
-        let model = try seriesModel(showing: 1)
+        let model = seriesModel(showing: 1)
         defer { clearCache() }
 
         let selected = await model.prepareSeriesPlaybackReturn(
             playback("s1e2", completed: true),
-            fetchEpisodes: { _, season in try self.page(season, count: 2) }
+            fetchEpisodes: { _, season in self.page(season, count: 2) }
         )
 
         XCTAssertEqual(selected, "s2e1")
@@ -148,12 +148,12 @@ final class SeriesPlaybackReturnTests: XCTestCase {
     }
 
     func testAutoplayIntoAnotherSeasonSelectsThatSeason() async throws {
-        let model = try seriesModel(showing: 1)
+        let model = seriesModel(showing: 1)
         defer { clearCache() }
 
         let selected = await model.prepareSeriesPlaybackReturn(
             playback("s2e2", season: 2, completed: false),
-            fetchEpisodes: { _, season in try self.page(season, count: 2) }
+            fetchEpisodes: { _, season in self.page(season, count: 2) }
         )
 
         XCTAssertEqual(selected, "s2e2")
@@ -161,7 +161,7 @@ final class SeriesPlaybackReturnTests: XCTestCase {
     }
 
     func testPlaybackFromAnotherSeriesIsIgnored() async throws {
-        let model = try seriesModel(showing: 1)
+        let model = seriesModel(showing: 1)
         defer { clearCache() }
         let other = SeriesPlaybackReturn(
             episodeContentId: "s1e1", seriesContentId: "another-series", seasonNumber: 1, completed: false
@@ -225,7 +225,7 @@ final class SeriesPlaybackReturnTests: XCTestCase {
     // MARK: - Fixtures
 
     /// A Series page showing `season`. Regular seasons have two episodes each.
-    private func seriesModel(showing season: Int, seasons: [Int] = [1, 2]) throws -> ItemDetailViewModel {
+    private func seriesModel(showing season: Int, seasons: [Int] = [1, 2]) -> ItemDetailViewModel {
         let detail = KyroItemDetail(
             id: KyroItemID(rawValue: seriesId),
             kind: .series,
@@ -234,12 +234,16 @@ final class SeriesPlaybackReturnTests: XCTestCase {
         ResponseCache.shared.set(detail, for: CacheKey.itemDetail(seriesId))
         let model = ItemDetailViewModel()
         model.hydrateFromCache(contentId: seriesId)
-        model.seasons = try seasons.map { number in
-            try JSONDecoder().decode(Season.self, from: Data(
-                "{\"contentId\":\"season-\(number)\",\"seasonNumber\":\(number),\"episodeCount\":2}".utf8
-            ))
+        model.seasons = seasons.map { number in
+            KyroSeasonSummary(
+                id: KyroItemID(rawValue: "season-\(number)"),
+                seasonNumber: number,
+                name: number == 0 ? "Specials" : "Season \(number)",
+                episodeCount: 2,
+                isSpecials: number == 0 ? true : nil
+            )
         }
-        let shown = try page(season, count: 2).episodes
+        let shown = page(season, count: 2).episodes
         model.episodesBySeason[season] = shown
         model.episodes = shown
         model.selectedSeason = model.seasons.first { $0.seasonNumber == season }
@@ -252,14 +256,17 @@ final class SeriesPlaybackReturnTests: XCTestCase {
         )
     }
 
-    nonisolated private func page(_ season: Int, count: Int) throws -> EpisodesResponse {
-        EpisodesResponse(episodes: try (1...count).map { try episode(season, $0) })
+    nonisolated private func page(_ season: Int, count: Int) -> KyroEpisodesPage {
+        KyroEpisodesPage(episodes: (1...count).map { episode(season, $0) })
     }
 
-    nonisolated private func episode(_ season: Int, _ number: Int) throws -> EpisodeListItem {
-        try JSONDecoder().decode(EpisodeListItem.self, from: Data(
-            "{\"contentId\":\"s\(season)e\(number)\",\"seasonNumber\":\(season),\"episodeNumber\":\(number)}".utf8
-        ))
+    nonisolated private func episode(_ season: Int, _ number: Int) -> KyroEpisode {
+        KyroEpisode(
+            id: KyroItemID(rawValue: "s\(season)e\(number)"),
+            seasonNumber: season,
+            episodeNumber: number,
+            title: "Episode \(number)"
+        )
     }
 
     private func clearCache() {

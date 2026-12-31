@@ -1104,8 +1104,8 @@ final class TVFocusMarqueeModel {
         seasonNumber: Int?,
         libraryId: Int?
     ) async {
-        let seasonsResponse: SeasonsResponse
-        if let cached: SeasonsResponse = ResponseCache.shared.get(
+        let seasonsResponse: KyroSeasonsPage
+        if let cached: KyroSeasonsPage = ResponseCache.shared.get(
             CacheKey.itemSeasons(seriesId, libraryId: libraryId)
         ) {
             seasonsResponse = cached
@@ -1129,7 +1129,7 @@ final class TVFocusMarqueeModel {
         )
         // Fetch only the episode list. Prefetching stills here would pile up
         // image requests for series the user has already scrolled past.
-        let cachedEpisodes: EpisodesResponse? = ResponseCache.shared.get(episodesKey)
+        let cachedEpisodes: KyroEpisodesPage? = ResponseCache.shared.get(episodesKey)
         guard cachedEpisodes == nil else { return }
         guard let fetched = try? await MetadataRequestPool.shared.episodes(
             seriesId: seriesId,

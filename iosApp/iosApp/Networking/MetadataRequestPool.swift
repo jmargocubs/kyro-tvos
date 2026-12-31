@@ -114,9 +114,9 @@ final class MetadataRequestPool: Sendable {
     }
 
     private let itemDetailFlights = MetadataSingleFlight<ItemDetailKey, KyroItemDetail>()
-    private let seasonsFlights = MetadataSingleFlight<SeasonsKey, SeasonsResponse>()
-    private let episodesFlights = MetadataSingleFlight<EpisodesKey, EpisodesResponse>()
-    private let watchDetailFlights = MetadataSingleFlight<WatchDetailKey, WatchDetail>()
+    private let seasonsFlights = MetadataSingleFlight<SeasonsKey, KyroSeasonsPage>()
+    private let episodesFlights = MetadataSingleFlight<EpisodesKey, KyroEpisodesPage>()
+    private let watchDetailFlights = MetadataSingleFlight<WatchDetailKey, KyroWatchDetail>()
 
     private let catalog: SiloCatalogTransport
     private let tokenStore: TokenStore
@@ -144,14 +144,14 @@ final class MetadataRequestPool: Sendable {
         }
     }
 
-    func seasons(seriesId: String, libraryId: Int? = nil) async throws -> SeasonsResponse {
+    func seasons(seriesId: String, libraryId: Int? = nil) async throws -> KyroSeasonsPage {
         let key = SeasonsKey(scope: await requestScope(libraryId: libraryId), seriesID: seriesId)
         return try await seasonsFlights.value(for: key) {
             try await self.catalog.seasonsDocument(seriesId: seriesId, libraryId: libraryId)
         }
     }
 
-    func episodes(seriesId: String, seasonNumber: Int, libraryId: Int? = nil) async throws -> EpisodesResponse {
+    func episodes(seriesId: String, seasonNumber: Int, libraryId: Int? = nil) async throws -> KyroEpisodesPage {
         let key = EpisodesKey(
             scope: await requestScope(libraryId: libraryId),
             seriesID: seriesId,
@@ -166,7 +166,7 @@ final class MetadataRequestPool: Sendable {
         }
     }
 
-    func watchDetail(contentId: String, libraryId: Int? = nil) async throws -> WatchDetail {
+    func watchDetail(contentId: String, libraryId: Int? = nil) async throws -> KyroWatchDetail {
         let key = WatchDetailKey(scope: await requestScope(libraryId: libraryId), contentID: contentId)
         return try await watchDetailFlights.value(for: key) {
             try await self.catalog.watchDetailDocument(contentId: contentId, libraryId: libraryId)

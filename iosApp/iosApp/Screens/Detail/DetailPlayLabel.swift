@@ -16,7 +16,7 @@ enum DetailPlayLabel {
     }
 
     /// "Resume S1·E2" or "Play S1·E2" for the series page's next-up episode.
-    static func episode(_ episode: EpisodeListItem) -> String {
+    static func episode(_ episode: KyroEpisode) -> String {
         "\(item(episode.userData)) S\(episode.seasonNumber)·E\(episode.episodeNumber)"
     }
 }

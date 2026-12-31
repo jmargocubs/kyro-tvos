@@ -22,22 +22,12 @@ final class PhoneEpisodeFormattingTests: XCTestCase {
         XCTAssertEqual(EpisodeCardCaption.railTitle(for: episode(season: 2, number: 10, title: "  ")), "S02E10")
     }
 
-    private func episode(season: Int, number: Int, title: String?) -> EpisodeListItem {
-        EpisodeListItem(
-            contentId: "episode-\(season)-\(number)",
+    private func episode(season: Int, number: Int, title: String?) -> KyroEpisode {
+        KyroEpisode(
+            id: KyroItemID(rawValue: "episode-\(season)-\(number)"),
             seasonNumber: season,
             episodeNumber: number,
-            title: title,
-            overview: nil,
-            airDate: nil,
-            runtime: nil,
-            imdbId: nil,
-            tmdbId: nil,
-            tvdbId: nil,
-            stillUrl: nil,
-            stillThumbhash: nil,
-            userData: nil,
-            files: nil
+            title: title ?? ""
         )
     }
 }

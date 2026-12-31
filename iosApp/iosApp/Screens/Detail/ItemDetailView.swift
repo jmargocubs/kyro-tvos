@@ -410,7 +410,7 @@ private struct ItemDetailPhoneContent: View {
     @State private var preferredNextUpFileId: Int?
     @State private var preferredNextUpAudioTrackIndex: Int?
     @State private var preferredNextUpSubtitleTrackIndex: Int?
-    @State private var nextUpWatchDetail: WatchDetail?
+    @State private var nextUpWatchDetail: KyroWatchDetail?
     /// Set when the viewer picks Auto for the selected episode, until the
     /// next episode load.
     @State private var didClearNextUpSubtitleOverride = false
@@ -1064,7 +1064,7 @@ private struct ItemDetailPhoneContent: View {
         )
     }
 
-    private func effectiveVersion(for detail: WatchDetail?, versionFileId: Int?) -> FileVersion? {
+    private func effectiveVersion(for detail: KyroWatchDetail?, versionFileId: Int?) -> FileVersion? {
         guard let detail else { return nil }
         return DetailVersionSelection.displayVersion(
             versions: detail.versions,
@@ -1088,7 +1088,7 @@ private struct ItemDetailPhoneContent: View {
     }
 
     private func sanitizedAudioTrackIndex(
-        for detail: WatchDetail?,
+        for detail: KyroWatchDetail?,
         versionFileId: Int?,
         candidate: Int?
     ) -> Int? {
@@ -1115,7 +1115,7 @@ private struct ItemDetailPhoneContent: View {
     }
 
     private func sanitizedSubtitleTrackIndex(
-        for detail: WatchDetail?,
+        for detail: KyroWatchDetail?,
         versionFileId: Int?,
         candidate: Int?
     ) -> Int? {
@@ -1188,7 +1188,7 @@ private struct ItemDetailPhoneContent: View {
         TrackSelectionPersistence.prefKey(seriesId: detail.seriesId, contentId: detail.contentId)
     }
 
-    private func prefKey(for detail: WatchDetail?) -> String? {
+    private func prefKey(for detail: KyroWatchDetail?) -> String? {
         TrackSelectionPersistence.prefKey(seriesId: detail?.seriesId, contentId: detail?.contentId)
     }
 
@@ -1227,7 +1227,7 @@ private struct ItemDetailPhoneContent: View {
         TrackSelectionPersistence.saveSubtitle(prefKey: prefKey, request: request)
     }
 
-    private func nextUpEpisode(for detail: KyroItemDetail) -> EpisodeListItem? {
+    private func nextUpEpisode(for detail: KyroItemDetail) -> KyroEpisode? {
         guard detail.type == "series" else { return nil }
         return viewModel.episodes.preferredResumeEpisode()
     }
@@ -1249,7 +1249,7 @@ private struct ItemDetailPhoneContent: View {
 
     /// The Series page's active episode: the user's card selection, else the
     /// in-progress episode, else the first unwatched one.
-    private func playbackEpisode(for detail: KyroItemDetail) -> EpisodeListItem? {
+    private func playbackEpisode(for detail: KyroItemDetail) -> KyroEpisode? {
         if detail.type == "series",
            let selectedSeriesEpisodeId,
            let selected = viewModel.episodes.first(where: {
@@ -1273,7 +1273,7 @@ private struct ItemDetailPhoneContent: View {
 
         let requestedContentId = nextUp.contentId
         let cacheKey = CacheKey.itemWatchDetail(requestedContentId, libraryId: libraryId)
-        let cached: WatchDetail? = ResponseCache.shared.get(cacheKey)
+        let cached: KyroWatchDetail? = ResponseCache.shared.get(cacheKey)
         preferredNextUpFileId = nil
         preferredNextUpAudioTrackIndex = nil
         // A cached episode paints its selectors at once; only a miss shows
@@ -1318,7 +1318,7 @@ private struct ItemDetailPhoneContent: View {
         }
     }
 
-    private func launchSubtitleIndex(for watchDetail: WatchDetail) -> Int? {
+    private func launchSubtitleIndex(for watchDetail: KyroWatchDetail) -> Int? {
         DetailPlaybackFormatting.launchPreferredSubtitleIndex(
             version: effectiveVersion(for: watchDetail, versionFileId: nil),
             signature: watchDetail.effectiveSubtitleTrackSignature,

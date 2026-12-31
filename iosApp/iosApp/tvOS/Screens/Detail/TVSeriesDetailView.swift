@@ -14,9 +14,9 @@ struct TVSeriesDetailView: View {
     let isSeriesWatched: Bool
     /// The selected season's state for More's season entry.
     let isSeasonWatched: Bool
-    let seasons: [Season]
-    let selectedSeason: Season?
-    let episodes: [EpisodeListItem]
+    let seasons: [KyroSeasonSummary]
+    let selectedSeason: KyroSeasonSummary?
+    let episodes: [KyroEpisode]
     let episodeWindow: SeriesEpisodeWindow
     let activeEpisodeContentId: String?
     /// Non-zero changes move the episode row to `activeEpisodeContentId`,
@@ -39,8 +39,8 @@ struct TVSeriesDetailView: View {
     let trailerFetchStatus: String?
     let isFetchingTrailers: Bool
     let onTrailerStatusShown: () -> Void
-    let onSelectSeason: (Season) async -> String?
-    let onSetSeasonWatched: (Season, Bool) async -> PersonalStateOutcome
+    let onSelectSeason: (KyroSeasonSummary) async -> String?
+    let onSetSeasonWatched: (KyroSeasonSummary, Bool) async -> PersonalStateOutcome
     /// `nil` restores the show overview and its suggested next episode.
     let onActivateEpisode: (_ contentId: String?) -> Void
     let onPlayEpisode: (_ contentId: String, _ fileId: Int?, _ startFromBeginning: Bool) -> Void
@@ -244,7 +244,7 @@ struct TVSeriesDetailView: View {
                     onSetFavorite: onSetEpisodeFavorite,
                     onSetWatchlist: onSetEpisodeWatchlist
                 )
-                .id(selectedSeason?.id ?? noSeasonModeId)
+                .id(selectedSeason?.contentId ?? noSeasonModeId)
             }
         }
         .padding(.horizontal, TVScreenLayout.pageHorizontalInset)
@@ -424,7 +424,7 @@ struct TVSeriesDetailView: View {
         )
     }
 
-    private func showPlayTitle(for episode: EpisodeListItem) -> String {
+    private func showPlayTitle(for episode: KyroEpisode) -> String {
         let verb = episode.userData?.isInProgress == true ? "Resume" : "Play"
         return "\(verb) S\(episode.seasonNumber):E\(episode.episodeNumber)"
     }
@@ -457,15 +457,15 @@ struct TVSeriesDetailView: View {
                     ForEach(SeriesEpisodeWindow.orderedSeasons(seasons)) { season in
                         TVSeriesModeTab(
                             title: seasonLabel(season),
-                            isSelected: selectedModeId == season.id,
-                            rendersFocusedAppearance: presentedFocusedModeId == season.id,
+                            isSelected: selectedModeId == season.contentId,
+                            rendersFocusedAppearance: presentedFocusedModeId == season.contentId,
                             action: {
                                 userNavigated = true
                                 activateSeason(season)
                             }
                         )
-                        .id(season.id)
-                        .focused($focusedModeId, equals: season.id)
+                        .id(season.contentId)
+                        .focused($focusedModeId, equals: season.contentId)
                         .contextMenu {
                             Button {
                                 setSeasonWatched(season)
@@ -561,7 +561,7 @@ struct TVSeriesDetailView: View {
     }
 
     private var selectedModeId: String {
-        supportingPane?.id ?? selectedSeason?.id ?? noSeasonModeId
+        supportingPane?.id ?? selectedSeason?.contentId ?? noSeasonModeId
     }
 
     private var supportingPanes: [SupportingPane] {
@@ -574,7 +574,7 @@ struct TVSeriesDetailView: View {
         hierarchyRetryTask = Task { await onRetryHierarchy() }
     }
 
-    private func setSeasonWatched(_ season: Season) {
+    private func setSeasonWatched(_ season: KyroSeasonSummary) {
         guard !isUpdatingSeasonWatched else { return }
         let played = !(season.userData?.played ?? false)
         isUpdatingSeasonWatched = true
@@ -591,7 +591,7 @@ struct TVSeriesDetailView: View {
         }
     }
 
-    private func activateSeason(_ season: Season) {
+    private func activateSeason(_ season: KyroSeasonSummary) {
         modeActivationTask?.cancel()
         modeActivationTask = nil
         supportingPane = nil
@@ -615,7 +615,7 @@ struct TVSeriesDetailView: View {
             guard !Task.isCancelled,
                   focusedModeId == modeId else { return }
 
-            if let season = seasons.first(where: { $0.id == modeId }) {
+            if let season = seasons.first(where: { $0.contentId == modeId }) {
                 activateSeason(season)
             } else {
                 supportingPane = supportingPanes.first { $0.id == modeId }
@@ -625,7 +625,7 @@ struct TVSeriesDetailView: View {
 
     /// The selected season's episodes. Episodes still listed from the previous season are left out
     /// while the new one loads.
-    private var listedEpisodes: [EpisodeListItem] {
+    private var listedEpisodes: [KyroEpisode] {
         guard let selectedSeason else { return episodes }
         return episodes.filter { $0.seasonNumber == selectedSeason.seasonNumber }
     }
@@ -666,7 +666,7 @@ struct TVSeriesDetailView: View {
                     onSetWatchlist: onSetEpisodeWatchlist
                 )
                 // A season is its own list: its scroll position never carries over.
-                .id(selectedSeason?.id ?? noSeasonModeId)
+                .id(selectedSeason?.contentId ?? noSeasonModeId)
             }
         }
     }
@@ -699,7 +699,7 @@ struct TVSeriesDetailView: View {
     }
 
     /// The season on screen, when it has at least two episodes with files.
-    private var shuffleSeason: Season? {
+    private var shuffleSeason: KyroSeasonSummary? {
         guard let selectedSeason,
               ShuffleFeatureStore.shared.supports(.season), !isLoadingEpisodes else { return nil }
         let playable = episodes.filter {
@@ -785,7 +785,7 @@ struct TVSeriesDetailView: View {
                     )
                 case .watchParty:
                     if let episode = displayedEpisode {
-                        WatchPartyEntry.open(contentId: episode.contentId, title: episode.title ?? "Episode", type: "episode",
+                        WatchPartyEntry.open(contentId: episode.contentId, title: episode.title.isEmpty ? "Episode" : episode.title, type: "episode",
                             fileId: selectedFileId(for: episode), libraryId: partyLibraryId,
                             preview: WatchPartySelectedItem(previewing: episode, series: detail, seasons: seasons),
                             router: partyRouter)
@@ -803,11 +803,11 @@ struct TVSeriesDetailView: View {
 
     // MARK: - Episode state and version selection
 
-    private var suggestedEpisode: EpisodeListItem? {
+    private var suggestedEpisode: KyroEpisode? {
         episodes.preferredResumeEpisode()
     }
 
-    private var displayedEpisode: EpisodeListItem? {
+    private var displayedEpisode: KyroEpisode? {
         if let activeEpisodeContentId,
            let active = episodeWindow.episodes.first(where: { $0.contentId == activeEpisodeContentId }) {
             return active
@@ -815,7 +815,7 @@ struct TVSeriesDetailView: View {
         return suggestedEpisode
     }
 
-    private var playbackEpisode: EpisodeListItem? {
+    private var playbackEpisode: KyroEpisode? {
         displayedEpisode
     }
 
@@ -840,7 +840,7 @@ struct TVSeriesDetailView: View {
         )
     }
 
-    private func selectedFileId(for episode: EpisodeListItem) -> Int? {
+    private func selectedFileId(for episode: KyroEpisode) -> Int? {
         // Never carry a file choice from the previously focused episode into
         // a quick Play that arrives before the new playback detail is ready.
         guard matchingPlaybackDetail?.contentId == episode.contentId,
@@ -850,7 +850,7 @@ struct TVSeriesDetailView: View {
             : nil
     }
 
-    private func seasonLabel(_ season: Season) -> String {
+    private func seasonLabel(_ season: KyroSeasonSummary) -> String {
         if let title = season.title, !title.isEmpty { return title }
         if season.seasonNumber == 0 { return "Specials" }
         return "Season \(season.seasonNumber)"

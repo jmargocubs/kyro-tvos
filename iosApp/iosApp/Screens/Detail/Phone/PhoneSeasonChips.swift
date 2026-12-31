@@ -6,10 +6,10 @@ import SwiftUI
 /// outlined transparent capsule. The Mac shows each season as a poster card
 /// with its name and episode count, the selected one outlined.
 struct PhoneSeasonChips: View {
-    let seasons: [Season]
-    let selected: Season?
-    let onSelect: (Season) -> Void
-    var onSetWatched: ((Season, Bool) -> Void)? = nil
+    let seasons: [KyroSeasonSummary]
+    let selected: KyroSeasonSummary?
+    let onSelect: (KyroSeasonSummary) -> Void
+    var onSetWatched: ((KyroSeasonSummary, Bool) -> Void)? = nil
     var isUpdatingWatched = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -73,7 +73,7 @@ struct PhoneSeasonChips: View {
     }
 
     @ViewBuilder
-    private func watchedMenu(for season: Season) -> some View {
+    private func watchedMenu(for season: KyroSeasonSummary) -> some View {
         if let onSetWatched {
             Button {
                 onSetWatched(season, !(season.userData?.played ?? false))
@@ -88,7 +88,7 @@ struct PhoneSeasonChips: View {
     }
 
     #if os(macOS)
-    private func posterCard(for season: Season) -> some View {
+    private func posterCard(for season: KyroSeasonSummary) -> some View {
         let isSelected = selected?.id == season.id
         let width = KyroLayout.macSeasonCardWidth
         let size = CGSize(width: width, height: width * 1.5)
@@ -154,7 +154,7 @@ struct PhoneSeasonChips: View {
     }
     #endif
 
-    private func chip(for season: Season) -> some View {
+    private func chip(for season: KyroSeasonSummary) -> some View {
         let isSelected = selected?.id == season.id
         return Button {
             onSelect(season)
@@ -186,7 +186,7 @@ struct PhoneSeasonChips: View {
         .buttonStyle(.plain)
     }
 
-    private func label(for season: Season) -> String {
+    private func label(for season: KyroSeasonSummary) -> String {
         if let title = season.title, !title.isEmpty { return title }
         if season.seasonNumber == 0 { return "Specials" }
         return "Season \(season.seasonNumber)"

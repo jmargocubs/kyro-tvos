@@ -6,10 +6,10 @@ import SwiftUI
 /// Reads `DownloadManager.shared` directly so it reflects live state.
 struct SeriesDownloadButton: View {
     let detail: KyroItemDetail
-    let seasons: [Season]
-    let selectedSeason: Season?
+    let seasons: [KyroSeasonSummary]
+    let selectedSeason: KyroSeasonSummary?
     /// The highlighted episode and the version its selector shows.
-    let episode: EpisodeListItem?
+    let episode: KyroEpisode?
     let episodeFileId: Int?
 
     private var manager: DownloadManager { DownloadManager.shared }

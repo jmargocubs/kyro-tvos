@@ -140,14 +140,16 @@ final class MetadataAIV2Tests: XCTestCase {
         return try SiloDomainMapping.itemDetail(from: wire)
     }
 
-    private static func episode(_ number: Int, season: Int = 1, extra: String = "") throws -> EpisodeListItem {
+    private static func episode(_ number: Int, season: Int = 1, extra: String = "") throws -> KyroEpisode {
         let json = #"{"content_id":"ep-\#(season)-\#(number)","episode_number":\#(number),"season_number":\#(season),"runtime":42,"title":"E\#(number)","overview":"Text""# + extra + "}"
-        return try EpisodeListItem(catalog: HTTPClient.makeJSONDecoder().decode(APIv2CatalogRead.Episode.self, from: Data(json.utf8)))
+        let wire = try HTTPClient.makeJSONDecoder().decode(APIv2CatalogRead.Episode.self, from: Data(json.utf8))
+        return try SiloDomainMapping.episode(from: wire, seriesID: KyroItemID(rawValue: "series-1"))
     }
 
-    private static func season(_ number: Int, extra: String = "") throws -> Season {
+    private static func season(_ number: Int, extra: String = "") throws -> KyroSeasonSummary {
         let json = #"{"content_id":"season-\#(number)","season_number":\#(number),"episode_count":2,"title":"Season \#(number)""# + extra + "}"
-        return try Season(catalog: HTTPClient.makeJSONDecoder().decode(APIv2CatalogRead.Season.self, from: Data(json.utf8)))
+        let wire = try HTTPClient.makeJSONDecoder().decode(APIv2CatalogRead.Season.self, from: Data(json.utf8))
+        return try SiloDomainMapping.season(from: wire, seriesID: KyroItemID(rawValue: "series-1"))
     }
 
     func testCatalogReadsCarryMachineTranslatedFieldsAndPendingLanguages() throws {
@@ -165,8 +167,12 @@ final class MetadataAIV2Tests: XCTestCase {
         XCTAssertEqual(card.pendingTranslationLanguage, "de")
         XCTAssertEqual(card.machineTranslatedFields, ["tagline"])
 
-        // Cached copies written before these fields existed still decode.
-        let cached = try JSONDecoder().decode(EpisodeListItem.self, from: JSONEncoder().encode(try Self.episode(2)))
+        // Cached wire copies written before these fields existed still decode.
+        let wireEpisode = try EpisodeListItem(catalog: HTTPClient.makeJSONDecoder().decode(
+            APIv2CatalogRead.Episode.self,
+            from: Data(#"{"content_id":"ep-1-2","episode_number":2,"season_number":1,"runtime":42,"title":"E2","overview":"Text"}"#.utf8)
+        ))
+        let cached = try JSONDecoder().decode(EpisodeListItem.self, from: JSONEncoder().encode(wireEpisode))
         XCTAssertNil(cached.machineTranslatedFields)
         XCTAssertNil(cached.pendingTranslationLanguage)
     }

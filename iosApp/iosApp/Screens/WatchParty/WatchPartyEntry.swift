@@ -66,7 +66,7 @@ struct WatchPartyMenuButton: View {
     var fileId: Int? = nil
     var preview: WatchPartySelectedItem? = nil
     /// Episode menus inherit a preview from the series page they sit on.
-    var episode: EpisodeListItem? = nil
+    var episode: KyroEpisode? = nil
     @Environment(\.browseLibraryId) private var libraryId
     @Environment(\.watchPartyEpisodePreview) private var episodePreview
     @Environment(AppRouter.self) private var router
@@ -83,12 +83,12 @@ struct WatchPartyMenuButton: View {
 }
 
 private struct WatchPartyEpisodePreviewKey: EnvironmentKey {
-    static let defaultValue: ((EpisodeListItem) -> WatchPartySelectedItem)? = nil
+    static let defaultValue: ((KyroEpisode) -> WatchPartySelectedItem)? = nil
 }
 
 extension EnvironmentValues {
     /// Set by a series page so episode menus below it can hand the lobby a preview.
-    var watchPartyEpisodePreview: ((EpisodeListItem) -> WatchPartySelectedItem)? {
+    var watchPartyEpisodePreview: ((KyroEpisode) -> WatchPartySelectedItem)? {
         get { self[WatchPartyEpisodePreviewKey.self] }
         set { self[WatchPartyEpisodePreviewKey.self] = newValue }
     }

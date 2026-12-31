@@ -4,7 +4,7 @@ import SwiftUI
 /// Horizontal rail of episode cards with native focus, used by full-screen Series pages and the Watch
 /// Party picker. The split Series page lists episodes vertically in `TVEpisodeList`.
 struct TVEpisodeRail: View {
-    let episodes: [EpisodeListItem]
+    let episodes: [KyroEpisode]
     let onSelect: (String) -> Void
     var onFocusedEpisodeChange: ((String?) -> Void)? = nil
     /// The matching card is highlighted and centered at first appearance.
@@ -113,7 +113,7 @@ struct TVEpisodeRowButtonStyle: ButtonStyle {
 
 /// An episode with its context actions, as a card or as a row of the Series page's list.
 struct TVEpisodeCard: View {
-    let episode: EpisodeListItem
+    let episode: KyroEpisode
     var isCurrent: Bool = false
     var baseCardWidth: CGFloat = 480
     var posterSize: CardPosterSize = .standard
@@ -231,7 +231,7 @@ struct TVEpisodeCard: View {
 
     @ViewBuilder
     private var contextActions: some View {
-        WatchPartyMenuButton(contentId: episode.contentId, title: episode.title ?? "Episode", type: "episode")
+        WatchPartyMenuButton(contentId: episode.contentId, title: episode.title.isEmpty ? "Episode" : episode.title, type: "episode")
         if let onPlay {
             Button {
                 onPlay(episode.contentId)
@@ -292,7 +292,7 @@ struct TVEpisodeCard: View {
 }
 
 private struct EpisodeCardLabel: View {
-    let episode: EpisodeListItem
+    let episode: KyroEpisode
     let isPlayed: Bool
     /// Spoiler protection: blur the still of an episode the profile has not
     /// started.

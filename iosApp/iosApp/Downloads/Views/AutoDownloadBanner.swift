@@ -6,7 +6,7 @@ import SwiftUI
 struct AutoDownloadBanner: View {
     let seriesId: String
     let seriesTitle: String
-    let seasons: [Season]
+    let seasons: [KyroSeasonSummary]
 
     @State private var showOptions = false
     private var manager: DownloadManager { DownloadManager.shared }

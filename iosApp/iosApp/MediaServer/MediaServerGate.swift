@@ -109,9 +109,9 @@ enum MediaServerGate {
         try await client.seasons(seriesID: KyroItemID(rawValue: seriesID))
     }
 
-    /// Transitional seasons document (`SeasonsResponse`) via clean-room transport.
+    /// OpenAPI seasons collection (artwork-sized) as Kyro page.
     @MainActor
-    static func seasons(seriesId: String, libraryId: Int? = nil) async throws -> SeasonsResponse {
+    static func seasons(seriesId: String, libraryId: Int? = nil) async throws -> KyroSeasonsPage {
         try await client.seasonsDocument(seriesId: seriesId, libraryId: libraryId)
     }
 
@@ -123,13 +123,13 @@ enum MediaServerGate {
         )
     }
 
-    /// Transitional episodes document (`EpisodesResponse`) via clean-room transport.
+    /// OpenAPI episodes collection (artwork-sized) as Kyro page.
     @MainActor
     static func episodes(
         seriesId: String,
         seasonNumber: Int,
         libraryId: Int? = nil
-    ) async throws -> EpisodesResponse {
+    ) async throws -> KyroEpisodesPage {
         try await client.episodesDocument(
             seriesId: seriesId,
             seasonNumber: seasonNumber,
@@ -443,9 +443,9 @@ enum MediaServerGate {
         try await client.watchDetail(id: KyroItemID(rawValue: id))
     }
 
-    /// Transitional watch document (`WatchDetail`) via clean-room transport.
+    /// OpenAPI watch document (artwork-sized + track settlement) as Kyro.
     @MainActor
-    static func watchDetail(contentId: String, libraryId: Int? = nil) async throws -> WatchDetail {
+    static func watchDetail(contentId: String, libraryId: Int? = nil) async throws -> KyroWatchDetail {
         try await client.watchDetailDocument(contentId: contentId, libraryId: libraryId)
     }
 

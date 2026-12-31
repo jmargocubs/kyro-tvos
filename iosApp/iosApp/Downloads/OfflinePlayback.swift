@@ -234,7 +234,7 @@ enum OfflinePlaybackBuilder {
             recap: manifest.recap
         )
 
-        let watchDetail = WatchDetail(
+        let watchDetail = KyroWatchDetail(
             offlineLeafContentId: leafContentId,
             manifest: manifest,
             version: version
@@ -264,29 +264,25 @@ enum OfflinePlaybackBuilder {
     }
 }
 
-extension WatchDetail {
-    /// Build a `WatchDetail` from a stored offline manifest. `userData` is
+extension KyroWatchDetail {
+    /// Build a watch document from a stored offline manifest. `userData` is
     /// nil — the offline resume point is carried on the synthetic session's
     /// `position` instead.
     init(offlineLeafContentId: String, manifest: OfflineManifest, version: FileVersion) {
-        contentId = offlineLeafContentId
-        type = manifest.type
-        title = manifest.title
-        year = manifest.year
-        overview = manifest.overview
-        versions = [version]
-        subtitles = nil
-        intro = manifest.intro
-        credits = manifest.credits
-        recap = manifest.recap
-        userData = nil
-        seriesId = manifest.seriesId
-        seriesTitle = manifest.seriesTitle
-        seasonNumber = manifest.seasonNumber
-        episodeNumber = manifest.episodeNumber
-        effectiveSubtitleLanguage = nil
-        effectiveSubtitleMode = nil
-        effectiveShowForcedSubtitles = nil
-        effectiveSubtitleTrackSignature = nil
+        self.init(
+            itemID: KyroItemID(rawValue: offlineLeafContentId),
+            mediaTypeKey: manifest.type,
+            title: manifest.title,
+            year: manifest.year,
+            overview: manifest.overview,
+            versions: [version],
+            intro: manifest.intro,
+            credits: manifest.credits,
+            recap: manifest.recap,
+            seriesID: manifest.seriesId.map(KyroItemID.init(rawValue:)),
+            seriesTitle: manifest.seriesTitle,
+            seasonNumber: manifest.seasonNumber,
+            episodeNumber: manifest.episodeNumber
+        )
     }
 }

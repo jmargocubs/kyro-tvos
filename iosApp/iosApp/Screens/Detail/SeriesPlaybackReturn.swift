@@ -15,7 +15,7 @@ struct SeriesPlaybackReturn: Equatable {
     /// The episode to select among `episodes`, which must be in play order.
     /// `nil` when the played episode is not in the list, or when it finished
     /// and its successor is not loaded.
-    func episodeToSelect(in episodes: [EpisodeListItem]) -> String? {
+    func episodeToSelect(in episodes: [KyroEpisode]) -> String? {
         guard let index = episodes.firstIndex(where: { $0.contentId == episodeContentId }) else {
             return nil
         }

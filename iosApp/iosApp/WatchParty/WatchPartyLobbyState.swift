@@ -129,11 +129,12 @@ extension WatchPartySelectedItem {
 
     /// Shaped like the loaded episode: series and code as the subtitle, and
     /// the season's poster (else the series') in the portrait slot.
-    init(previewing episode: EpisodeListItem, series: KyroItemDetail, seasons: [Season]) {
+    init(previewing episode: KyroEpisode, series: KyroItemDetail, seasons: [KyroSeasonSummary]) {
         let season = seasons.first { $0.seasonNumber == episode.seasonNumber }
         let seasonPoster = season?.posterUrl?.nilIfEmpty
+        let trimmedTitle = episode.title.trimmingCharacters(in: .whitespacesAndNewlines)
         self.init(previewContentId: episode.contentId, type: "episode",
-                  title: episode.title ?? "Episode \(episode.episodeNumber)",
+                  title: trimmedTitle.isEmpty ? "Episode \(episode.episodeNumber)" : trimmedTitle,
                   subtitle: "\(series.title) · S\(episode.seasonNumber):E\(episode.episodeNumber)",
                   posterUrl: seasonPoster ?? series.posterUrl,
                   posterThumbhash: seasonPoster != nil ? season?.posterThumbhash : series.posterThumbhash,

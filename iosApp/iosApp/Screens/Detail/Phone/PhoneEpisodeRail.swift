@@ -4,13 +4,13 @@ import SwiftUI
 /// Episode cards in the Series page's selected season. Selection and playback
 /// are supplied by the Series page so browsing never pushes another detail.
 struct PhoneEpisodeRail: View {
-    let episodes: [EpisodeListItem]
+    let episodes: [KyroEpisode]
     let onSelect: (String) -> Void
     var onPlay: ((String) -> Void)? = nil
     var currentContentId: String? = nil
     var selectsCenteredEpisode = false
     var captionStyleOverride: CardCaptionStyle? = nil
-    var onSetWatched: ((EpisodeListItem, Bool) -> Void)? = nil
+    var onSetWatched: ((KyroEpisode, Bool) -> Void)? = nil
     var isUpdatingWatched = false
     var favoriteStates: [String: Bool] = [:]
     var watchlistStates: [String: Bool] = [:]
@@ -144,7 +144,7 @@ enum PhoneEpisodeRailLayout {
 }
 
 private struct PhoneEpisodeCard: View {
-    let episode: EpisodeListItem
+    let episode: KyroEpisode
     let isCurrent: Bool
     let cardWidth: CGFloat
     let stillHeight: CGFloat
@@ -152,7 +152,7 @@ private struct PhoneEpisodeCard: View {
     let captionStyle: CardCaptionStyle
     let onSelect: () -> Void
     let onPlay: (() -> Void)?
-    let onSetWatched: ((EpisodeListItem, Bool) -> Void)?
+    let onSetWatched: ((KyroEpisode, Bool) -> Void)?
     let isUpdatingWatched: Bool
     let isFavorite: Bool
     let inWatchlist: Bool
@@ -207,7 +207,7 @@ private struct PhoneEpisodeCard: View {
         #endif
         .contextMenu {
             #if os(iOS)
-            WatchPartyMenuButton(contentId: episode.contentId, title: episode.title ?? "Episode", type: "episode",
+            WatchPartyMenuButton(contentId: episode.contentId, title: episode.title.isEmpty ? "Episode" : episode.title, type: "episode",
                 episode: episode)
             #endif
             MediaStateMenuItems(

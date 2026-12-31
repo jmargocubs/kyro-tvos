@@ -109,15 +109,15 @@ struct PlayerNextUpEpisode: Identifiable, Hashable {
     var id: String { contentId }
     var episodeLabel: String? { isEpisode ? "S\(seasonNumber):E\(episodeNumber)" : nil }
 
-    init(episode: EpisodeListItem, seriesId: String?, seriesTitle: String?) {
+    init(episode: KyroEpisode, seriesId: String?, seriesTitle: String?) {
         isEpisode = true
         contentId = episode.contentId
         self.seriesId = seriesId
         self.seriesTitle = seriesTitle
         seasonNumber = episode.seasonNumber
         episodeNumber = episode.episodeNumber
-        let trimmedTitle = episode.title?.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let trimmedTitle, !trimmedTitle.isEmpty {
+        let trimmedTitle = episode.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedTitle.isEmpty {
             title = trimmedTitle
         } else {
             title = "Episode \(episode.episodeNumber)"
@@ -674,7 +674,7 @@ class PlayerViewModel {
     private var serverProvidedChapters: [PlayerChapterInfo] = []
 
     /// Secondary metadata surfaced to the player overlay. Populated from
-    /// `WatchDetail` + `FileVersion` once `PlaybackSessionBridge.startSession`
+    /// `KyroWatchDetail` + `FileVersion` once `PlaybackSessionBridge.startSession`
     /// resolves. Empty until then; the overlay hides the corresponding rows.
     var metadata: PlayerMetadata = .empty
 
@@ -945,7 +945,7 @@ class PlayerViewModel {
     private var markerReconcileTask: Task<Void, Never>?
     /// Reads the file-specific markers for a reconcile. Tests replace it.
     @ObservationIgnored
-    var markerDetailLoader: @MainActor (_ contentId: String, _ libraryId: Int?) async throws -> WatchDetail = {
+    var markerDetailLoader: @MainActor (_ contentId: String, _ libraryId: Int?) async throws -> KyroWatchDetail = {
         try await MediaServerGate.watchDetail(contentId: $0, libraryId: $1)
     }
 
@@ -1165,7 +1165,7 @@ class PlayerViewModel {
     /// cleanup.
     private var deferredLiveSubtitleCloseTask: Task<Void, Never>?
     /// Snapshot of the server-cascaded subtitle prefs for the currently
-    /// loaded content. Captured from `WatchDetail.effective_*` at
+    /// loaded content. Captured from `KyroWatchDetail.effective_*` at
     /// session-start time and consumed once the player reports its
     /// track list. Cleared on cleanup so a follow-up load doesn't apply
     /// stale prefs to a different file.
@@ -1193,7 +1193,7 @@ class PlayerViewModel {
     /// it queued) exits. A newer automatic decision replaces it.
     private var deferredAutoSubtitlePick: SubtitleAutoSelection?
     private var resolvedServerUrl: String = ""
-    private var currentWatchDetail: WatchDetail?
+    private var currentWatchDetail: KyroWatchDetail?
     private var currentSelectedVersion: FileVersion?
     private var activePreparedProtocolV3: PreparedPlaybackV3?
     private var activePlaybackSessionId: String?
@@ -3180,7 +3180,7 @@ class PlayerViewModel {
         return remaining <= Self.nearEndPlaybackErrorThresholdSeconds || progress >= 0.985
     }
 
-    private func loadNextUpCandidate(for detail: WatchDetail) {
+    private func loadNextUpCandidate(for detail: KyroWatchDetail) {
         guard !isWatchPartyPlayback else { return }
         nextUpLookupTask?.cancel()
         nextUpLookupTask = nil
@@ -3245,7 +3245,7 @@ class PlayerViewModel {
         }
     }
 
-    private func loadNextUpOnDeckItems(for detail: WatchDetail) {
+    private func loadNextUpOnDeckItems(for detail: KyroWatchDetail) {
         guard !isWatchPartyPlayback else { return }
         nextUpOnDeckTask?.cancel()
         nextUpOnDeckTask = nil
@@ -3312,7 +3312,7 @@ class PlayerViewModel {
 
     private func resolveOnDeckItems(
         from rows: [KyroHomeRow],
-        currentDetail: WatchDetail
+        currentDetail: KyroWatchDetail
     ) async -> [PlayerOnDeckItem] {
         let allowedSectionTypes: Set<String> = ["continue_watching", "in_progress", "next_up"]
         var seenContentIds: Set<String> = []
@@ -3382,9 +3382,9 @@ class PlayerViewModel {
 
     /// Episode lists for the distinct seasons among `items`. A failed fetch
     /// leaves its season out; artwork should never block playback choices.
-    private static func episodeLists(for items: [KyroMediaItem]) async -> [SeasonKey: [EpisodeListItem]] {
+    private static func episodeLists(for items: [KyroMediaItem]) async -> [SeasonKey: [KyroEpisode]] {
         let keys = Set(items.compactMap(SeasonKey.init))
-        return await withTaskGroup(of: (SeasonKey, [EpisodeListItem])?.self) { group in
+        return await withTaskGroup(of: (SeasonKey, [KyroEpisode])?.self) { group in
             for key in keys {
                 group.addTask {
                     guard let response = try? await MediaServerGate.episodes(
@@ -3394,7 +3394,7 @@ class PlayerViewModel {
                     return (key, response.episodes)
                 }
             }
-            var lists: [SeasonKey: [EpisodeListItem]] = [:]
+            var lists: [SeasonKey: [KyroEpisode]] = [:]
             for await result in group {
                 if let result {
                     lists[result.0] = result.1
@@ -3406,7 +3406,7 @@ class PlayerViewModel {
 
     private static func horizontalArtwork(
         for item: KyroMediaItem,
-        seasons: [SeasonKey: [EpisodeListItem]]
+        seasons: [SeasonKey: [KyroEpisode]]
     ) async -> (url: String, thumbhash: String?)? {
         // Episode items: prefer the per-episode still (genuine 16:9 scene art)
         // over item.backdropUrl, which usually points at the show-level keyart.
@@ -4885,7 +4885,7 @@ class PlayerViewModel {
     /// Pushes the current item's poster into the Now Playing artwork field
     /// so the lock-screen, Control Center, and Apple TV "What's Playing"
     /// surface have a thumbnail. The poster URL is derived from the
-    /// content's library catalog entry rather than `WatchDetail`, which
+    /// content's library catalog entry rather than `KyroWatchDetail`, which
     /// doesn't expose image fields. The fetch runs in a background task on
     /// the Aether video Now Playing coordinator and is best-effort: any
     /// failure leaves the existing artwork (or none) unchanged.
@@ -7312,7 +7312,7 @@ class PlayerViewModel {
     }
 
     /// Test seam: the playback identity a marker reconcile is fenced on.
-    func bindMarkerReconciliationForTesting(sessionId: String, detail: WatchDetail, version: FileVersion) {
+    func bindMarkerReconciliationForTesting(sessionId: String, detail: KyroWatchDetail, version: FileVersion) {
         activePlaybackSessionId = sessionId
         currentWatchDetail = detail
         currentSelectedVersion = version
@@ -9910,7 +9910,7 @@ class PlayerViewModel {
         )
     }
 
-    private func serverSubtitlePrefsSnapshot(_ watchDetail: WatchDetail) -> PrefsSnapshot {
+    private func serverSubtitlePrefsSnapshot(_ watchDetail: KyroWatchDetail) -> PrefsSnapshot {
         PrefsSnapshot(
             preferredLanguage: watchDetail.effectiveSubtitleLanguage,
             additionalPreferredLanguages: [],
@@ -10746,7 +10746,7 @@ extension PlayerViewModel {
     }
 
     /// Internal for tests: the state of a title playing a v3 plan.
-    func installPlayingProtocolV3(watchDetail: WatchDetail, prepared: PreparedPlaybackV3) {
+    func installPlayingProtocolV3(watchDetail: KyroWatchDetail, prepared: PreparedPlaybackV3) {
         currentWatchDetail = watchDetail
         activePreparedProtocolV3 = prepared
     }

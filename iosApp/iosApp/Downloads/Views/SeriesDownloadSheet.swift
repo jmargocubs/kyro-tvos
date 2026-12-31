@@ -13,12 +13,12 @@ import UIKit
 struct SeriesDownloadSheet: View {
     let seriesId: String
     let seriesTitle: String
-    var seasons: [Season] = []
+    var seasons: [KyroSeasonSummary] = []
     /// The season the series page shows, offered for a one-time download.
-    var selectedSeason: Season? = nil
+    var selectedSeason: KyroSeasonSummary? = nil
     /// The episode the series page highlights, with the version its
     /// selector shows.
-    var episode: EpisodeListItem? = nil
+    var episode: KyroEpisode? = nil
     var episodeFileId: Int? = nil
     var posterThumbhash: String? = nil
     /// Opens on Monitor, for callers about an existing monitor.
@@ -46,7 +46,7 @@ struct SeriesDownloadSheet: View {
     @State private var maxStorageBytes = Int64(DownloadSettings.shared.defaultMaxStorageGB) * DownloadSettings.bytesPerGB
     @State private var oneTimeQuality = DownloadFormat.original.rawValue
     @State private var monitorQuality = DownloadFormat.original.rawValue
-    @State private var loadedSeasons: [Season] = []
+    @State private var loadedSeasons: [KyroSeasonSummary] = []
     @State private var prefilled = false
     @State private var isWorking = false
     @State private var errorMessage: String?
@@ -339,13 +339,13 @@ struct SeriesDownloadSheet: View {
 
     // MARK: - One time
 
-    private var allSeasons: [Season] {
+    private var allSeasons: [KyroSeasonSummary] {
         (seasons.isEmpty ? loadedSeasons : seasons).sorted { $0.seasonNumber < $1.seasonNumber }
     }
 
     /// The season a one-time season download takes: the one the page
     /// shows, else the newest regular season.
-    private var oneTimeSeason: Season? {
+    private var oneTimeSeason: KyroSeasonSummary? {
         selectedSeason ?? allSeasons.last { $0.seasonNumber > 0 && $0.isSpecials != true }
     }
 
