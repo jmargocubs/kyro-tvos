@@ -423,14 +423,13 @@ private class LibraryRecommendedViewModel {
         let writeToken = ResponseCache.shared.writeToken
 
         do {
-            let read = try await StartupContentPrefetcher.fetchLibrarySectionsRead(libraryId: libraryId)
-            let rows = read.response.sections.filter { !$0.isFeatured }
+            let fetched = try await StartupContentPrefetcher.fetchLibraryRows(libraryId: libraryId)
+            let rows = fetched.rows.filter { !$0.isFeatured }
             let loaded: [KyroHomeRow]
             let incomplete: Bool
             if let mediaScope {
-                let kyroRows = rows.map(SiloDomainMapping.homeRow(from:))
-                let scoped = try await mediaScope.refillSections(kyroRows) { (row: KyroHomeRow, cursor: APIv2CatalogContinuation?) in
-                    guard await MediaServerGate.isCurrentOwner(read.auth) else { throw HTTPError.requestIdentityChanged }
+                let scoped = try await mediaScope.refillSections(rows) { (row: KyroHomeRow, cursor: APIv2CatalogContinuation?) in
+                    guard await MediaServerGate.isCurrentOwner(fetched.auth) else { throw HTTPError.requestIdentityChanged }
                     let page: KyroCatalogListPage
                     if let cursor {
                         page = try await MediaServerGate.nextCatalogPage(cursor)
@@ -443,16 +442,16 @@ private class LibraryRecommendedViewModel {
                         query.limit = 100
                         page = try await MediaServerGate.catalogPage(query)
                     }
-                    guard await MediaServerGate.isCurrentOwner(read.auth) else { throw HTTPError.requestIdentityChanged }
+                    guard await MediaServerGate.isCurrentOwner(fetched.auth) else { throw HTTPError.requestIdentityChanged }
                     return LibraryScopedPage(items: page.items, next: page.continuation, startsOver: page.startsOver)
                 }
                 loaded = scoped.map(\.section)
                 incomplete = scoped.contains { $0.incomplete }
             } else {
-                loaded = rows.map(SiloDomainMapping.homeRow(from:))
+                loaded = rows
                 incomplete = false
             }
-            guard await MediaServerGate.isCurrentOwner(read.auth) else { throw HTTPError.requestIdentityChanged }
+            guard await MediaServerGate.isCurrentOwner(fetched.auth) else { throw HTTPError.requestIdentityChanged }
             guard run == generation, !Task.isCancelled else { return }
             sections = loaded.filter(\.hasCards)
             scopeIncomplete = incomplete

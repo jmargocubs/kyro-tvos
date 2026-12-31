@@ -1402,15 +1402,15 @@ struct ContentView: View {
         didAttemptDebugAutoPlay = true
 
         do {
-            let home = try await MediaServerGate.homeSections()
-            guard let contentId = home.sections.lazy
+            let home = try await MediaServerGate.homeRows()
+            guard let contentId = home.lazy
                 .compactMap({ $0.items.first?.contentId })
                 .first else {
                 return
             }
             debugPlayContentId = contentId
         } catch {
-            print("[DebugPlayFirst] Failed to fetch home sections: \(error)")
+            print("[DebugPlayFirst] Failed to fetch home rows: \(error)")
         }
     }
 

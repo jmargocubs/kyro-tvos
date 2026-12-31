@@ -24,8 +24,8 @@ enum StartupContentPrefetcher {
     private static let browsePageSize = 60
 
     private static let profiles = SharedFetch<[UserProfile]>()
-    private static let homeSections = SharedFetch<SectionsResponse>()
-    private static let recommendations = SharedFetch<SectionsResponse>()
+    private static let homeRows = SharedFetch<[KyroHomeRow]>()
+    private static let recommendations = SharedFetch<[KyroHomeRow]>()
     /// Most screens read the library list as they appear; reuse a result this
     /// fresh instead of repeating the request at launch.
     private static let userLibraries = SharedFetch<LibrariesResponse>(reuseWindow: .seconds(15))
@@ -43,7 +43,7 @@ enum StartupContentPrefetcher {
 
     static func resetProfileScopedPrefetches() {
         profileScopedGeneration += 1
-        homeSections.reset()
+        homeRows.reset()
         recommendations.reset()
         userLibraries.reset()
         librarySections.values.forEach { $0.reset() }
@@ -105,7 +105,7 @@ enum StartupContentPrefetcher {
     /// response cache is intentionally left intact for the caller to update.
     static func invalidateHomeSectionsInFlight() {
         homeSectionsGeneration += 1
-        homeSections.reset()
+        homeRows.reset()
     }
 
     /// A personal-state change (watched, favorite, watchlist) alters these
@@ -131,33 +131,33 @@ enum StartupContentPrefetcher {
         }
     }
 
-    static func fetchHomeSections() async throws -> SectionsResponse {
+    /// Home VM / prefetch boundary: single-flight Kyro rows + `KyroHomeDocument` cache.
+    static func fetchHomeRows() async throws -> [KyroHomeRow] {
         let profileGeneration = profileScopedGeneration
         let homeGeneration = homeSectionsGeneration
         let requestProfileID = AuthService.shared.profileId
         #if os(iOS) || os(tvOS)
-        let probe = PrefetchProbe.begin("home_sections", isOriginator: !homeSections.isInFlight)
+        let probe = PrefetchProbe.begin("home_sections", isOriginator: !homeRows.isInFlight)
         #endif
-        let task = homeSections.join { try await MediaServerGate.homeSections() }
-        let writeToken = homeSections.writeToken
+        let task = homeRows.join { try await MediaServerGate.homeRows() }
+        let writeToken = homeRows.writeToken
         do {
-            let response = try await task.value
+            let rows = try await task.value
             // The rows belong to the profile they were fetched for. Never
             // cache or show them once the session acts as someone else.
             let isCurrentOwner = await MediaServerGate.currentProfileID() == requestProfileID
             try validateProfileScopedGeneration(profileGeneration)
             try validateHomeSectionsGeneration(homeGeneration)
             guard isCurrentOwner else { throw HTTPError.requestIdentityChanged }
-            homeSections.finish(task, value: nil)
+            homeRows.finish(task, value: nil)
             #if os(iOS) || os(tvOS)
             probe.finish(error: nil)
             #endif
-            let rows = response.sections.map(SiloDomainMapping.homeRow(from:))
             ResponseCache.shared.set(KyroHomeDocument(rows: rows), for: CacheKey.homeSections, fetchedAt: writeToken)
             prefetchHomeArtwork(for: rows)
-            return response
+            return rows
         } catch {
-            homeSections.finish(task, value: nil)
+            homeRows.finish(task, value: nil)
             // Emitted before the recovery call: `recoverFromInvalidProfile`
             // tears the session down to profile selection, and the breadcrumb
             // explaining why must precede the transition it causes.
@@ -172,13 +172,6 @@ enum StartupContentPrefetcher {
             }
             throw error
         }
-    }
-
-    /// Home VM boundary: reuses single-flight wire fetch, maps once, and
-    /// caches `KyroHomeDocument` (not transitional `SectionsResponse`).
-    static func fetchHomeRows() async throws -> [KyroHomeRow] {
-        let response = try await fetchHomeSections()
-        return response.sections.map(SiloDomainMapping.homeRow(from:))
     }
 
     nonisolated static func indicatesInvalidProfile(_ error: Error) -> Bool {
@@ -332,27 +325,27 @@ enum StartupContentPrefetcher {
         }
     }
 
-    static func fetchRecommendations() async throws -> SectionsResponse {
+    /// For You VM / prefetch boundary: single-flight Kyro rows + `KyroHomeDocument` cache.
+    static func fetchRecommendationsRows() async throws -> [KyroHomeRow] {
         let generation = profileScopedGeneration
         #if os(iOS) || os(tvOS)
         let probe = PrefetchProbe.begin("recommendations", isOriginator: !recommendations.isInFlight)
         #endif
-        let task = recommendations.join { try await MediaServerGate.recommendationsDiscover() }
+        let task = recommendations.join { try await MediaServerGate.recommendationsDiscoverRows() }
         let writeToken = recommendations.writeToken
         do {
-            let response = try await task.value
+            let rows = try await task.value
             try validateProfileScopedGeneration(generation)
             recommendations.finish(task, value: nil)
             #if os(iOS) || os(tvOS)
             probe.finish(error: nil)
             #endif
-            let rows = response.sections.map(SiloDomainMapping.homeRow(from:))
             ResponseCache.shared.set(KyroHomeDocument(rows: rows), for: CacheKey.recommendations, fetchedAt: writeToken)
             prefetchSectionArtwork(for: rows, maxCount: maxSectionArtworkURLs)
             #if os(tvOS)
             prefetchRecommendationLogos(for: rows)
             #endif
-            return response
+            return rows
         } catch {
             recommendations.finish(task, value: nil)
             #if os(iOS) || os(tvOS)
@@ -360,13 +353,6 @@ enum StartupContentPrefetcher {
             #endif
             throw error
         }
-    }
-
-    /// For You VM boundary: reuses single-flight wire fetch, maps once, and
-    /// caches `KyroHomeDocument` (not transitional `SectionsResponse`).
-    static func fetchRecommendationsRows() async throws -> [KyroHomeRow] {
-        let response = try await fetchRecommendations()
-        return response.sections.map(SiloDomainMapping.homeRow(from:))
     }
 
     /// The libraries the active profile browses: every library it can open,
@@ -421,7 +407,7 @@ enum StartupContentPrefetcher {
 
     static func prefetchLibrarySections(libraryId: Int) {
         Task {
-            _ = try? await fetchLibrarySections(libraryId: libraryId)
+            _ = try? await fetchLibrarySectionsRead(libraryId: libraryId)
         }
     }
 
@@ -443,10 +429,10 @@ enum StartupContentPrefetcher {
                 }
             }
 
-            guard let response = try? await fetchLibrarySections(libraryId: libraryId),
+            guard let read = try? await fetchLibrarySectionsRead(libraryId: libraryId),
                   !Task.isCancelled,
                   profileScopedGeneration == generation,
-                  let item = firstSeriesItem(in: response) else { return }
+                  let item = firstSeriesItem(in: read.response.sections.map(SiloDomainMapping.homeRow(from:))) else { return }
 
             let key = CacheKey.itemDetail(item.contentId)
             if let _: ItemDetail = ResponseCache.shared.get(key) { return }
@@ -488,9 +474,9 @@ enum StartupContentPrefetcher {
         }
     }
 
-    private static func firstSeriesItem(in response: SectionsResponse) -> SectionItem? {
-        for section in response.sections where !section.isFeatured && !section.items.isEmpty {
-            if let item = section.items.first(where: { SiloMediaType.isSeries($0.type) }) {
+    private static func firstSeriesItem(in rows: [KyroHomeRow]) -> KyroMediaItem? {
+        for row in rows where !row.isFeatured && !row.items.isEmpty {
+            if let item = row.items.first(where: { SiloMediaType.isSeries($0.type) }) {
                 return item
             }
         }
@@ -498,8 +484,10 @@ enum StartupContentPrefetcher {
     }
     #endif
 
-    static func fetchLibrarySections(libraryId: Int) async throws -> SectionsResponse {
-        try await fetchLibrarySectionsRead(libraryId: libraryId).response
+    /// Library shelves as Kyro rows plus the wire auth handle for owner checks.
+    static func fetchLibraryRows(libraryId: Int) async throws -> (rows: [KyroHomeRow], auth: CapturedOrdinaryRequestAuth) {
+        let read = try await fetchLibrarySectionsRead(libraryId: libraryId)
+        return (read.response.sections.map(SiloDomainMapping.homeRow(from:)), read.auth)
     }
 
     /// Share the in-flight fetch while retaining its owner for follow-up section paging.
