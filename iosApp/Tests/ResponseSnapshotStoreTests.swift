@@ -45,7 +45,7 @@ final class ResponseSnapshotStoreTests: XCTestCase {
     /// cannot restore what was invalidated.
     func testRemovingMatchingKeysLeavesTheRestAndOtherProfiles() {
         let browseKey = CacheKey.browse(libraryId: 4, filterKey: "sort=title/asc")
-        ResponseSnapshotStore.store(CatalogResponse(items: [], total: 0, totalExact: true, hasMore: false), forKey: browseKey, scope: adult, in: root)
+        ResponseSnapshotStore.store(KyroCatalogDocument(items: [], total: 0, totalExact: true, hasMore: false), forKey: browseKey, scope: adult, in: root)
         ResponseSnapshotStore.store(KyroHomeDocument(rows: []), forKey: CacheKey.homeSections, scope: adult, in: root)
         ResponseSnapshotStore.store(KyroHomeDocument(rows: []), forKey: CacheKey.homeSections, scope: child, in: root)
 

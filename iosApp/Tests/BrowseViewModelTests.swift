@@ -15,19 +15,17 @@ final class BrowseViewModelTests: XCTestCase {
     }
 
     func testSwitchingScopeOnSameLibraryClearsOldItemsAndUsesScopedCache() async throws {
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        let film = try decoder.decode(BrowseItem.self, from: Data(#"{"content_id":"film","type":"movie","title":"Film"}"#.utf8))
-        let show = try decoder.decode(BrowseItem.self, from: Data(#"{"content_id":"show","type":"series","title":"Show"}"#.utf8))
+        let film = KyroMediaItem(id: KyroItemID(rawValue: "film"), kind: .movie, title: "Film")
+        let show = KyroMediaItem(id: KyroItemID(rawValue: "show"), kind: .series, title: "Show")
         let movieKey = CacheKey.browse(libraryId: 809, filterKey: CatalogFilterState.none.cacheKeyFragment, mediaScope: "movie")
         let seriesKey = CacheKey.browse(libraryId: 809, filterKey: CatalogFilterState.none.cacheKeyFragment, mediaScope: "series")
         let combinedKey = CacheKey.browse(libraryId: 809, filterKey: CatalogFilterState.none.cacheKeyFragment)
         defer {
             for key in [movieKey, seriesKey, combinedKey] { ResponseCache.shared.remove(key) }
         }
-        ResponseCache.shared.set(CatalogResponse(items: [film, show], total: 2, totalExact: true, hasMore: false), for: combinedKey)
-        ResponseCache.shared.set(CatalogResponse(items: [film], total: 1, totalExact: true, hasMore: true), for: movieKey)
-        ResponseCache.shared.set(CatalogResponse(items: [show], total: 1, totalExact: true, hasMore: false), for: seriesKey)
+        ResponseCache.shared.set(KyroCatalogDocument(items: [film, show], total: 2, totalExact: true, hasMore: false), for: combinedKey)
+        ResponseCache.shared.set(KyroCatalogDocument(items: [film], total: 1, totalExact: true, hasMore: true), for: movieKey)
+        ResponseCache.shared.set(KyroCatalogDocument(items: [show], total: 1, totalExact: true, hasMore: false), for: seriesKey)
         let viewModel = BrowseViewModel()
         await viewModel.configure(libraryId: 809, libraryType: "mixed", mediaScope: .movie)
         XCTAssertEqual(viewModel.items.map(\.contentId), ["film"])

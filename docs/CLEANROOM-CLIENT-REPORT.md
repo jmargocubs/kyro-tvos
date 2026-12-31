@@ -17,6 +17,77 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 19 — Catalog grids + LibraryVideoScope → KyroCatalogDocument / KyroHomeRow
+
+### Inventory (measured at HEAD `81099dd7`)
+
+Classification unchanged (path / lineage based):
+
+| Class | Rule |
+| --- | --- |
+| `jon_original` | `Kyro/`, `MediaServer/`, `KyroTheme/`, clean-room `SiloAdapter/` |
+| `silo_derived` | Classic Silo Apple trees (`Networking/`, `Screens/`, …) |
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **965** (unchanged vs Round 18) |
+| Total lines | **306,797** |
+| **silo_derived** | **862 files / 271,823 lines (88.6%)** |
+| **jon_original** | **103 files / 34,974 lines (11.4%)** |
+| Round 19 HEAD | `81099dd7` (after `8943f5f8` / `cc77ad6f` / `c10eb344` / `7fae7201` / tests) |
+| Branding | Re-verified **Kyro X** / `TVAppIcon` / `AppBrand.name` / cast **Kyro X TV** (source; no local build this round) |
+| `Networking/` still Silo-derived | **102 files / 27,922 lines** (`CatalogListPage` wire DTO / `SectionsResponse` / `ItemDetail` / cold `APIv2Client*` kept) |
+| Files with `MediaServerGate.silo` | **27** |
+| Literal `MediaServerGate.silo.` call sites | **67** |
+| Core `SiloAPI.swift` | **73 lines** (session accessors only) |
+| Catalog grids cache | `KyroCatalogDocument` (browse / history / tvlibrary snapshots) |
+| Gate catalog pages | `KyroCatalogListPage` (items mapped at gate; continuation/auth wire handles) |
+| LibraryVideoScope | Refill on `KyroHomeRow` / `KyroMediaItem` |
+| Person / library collection | Store `[KyroMediaItem]` |
+| Kept | `CatalogListPage` inside adapter/transport + client protocol; `SectionsResponse` gate/prefetcher wire returns; `ItemDetail` bridges (Control / Downloads / Player) |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~89% of tvOS app Swift lines. Round 19 does **not** claim “not a fork” or
+license clearance. Path-based derived % is flat (screens remain classified
+`silo_derived`). Browse/history/library grids and typed shelf refill now speak
+Kyro at the UI/cache boundary; `CatalogListPage` remains only as adapter wire.
+Branding is **not** counted as clean-room ownership progress.
+
+### Clean-room slice landed
+
+| Change | Detail |
+| --- | --- |
+| `KyroCatalogDocument` / `KyroCatalogListPage` | Clean-room cache + live page types in `MediaServer/` |
+| Gate | `catalogPage` / `nextCatalogPage` return Kyro list pages (map in `SiloDomainMapping`) |
+| Prefetcher / snapshots | Browse first page + TV library grid write `KyroCatalogDocument` |
+| Browse / History / TVLibraryGrid | Hydrate + store Kyro catalog documents |
+| LibraryVideoScope | `refill` / `refillSections` take `KyroHomeRow` / `KyroMediaItem` |
+| Person / collection detail | Filmography + library collection items are `[KyroMediaItem]` |
+| My Stuff / Letterboxd / Program art | History + search catalog callers use Kyro pages |
+| Tests | Scope / browse cache / snapshot tests seed Kyro documents |
+| Left transitional | `CatalogListPage` in `SiloCatalogTransport` + client protocol; cold `APIv2Catalog*`; `SectionsResponse` gate returns; `ItemDetail` bridges |
+
+### Build evidence (Round 19)
+
+| Check | Result |
+| --- | --- |
+| Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk low; cloud Actions only) |
+| Push / cloud build | **Pending** — `git-push-guard` allowlist permits only `main` for `jmargocubs/kyro-tvos` (blocks `grok/**`). Commits local; cloud “Grok unsigned build” not triggered until push is allowed |
+| Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
+| Simulator / IPA / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Delete `CatalogListPage` / shrink cold `APIv2Catalog*` once adapter-only
+   callers are gone; continue shrinking `ItemDetail` bridges (Control /
+   Downloads / Player); retire remaining `SectionsResponse` gate/prefetcher
+   returns once wire callers map at the adapter.
+2. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`).
+3. Playback + Live TV.
+4. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 18 — ResponseCache + WatchParty + library shelves → KyroHomeDocument
 
 ### Inventory (measured at HEAD `be78ed20`)
