@@ -96,6 +96,15 @@ final class CardDescriptionTranslation {
         )
     }
 
+    func presentation(for item: KyroMediaItem) -> Presentation {
+        presentation(
+            contentId: item.contentId,
+            overview: item.overview,
+            pendingLanguage: nil,
+            machineTranslatedFields: nil
+        )
+    }
+
     /// Whether to offer Translate for a card: `button` mode, or after a run
     /// failed, while its description is missing and nothing runs for it.
     func offersTranslation(contentId: String?, pendingLanguage: String?) -> Bool {

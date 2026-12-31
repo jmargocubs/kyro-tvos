@@ -21,22 +21,22 @@ final class ArtworkLookaheadTests: XCTestCase {
         let audiobook = try item("a1", type: "audiobook")
         let series = try item("s1", type: "series")
 
-        XCTAssertEqual(SectionRow.layout(for: section("next_up", [movie])), .thumbnail)
-        XCTAssertEqual(SectionRow.layout(for: section("continue_watching", [episode])), .thumbnail)
-        XCTAssertEqual(SectionRow.layout(for: section("trending", [audiobook])), .square)
-        XCTAssertEqual(SectionRow.layout(for: section("trending", [audiobook, movie])), .poster)
+        XCTAssertEqual(SectionRow.layout(for: SiloDomainMapping.homeRow(from: section("next_up", [movie]))), .thumbnail)
+        XCTAssertEqual(SectionRow.layout(for: SiloDomainMapping.homeRow(from: section("continue_watching", [episode]))), .thumbnail)
+        XCTAssertEqual(SectionRow.layout(for: SiloDomainMapping.homeRow(from: section("trending", [audiobook]))), .square)
+        XCTAssertEqual(SectionRow.layout(for: SiloDomainMapping.homeRow(from: section("trending", [audiobook, movie]))), .poster)
         // The shared Recently Added row mixes movies with TV arrivals. One new
         // episode must not turn every movie in it into a still.
-        XCTAssertEqual(SectionRow.layout(for: section("recently_added", [movie, episode, series])), .poster)
+        XCTAssertEqual(SectionRow.layout(for: SiloDomainMapping.homeRow(from: section("recently_added", [movie, episode, series]))), .poster)
         #if os(tvOS)
         // Skyline keeps resume rows as stills even when they hold only movies.
-        XCTAssertEqual(SectionRow.layout(for: section("continue_watching", [movie])), .thumbnail)
-        XCTAssertEqual(SectionRow.layout(for: section("recently_added", [series, episode])), .thumbnail)
+        XCTAssertEqual(SectionRow.layout(for: SiloDomainMapping.homeRow(from: section("continue_watching", [movie]))), .thumbnail)
+        XCTAssertEqual(SectionRow.layout(for: SiloDomainMapping.homeRow(from: section("recently_added", [series, episode]))), .thumbnail)
         let season = try item("se1", type: " Season ")
-        XCTAssertEqual(SectionRow.layout(for: section("recently_added", [season, episode])), .thumbnail)
+        XCTAssertEqual(SectionRow.layout(for: SiloDomainMapping.homeRow(from: section("recently_added", [season, episode]))), .thumbnail)
         #else
-        XCTAssertEqual(SectionRow.layout(for: section("continue_watching", [movie])), .poster)
-        XCTAssertEqual(SectionRow.layout(for: section("recently_added", [series, episode])), .poster)
+        XCTAssertEqual(SectionRow.layout(for: SiloDomainMapping.homeRow(from: section("continue_watching", [movie]))), .poster)
+        XCTAssertEqual(SectionRow.layout(for: SiloDomainMapping.homeRow(from: section("recently_added", [series, episode]))), .poster)
         #endif
     }
 

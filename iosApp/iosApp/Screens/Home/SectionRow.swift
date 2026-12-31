@@ -18,14 +18,14 @@ extension ResolvedSection {
 /// Picks the thumbnail layout for episode-centric sections (Next Up,
 /// and Continue Watching resume rows).
 struct SectionRow: View {
-    let section: ResolvedSection
+    let section: KyroHomeRow
     /// Destination ID plus the card that initiated navigation. Continue
     /// Watching may substitute a parent Series ID while retaining the episode
     /// card as context for the detail route seed.
-    let onItemTap: (_ destinationContentId: String, _ item: SectionItem) -> Void
+    let onItemTap: (_ destinationContentId: String, _ item: KyroMediaItem) -> Void
     var onSeeAll: (() -> Void)? = nil
-    var onRemoveFromContinueWatching: ((SectionItem) -> Void)? = nil
-    var onSetWatched: ((SectionItem, Bool) async -> Bool)? = nil
+    var onRemoveFromContinueWatching: ((KyroMediaItem) -> Void)? = nil
+    var onSetWatched: ((KyroMediaItem, Bool) async -> Bool)? = nil
     var prefersDefaultFocusOnFirstItem: Bool = false
     /// Forwarded to `MediaRow` — see `MediaRow.defaultFocusPriority`.
     var defaultFocusPriority: DefaultFocusEvaluationPriority = .userInitiated
@@ -41,7 +41,7 @@ struct SectionRow: View {
     var onMoveUp: (() -> Void)? = nil
     /// tvOS-only: card-focus reports forwarded from `MediaRow` so hosts
     /// can drive the Skyline focus marquee with `(item, row title)`.
-    var onItemFocus: ((SectionItem) -> Void)? = nil
+    var onItemFocus: ((KyroMediaItem) -> Void)? = nil
     /// Optional poster/square card width forwarded to `MediaRow` —
     /// Skyline's dense landing rows (§5.6) pass a compact width.
     var cardWidth: CGFloat? = nil
@@ -79,7 +79,7 @@ struct SectionRow: View {
     /// reserve stills for Continue Watching rows that actually contain episodes
     /// and render episode-discovery rows (e.g. "Recently Released Episodes") as
     /// ordinary series posters with an S·E badge.
-    private static func isEpisodeRow(_ section: ResolvedSection) -> Bool {
+    private static func isEpisodeRow(_ section: KyroHomeRow) -> Bool {
         if section.sectionType.lowercased().contains("next") {
             return true
         }
@@ -104,7 +104,7 @@ struct SectionRow: View {
     /// rows made entirely of audiobooks (Continue Listening, audiobook
     /// library rails) use 1:1 tiles instead of stretching the cover into a
     /// 2:3 poster.
-    static func layout(for section: ResolvedSection) -> MediaRowLayout {
+    static func layout(for section: KyroHomeRow) -> MediaRowLayout {
         if isEpisodeRow(section) { return .thumbnail }
         if !section.items.isEmpty, section.items.allSatisfy(\.isAudiobook) { return .square }
         return .poster
@@ -179,7 +179,7 @@ struct SectionRow: View {
         .mediaActionFeedback(watchedFeedback)
     }
 
-    private func playItem(_ item: SectionItem) {
+    private func playItem(_ item: KyroMediaItem) {
         #if os(tvOS)
         router.presentPlayer(
             contentId: item.contentId,
@@ -208,7 +208,7 @@ struct SectionRow: View {
     /// cache update immediately. Shared SectionRow callers use the card
     /// dispatcher and report its outcome here, because the card leaves
     /// reporting to whoever supplies its watched action.
-    private func setWatched(_ item: SectionItem, played: Bool) async -> Bool {
+    private func setWatched(_ item: KyroMediaItem, played: Bool) async -> Bool {
         if let onSetWatched {
             return await onSetWatched(item, played)
         }

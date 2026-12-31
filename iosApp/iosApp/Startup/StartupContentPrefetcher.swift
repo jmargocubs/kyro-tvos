@@ -717,7 +717,8 @@ enum StartupContentPrefetcher {
         var posters: [CardArtwork] = []
         var stills: [String?] = []
         for section in response.sections where !section.isFeatured && !section.items.isEmpty {
-            let showsStills = SectionRow.layout(for: section) == .thumbnail
+            let row = SiloDomainMapping.homeRow(from: section)
+            let showsStills = SectionRow.layout(for: row) == .thumbnail
             for item in section.items {
                 guard let card = rowCardArtwork(for: item, in: section, onHome: false) else { continue }
                 if showsStills {
@@ -735,15 +736,17 @@ enum StartupContentPrefetcher {
     /// The artwork a card in `section`'s row draws, by the rules that row
     /// uses: Skyline rows on tvOS, Home's rows or `SectionRow` elsewhere.
     private static func rowCardArtwork(for item: SectionItem, in section: ResolvedSection, onHome: Bool) -> CardArtwork? {
+        let row = SiloDomainMapping.homeRow(from: section)
+        let kyroItem = SiloDomainMapping.item(from: item)
         #if os(tvOS)
-        return MediaRow.cardArtwork(for: item, layout: SectionRow.layout(for: section), cardWidth: KyroLayout.Skyline.densePosterCardWidth)
+        return MediaRow.cardArtwork(for: kyroItem, layout: SectionRow.layout(for: row), cardWidth: KyroLayout.Skyline.densePosterCardWidth)
         #else
-        if onHome || section.isContinueWatchingSection {
-            return HomeFeedRow.cardArtwork(for: item, in: section)
+        if onHome || row.isContinueWatchingSection {
+            return HomeFeedRow.cardArtwork(for: kyroItem, in: row)
         }
         return MediaRow.cardArtwork(
-            for: item,
-            layout: SectionRow.layout(for: section),
+            for: kyroItem,
+            layout: SectionRow.layout(for: row),
             cardWidth: nil,
             thumbnailCardWidth: SectionRow.thumbnailCardWidth
         )

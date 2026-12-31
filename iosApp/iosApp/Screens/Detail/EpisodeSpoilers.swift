@@ -88,6 +88,22 @@ struct EpisodeSpoilerSettings: Codable, Hashable, Sendable {
         item.isEpisodeItem
             && hidesOverview(for: EpisodeWatchState(sectionItem: item, playedOverride: playedOverride))
     }
+
+    func hidesImage(for item: KyroMediaItem, playedOverride: Bool? = nil) -> Bool {
+        // Kyro cards do not yet carry still-vs-series provenance; treat poster
+        // episode-still hints as the resume still flag when present.
+        let provenance = item.posterIsEpisodeStill
+        var state = EpisodeWatchState(kyro: item)
+        if let playedOverride { state.played = playedOverride }
+        return item.isEpisodeItem
+            && hidesImage(for: state, isEpisodeStill: provenance)
+    }
+
+    func hidesOverview(for item: KyroMediaItem, playedOverride: Bool? = nil) -> Bool {
+        var state = EpisodeWatchState(kyro: item)
+        if let playedOverride { state.played = playedOverride }
+        return item.isEpisodeItem && hidesOverview(for: state)
+    }
 }
 
 extension BrowseItem {

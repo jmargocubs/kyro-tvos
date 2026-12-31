@@ -65,7 +65,7 @@ enum HomeFeedMetrics {
 enum HomeFeed {
     /// Resume rows get 16:9 stills rather than posters — showing where you
     /// are inside a runtime is the row's entire job.
-    static func isResume(_ section: ResolvedSection) -> Bool {
+    static func isResume(_ section: KyroHomeRow) -> Bool {
         let type = section.sectionType.lowercased()
         return type == "continue_watching" || type == "in_progress"
     }
@@ -81,7 +81,7 @@ enum HomeFeedMeta {
         return MediaTextFormatting.runtime(minutes: minutesLeft).map { "\($0) left" }
     }
 
-    static func progress(for item: SectionItem) -> Double? {
+    static func progress(for item: KyroMediaItem) -> Double? {
         guard let position = item.positionSeconds,
               let duration = item.durationSeconds,
               duration > 0, position > 0 else { return nil }
@@ -91,7 +91,7 @@ enum HomeFeedMeta {
     /// Secondary caption line under a card title: "S01E02 · Pilot" for
     /// episodes, otherwise the year. One line, so every card in a row keeps
     /// the same height.
-    static func cardSecondLine(for item: SectionItem) -> String? {
+    static func cardSecondLine(for item: KyroMediaItem) -> String? {
         EpisodeCardCaption.line(for: item) ?? item.year.map(String.init)
     }
 
@@ -102,7 +102,7 @@ enum HomeFeedMeta {
     /// one — ragged, and it read like missing data. Percentage is a weaker
     /// answer than time remaining but it is still true, and it keeps every
     /// resume card the same height.
-    static func resumeCaption(for item: SectionItem) -> String? {
+    static func resumeCaption(for item: KyroMediaItem) -> String? {
         let progressText: String?
         if let remainingText = remaining(position: item.positionSeconds, duration: item.durationSeconds) {
             progressText = remainingText
@@ -117,7 +117,7 @@ enum HomeFeedMeta {
 
     /// The title a card should be captioned with. Episodes caption with the
     /// series name — the bare episode title is frequently "TBA".
-    static func cardTitle(for item: SectionItem) -> String {
+    static func cardTitle(for item: KyroMediaItem) -> String {
         item.type.lowercased() == "episode" ? (item.seriesTitle ?? item.title) : item.title
     }
 
@@ -129,7 +129,7 @@ enum HomeFeedMeta {
 private struct HomeCardTap<Label: View>: View {
     let contentId: String
     let accessibilityLabel: String
-    var continueWatchingItem: SectionItem? = nil
+    var continueWatchingItem: KyroMediaItem? = nil
     /// Secondary action surfaced to VoiceOver. The card collapses its
     /// children into one element, so a nested play button would otherwise
     /// vanish from the accessibility tree.
@@ -181,7 +181,7 @@ private struct OptionalAccessibilityAction: ViewModifier {
 /// Same action set and ordering as `MediaCard`: watched toggle, personal
 /// lists, then the destructive removal.
 private struct HomeCardMenu: ViewModifier {
-    let item: SectionItem
+    let item: KyroMediaItem
     let onRemoveFromContinueWatching: (() -> Void)?
     let onSetWatched: ((Bool) async -> Bool)?
 
@@ -196,7 +196,8 @@ private struct HomeCardMenu: ViewModifier {
 
     /// Only cards backed by server user state get the personal-list entries,
     /// matching `MediaCard`.
-    private var hasPersonalActions: Bool { item.userState != nil }
+    /// Clean-room cards always expose personal-list state (same as CatalogGrid).
+    private var hasPersonalActions: Bool { true }
 
     private var hasAnyAction: Bool {
         hasPersonalActions || onSetWatched != nil || onRemoveFromContinueWatching != nil
@@ -272,7 +273,7 @@ private struct HomeWatchedCheck: View {
 /// a single-line title and the year folded onto the caption line instead of
 /// occupying its own. Card overlays remain shared with the rest of the app.
 struct HomePosterCard: View {
-    let item: SectionItem
+    let item: KyroMediaItem
     var width: CGFloat = HomeFeedMetrics.posterWidth
     var showsCaption: Bool = true
     var showsMetadata: Bool = true
@@ -341,8 +342,8 @@ struct HomePosterCard: View {
             placeholderSymbol: ArtworkPlaceholderSymbol.forMediaType(item.type)
         )
         .frame(width: width, height: height)
-        .episodeSpoilerBlur(item.isEpisodeItem && EpisodeSpoilerPreferences.shared.settings.hidesImage(
-            for: EpisodeWatchState(sectionItem: item, playedOverride: isPlayed), isEpisodeStill: item.posterIsEpisodeStill
+        .episodeSpoilerBlur(EpisodeSpoilerPreferences.shared.settings.hidesImage(
+            for: item, playedOverride: isPlayed
         ))
         .clipped()
         .clipShape(RoundedRectangle(cornerRadius: HomeFeedMetrics.posterRadius, style: .continuous))
@@ -359,7 +360,7 @@ struct HomePosterCard: View {
             // established corner priority.
             if overlayStore.enabled {
                 CardOverlays(
-                    data: OverlayData.from(item),
+                    data: item.cardOverlayData,
                     prefs: overlayStore.prefs,
                     variant: .poster
                 )
@@ -434,7 +435,7 @@ struct HomePosterCard: View {
 /// a video, not a poster — the still plus an inline progress rail says
 /// "you're 40 minutes into this" at a glance, which a 2:3 poster cannot.
 struct HomeStillCard: View {
-    let item: SectionItem
+    let item: KyroMediaItem
     var width: CGFloat = HomeFeedMetrics.stillWidth
     var showsCaption: Bool = true
     var showsMetadata: Bool = true
@@ -463,7 +464,7 @@ struct HomeStillCard: View {
     /// than omitting the field — otherwise the poster, with the thumbhash
     /// kept in lockstep so the blur placeholder previews the image that
     /// will actually load.
-    static func art(for item: SectionItem) -> (url: String, thumbhash: String?) {
+    static func art(for item: KyroMediaItem) -> (url: String, thumbhash: String?) {
         if let backdrop = item.backdropUrl, !backdrop.isEmpty {
             return (backdrop, item.backdropThumbhash)
         }
@@ -528,7 +529,7 @@ struct HomeStillCard: View {
 
             if overlayStore.enabled {
                 CardOverlays(
-                    data: OverlayData.from(item),
+                    data: item.cardOverlayData,
                     prefs: overlayStore.prefs,
                     variant: .wide
                 )

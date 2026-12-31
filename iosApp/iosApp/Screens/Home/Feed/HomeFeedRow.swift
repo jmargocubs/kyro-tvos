@@ -4,10 +4,10 @@ import SwiftUI
 /// One horizontal rail. Shared by every variant so the differences between
 /// layouts stay structural rather than incidental.
 struct HomeFeedRow: View {
-    let section: ResolvedSection
+    let section: KyroHomeRow
     /// Long-press actions, forwarded to every card in the row.
-    var onRemoveFromContinueWatching: ((SectionItem) -> Void)? = nil
-    var onSetWatched: ((SectionItem, Bool) async -> Bool)? = nil
+    var onRemoveFromContinueWatching: ((KyroMediaItem) -> Void)? = nil
+    var onSetWatched: ((KyroMediaItem, Bool) async -> Bool)? = nil
     @State private var uiCustomization = UICustomizationPreferences.shared
     @State private var visibleItemId: String?
     @Environment(AppRouter.self) private var router
@@ -22,14 +22,14 @@ struct HomeFeedRow: View {
     /// the exception: their art is square with no backdrop, so a still would
     /// crop the cover — they keep the square poster card, which carries its
     /// own progress rail on resume rows.
-    private static func usesStills(_ section: ResolvedSection) -> Bool {
+    private static func usesStills(_ section: KyroHomeRow) -> Bool {
         guard !isAudiobookRow(section) else { return false }
         if HomeFeed.isResume(section) { return true }
         return section.sectionType.lowercased().contains("next")
             && section.items.contains { $0.type.lowercased() == "episode" }
     }
 
-    private static func isAudiobookRow(_ section: ResolvedSection) -> Bool {
+    private static func isAudiobookRow(_ section: KyroHomeRow) -> Bool {
         !section.items.isEmpty && section.items.allSatisfy(\.isAudiobook)
     }
 
@@ -43,7 +43,7 @@ struct HomeFeedRow: View {
     }
 
     /// The artwork a card in `section`'s row draws, and its size.
-    static func cardArtwork(for item: SectionItem, in section: ResolvedSection) -> CardArtwork? {
+    static func cardArtwork(for item: KyroMediaItem, in section: KyroHomeRow) -> CardArtwork? {
         if usesStills(section) {
             return CardArtwork(url: HomeStillCard.art(for: item).url, pointSize: HomeStillCard.artworkSize(width: stillWidth))
         }
@@ -126,7 +126,7 @@ struct HomeFeedRow: View {
     }
 
     /// Decode the next cards before a swipe brings them into view.
-    private func warmCards(after item: SectionItem) {
+    private func warmCards(after item: KyroMediaItem) {
         guard let index = section.items.firstIndex(where: { $0.id == item.id }) else { return }
         ArtworkLookahead.warmCards(after: index, in: section.items) { Self.cardArtwork(for: $0, in: section) }
     }
@@ -141,19 +141,19 @@ struct HomeFeedRow: View {
 
     /// Episode context for accessibility when episode-discovery cards are
     /// visually captioned with their series name.
-    private func episodeAccessibilityLabel(for item: SectionItem) -> String? {
+    private func episodeAccessibilityLabel(for item: KyroMediaItem) -> String? {
         EpisodeCardCaption.accessibilityLabel(for: item)
     }
 
     /// Removal is only offered where it means something: Continue Watching
     /// or a separate Next Up row, on a card the server can dismiss.
-    private func removalAction(for item: SectionItem) -> (() -> Void)? {
+    private func removalAction(for item: KyroMediaItem) -> (() -> Void)? {
         guard section.offersHomeDismissal, HomeDismissal(item) != nil,
               let onRemoveFromContinueWatching else { return nil }
         return { onRemoveFromContinueWatching(item) }
     }
 
-    private func watchedAction(for item: SectionItem) -> ((Bool) async -> Bool)? {
+    private func watchedAction(for item: KyroMediaItem) -> ((Bool) async -> Bool)? {
         guard let onSetWatched else { return nil }
         return { played in await onSetWatched(item, played) }
     }

@@ -219,10 +219,16 @@ struct TVSkylineSectionFeed: View {
     private func featuredRow(_ section: ResolvedSection, index: Int) -> some View {
         let isFirstRow = index == 0
         SectionRow(
-            section: section,
-            onItemTap: onItemTap,
-            onRemoveFromContinueWatching: onRemoveFromContinueWatching,
-            onSetWatched: onSetWatched,
+            section: SiloDomainMapping.homeRow(from: section),
+            onItemTap: { destinationContentId, item in
+                onItemTap(destinationContentId, SectionItem(kyro: item))
+            },
+            onRemoveFromContinueWatching: onRemoveFromContinueWatching.map { action in
+                { item in action(SectionItem(kyro: item)) }
+            },
+            onSetWatched: onSetWatched.map { action in
+                { item, played in await action(SectionItem(kyro: item), played) }
+            },
             // Cold entry: let the engine's *initial* focus resolution land on
             // the first card so it renders already focused instead of growing
             // a few frames after the page paints. `.automatic` keeps d-pad
@@ -242,7 +248,7 @@ struct TVSkylineSectionFeed: View {
             // the top bar (or a pushed page's chrome) natively.
             onItemFocus: { item in
                 focusRestorationOwnerSectionId = section.id
-                previewFocusedItem(item, in: section)
+                previewFocusedItem(SectionItem(kyro: item), in: section)
             },
             cardWidth: KyroLayout.Skyline.densePosterCardWidth,
             cardVerticalPadding: KyroLayout.Skyline.rowBandCardVerticalPadding,
@@ -266,9 +272,10 @@ struct TVSkylineSectionFeed: View {
     private func warmRows(after index: Int) -> [CardArtwork] {
         let next = sections.dropFirst(index + 1).prefix(ArtworkLookahead.rowsAhead)
         return ArtworkLookahead.warmRows(next, items: \.items) { section, item in
-            MediaRow.cardArtwork(
-                for: item,
-                layout: SectionRow.layout(for: section),
+            let row = SiloDomainMapping.homeRow(from: section)
+            return MediaRow.cardArtwork(
+                for: SiloDomainMapping.item(from: item),
+                layout: SectionRow.layout(for: row),
                 cardWidth: KyroLayout.Skyline.densePosterCardWidth
             )
         }

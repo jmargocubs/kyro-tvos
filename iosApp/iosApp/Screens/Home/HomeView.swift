@@ -74,14 +74,20 @@ struct HomeView: View {
         Group {
             if !viewModel.sections.isEmpty {
                 TVSkylineSectionFeed(
-                    sections: viewModel.sections,
+                    sections: viewModel.sections.map(SiloDomainMapping.resolvedSection(from:)),
                     focusRequest: homeFocusRequest,
                     detailReturnFocusRequest: detailReturnFocusRequest,
                     isTopMenuFocused: isTopMenuFocused,
                     showsLiveRow: true,
-                    onItemTap: navigateToDetail,
-                    onRemoveFromContinueWatching: dismissContinueWatching,
-                    onSetWatched: setWatched
+                    onItemTap: { destinationContentId, item in
+                        navigateToDetail(destinationContentId, SiloDomainMapping.item(from: item))
+                    },
+                    onRemoveFromContinueWatching: { item in
+                        dismissContinueWatching(SiloDomainMapping.item(from: item))
+                    },
+                    onSetWatched: { item, played in
+                        await setWatched(SiloDomainMapping.item(from: item), played: played)
+                    }
                 )
             } else if let error = viewModel.error {
                 ErrorView(
@@ -277,7 +283,7 @@ struct HomeView: View {
     /// The displayed rows in feed order. The Mac draws the first featured
     /// section as a hero at the top of the page wherever it sits in the Home
     /// order, as web does; any other featured section stays a row in place.
-    private var feedSections: [ResolvedSection] {
+    private var feedSections: [KyroHomeRow] {
         var sections = viewModel.sections
         #if os(macOS)
         if let index = sections.firstIndex(where: \.isFeatured), index > 0 {
@@ -288,7 +294,7 @@ struct HomeView: View {
     }
 
     @ViewBuilder
-    private func feedSection(_ section: ResolvedSection, leadsPage: Bool) -> some View {
+    private func feedSection(_ section: KyroHomeRow, leadsPage: Bool) -> some View {
         #if os(macOS)
         if leadsPage, section.isFeatured {
             MacFeaturedHero(section: section)
@@ -303,7 +309,7 @@ struct HomeView: View {
         #endif
     }
 
-    private func feedRow(_ section: ResolvedSection) -> some View {
+    private func feedRow(_ section: KyroHomeRow) -> some View {
         HomeFeedRow(
             section: section,
             onRemoveFromContinueWatching: dismissContinueWatching,
@@ -313,7 +319,7 @@ struct HomeView: View {
 
     /// Decode the leading cards of the rows below one that appeared, so
     /// scrolling down reveals painted artwork rather than thumbhashes.
-    private func warmRows(after section: ResolvedSection) {
+    private func warmRows(after section: KyroHomeRow) {
         let sections = feedSections
         guard let index = sections.firstIndex(where: { $0.id == section.id }) else { return }
         let next = sections.dropFirst(index + 1).prefix(ArtworkLookahead.rowsAhead)
@@ -335,22 +341,22 @@ struct HomeView: View {
 
     // MARK: - Navigation
 
-    private func navigateToDetail(_ destinationContentId: String, _ item: SectionItem) {
+    private func navigateToDetail(_ destinationContentId: String, _ item: KyroMediaItem) {
         router.navigate(
             to: .itemDetail(
                 destinationContentId: destinationContentId,
-                sectionItem: item
+                sectionItem: SectionItem(kyro: item)
             )
         )
     }
 
-    private func dismissContinueWatching(_ item: SectionItem) {
+    private func dismissContinueWatching(_ item: KyroMediaItem) {
         Task {
             await viewModel.dismissContinueWatchingItem(item)
         }
     }
 
-    private func setWatched(_ item: SectionItem, played: Bool) async -> Bool {
+    private func setWatched(_ item: KyroMediaItem, played: Bool) async -> Bool {
         await viewModel.setWatched(item, played: played)
     }
 
