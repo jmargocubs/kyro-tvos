@@ -257,6 +257,322 @@ struct KyroEpisode: Identifiable, Hashable, Sendable, Codable {
     var played: Bool
 }
 
+/// Full catalog detail for a title page (movie / series / audiobook / …).
+/// Nested Silo DTOs (`FileVersion`, cast/crew, `AudiobookDetail`, …) remain
+/// transitional; ownership of the stored page model is Kyro's.
+struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
+    var id: KyroItemID
+    var kind: KyroMediaKind
+    /// Wire/page type key (`movie`, `series`, `audiobook`, …) preserved from
+    /// the catalog document so existing `SiloMediaType` / page branches match.
+    var mediaTypeKey: String
+    var status: String?
+    var title: String
+    var sortTitle: String?
+    var originalTitle: String?
+    var originalLanguage: String?
+    var showStatus: String?
+    var year: Int?
+    var overview: String?
+    var tagline: String?
+    var runtime: Int?
+    var contentRating: String?
+    var advisoryAge: Int?
+    var advisorySource: String?
+    var genres: [String]?
+    var ratingImdb: Double?
+    var ratingTmdb: Double?
+    var ratingRtCritic: Int?
+    var ratingRtAudience: Int?
+    var ratings: [DisplayRating]?
+    var imdbId: String?
+    var tmdbId: String?
+    var tvdbId: String?
+    var cast: [CastMember]?
+    var crew: [CrewMember]?
+    var studios: [String]?
+    var networks: [String]?
+    var countries: [String]?
+    var releaseDate: String?
+    var firstAirDate: String?
+    var lastAirDate: String?
+    var posterIsEpisodeStill: Bool?
+    var backdropIsEpisodeStill: Bool?
+    var posterURL: URL?
+    var posterThumbhash: String?
+    var backdropURL: URL?
+    var backdropThumbhash: String?
+    /// Parent-series artwork (iOS catalog fields; tvOS `ItemDetail` omits them).
+    var seriesPosterURL: URL?
+    var seriesPosterThumbhash: String?
+    var seriesBackdropURL: URL?
+    var seriesBackdropThumbhash: String?
+    var seasonPosterURL: URL?
+    var seasonPosterThumbhash: String?
+    var logoURL: URL?
+    var seasonCount: Int?
+    var seriesID: KyroItemID?
+    var seriesTitle: String?
+    var seasonNumber: Int?
+    var episodeNumber: Int?
+    var episodeCount: Int?
+    var airDate: String?
+    var isSpecials: Bool?
+    var userData: LeafItemUserData?
+    var versions: [FileVersion]?
+    var playbackVariants: [PlaybackVariant]?
+    var subtitles: [SubtitleInfoBasic]?
+    var intro: TimeRange?
+    var credits: TimeRange?
+    var effectiveSubtitleLanguage: String?
+    var hasWatchDetailSubtitlePolicy: Bool?
+    var effectiveSubtitleMode: String?
+    var effectiveShowForcedSubtitles: Bool?
+    var effectiveSubtitleTrackSignature: SubtitleTrackSignature?
+    var overlaySummary: OverlaySummary?
+    var audiobook: AudiobookDetail?
+    var pendingTranslationLanguage: String?
+    var videos: [ItemVideo]?
+    var extras: [ItemExtra]?
+    var machineTranslatedFields: [String]?
+    var themes: ThemeSongSet?
+    /// Personal star rating (iOS catalog field; tvOS `ItemDetail` omits it).
+    var userRating: Int?
+
+    var played: Bool
+    var isFavorite: Bool
+    var inWatchlist: Bool
+    var notInterested: Bool?
+    var watchedCount: Int?
+    var unplayedCount: Int?
+    /// Whether the catalog document included `user_state` (vs defaults only).
+    var hasUserState: Bool
+
+    init(
+        id: KyroItemID,
+        kind: KyroMediaKind,
+        mediaTypeKey: String? = nil,
+        status: String? = nil,
+        title: String,
+        sortTitle: String? = nil,
+        originalTitle: String? = nil,
+        originalLanguage: String? = nil,
+        showStatus: String? = nil,
+        year: Int? = nil,
+        overview: String? = nil,
+        tagline: String? = nil,
+        runtime: Int? = nil,
+        contentRating: String? = nil,
+        advisoryAge: Int? = nil,
+        advisorySource: String? = nil,
+        genres: [String]? = nil,
+        ratingImdb: Double? = nil,
+        ratingTmdb: Double? = nil,
+        ratingRtCritic: Int? = nil,
+        ratingRtAudience: Int? = nil,
+        ratings: [DisplayRating]? = nil,
+        imdbId: String? = nil,
+        tmdbId: String? = nil,
+        tvdbId: String? = nil,
+        cast: [CastMember]? = nil,
+        crew: [CrewMember]? = nil,
+        studios: [String]? = nil,
+        networks: [String]? = nil,
+        countries: [String]? = nil,
+        releaseDate: String? = nil,
+        firstAirDate: String? = nil,
+        lastAirDate: String? = nil,
+        posterIsEpisodeStill: Bool? = nil,
+        backdropIsEpisodeStill: Bool? = nil,
+        posterURL: URL? = nil,
+        posterThumbhash: String? = nil,
+        backdropURL: URL? = nil,
+        backdropThumbhash: String? = nil,
+        seriesPosterURL: URL? = nil,
+        seriesPosterThumbhash: String? = nil,
+        seriesBackdropURL: URL? = nil,
+        seriesBackdropThumbhash: String? = nil,
+        seasonPosterURL: URL? = nil,
+        seasonPosterThumbhash: String? = nil,
+        logoURL: URL? = nil,
+        seasonCount: Int? = nil,
+        seriesID: KyroItemID? = nil,
+        seriesTitle: String? = nil,
+        seasonNumber: Int? = nil,
+        episodeNumber: Int? = nil,
+        episodeCount: Int? = nil,
+        airDate: String? = nil,
+        isSpecials: Bool? = nil,
+        userData: LeafItemUserData? = nil,
+        versions: [FileVersion]? = nil,
+        playbackVariants: [PlaybackVariant]? = nil,
+        subtitles: [SubtitleInfoBasic]? = nil,
+        intro: TimeRange? = nil,
+        credits: TimeRange? = nil,
+        effectiveSubtitleLanguage: String? = nil,
+        hasWatchDetailSubtitlePolicy: Bool? = nil,
+        effectiveSubtitleMode: String? = nil,
+        effectiveShowForcedSubtitles: Bool? = nil,
+        effectiveSubtitleTrackSignature: SubtitleTrackSignature? = nil,
+        overlaySummary: OverlaySummary? = nil,
+        audiobook: AudiobookDetail? = nil,
+        pendingTranslationLanguage: String? = nil,
+        videos: [ItemVideo]? = nil,
+        extras: [ItemExtra]? = nil,
+        machineTranslatedFields: [String]? = nil,
+        themes: ThemeSongSet? = nil,
+        userRating: Int? = nil,
+        played: Bool = false,
+        isFavorite: Bool = false,
+        inWatchlist: Bool = false,
+        notInterested: Bool? = nil,
+        watchedCount: Int? = nil,
+        unplayedCount: Int? = nil,
+        hasUserState: Bool = false
+    ) {
+        self.id = id
+        self.kind = kind
+        self.mediaTypeKey = mediaTypeKey ?? kind.rawValue
+        self.status = status
+        self.title = title
+        self.sortTitle = sortTitle
+        self.originalTitle = originalTitle
+        self.originalLanguage = originalLanguage
+        self.showStatus = showStatus
+        self.year = year
+        self.overview = overview
+        self.tagline = tagline
+        self.runtime = runtime
+        self.contentRating = contentRating
+        self.advisoryAge = advisoryAge
+        self.advisorySource = advisorySource
+        self.genres = genres
+        self.ratingImdb = ratingImdb
+        self.ratingTmdb = ratingTmdb
+        self.ratingRtCritic = ratingRtCritic
+        self.ratingRtAudience = ratingRtAudience
+        self.ratings = ratings
+        self.imdbId = imdbId
+        self.tmdbId = tmdbId
+        self.tvdbId = tvdbId
+        self.cast = cast
+        self.crew = crew
+        self.studios = studios
+        self.networks = networks
+        self.countries = countries
+        self.releaseDate = releaseDate
+        self.firstAirDate = firstAirDate
+        self.lastAirDate = lastAirDate
+        self.posterIsEpisodeStill = posterIsEpisodeStill
+        self.backdropIsEpisodeStill = backdropIsEpisodeStill
+        self.posterURL = posterURL
+        self.posterThumbhash = posterThumbhash
+        self.backdropURL = backdropURL
+        self.backdropThumbhash = backdropThumbhash
+        self.seriesPosterURL = seriesPosterURL
+        self.seriesPosterThumbhash = seriesPosterThumbhash
+        self.seriesBackdropURL = seriesBackdropURL
+        self.seriesBackdropThumbhash = seriesBackdropThumbhash
+        self.seasonPosterURL = seasonPosterURL
+        self.seasonPosterThumbhash = seasonPosterThumbhash
+        self.logoURL = logoURL
+        self.seasonCount = seasonCount
+        self.seriesID = seriesID
+        self.seriesTitle = seriesTitle
+        self.seasonNumber = seasonNumber
+        self.episodeNumber = episodeNumber
+        self.episodeCount = episodeCount
+        self.airDate = airDate
+        self.isSpecials = isSpecials
+        self.userData = userData
+        self.versions = versions
+        self.playbackVariants = playbackVariants
+        self.subtitles = subtitles
+        self.intro = intro
+        self.credits = credits
+        self.effectiveSubtitleLanguage = effectiveSubtitleLanguage
+        self.hasWatchDetailSubtitlePolicy = hasWatchDetailSubtitlePolicy
+        self.effectiveSubtitleMode = effectiveSubtitleMode
+        self.effectiveShowForcedSubtitles = effectiveShowForcedSubtitles
+        self.effectiveSubtitleTrackSignature = effectiveSubtitleTrackSignature
+        self.overlaySummary = overlaySummary
+        self.audiobook = audiobook
+        self.pendingTranslationLanguage = pendingTranslationLanguage
+        self.videos = videos
+        self.extras = extras
+        self.machineTranslatedFields = machineTranslatedFields
+        self.themes = themes
+        self.userRating = userRating
+        self.played = played
+        self.isFavorite = isFavorite
+        self.inWatchlist = inWatchlist
+        self.notInterested = notInterested
+        self.watchedCount = watchedCount
+        self.unplayedCount = unplayedCount
+        self.hasUserState = hasUserState
+    }
+
+    var contentId: String { id.rawValue }
+    var type: String { mediaTypeKey }
+    var seriesId: String? { seriesID?.rawValue }
+
+    var isAudiobook: Bool {
+        audiobook != nil || kind == .audiobook || SiloMediaType.isAudiobook(mediaTypeKey)
+    }
+
+    /// Missing forced-subtitle flag is on (same contract as `ItemDetail`).
+    var showsForcedSubtitles: Bool { effectiveShowForcedSubtitles ?? true }
+
+    var displayRatings: [DisplayRating] {
+        ratings ?? DisplayRating.fallback(imdb: ratingImdb, tmdb: ratingTmdb)
+    }
+
+    var posterUrl: String? { posterURL?.absoluteString }
+    var backdropUrl: String? { backdropURL?.absoluteString }
+    var seriesPosterUrl: String? { seriesPosterURL?.absoluteString }
+    var seriesBackdropUrl: String? { seriesBackdropURL?.absoluteString }
+    var seasonPosterUrl: String? { seasonPosterURL?.absoluteString }
+    var logoUrl: String? { logoURL?.absoluteString }
+
+    /// Profile flags when the document carried `user_state`; otherwise nil.
+    /// tvOS `MediaItemUserState` only carries played / favorite / watchlist.
+    var userState: MediaItemUserState? {
+        guard hasUserState else { return nil }
+        return MediaItemUserState(
+            played: played,
+            isFavorite: isFavorite,
+            inWatchlist: inWatchlist
+        )
+    }
+
+    mutating func apply(userState state: MediaItemUserState) {
+        played = state.played
+        isFavorite = state.isFavorite
+        inWatchlist = state.inWatchlist
+        hasUserState = true
+    }
+
+    /// Whether `/watch` adds versions and tracks to this item's page.
+    var supportsPlaybackMetadata: Bool {
+        mediaTypeKey != "series" && mediaTypeKey != "season" && mediaTypeKey != "episode"
+    }
+
+    /// Catalog payload with playback-only fields from `watchDetail` folded in.
+    func applyingPlaybackMetadata(_ watchDetail: WatchDetail) -> KyroItemDetail {
+        var copy = self
+        copy.versions = watchDetail.versions
+        copy.subtitles = watchDetail.subtitles
+        copy.intro = watchDetail.intro
+        copy.credits = watchDetail.credits
+        copy.effectiveSubtitleLanguage = watchDetail.effectiveSubtitleLanguage
+        copy.hasWatchDetailSubtitlePolicy = true
+        copy.effectiveSubtitleMode = watchDetail.effectiveSubtitleMode
+        copy.effectiveShowForcedSubtitles = watchDetail.effectiveShowForcedSubtitles
+        copy.effectiveSubtitleTrackSignature = watchDetail.effectiveSubtitleTrackSignature
+        return copy
+    }
+}
+
 /// Lightweight playback-prep payload (stream URL + resume position).
 /// Full Silo `WatchDetail` / APIv2 session wiring remains behind
 /// ``MediaServerGate/silo`` until the player path is rewritten.

@@ -94,3 +94,5 @@ extension ItemDetail {
         ratings ?? DisplayRating.fallback(imdb: ratingImdb, tmdb: ratingTmdb)
     }
 }
+
+// `KyroItemDetail.displayRatings` lives on the clean-room type itself.

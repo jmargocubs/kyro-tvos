@@ -348,7 +348,167 @@ enum SiloDomainMapping {
         )
     }
 
+    /// Maps a transitional catalog `ItemDetail` document into the clean-room
+    /// detail model Detail VM/UI store. Nested Silo DTOs pass through.
+    /// tvOS `ItemDetail` omits series/season parent artwork and `userRating`.
+    static func itemDetail(from detail: ItemDetail) -> KyroItemDetail {
+        let state = detail.userState
+        return KyroItemDetail(
+            id: KyroItemID(rawValue: detail.contentId),
+            kind: mediaKind(from: detail.type),
+            mediaTypeKey: detail.type,
+            status: detail.status,
+            title: detail.title,
+            sortTitle: detail.sortTitle,
+            originalTitle: detail.originalTitle,
+            originalLanguage: detail.originalLanguage,
+            showStatus: detail.showStatus,
+            year: detail.year,
+            overview: detail.overview,
+            tagline: detail.tagline,
+            runtime: detail.runtime,
+            contentRating: detail.contentRating,
+            advisoryAge: detail.advisoryAge,
+            advisorySource: detail.advisorySource,
+            genres: detail.genres,
+            ratingImdb: detail.ratingImdb,
+            ratingTmdb: detail.ratingTmdb,
+            ratingRtCritic: detail.ratingRtCritic,
+            ratingRtAudience: detail.ratingRtAudience,
+            ratings: detail.ratings,
+            imdbId: detail.imdbId,
+            tmdbId: detail.tmdbId,
+            tvdbId: detail.tvdbId,
+            cast: detail.cast,
+            crew: detail.crew,
+            studios: detail.studios,
+            networks: detail.networks,
+            countries: detail.countries,
+            releaseDate: detail.releaseDate,
+            firstAirDate: detail.firstAirDate,
+            lastAirDate: detail.lastAirDate,
+            posterIsEpisodeStill: detail.posterIsEpisodeStill,
+            backdropIsEpisodeStill: detail.backdropIsEpisodeStill,
+            posterURL: url(detail.posterUrl),
+            posterThumbhash: detail.posterThumbhash,
+            backdropURL: url(detail.backdropUrl),
+            backdropThumbhash: detail.backdropThumbhash,
+            logoURL: url(detail.logoUrl),
+            seasonCount: detail.seasonCount,
+            seriesID: detail.seriesId.map(KyroItemID.init(rawValue:)),
+            seriesTitle: detail.seriesTitle,
+            seasonNumber: detail.seasonNumber,
+            episodeNumber: detail.episodeNumber,
+            episodeCount: detail.episodeCount,
+            airDate: detail.airDate,
+            isSpecials: detail.isSpecials,
+            userData: detail.userData,
+            versions: detail.versions,
+            playbackVariants: detail.playbackVariants,
+            subtitles: detail.subtitles,
+            intro: detail.intro,
+            credits: detail.credits,
+            effectiveSubtitleLanguage: detail.effectiveSubtitleLanguage,
+            hasWatchDetailSubtitlePolicy: detail.hasWatchDetailSubtitlePolicy,
+            effectiveSubtitleMode: detail.effectiveSubtitleMode,
+            effectiveShowForcedSubtitles: detail.effectiveShowForcedSubtitles,
+            effectiveSubtitleTrackSignature: detail.effectiveSubtitleTrackSignature,
+            overlaySummary: detail.overlaySummary,
+            audiobook: detail.audiobook,
+            pendingTranslationLanguage: detail.pendingTranslationLanguage,
+            videos: detail.videos,
+            extras: detail.extras,
+            machineTranslatedFields: detail.machineTranslatedFields,
+            themes: detail.themes,
+            played: state?.played ?? detail.userData?.played ?? false,
+            isFavorite: state?.isFavorite ?? false,
+            inWatchlist: state?.inWatchlist ?? false,
+            hasUserState: state != nil
+        )
+    }
+
+    /// Reverse bridge for ResponseCache writes and leftover Detail→Control
+    /// / Downloads handoffs that still require `ItemDetail`.
+    static func itemDetailDocument(from detail: KyroItemDetail) -> ItemDetail {
+        ItemDetail(kyro: detail)
+    }
+
     private static func url(_ string: String?) -> URL? {
         string.flatMap(URL.init(string:))
+    }
+}
+
+extension ItemDetail {
+    /// Rebuild a transitional catalog document from a clean-room detail.
+    /// Drops Kyro-only parent-artwork / userRating fields absent on tvOS.
+    init(kyro detail: KyroItemDetail) {
+        self.init(
+            contentId: detail.contentId,
+            type: detail.mediaTypeKey,
+            status: detail.status,
+            title: detail.title,
+            sortTitle: detail.sortTitle,
+            originalTitle: detail.originalTitle,
+            originalLanguage: detail.originalLanguage,
+            showStatus: detail.showStatus,
+            year: detail.year,
+            overview: detail.overview,
+            tagline: detail.tagline,
+            runtime: detail.runtime,
+            contentRating: detail.contentRating,
+            advisoryAge: detail.advisoryAge,
+            advisorySource: detail.advisorySource,
+            genres: detail.genres,
+            ratingImdb: detail.ratingImdb,
+            ratingTmdb: detail.ratingTmdb,
+            ratingRtCritic: detail.ratingRtCritic,
+            ratingRtAudience: detail.ratingRtAudience,
+            ratings: detail.ratings,
+            imdbId: detail.imdbId,
+            tmdbId: detail.tmdbId,
+            tvdbId: detail.tvdbId,
+            cast: detail.cast,
+            crew: detail.crew,
+            studios: detail.studios,
+            networks: detail.networks,
+            countries: detail.countries,
+            releaseDate: detail.releaseDate,
+            firstAirDate: detail.firstAirDate,
+            lastAirDate: detail.lastAirDate,
+            posterIsEpisodeStill: detail.posterIsEpisodeStill,
+            backdropIsEpisodeStill: detail.backdropIsEpisodeStill,
+            posterUrl: detail.posterUrl,
+            posterThumbhash: detail.posterThumbhash,
+            backdropUrl: detail.backdropUrl,
+            backdropThumbhash: detail.backdropThumbhash,
+            logoUrl: detail.logoUrl,
+            seasonCount: detail.seasonCount,
+            seriesId: detail.seriesId,
+            seriesTitle: detail.seriesTitle,
+            seasonNumber: detail.seasonNumber,
+            episodeNumber: detail.episodeNumber,
+            episodeCount: detail.episodeCount,
+            airDate: detail.airDate,
+            isSpecials: detail.isSpecials,
+            userData: detail.userData,
+            versions: detail.versions,
+            playbackVariants: detail.playbackVariants,
+            subtitles: detail.subtitles,
+            intro: detail.intro,
+            credits: detail.credits,
+            effectiveSubtitleLanguage: detail.effectiveSubtitleLanguage,
+            hasWatchDetailSubtitlePolicy: detail.hasWatchDetailSubtitlePolicy,
+            effectiveSubtitleMode: detail.effectiveSubtitleMode,
+            effectiveShowForcedSubtitles: detail.effectiveShowForcedSubtitles,
+            effectiveSubtitleTrackSignature: detail.effectiveSubtitleTrackSignature,
+            overlaySummary: detail.overlaySummary,
+            audiobook: detail.audiobook,
+            pendingTranslationLanguage: detail.pendingTranslationLanguage,
+            videos: detail.videos,
+            extras: detail.extras,
+            userState: detail.hasUserState ? detail.userState : nil,
+            machineTranslatedFields: detail.machineTranslatedFields,
+            themes: detail.themes
+        )
     }
 }

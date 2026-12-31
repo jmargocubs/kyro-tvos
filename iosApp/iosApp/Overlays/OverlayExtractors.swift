@@ -23,6 +23,7 @@ protocol OverlayDataSource {
 extension BrowseItem: OverlayDataSource {}
 extension SectionItem: OverlayDataSource {}
 extension ItemDetail: OverlayDataSource {}
+extension KyroItemDetail: OverlayDataSource {}
 
 /// Maps API item shapes onto the flat `OverlayData` bag the renderer
 /// reads. `from(_:)` pulls only the fields the registry uses; everything
