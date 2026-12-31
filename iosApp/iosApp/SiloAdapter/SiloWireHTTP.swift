@@ -230,7 +230,9 @@ enum SiloWireHTTP {
         session: SiloWireSession
     ) async throws -> T {
         let data = try encoder.encode(body)
-        return try await request(method: "POST", path: path, query: query, body: data, session: session)
+        return try await request(
+            method: "POST", path: path, queryItems: dictionaryQuery(query), body: data, session: session
+        )
     }
 
     /// Collection editor / profile mutation contract: one expected status,
