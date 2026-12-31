@@ -277,12 +277,11 @@ actor SiloCatalogTransport {
     }
 
     /// OpenAPI `GET /api/v2/watch/{id}` with track-selection settlement → `KyroWatchDetail`.
-    /// Settlement still mutates a wire `WatchDetail` inside the adapter; the
-    /// app-facing document is Kyro.
+    /// Maps OpenAPI → Kyro first; settlement folds unsaved prefs onto Kyro.
     func watchDetailDocument(contentId: String, libraryId: Int? = nil) async throws -> KyroWatchDetail {
         let auth = try await captureAuth()
         let artwork = await ImageSizeCapability.shared.requestQueryForImageRequest(.watch)
-        let read: () async throws -> WatchDetail = {
+        let read: () async throws -> KyroWatchDetail = {
             var query = artwork
             if let libraryId { query["library_id"] = String(libraryId) }
             let escaped = self.pathSegment(contentId)
@@ -291,11 +290,11 @@ actor SiloCatalogTransport {
                 query: query,
                 session: try await self.session(requiresProfile: true)
             )
-            return try WatchDetail(v2: wire)
+            return try SiloDomainMapping.watchDetail(from: wire)
         }
         let settled = try await TrackSelectionPersistence.settledRead(owner: auth, read: read)
         try await requireCurrentOwner(auth)
-        return SiloDomainMapping.watchDetail(from: settled)
+        return settled
     }
 
     /// OpenAPI `GET /api/v2/library/{id}/sections` → library shelves document.

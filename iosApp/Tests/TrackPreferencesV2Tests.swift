@@ -368,13 +368,16 @@ final class TrackPreferencesV2Tests: XCTestCase {
         XCTAssertFalse(tokens.ownerSnapshot.matches(try XCTUnwrap(captured)))
     }
 
-    private static func watchDetail(seriesId: String) -> WatchDetail {
-        WatchDetail(
-            contentId: "ep-1", type: "episode", title: "One", year: nil, overview: nil,
-            versions: [], subtitles: nil, intro: nil, credits: nil, userData: nil,
-            seriesId: seriesId, seriesTitle: nil, seasonNumber: 1, episodeNumber: 1,
-            effectiveSubtitleLanguage: "en", effectiveSubtitleMode: "always",
-            effectiveShowForcedSubtitles: nil, effectiveSubtitleTrackSignature: nil
+    private static func watchDetail(seriesId: String) -> KyroWatchDetail {
+        KyroWatchDetail(
+            itemID: KyroItemID(rawValue: "ep-1"),
+            mediaTypeKey: "episode",
+            title: "One",
+            seriesID: KyroItemID(rawValue: seriesId),
+            seasonNumber: 1,
+            episodeNumber: 1,
+            effectiveSubtitleLanguage: "en",
+            effectiveSubtitleMode: "always"
         )
     }
 

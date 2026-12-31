@@ -1,7 +1,7 @@
 //  The signed-in profile's preferred subtitle language, for the
 //  pre-playback detail screen. Its subtitle selector floats this language
 //  to the top, approximating what the player does at playback time with
-//  `WatchDetail.effective_subtitle_language`; the catalog detail the
+//  `KyroWatchDetail.effectiveSubtitleLanguage`; the catalog detail the
 //  detail screen sees carries no effective fields.
 //
 //  The value comes from `CurrentProfileStore`, which already loads the

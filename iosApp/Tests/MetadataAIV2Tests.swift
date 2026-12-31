@@ -167,12 +167,15 @@ final class MetadataAIV2Tests: XCTestCase {
         XCTAssertEqual(card.pendingTranslationLanguage, "de")
         XCTAssertEqual(card.machineTranslatedFields, ["tagline"])
 
-        // Cached wire copies written before these fields existed still decode.
-        let wireEpisode = try EpisodeListItem(catalog: HTTPClient.makeJSONDecoder().decode(
-            APIv2CatalogRead.Episode.self,
-            from: Data(#"{"content_id":"ep-1-2","episode_number":2,"season_number":1,"runtime":42,"title":"E2","overview":"Text"}"#.utf8)
-        ))
-        let cached = try JSONDecoder().decode(EpisodeListItem.self, from: JSONEncoder().encode(wireEpisode))
+        // Cached Kyro copies written before these fields existed still decode.
+        let kyroEpisode = try SiloDomainMapping.episode(
+            from: HTTPClient.makeJSONDecoder().decode(
+                APIv2CatalogRead.Episode.self,
+                from: Data(#"{"content_id":"ep-1-2","episode_number":2,"season_number":1,"runtime":42,"title":"E2","overview":"Text"}"#.utf8)
+            ),
+            seriesID: KyroItemID(rawValue: "series-1")
+        )
+        let cached = try JSONDecoder().decode(KyroEpisode.self, from: JSONEncoder().encode(kyroEpisode))
         XCTAssertNil(cached.machineTranslatedFields)
         XCTAssertNil(cached.pendingTranslationLanguage)
     }
@@ -190,7 +193,7 @@ final class MetadataAIV2Tests: XCTestCase {
 
     @MainActor
     func testSeriesPageTranslatesTheSelectedSeasonWhenAnEpisodeIsMissing() throws {
-        let series = SiloDomainMapping.itemDetail(from: try Self.detail(#","pending_translation_language":"de""#))
+        let series = try Self.detail(#","pending_translation_language":"de""#)
         let selected = try Self.season(1)
         let targets = ItemDetailViewModel.DescriptionTranslationTargets.make(
             detail: series,
@@ -203,7 +206,7 @@ final class MetadataAIV2Tests: XCTestCase {
 
         // Nothing pending: nothing to translate.
         let settled = ItemDetailViewModel.DescriptionTranslationTargets.make(
-            detail: SiloDomainMapping.itemDetail(from: try Self.detail("")), selectedSeason: selected, episodes: [try Self.episode(1)])
+            detail: try Self.detail(""), selectedSeason: selected, episodes: [try Self.episode(1)])
         XCTAssertTrue(settled.isEmpty)
     }
 

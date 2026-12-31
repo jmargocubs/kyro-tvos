@@ -6,7 +6,7 @@ import XCTest
 @MainActor
 final class MarkerReconciliationTests: XCTestCase {
     private final class PendingReads {
-        var continuations: [CheckedContinuation<WatchDetail, Error>] = []
+        var continuations: [CheckedContinuation<KyroWatchDetail, Error>] = []
     }
 
     func testEventDuringReconcileReschedulesInsteadOfDroppingOmittedMarkers() async throws {
@@ -125,14 +125,12 @@ final class MarkerReconciliationTests: XCTestCase {
         return try decoder.decode(FileVersion.self, from: JSONSerialization.data(withJSONObject: json))
     }
 
-    private func detail(intro: TimeRange?, recap: TimeRange?) throws -> WatchDetail {
-        WatchDetail(
-            contentId: "episode-1", type: "episode", title: "Episode", year: nil, overview: nil,
-            versions: [try version(intro: intro, recap: recap)], subtitles: nil,
-            intro: nil, credits: nil, userData: nil,
-            seriesId: nil, seriesTitle: nil, seasonNumber: nil, episodeNumber: nil,
-            effectiveSubtitleLanguage: nil, effectiveSubtitleMode: nil,
-            effectiveShowForcedSubtitles: nil, effectiveSubtitleTrackSignature: nil
+    private func detail(intro: TimeRange?, recap: TimeRange?) throws -> KyroWatchDetail {
+        KyroWatchDetail(
+            itemID: KyroItemID(rawValue: "episode-1"),
+            mediaTypeKey: "episode",
+            title: "Episode",
+            versions: [try version(intro: intro, recap: recap)]
         )
     }
 

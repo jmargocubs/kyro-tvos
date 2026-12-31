@@ -810,103 +810,6 @@ struct Person: Identifiable, Hashable {
     let tvdbId: String?
 }
 
-struct Season: Codable, Identifiable, Hashable {
-    let contentId: String
-    let seasonNumber: Int
-    let isSpecials: Bool?
-    let title: String?
-    let overview: String?
-    let airDate: String?
-    let episodeCount: Int
-    @ArtworkURL var posterUrl: String? = nil
-    let posterThumbhash: String?
-    let userData: SeasonUserData?
-    /// Localized fields ("overview") machine-translated by AI.
-    var machineTranslatedFields: [String]? = nil
-    var id: String { contentId }
-
-    /// Consistent label for season pickers and episode-section headings.
-    var downloadDisplayName: String {
-        if isSpecials == true || seasonNumber == 0 {
-            return title ?? "Specials"
-        }
-        return "Season \(seasonNumber)"
-    }
-
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        contentId = try c.decode(String.self, forKey: .contentId)
-        seasonNumber = try c.decode(Int.self, forKey: .seasonNumber)
-        isSpecials = try c.decodeIfPresent(Bool.self, forKey: .isSpecials)
-        title = try c.decodeIfPresent(String.self, forKey: .title)
-        overview = try c.decodeIfPresent(String.self, forKey: .overview)
-        airDate = try c.decodeIfPresent(String.self, forKey: .airDate)
-        episodeCount = try c.decodeIfPresent(Int.self, forKey: .episodeCount) ?? 0
-        posterUrl = try c.decode(ArtworkURL.self, forKey: .posterUrl).wrappedValue
-        posterThumbhash = try c.decodeIfPresent(String.self, forKey: .posterThumbhash)
-        userData = try c.decodeIfPresent(SeasonUserData.self, forKey: .userData)
-        machineTranslatedFields = try c.decodeIfPresent([String].self, forKey: .machineTranslatedFields)
-    }
-}
-
-extension Array where Element == Season {
-    /// Seasons the library holds, not counting Specials. The series' own
-    /// `seasonCount` is the metadata provider's total, which can name
-    /// seasons the library does not have.
-    var librarySeasonCount: Int {
-        filter { $0.isSpecials != true && $0.seasonNumber != 0 }.count
-    }
-
-    /// Specials lead, then numbered seasons ascending.
-    func sortedForDisplay() -> [Season] {
-        sorted { lhs, rhs in
-            let lhsSpecials = lhs.isSpecials == true || lhs.seasonNumber == 0
-            let rhsSpecials = rhs.isSpecials == true || rhs.seasonNumber == 0
-            if lhsSpecials != rhsSpecials { return lhsSpecials }
-            if lhs.seasonNumber != rhs.seasonNumber { return lhs.seasonNumber < rhs.seasonNumber }
-            if (lhs.title ?? "") != (rhs.title ?? "") { return (lhs.title ?? "") < (rhs.title ?? "") }
-            return lhs.contentId < rhs.contentId
-        }
-    }
-
-    /// The season a viewer resumes in: one with an episode in progress, then
-    /// the first partially watched season, then the first unplayed numbered
-    /// season (Specials only once every numbered season is played), then the
-    /// first season.
-    func preferredResumeSeason() -> Season? {
-        if let inProgress = first(where: { ($0.userData?.inProgressCount ?? 0) > 0 }) {
-            return inProgress
-        }
-        if let partial = first(where: {
-            guard let ud = $0.userData else { return false }
-            let watched = ud.watchedCount ?? 0
-            return watched > 0 && watched < $0.episodeCount
-        }) {
-            return partial
-        }
-        // Specials sort first for display, but a fresh series should open on
-        // its first numbered season rather than the specials bucket. Once
-        // every numbered season is played, an unplayed Specials still wins
-        // over a fully watched one.
-        let regular = filter { !($0.isSpecials == true || $0.seasonNumber == 0) }
-        let isUnplayed: (Season) -> Bool = { !($0.userData?.played ?? false) }
-        if let firstUnplayed = regular.first(where: isUnplayed) ?? first(where: isUnplayed) {
-            return firstUnplayed
-        }
-        return regular.first ?? first
-    }
-}
-
-extension Array where Element == EpisodeListItem {
-    /// The episode a viewer resumes with: the one in progress, then the first
-    /// unwatched, then the first.
-    func preferredResumeEpisode() -> EpisodeListItem? {
-        first { $0.userData?.isInProgress == true }
-            ?? first { !($0.userData?.played ?? false) }
-            ?? first
-    }
-}
-
 struct SeasonUserData: Codable, Hashable {
     let played: Bool
     let watchedCount: Int?
@@ -932,30 +835,6 @@ struct SeasonUserData: Codable, Hashable {
         unplayedCount = try c.decodeIfPresent(Int.self, forKey: .unplayedCount)
         inProgressCount = try c.decodeIfPresent(Int.self, forKey: .inProgressCount)
     }
-}
-
-struct EpisodeListItem: Codable, Identifiable, Hashable {
-    let contentId: String
-    let seasonNumber: Int
-    let episodeNumber: Int
-    let title: String?
-    let overview: String?
-    let airDate: String?
-    let runtime: Int?
-    let imdbId: String?
-    let tmdbId: String?
-    let tvdbId: String?
-    var stillIsEpisodeStill: Bool? = nil
-    @ArtworkURL var stillUrl: String? = nil
-    let stillThumbhash: String?
-    let userData: LeafItemUserData?
-    let files: [EpisodeFile]?
-    /// Localized fields ("overview") machine-translated by AI.
-    var machineTranslatedFields: [String]? = nil
-    /// This profile's metadata language when the episode's description is
-    /// not in it yet. The season's translation job covers it.
-    var pendingTranslationLanguage: String? = nil
-    var id: String { contentId }
 }
 
 struct EpisodeFile: Codable, Hashable {
@@ -1336,40 +1215,6 @@ struct SubtitleUrl: Codable, Identifiable, Hashable {
 }
 
 // MARK: - Watch Detail
-
-struct WatchDetail {
-    let contentId: String
-    let type: String
-    let title: String
-    let year: Int?
-    let overview: String?
-    var versions: [FileVersion]
-    let subtitles: [SubtitleInfoBasic]?
-    let intro: TimeRange?
-    let credits: TimeRange?
-    var recap: TimeRange? = nil
-    let userData: LeafItemUserData?
-    let seriesId: String?
-    let seriesTitle: String?
-    let seasonNumber: Int?
-    let episodeNumber: Int?
-    /// Server-resolved subtitle policy for this content. Computed from
-    /// per-series → library → profile prefs cascade. Absent when the
-    /// user hasn't configured anything that applies. Consumed by the
-    /// player at track-discovery time to auto-pick the right track.
-    /// The pick-derived fields (and `versions`) are `var` so a read can fold
-    /// in a pick the server has not stored yet
-    /// (`TrackSelectionPersistence.Settlement`).
-    var effectiveSubtitleLanguage: String?
-    var effectiveSubtitleMode: String?
-    let effectiveShowForcedSubtitles: Bool?
-    var effectiveSubtitleTrackSignature: SubtitleTrackSignature?
-
-    /// "Show forced subtitles" for this content. The server omits
-    /// `effective_show_forced_subtitles` when no stored setting applies, and
-    /// the contract default is on, as web and the Jellyfin layer read it.
-    var showsForcedSubtitles: Bool { effectiveShowForcedSubtitles ?? true }
-}
 
 // MARK: - Collections
 

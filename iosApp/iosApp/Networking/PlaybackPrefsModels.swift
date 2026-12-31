@@ -1,7 +1,7 @@
 //  Wire types for the user's playback preferences. The server stores
 //  these at three precedence levels: per-series (highest), per-library,
 //  and profile default (lowest). The cascade is resolved server-side
-//  and surfaced via the `effective_*` fields on `WatchDetail`, so the
+//  and surfaced via the `effective_*` fields on `KyroWatchDetail`, so the
 //  client writes per-series overrides from the player and profile defaults
 //  through the settings APIs.
 //

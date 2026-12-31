@@ -15,8 +15,8 @@
 //  best-effort: a failed PUT costs the user a remembered preference,
 //  never playback. These explicit writes are the only way a pick
 //  persists; automatic selections never call them. The server folds
-//  saved prefs into `WatchDetail.effective_*` /
-//  `FileVersion.effectiveAudioTrackIndex`; `SiloAPI.watchDetail` passes
+//  saved prefs into `KyroWatchDetail.effective_*` /
+//  `FileVersion.effectiveAudioTrackIndex`; watch-detail reads pass
 //  `settlePendingWrites` first so a read right after a pick (Next Up,
 //  the detail page) neither races the write nor loses it.
 //
@@ -294,7 +294,7 @@ enum TrackSelectionPersistence {
         /// resolver finds a subtitle by its language or title, and in mode
         /// `always` an unidentified pick falls back to whichever track ranks
         /// first. The server's state stands for those.
-        func applied(to detail: WatchDetail) -> WatchDetail {
+        func applied(to detail: KyroWatchDetail) -> KyroWatchDetail {
             var detail = detail
             if case .subtitle(let request)? = unsettled[.subtitle] {
                 let language = TrackSelectionPersistence.taggedLanguage(request.subtitleLanguage)
@@ -383,8 +383,8 @@ enum TrackSelectionPersistence {
         owner: CapturedOrdinaryRequestAuth,
         maxReads: Int = 3,
         wait: Duration = pendingWriteWait,
-        read: () async throws -> WatchDetail
-    ) async throws -> WatchDetail {
+        read: () async throws -> KyroWatchDetail
+    ) async throws -> KyroWatchDetail {
         var reads = 0
         while true {
             let mark = pendingWriteMark()

@@ -39,44 +39,6 @@ extension PlaybackVariantPart {
     }
 }
 
-extension Season {
-    init(catalog value: APIv2CatalogRead.Season) throws {
-        self.contentId = value.contentId
-        self.seasonNumber = try catalogLegacyInt(value.seasonNumber)
-        self.isSpecials = value.isSpecials
-        self.title = value.title
-        self.overview = value.overview
-        self.airDate = value.airDate
-        self.episodeCount = try catalogLegacyInt(value.episodeCount)
-        self.posterThumbhash = value.posterThumbhash
-        self.userData = try value.userData.map { try SeasonUserData(catalog: $0) }
-        self.posterUrl = value.posterUrl
-        self.machineTranslatedFields = value.machineTranslatedFields
-    }
-}
-
-extension EpisodeListItem {
-    init(catalog value: APIv2CatalogRead.Episode) throws {
-        self.contentId = value.contentId
-        self.seasonNumber = try catalogLegacyInt(value.seasonNumber)
-        self.episodeNumber = try catalogLegacyInt(value.episodeNumber)
-        self.title = value.title
-        self.overview = value.overview
-        self.airDate = value.airDate
-        self.runtime = try catalogLegacyInt(value.runtime)
-        self.imdbId = value.imdbId
-        self.tmdbId = value.tmdbId
-        self.tvdbId = value.tvdbId
-        self.stillThumbhash = value.stillThumbhash
-        self.userData = try value.userData.map { try LeafItemUserData(catalog: $0) }
-        self.files = try value.files.map { try $0.map { try EpisodeFile(catalog: $0) } }
-        self.stillIsEpisodeStill = value.stillIsEpisodeStill
-        self.stillUrl = value.stillUrl
-        self.machineTranslatedFields = value.machineTranslatedFields
-        self.pendingTranslationLanguage = value.pendingTranslationLanguage
-    }
-}
-
 extension Person {
     init(catalog value: APIv2CatalogRead.Person) throws {
         self.id = value.id
@@ -190,30 +152,6 @@ extension FileVersion {
         self.effectiveAudioTrackIndex = try value.effectiveAudioTrackIndex.map { try catalogLegacyInt($0) }
         self.effectiveAudioLanguage = value.effectiveAudioLanguage
         self.trickplayAvailable = value.trickplayAvailable
-    }
-}
-
-extension WatchDetail {
-    init(v2 value: APIv2CatalogRead.WatchDetail) throws {
-        contentId = value.contentId
-        type = value.type
-        title = value.title
-        year = value.year
-        overview = value.overview
-        versions = try value.versions.map { try FileVersion(watch: $0) }
-        subtitles = value.subtitles.map { SubtitleInfoBasic(catalog: $0) }
-        intro = value.intro.map { TimeRange(watch: $0) }
-        credits = value.credits.map { TimeRange(watch: $0) }
-        recap = value.recap.map { TimeRange(watch: $0) }
-        userData = try value.userData.map { try LeafItemUserData(catalog: $0) }
-        seriesId = value.seriesId
-        seriesTitle = value.seriesTitle
-        seasonNumber = value.seasonNumber
-        episodeNumber = value.episodeNumber
-        effectiveSubtitleLanguage = value.effectiveSubtitleLanguage
-        effectiveSubtitleMode = value.effectiveSubtitleMode
-        effectiveShowForcedSubtitles = value.effectiveShowForcedSubtitles
-        effectiveSubtitleTrackSignature = value.effectiveSubtitleTrackSignature.map { SubtitleTrackSignature(catalog: $0) }
     }
 }
 

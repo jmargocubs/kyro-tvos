@@ -18,7 +18,10 @@ final class CatalogV2Tests: XCTestCase {
         XCTAssertEqual(detail.backdropIsEpisodeStill, false)
 
         let row = try decoder.decode(APIv2CatalogRead.Episode.self, from: Data(#"{"content_id":"e1","season_number":1,"episode_number":1,"title":"Pilot","runtime":42,"still_is_episode_still":false}"#.utf8))
-        XCTAssertEqual(try EpisodeListItem(catalog: row).stillIsEpisodeStill, false)
+        XCTAssertEqual(
+            try SiloDomainMapping.episode(from: row, seriesID: KyroItemID(rawValue: "s1")).stillIsEpisodeStill,
+            false
+        )
         let card = Data(#"{"content_id":"e1","type":"episode","title":"Pilot","poster_is_episode_still":false,"backdrop_is_episode_still":true}"#.utf8)
         XCTAssertEqual(try decoder.decode(SectionItem.self, from: card).posterIsEpisodeStill, false)
         let browse = try decoder.decode(BrowseItem.self, from: card)
@@ -425,12 +428,13 @@ final class CatalogV2Tests: XCTestCase {
         let decoder = HTTPClient.makeJSONDecoder()
         let seasons = try decoder.decode(APIv2CatalogReadCollection<APIv2CatalogRead.Season>.self, from: Data(
             #"{"items":[{"content_id":"season2","season_number":2,"title":"Two","episode_count":1},{"content_id":"specials","season_number":0,"is_specials":true,"title":"Specials","episode_count":1},{"content_id":"season1","season_number":1,"title":"One","episode_count":2}]}"#.utf8))
-        let projected = try seasons.completeItems().map { try Season(catalog: $0) }
+        let seriesID = KyroItemID(rawValue: "series")
+        let projected = try seasons.completeItems().map { try SiloDomainMapping.season(from: $0, seriesID: seriesID) }
         XCTAssertEqual(projected.sortedForDisplay().map(\.seasonNumber), [0, 1, 2])
 
         let episodes = try decoder.decode(APIv2CatalogReadCollection<APIv2CatalogRead.Episode>.self, from: Data(
             #"{"items":[{"content_id":"ep2","season_number":1,"episode_number":2,"title":"Two","runtime":40},{"content_id":"ep1","season_number":1,"episode_number":1,"title":"One","runtime":40,"files":[{"file_id":"77","hdr":false,"file_size":1234}]}]}"#.utf8))
-        let items = try episodes.completeItems().map { try EpisodeListItem(catalog: $0) }
+        let items = try episodes.completeItems().map { try SiloDomainMapping.episode(from: $0, seriesID: seriesID) }
         let downloadable = try XCTUnwrap(items.first { $0.contentId == "ep1" })
         XCTAssertEqual(downloadable.files?.first?.fileId, 77)
         XCTAssertEqual(downloadable.files?.first?.fileSize, 1234)

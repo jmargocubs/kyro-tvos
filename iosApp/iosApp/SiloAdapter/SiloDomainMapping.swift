@@ -420,20 +420,24 @@ enum SiloDomainMapping {
         )
     }
 
-    /// Settled wire watch document → clean-room `KyroWatchDetail`.
-    static func watchDetail(from value: WatchDetail) -> KyroWatchDetail {
-        KyroWatchDetail(
+    /// OpenAPI `WatchDetail` → clean-room `KyroWatchDetail`. Nested
+    /// `FileVersion` / subtitle DTOs still project through
+    /// `APIv2CatalogReadProjection` helpers; the app-tree wire `WatchDetail`
+    /// document is gone.
+    static func watchDetail(from value: APIv2CatalogRead.WatchDetail) throws -> KyroWatchDetail {
+        let versions = try value.versions.map { try FileVersion(watch: $0) }
+        return KyroWatchDetail(
             itemID: KyroItemID(rawValue: value.contentId),
             mediaTypeKey: value.type,
             title: value.title,
             year: value.year,
             overview: value.overview,
-            versions: value.versions,
-            subtitles: value.subtitles,
-            intro: value.intro,
-            credits: value.credits,
-            recap: value.recap,
-            userData: value.userData,
+            versions: versions,
+            subtitles: value.subtitles.map { SubtitleInfoBasic(catalog: $0) },
+            intro: value.intro.map { TimeRange(watch: $0) },
+            credits: value.credits.map { TimeRange(watch: $0) },
+            recap: value.recap.map { TimeRange(watch: $0) },
+            userData: try value.userData.map { try LeafItemUserData(catalog: $0) },
             seriesID: value.seriesId.map(KyroItemID.init(rawValue:)),
             seriesTitle: value.seriesTitle,
             seasonNumber: value.seasonNumber,
@@ -441,8 +445,10 @@ enum SiloDomainMapping {
             effectiveSubtitleLanguage: value.effectiveSubtitleLanguage,
             effectiveSubtitleMode: value.effectiveSubtitleMode,
             effectiveShowForcedSubtitles: value.effectiveShowForcedSubtitles,
-            effectiveSubtitleTrackSignature: value.effectiveSubtitleTrackSignature,
-            mediaSourceID: value.versions.first.map { String($0.fileId) }
+            effectiveSubtitleTrackSignature: value.effectiveSubtitleTrackSignature.map {
+                SubtitleTrackSignature(catalog: $0)
+            },
+            mediaSourceID: versions.first.map { String($0.fileId) }
         )
     }
 

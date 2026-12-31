@@ -63,8 +63,8 @@ struct TopShelfUserState: Decodable {
 }
 
 /// Subset of `/api/v2/catalog/series/{id}/seasons` we need. The main app
-/// decodes the full `Season` shape, but the extension only cares about
-/// matching a season number to its poster URL.
+/// maps OpenAPI seasons to `KyroSeasonSummary`; the extension only cares
+/// about matching a season number to its poster URL.
 struct TopShelfSeasonsResponse: Decodable {
     let seasons: [TopShelfSeason]
 

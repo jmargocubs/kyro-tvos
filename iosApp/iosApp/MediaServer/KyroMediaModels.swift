@@ -750,8 +750,6 @@ struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
 
 /// Watch / playback-prep document. Nested `FileVersion` / subtitle DTOs remain
 /// transitional Silo types; ownership of the stored watch model is Kyro's.
-/// Player session wiring may still read wire `WatchDetail` until that path
-/// is rewritten.
 struct KyroWatchDetail: Hashable, Sendable, Codable {
     var itemID: KyroItemID
     var mediaTypeKey: String

@@ -182,11 +182,16 @@ final class TrackSelectionPersistenceTests: XCTestCase {
           ]
         }
         """)
-        let detail = WatchDetail(
-            contentId: "ep-2", type: "episode", title: "Two", year: nil, overview: nil,
-            versions: [version], subtitles: nil, intro: nil, credits: nil, userData: nil,
-            seriesId: "series-9", seriesTitle: nil, seasonNumber: 1, episodeNumber: 2,
-            effectiveSubtitleLanguage: "en", effectiveSubtitleMode: "always",
+        let detail = KyroWatchDetail(
+            itemID: KyroItemID(rawValue: "ep-2"),
+            mediaTypeKey: "episode",
+            title: "Two",
+            versions: [version],
+            seriesID: KyroItemID(rawValue: "series-9"),
+            seasonNumber: 1,
+            episodeNumber: 2,
+            effectiveSubtitleLanguage: "en",
+            effectiveSubtitleMode: "always",
             effectiveShowForcedSubtitles: false,
             effectiveSubtitleTrackSignature: SubtitleTrackSignature(
                 source: "embedded", language: "en", codec: "subrip", label: nil, forced: false, hearingImpaired: false
@@ -356,13 +361,17 @@ final class TrackSelectionPersistenceTests: XCTestCase {
                        "ja on one file is jpn on the next")
     }
 
-    private func watchDetail(version: FileVersion, subtitleLanguage: String?) -> WatchDetail {
-        WatchDetail(
-            contentId: "ep-2", type: "episode", title: "Two", year: nil, overview: nil,
-            versions: [version], subtitles: nil, intro: nil, credits: nil, userData: nil,
-            seriesId: "series-9", seriesTitle: nil, seasonNumber: 1, episodeNumber: 2,
-            effectiveSubtitleLanguage: subtitleLanguage, effectiveSubtitleMode: "auto",
-            effectiveShowForcedSubtitles: nil, effectiveSubtitleTrackSignature: nil
+    private func watchDetail(version: FileVersion, subtitleLanguage: String?) -> KyroWatchDetail {
+        KyroWatchDetail(
+            itemID: KyroItemID(rawValue: "ep-2"),
+            mediaTypeKey: "episode",
+            title: "Two",
+            versions: [version],
+            seriesID: KyroItemID(rawValue: "series-9"),
+            seasonNumber: 1,
+            episodeNumber: 2,
+            effectiveSubtitleLanguage: subtitleLanguage,
+            effectiveSubtitleMode: "auto"
         )
     }
 

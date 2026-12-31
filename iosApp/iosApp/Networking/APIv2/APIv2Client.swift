@@ -1128,7 +1128,7 @@ struct APIv2Client: Sendable {
         }
     }
 
-    func watchDetail(id: String, libraryId: String? = nil, artwork: [String: String], auth: CapturedOrdinaryRequestAuth) async throws -> WatchDetail {
+    func watchDetail(id: String, libraryId: String? = nil, artwork: [String: String], auth: CapturedOrdinaryRequestAuth) async throws -> KyroWatchDetail {
         try await gate()
         guard let profile = auth.profileId, !profile.isEmpty,
               await tokenStore.currentOrdinaryRequestAuth(matchingIdentityOf: auth) != nil else {
@@ -1145,7 +1145,9 @@ struct APIv2Client: Sendable {
         }
         try Task.checkCancellation()
         guard raw.statusCode == 200 else { throw APIv2Error.httpStatus(raw.statusCode) }
-        return try WatchDetail(v2: HTTPClient.makeJSONDecoder(artworkServerURL: raw.url).decode(APIv2CatalogRead.WatchDetail.self, from: raw.data))
+        let wire = try HTTPClient.makeJSONDecoder(artworkServerURL: raw.url)
+            .decode(APIv2CatalogRead.WatchDetail.self, from: raw.data)
+        return try SiloDomainMapping.watchDetail(from: wire)
     }
 
     /// The seek-bar previews of one of an item's files, for versions whose

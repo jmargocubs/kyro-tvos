@@ -628,16 +628,15 @@ final class BufferingQualityPlayerTests: XCTestCase {
         for _ in 0..<100 where !condition() { await Task.yield() }
     }
 
-    private static func watchDetail() throws -> WatchDetail {
+    private static func watchDetail() throws -> KyroWatchDetail {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         let version = try decoder.decode(FileVersion.self, from: Data(#"{"file_id":42}"#.utf8))
-        return WatchDetail(
-            contentId: "movie-1", type: "movie", title: "Movie", year: nil, overview: nil,
-            versions: [version], subtitles: nil, intro: nil, credits: nil, userData: nil,
-            seriesId: nil, seriesTitle: nil, seasonNumber: nil, episodeNumber: nil,
-            effectiveSubtitleLanguage: nil, effectiveSubtitleMode: nil,
-            effectiveShowForcedSubtitles: nil, effectiveSubtitleTrackSignature: nil
+        return KyroWatchDetail(
+            itemID: KyroItemID(rawValue: "movie-1"),
+            mediaTypeKey: "movie",
+            title: "Movie",
+            versions: [version]
         )
     }
 
@@ -744,12 +743,11 @@ final class BufferingQualityPlayerTests: XCTestCase {
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         let version = try decoder.decode(FileVersion.self, from: Data(#"{"file_id":42}"#.utf8))
         model.installPlayingProtocolV3(
-            watchDetail: WatchDetail(
-                contentId: "movie-1", type: "movie", title: "Movie", year: nil, overview: nil,
-                versions: [version], subtitles: nil, intro: nil, credits: nil, userData: nil,
-                seriesId: nil, seriesTitle: nil, seasonNumber: nil, episodeNumber: nil,
-                effectiveSubtitleLanguage: nil, effectiveSubtitleMode: nil,
-                effectiveShowForcedSubtitles: nil, effectiveSubtitleTrackSignature: nil
+            watchDetail: KyroWatchDetail(
+                itemID: KyroItemID(rawValue: "movie-1"),
+                mediaTypeKey: "movie",
+                title: "Movie",
+                versions: [version]
             ),
             prepared: prepared
         )
