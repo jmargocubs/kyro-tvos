@@ -34,7 +34,7 @@ Classification unchanged (path / lineage based):
 | Total lines | **306,797** |
 | **silo_derived** | **862 files / 271,823 lines (88.6%)** |
 | **jon_original** | **103 files / 34,974 lines (11.4%)** |
-| Round 19 HEAD | `81099dd7` (after `8943f5f8` / `cc77ad6f` / `c10eb344` / `7fae7201` / tests) |
+| Round 19 HEAD | `1767d176` (after `8943f5f8` / `cc77ad6f` / `c10eb344` / `7fae7201` / tests+docs) |
 | Branding | Re-verified **Kyro X** / `TVAppIcon` / `AppBrand.name` / cast **Kyro X TV** (source; no local build this round) |
 | `Networking/` still Silo-derived | **102 files / 27,922 lines** (`CatalogListPage` wire DTO / `SectionsResponse` / `ItemDetail` / cold `APIv2Client*` kept) |
 | Files with `MediaServerGate.silo` | **27** |
