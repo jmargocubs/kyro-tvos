@@ -11,6 +11,18 @@ enum HomeDismissal: Equatable {
     case nextUp(seriesId: String)
 
     /// `nil` when neither surface can represent the card.
+    init?(_ item: KyroMediaItem) {
+        if let progressUpdatedAt = item.progressUpdatedAt, !progressUpdatedAt.isEmpty {
+            self = .continueWatching(progressUpdatedAt: progressUpdatedAt)
+        } else if let seriesId = item.seriesID?.rawValue, !seriesId.isEmpty {
+            self = .nextUp(seriesId: seriesId)
+        } else {
+            return nil
+        }
+    }
+
+    /// Transitional SectionItem cards (EpisodeThumbCard / cache) until those
+    /// surfaces move fully onto KyroMediaItem.
     init?(_ item: SectionItem) {
         if let progressUpdatedAt = item.progressUpdatedAt, !progressUpdatedAt.isEmpty {
             self = .continueWatching(progressUpdatedAt: progressUpdatedAt)
@@ -22,6 +34,13 @@ enum HomeDismissal: Equatable {
     }
 
     /// The long-press label names the list the card is removed from.
+    static func menuTitle(for item: KyroMediaItem) -> String {
+        if case .nextUp = HomeDismissal(item) {
+            return "Remove from Next Up"
+        }
+        return "Remove from Continue Watching"
+    }
+
     static func menuTitle(for item: SectionItem) -> String {
         if case .nextUp = HomeDismissal(item) {
             return "Remove from Next Up"
@@ -46,6 +65,19 @@ enum HomeSectionsMutation {
     /// from either list, so every card of that series leaves those rows too.
     /// Next Up appears both as its own row and merged into Continue Watching.
     static func removingDismissedItem(
+        _ item: KyroMediaItem,
+        from sections: [KyroHomeRow]
+    ) -> [KyroHomeRow] {
+        let seriesId = droppedSeriesId(for: item)
+        return removingItems(from: sections, sectionTypes: playbackSectionTypes) { card in
+            card.contentId == item.contentId
+                || seriesId.map { card.contentId == $0 || card.seriesID?.rawValue == $0 } ?? false
+        }
+    }
+
+    /// Cache path: mutate stored `SectionsResponse` without round-tripping
+    /// remaining cards through Kyro (preserves rich SectionItem fields).
+    static func removingDismissedItem(
         _ item: SectionItem,
         from sections: [ResolvedSection]
     ) -> [ResolvedSection] {
@@ -60,6 +92,13 @@ enum HomeSectionsMutation {
     /// from playback state. Other Home rows can still show the same title.
     static func removingCompletedItem(
         contentId: String,
+        from sections: [KyroHomeRow]
+    ) -> [KyroHomeRow] {
+        removingItems(from: sections, sectionTypes: playbackSectionTypes) { $0.contentId == contentId }
+    }
+
+    static func removingCompletedItem(
+        contentId: String,
         from sections: [ResolvedSection]
     ) -> [ResolvedSection] {
         removingItems(from: sections, sectionTypes: playbackSectionTypes) { $0.contentId == contentId }
@@ -67,11 +106,44 @@ enum HomeSectionsMutation {
 
     /// The show the server drops for this card's dismissal: an episode's
     /// series, or the series itself. Movies and books go one card at a time.
+    private static func droppedSeriesId(for item: KyroMediaItem) -> String? {
+        if item.kind == .series { return item.contentId }
+        guard item.isEpisode,
+              let seriesId = item.seriesID?.rawValue, !seriesId.isEmpty else { return nil }
+        return seriesId
+    }
+
     private static func droppedSeriesId(for item: SectionItem) -> String? {
         if SiloMediaType.isSeries(item.type) { return item.contentId }
         guard SiloMediaType.isEpisode(item.type),
               let seriesId = item.seriesId, !seriesId.isEmpty else { return nil }
         return seriesId
+    }
+
+    private static func removingItems(
+        from sections: [KyroHomeRow],
+        sectionTypes: Set<String>,
+        where isRemoved: (KyroMediaItem) -> Bool
+    ) -> [KyroHomeRow] {
+        sections.map { section in
+            guard sectionTypes.contains(section.sectionType.lowercased()) else {
+                return section
+            }
+
+            let items = section.items.filter { !isRemoved($0) }
+            let removedCount = section.items.count - items.count
+            guard removedCount > 0 else { return section }
+
+            let totalCount = section.totalCount.map { total in
+                let remaining = max(0, total - removedCount)
+                guard section.isContinueWatchingSection, !section.showsWholeSection else { return remaining }
+                return max(remaining, items.count + 1)
+            }
+
+            var updated = section.replacingItems(items)
+            updated.totalCount = totalCount
+            return updated
+        }
     }
 
     private static func removingItems(

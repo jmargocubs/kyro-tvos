@@ -12,7 +12,7 @@ class HomeViewModel {
     typealias FetchHomeSections = () async throws -> SectionsResponse
 
     /// Non-empty rows in server order; featured rows render as ordinary rows.
-    var sections: [ResolvedSection] = []
+    var sections: [KyroHomeRow] = []
     /// True only while loading with nothing cached to show.
     var isLoading = false
     var error: ErrorState?
@@ -80,8 +80,11 @@ class HomeViewModel {
 
         // Hydrate from the shared cache so the first render after a
         // navigation paints last-known data without any network wait.
+        // Cache remains SectionsResponse this round (Browse/Recommendations).
         if let cached: SectionsResponse = ResponseCache.shared.get(CacheKey.homeSections) {
-            sections = cached.sections.filter { !$0.items.isEmpty }
+            sections = cached.sections
+                .map(SiloDomainMapping.homeRow(from:))
+                .filter(\.hasCards)
         }
     }
 
@@ -134,7 +137,7 @@ class HomeViewModel {
 
     /// Dismisses a Continue Watching or Next Up card on the surface
     /// `HomeDismissal` picks for it.
-    func dismissContinueWatchingItem(_ item: SectionItem) async {
+    func dismissContinueWatchingItem(_ item: KyroMediaItem) async {
         let request: () async throws -> Void
         switch HomeDismissal(item) {
         case .continueWatching(let progressUpdatedAt):
@@ -168,10 +171,11 @@ class HomeViewModel {
             StartupContentPrefetcher.invalidateHomeSectionsInFlight()
             // Dismissing a row's last card removes the row.
             sections = HomeSectionsMutation.removingDismissedItem(item, from: sections)
-                .filter { !$0.items.isEmpty }
+                .filter(\.hasCards)
+            let cacheItem = SectionItem(kyro: item)
             ResponseCache.shared.update(CacheKey.homeSections, as: SectionsResponse.self) { response in
                 response = SectionsResponse(
-                    sections: HomeSectionsMutation.removingDismissedItem(item, from: response.sections)
+                    sections: HomeSectionsMutation.removingDismissedItem(cacheItem, from: response.sections)
                 )
             }
         } catch {
@@ -188,7 +192,7 @@ class HomeViewModel {
     /// completed item from membership-driven Home rows. A fresh Home fetch
     /// reconciles replacement Next Up episodes and watched state elsewhere.
     @discardableResult
-    func setWatched(_ item: SectionItem, played: Bool) async -> Bool {
+    func setWatched(_ item: KyroMediaItem, played: Bool) async -> Bool {
         guard pendingWatchedUpdates.insert(item.contentId).inserted else {
             return false
         }
@@ -207,7 +211,7 @@ class HomeViewModel {
                 sections = HomeSectionsMutation.removingCompletedItem(
                     contentId: item.contentId,
                     from: sections
-                ).filter { !$0.items.isEmpty }
+                ).filter(\.hasCards)
                 ResponseCache.shared.update(CacheKey.homeSections, as: SectionsResponse.self) { response in
                     response = SectionsResponse(
                         sections: HomeSectionsMutation.removingCompletedItem(
@@ -237,7 +241,9 @@ class HomeViewModel {
     private func fetchAndApplySections(_ generation: Int) async throws {
         let response = try await fetchHomeSections()
         guard generation == loadGeneration else { return }
-        sections = response.sections.filter { !$0.items.isEmpty }
+        sections = response.sections
+            .map(SiloDomainMapping.homeRow(from:))
+            .filter(\.hasCards)
         error = nil
     }
 
