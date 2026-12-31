@@ -10,46 +10,8 @@ import Foundation
 
 // MARK: - Track signatures
 
-/// Subtitle track signature lives in `MediaServer/KyroDetailNests.swift`
-/// as `KyroSubtitleTrackSignature`.
-
-/// Audio counterpart to `KyroSubtitleTrackSignature`. Layout + channels let
-/// the server prefer "5.1 English Atmos" over "stereo English commentary"
-/// across episodes.
-struct AudioTrackSignature: Encodable, Hashable, Sendable {
-    let language: String?
-    let title: String?
-    let embeddedTitle: String?
-    let codec: String?
-    let layout: String?
-    let channels: Int?
-    let isDefault: Bool
-
-    init(
-        language: String? = nil,
-        title: String? = nil,
-        embeddedTitle: String? = nil,
-        codec: String? = nil,
-        layout: String? = nil,
-        channels: Int? = nil,
-        isDefault: Bool = false
-    ) {
-        self.language = language
-        self.title = title
-        self.embeddedTitle = embeddedTitle
-        self.codec = codec
-        self.layout = layout
-        self.channels = channels
-        self.isDefault = isDefault
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case language, title
-        case embeddedTitle = "embedded_title"
-        case codec, layout, channels
-        case isDefault = "default"
-    }
-}
+/// Subtitle / audio track signatures live in `MediaServer/KyroDetailNests.swift`
+/// as `KyroSubtitleTrackSignature` / `KyroAudioTrackSignature`.
 
 // MARK: - Settings UI constants
 
@@ -191,5 +153,5 @@ struct SubtitlePrefRequest: Encodable, Sendable {
 struct AudioPrefRequest: Encodable, Sendable {
     let audioTrackIndex: Int
     let audioLanguage: String
-    let trackSignature: AudioTrackSignature?
+    let trackSignature: KyroAudioTrackSignature?
 }

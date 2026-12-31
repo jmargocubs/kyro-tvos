@@ -259,11 +259,11 @@ extension TVMarqueeContent {
 
     // MARK: Formatting
 
-    /// Badge chips from the section payload's `OverlaySummary` — the
+    /// Badge chips from the section payload's `KyroTechOverlay` — the
     /// marquee shows the headline trio (resolution, dynamic range,
     /// audio). Resolution uses the card overlays' label (`1080p`, `4K`);
     /// dynamic range and audio are uppercased to the §4.1 badge style.
-    private static func badges(from summary: OverlaySummary?) -> [String] {
+    private static func badges(from summary: KyroTechOverlay?) -> [String] {
         guard let summary else { return [] }
         var badges: [String] = []
         if let resolution = MediaTextFormatting.resolution(summary.resolution) {

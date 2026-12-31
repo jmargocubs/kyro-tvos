@@ -86,7 +86,7 @@ struct CardOverlayPrefs: Hashable {
 /// returns `nil` when the data isn't there. The shape mirrors
 /// `web/src/lib/overlays/types.ts` → `OverlayData`.
 struct OverlayData: Hashable {
-    // tech (from OverlaySummary)
+    // tech (from KyroTechOverlay)
     var resolution: String?
     var hdr: String?
     var audio: String?

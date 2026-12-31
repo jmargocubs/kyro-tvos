@@ -200,7 +200,7 @@ final class TrackSelectionPersistenceTests: XCTestCase {
         let settlement = TrackSelectionPersistence.Settlement(rereads: false, unsettled: [
             .audio: .audio(AudioPrefRequest(
                 audioTrackIndex: 1, audioLanguage: "jpn",
-                trackSignature: AudioTrackSignature(language: "jpn", codec: "aac", channels: 2)
+                trackSignature: KyroAudioTrackSignature(language: "jpn", codec: "aac", channels: 2)
             )),
             .subtitle: .subtitle(TrackSelectionPersistence.subtitleOffRequest()),
         ])
@@ -318,22 +318,22 @@ final class TrackSelectionPersistenceTests: XCTestCase {
           ]
         }
         """)
-        func ordinal(_ signature: AudioTrackSignature?, index: Int = 0) -> Int? {
+        func ordinal(_ signature: KyroAudioTrackSignature?, index: Int = 0) -> Int? {
             TrackSelectionPersistence.audioOrdinal(
                 matching: AudioPrefRequest(audioTrackIndex: index, audioLanguage: "", trackSignature: signature),
                 in: version
             )
         }
 
-        XCTAssertEqual(ordinal(AudioTrackSignature(codec: "ac3", channels: 6)), 2,
+        XCTAssertEqual(ordinal(KyroAudioTrackSignature(codec: "ac3", channels: 6)), 2,
                        "the tagged English track with the same codec is not an untagged match")
-        XCTAssertNil(ordinal(AudioTrackSignature(codec: "dts", channels: 6)),
+        XCTAssertNil(ordinal(KyroAudioTrackSignature(codec: "dts", channels: 6)),
                      "no matching untagged track leaves the server's audio")
         XCTAssertNil(ordinal(nil, index: 1), "the other file's ordinal is not trusted unchecked")
 
         let carried = TrackSelectionPersistence.Settlement(rereads: false, unsettled: [.audio: .audio(
             AudioPrefRequest(audioTrackIndex: 1, audioLanguage: "",
-                             trackSignature: AudioTrackSignature(codec: "aac", channels: 2))
+                             trackSignature: KyroAudioTrackSignature(codec: "aac", channels: 2))
         )]).applied(to: watchDetail(version: version, subtitleLanguage: nil)).versions[0]
         XCTAssertEqual(carried.effectiveAudioTrackIndex, 1)
         XCTAssertNil(carried.effectiveAudioLanguage,
@@ -356,7 +356,7 @@ final class TrackSelectionPersistenceTests: XCTestCase {
                        "a track that differs only in its embedded title is another pick")
 
         let japanese = AudioPrefRequest(audioTrackIndex: 0, audioLanguage: "ja",
-                                        trackSignature: AudioTrackSignature(language: "ja", codec: "aac", channels: 2))
+                                        trackSignature: KyroAudioTrackSignature(language: "ja", codec: "aac", channels: 2))
         XCTAssertEqual(TrackSelectionPersistence.audioOrdinal(matching: japanese, in: version), 2,
                        "ja on one file is jpn on the next")
     }

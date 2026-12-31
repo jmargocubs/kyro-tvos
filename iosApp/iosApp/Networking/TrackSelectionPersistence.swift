@@ -56,7 +56,7 @@ enum TrackSelectionPersistence {
         return AudioPrefRequest(
             audioTrackIndex: ordinal,
             audioLanguage: track.language ?? "",
-            trackSignature: AudioTrackSignature(
+            trackSignature: KyroAudioTrackSignature(
                 language: track.language,
                 title: track.title,
                 embeddedTitle: track.embeddedTitle,
@@ -76,7 +76,7 @@ enum TrackSelectionPersistence {
         AudioPrefRequest(
             audioTrackIndex: ordinal ?? -1,
             audioLanguage: track.normalizedLanguageCode ?? "",
-            trackSignature: AudioTrackSignature(
+            trackSignature: KyroAudioTrackSignature(
                 language: track.normalizedLanguageCode,
                 title: track.normalizedTitle,
                 embeddedTitle: track.normalizedTitle,
@@ -446,7 +446,7 @@ enum TrackSelectionPersistence {
         func matchesTitle(_ track: KyroAudioTrack, _ title: String?) -> Bool {
             title == nil || same(track.title, title) || same(track.embeddedTitle, title)
         }
-        func matchesDetails(_ track: KyroAudioTrack, _ signature: AudioTrackSignature) -> Bool {
+        func matchesDetails(_ track: KyroAudioTrack, _ signature: KyroAudioTrackSignature) -> Bool {
             (signature.codec == nil || same(track.codec, signature.codec))
                 && (signature.channels == nil || track.channels == signature.channels)
                 && (signature.layout == nil || same(track.channelLayout, signature.layout))
@@ -456,7 +456,7 @@ enum TrackSelectionPersistence {
         // Among tracks that all match, the picked ordinal wins (the same file,
         // or one laid out alike), then the one whose default flag agrees.
         // The flag only breaks ties: the server's own match ignores it.
-        func best(_ signature: AudioTrackSignature, where matches: (KyroAudioTrack) -> Bool) -> Int? {
+        func best(_ signature: KyroAudioTrackSignature, where matches: (KyroAudioTrack) -> Bool) -> Int? {
             let candidates = tracks.indices.filter { matches(tracks[$0]) && matchesDetails(tracks[$0], signature) }
             if candidates.contains(request.audioTrackIndex) { return request.audioTrackIndex }
             return candidates.first { (tracks[$0].isDefault ?? false) == signature.isDefault } ?? candidates.first

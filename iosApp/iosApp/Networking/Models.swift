@@ -46,27 +46,10 @@ struct BrowseItem: Codable, Identifiable, Hashable {
     let releaseDate: String?
     let lastAirDate: String?
     let userState: MediaItemUserState?
-    let overlaySummary: OverlaySummary?
+    /// Tech badges; Kyro-owned (`KyroTechOverlay`). Wire JSON still uses
+    /// `overlay_summary` via convertFromSnakeCase.
+    let overlaySummary: KyroTechOverlay?
     var id: String { contentId }
-}
-
-/// Tech-level overlay data derived server-side from the best-ranked file's
-/// media metadata. Mirrors `internal/overlays/summary.go` →
-/// `OverlaySummary` on the Go side. Ratings, metadata, and ribbon overlays
-/// pull their values from item-level fields (ratingImdb, year, …), not this
-/// struct.
-struct OverlaySummary: Codable, Hashable {
-    let resolution: String?
-    let hdr: String?
-    let audio: String?
-    let audioChannels: String?
-    let videoCodec: String?
-    let container: String?
-    let aspectRatio: String?
-    let releaseType: String?
-    let edition: String?
-    let multiAudio: Bool?
-    let multiSub: Bool?
 }
 
 struct MediaItemUserState: Codable, Hashable {
@@ -146,7 +129,8 @@ struct SectionItem: Codable, Identifiable, Hashable {
     let backdropThumbhash: String?
     @ArtworkURL var logoUrl: String? = nil
     let userState: MediaItemUserState?
-    let overlaySummary: OverlaySummary?
+    /// Tech badges; Kyro-owned (`KyroTechOverlay`).
+    let overlaySummary: KyroTechOverlay?
     /// This profile's metadata language when the card's description is not
     /// in it yet. Drives the hero's on-view translation.
     var pendingTranslationLanguage: String? = nil
@@ -232,21 +216,7 @@ struct SectionItem: Codable, Identifiable, Hashable {
         backdropThumbhash = item.backdropThumbhash
         logoUrl = item.logoUrl
         userState = item.userState
-        overlaySummary = item.overlay.map {
-            OverlaySummary(
-                resolution: $0.resolution,
-                hdr: $0.hdr,
-                audio: $0.audio,
-                audioChannels: $0.audioChannels,
-                videoCodec: $0.videoCodec,
-                container: $0.container,
-                aspectRatio: $0.aspectRatio,
-                releaseType: $0.releaseType,
-                edition: $0.edition,
-                multiAudio: $0.multiAudio,
-                multiSub: $0.multiSub
-            )
-        }
+        overlaySummary = item.overlay
     }
 }
 
@@ -626,12 +596,13 @@ struct SectionsResponse: Codable {
 
 // MARK: - Item Detail nested DTOs
 // Wire `ItemDetail` was deleted (Round 24). OpenAPI `CatalogItemDetail` and
-// its nests (person / videos / extras / audiobook / subtitle signature /
-// cast-crew / season+leaf user-data / episode-file / subtitle-info) map to
-// Kyro-owned types in `MediaServer/KyroDetailNests.swift` via
+// its nests (person / videos / extras / audiobook / subtitle+audio signature /
+// cast-crew / season+leaf user-data / episode-file / subtitle-info / card
+// overlay) map to Kyro-owned types in `MediaServer/KyroDetailNests.swift` /
+// `KyroMediaModels.swift` (`KyroTechOverlay`) via
 // `SiloAdapter/SiloDomainMapping.swift`. File / track / marker /
 // playback-variant models live in `MediaServer/KyroFileModels.swift`.
-// `OverlaySummary` above stays for `BrowseItem` / `SectionItem` cards.
+// Transitional `BrowseItem` / `SectionItem` cards store `KyroTechOverlay`.
 
 // MARK: - Playback
 

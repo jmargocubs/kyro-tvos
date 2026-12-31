@@ -2,10 +2,9 @@ import Foundation
 
 /// An API item shape that carries the fields the overlay badges read.
 /// `BrowseItem` and `SectionItem` declare them with the same names and types,
-/// so one mapper serves both. `KyroItemDetail` uses `KyroTechOverlay` instead
-/// of `OverlaySummary` and has its own `from(_:)` overload below.
+/// so one mapper serves both. Detail uses the same `KyroTechOverlay` type.
 protocol OverlayDataSource {
-    var overlaySummary: OverlaySummary? { get }
+    var overlaySummary: KyroTechOverlay? { get }
     var ratingImdb: Double? { get }
     var ratingTmdb: Double? { get }
     var ratingRtCritic: Int? { get }
@@ -29,9 +28,9 @@ extension SectionItem: OverlayDataSource {}
 /// else stays in the original item and is ignored.
 ///
 /// Server-side overlays (resolution/HDR/audio/…) are sourced from
-/// `OverlaySummary` / `KyroTechOverlay`. Ratings, metadata, and ribbons
-/// come from item top-level fields. Anything missing falls through to
-/// `nil` and the registry's `getValue` returns `nil`, hiding the badge.
+/// `KyroTechOverlay`. Ratings, metadata, and ribbons come from item
+/// top-level fields. Anything missing falls through to `nil` and the
+/// registry's `getValue` returns `nil`, hiding the badge.
 extension OverlayData {
 
     /// Source-attributed label used on item detail, matching the web client.
@@ -47,27 +46,6 @@ extension OverlayData {
     }
 
     static func from(_ item: some OverlayDataSource) -> OverlayData {
-        var data = OverlayData()
-        applySummary(item.overlaySummary, into: &data)
-        data.ratingImdb        = item.ratingImdb
-        data.ratingTmdb        = item.ratingTmdb
-        data.ratingRtCritic    = item.ratingRtCritic
-        data.ratingRtAudience  = item.ratingRtAudience
-        data.contentRating     = item.contentRating
-        data.advisoryAge       = item.advisoryAge
-        data.advisorySource    = item.advisorySource
-        data.year              = item.year
-        data.runtime           = item.runtime
-        data.originalLanguage  = item.originalLanguage
-        data.studio            = firstNonEmpty(item.studios)
-        data.network           = firstNonEmpty(item.networks)
-        data.showStatus        = item.showStatus
-        return data
-    }
-
-    /// Detail pages carry tech overlays as `KyroTechOverlay` (same field
-    /// names as the transitional card `OverlaySummary`).
-    static func from(_ item: KyroItemDetail) -> OverlayData {
         var data = OverlayData()
         applyTechOverlay(item.overlaySummary, into: &data)
         data.ratingImdb        = item.ratingImdb
@@ -86,19 +64,23 @@ extension OverlayData {
         return data
     }
 
-    private static func applySummary(_ summary: OverlaySummary?, into data: inout OverlayData) {
-        guard let summary else { return }
-        data.resolution     = summary.resolution
-        data.hdr            = summary.hdr
-        data.audio          = summary.audio
-        data.audioChannels  = summary.audioChannels
-        data.videoCodec     = summary.videoCodec
-        data.container      = summary.container
-        data.aspectRatio    = summary.aspectRatio
-        data.releaseType    = summary.releaseType
-        data.edition        = summary.edition
-        data.multiAudio     = summary.multiAudio
-        data.multiSub       = summary.multiSub
+    static func from(_ item: KyroItemDetail) -> OverlayData {
+        var data = OverlayData()
+        applyTechOverlay(item.overlaySummary, into: &data)
+        data.ratingImdb        = item.ratingImdb
+        data.ratingTmdb        = item.ratingTmdb
+        data.ratingRtCritic    = item.ratingRtCritic
+        data.ratingRtAudience  = item.ratingRtAudience
+        data.contentRating     = item.contentRating
+        data.advisoryAge       = item.advisoryAge
+        data.advisorySource    = item.advisorySource
+        data.year              = item.year
+        data.runtime           = item.runtime
+        data.originalLanguage  = item.originalLanguage
+        data.studio            = firstNonEmpty(item.studios)
+        data.network           = firstNonEmpty(item.networks)
+        data.showStatus        = item.showStatus
+        return data
     }
 
     private static func applyTechOverlay(_ summary: KyroTechOverlay?, into data: inout OverlayData) {

@@ -92,7 +92,7 @@ enum SiloDomainMapping {
             ratingTmdb: browse.ratingTmdb,
             ratingRtCritic: browse.ratingRtCritic,
             ratingRtAudience: browse.ratingRtAudience,
-            overlay: techOverlay(from: browse.overlaySummary),
+            overlay: browse.overlaySummary,
             played: browse.userState?.played ?? false,
             isFavorite: browse.userState?.isFavorite ?? false,
             inWatchlist: browse.userState?.inWatchlist ?? false,
@@ -126,23 +126,6 @@ enum SiloDomainMapping {
 
     static func librariesResponse(from rows: [SiloWireUserLibrary]) throws -> LibrariesResponse {
         LibrariesResponse(libraries: try rows.map(legacyLibrary(from:)))
-    }
-
-    static func techOverlay(from summary: OverlaySummary?) -> KyroTechOverlay? {
-        guard let summary else { return nil }
-        return KyroTechOverlay(
-            resolution: summary.resolution,
-            hdr: summary.hdr,
-            audio: summary.audio,
-            audioChannels: summary.audioChannels,
-            videoCodec: summary.videoCodec,
-            container: summary.container,
-            aspectRatio: summary.aspectRatio,
-            releaseType: summary.releaseType,
-            edition: summary.edition,
-            multiAudio: summary.multiAudio,
-            multiSub: summary.multiSub
-        )
     }
 
     static func techOverlay(from summary: SiloWireOverlaySummary?) -> KyroTechOverlay? {
@@ -244,7 +227,7 @@ enum SiloDomainMapping {
             ratingTmdb: sectionItem.ratingTmdb,
             ratingRtCritic: sectionItem.ratingRtCritic,
             ratingRtAudience: sectionItem.ratingRtAudience,
-            overlay: techOverlay(from: sectionItem.overlaySummary),
+            overlay: sectionItem.overlaySummary,
             played: sectionItem.userState?.played ?? false,
             isFavorite: sectionItem.userState?.isFavorite ?? false,
             inWatchlist: sectionItem.userState?.inWatchlist ?? false,

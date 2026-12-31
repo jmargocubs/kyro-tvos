@@ -40,7 +40,7 @@ final class TrackPreferencesV2Tests: XCTestCase {
         let request = AudioPrefRequest(
             audioTrackIndex: 1,
             audioLanguage: "ja",
-            trackSignature: AudioTrackSignature(
+            trackSignature: KyroAudioTrackSignature(
                 language: "ja", title: "Japanese 5.1", embeddedTitle: "JPN Surround",
                 codec: "eac3", layout: "5.1", channels: 6, isDefault: true
             )

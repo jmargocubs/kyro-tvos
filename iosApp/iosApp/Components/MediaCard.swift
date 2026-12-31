@@ -73,7 +73,7 @@ struct MediaCard: View {
     var userState: MediaItemUserState? = nil
     /// Data for the optional overlay badges (resolution, ratings, …).
     /// `nil` skips overlay rendering on this card — callers that
-    /// don't have an `OverlaySummary` available (e.g. people /
+    /// don't have a `KyroTechOverlay` available (e.g. people /
     /// collection thumbnails) leave this off.
     var overlayData: OverlayData? = nil
     let action: () -> Void

@@ -308,6 +308,45 @@ struct KyroSubtitleTrackSignature: Codable, Hashable, Sendable {
     }
 }
 
+/// Audio counterpart to `KyroSubtitleTrackSignature`. Layout + channels let
+/// the server prefer "5.1 English Atmos" over "stereo English commentary"
+/// across episodes. Wire key `default` (not `is_default`) matches OpenAPI
+/// audio-pref track signatures.
+struct KyroAudioTrackSignature: Encodable, Hashable, Sendable {
+    let language: String?
+    let title: String?
+    let embeddedTitle: String?
+    let codec: String?
+    let layout: String?
+    let channels: Int?
+    let isDefault: Bool
+
+    init(
+        language: String? = nil,
+        title: String? = nil,
+        embeddedTitle: String? = nil,
+        codec: String? = nil,
+        layout: String? = nil,
+        channels: Int? = nil,
+        isDefault: Bool = false
+    ) {
+        self.language = language
+        self.title = title
+        self.embeddedTitle = embeddedTitle
+        self.codec = codec
+        self.layout = layout
+        self.channels = channels
+        self.isDefault = isDefault
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case language, title
+        case embeddedTitle = "embedded_title"
+        case codec, layout, channels
+        case isDefault = "default"
+    }
+}
+
 /// Audiobook-specific extension on a catalog detail document.
 struct KyroAudiobookDetail: Codable, Hashable, Sendable {
     let authors: [KyroAudiobookPerson]

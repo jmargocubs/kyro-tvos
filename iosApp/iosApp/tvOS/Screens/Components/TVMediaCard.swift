@@ -18,7 +18,7 @@ struct TVMediaCard: View {
     var subtitle: String? = nil
     var userState: MediaItemUserState? = nil
     /// Data for optional overlay badges. `nil` skips overlay rendering;
-    /// callers without per-item OverlaySummary should leave it off.
+    /// callers without per-item KyroTechOverlay should leave it off.
     var overlayData: OverlayData? = nil
     let action: () -> Void
     /// Remote Play/Pause shortcut. When nil, the card does not intercept the
