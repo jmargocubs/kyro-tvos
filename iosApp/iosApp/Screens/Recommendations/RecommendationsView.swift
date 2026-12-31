@@ -127,12 +127,11 @@ struct RecommendationsView: View {
     /// For You uses the exact Skyline page shell as Home. Recommendation
     /// sections supply only the content; the shared feed owns the backdrop,
     /// marquee, rail geometry, focus hand-off, and vertical scrolling.
-    /// Feed still takes `ResolvedSection` this round — map at the call site.
     @ViewBuilder
     private var tvOSPageContent: some View {
         if !viewModel.sections.isEmpty {
             TVSkylineSectionFeed(
-                sections: viewModel.sections.map(SiloDomainMapping.resolvedSection(from:)),
+                sections: viewModel.sections,
                 focusRequest: focusRequest,
                 isTopMenuFocused: isTopMenuFocused,
                 onItemTap: { destinationContentId, item in

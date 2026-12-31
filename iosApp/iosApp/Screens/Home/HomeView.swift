@@ -74,7 +74,7 @@ struct HomeView: View {
         Group {
             if !viewModel.sections.isEmpty {
                 TVSkylineSectionFeed(
-                    sections: viewModel.sections.map(SiloDomainMapping.resolvedSection(from:)),
+                    sections: viewModel.sections,
                     focusRequest: homeFocusRequest,
                     detailReturnFocusRequest: detailReturnFocusRequest,
                     isTopMenuFocused: isTopMenuFocused,

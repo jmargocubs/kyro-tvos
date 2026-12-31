@@ -22,8 +22,8 @@ struct TVLibraryBrowseView: View {
 
     // MARK: - State
 
-    /// Clean-room rows in memory; Skyline feed still takes `ResolvedSection`
-    /// this round — map only at that call site. Cache stays ResolvedSection.
+    /// Clean-room rows in memory. Cache still stores ResolvedSection /
+    /// SectionsResponse this round; map to Kyro on hydrate.
     @State private var sections: [KyroHomeRow] = []
     @State private var isLoadingSections = true
     @State private var sectionsError: ErrorState? = nil
@@ -57,7 +57,7 @@ struct TVLibraryBrowseView: View {
                 emptyHint
             } else {
                 TVSkylineSectionFeed(
-                    sections: contentSections.map(SiloDomainMapping.resolvedSection(from:)),
+                    sections: contentSections,
                     libraryId: library.id,
                     focusRequest: focusRequest,
                     isTopMenuFocused: isTopMenuFocused,
