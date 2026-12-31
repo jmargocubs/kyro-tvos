@@ -68,15 +68,15 @@ final class RecommendationsAPITests: XCTestCase {
         stub.reply(path: "/api/v2/recommendations/discover", 200,
             #"{"items":[{"type":"cluster","kind":"cluster","key":"0","title":"Because you enjoy Crime","items":[{"content_id":"movie:heat","type":"movie","title":"Heat"}]},{"type":"popular","title":"Popular","items":[]}]}"#)
 
-        let response = try await catalog.recommendationsDiscover()
+        let rows = try await catalog.recommendationsDiscover()
 
         XCTAssertEqual(stub.requests.count, 1)
         let request = try XCTUnwrap(stub.requests.first)
         XCTAssertEqual(request.method, "GET")
         XCTAssertEqual(request.header("x-profile-id"), "profile-one")
-        XCTAssertEqual(response.sections.map(\.id), ["discover_0_cluster", "discover_1_popular"])
-        XCTAssertEqual(response.sections.map(\.title), ["Because you enjoy Crime", "Popular"])
-        XCTAssertEqual(response.sections.first?.items.map(\.contentId), ["movie:heat"])
+        XCTAssertEqual(rows.map(\.id), ["discover_0_cluster", "discover_1_popular"])
+        XCTAssertEqual(rows.map(\.title), ["Because you enjoy Crime", "Popular"])
+        XCTAssertEqual(rows.first?.items.map(\.contentId), ["movie:heat"])
     }
 
     func testDiscoverFailuresSurfaceInsteadOfAnEmptyTab() async throws {

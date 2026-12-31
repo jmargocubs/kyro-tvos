@@ -552,6 +552,9 @@ struct ResolvedSection: Codable, Identifiable {
     }
 }
 
+/// Cold `APIv2Client` + transitional test fixtures only.
+/// Live Home / library / Discover shelves decode ``SiloWireHomeSectionsResponse``
+/// and map to ``KyroHomeRow`` in ``SiloDomainMapping`` (Round 32).
 struct SectionsResponse: Codable {
     let sections: [ResolvedSection]
 
@@ -569,6 +572,8 @@ struct SectionsResponse: Codable {
     /// hidden from the library list, so their items must not surface through
     /// server-built sections either. Sections emptied by the strip are kept —
     /// every consumer already drops empty sections before rendering.
+    /// Live SiloWire → Kyro mapping applies the same filter in
+    /// ``SiloDomainMapping.homeRow(from:)``.
     private static func strippingUnsupportedItems(
         _ sections: [ResolvedSection]
     ) -> [ResolvedSection] {

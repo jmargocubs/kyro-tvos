@@ -66,12 +66,12 @@ actor SiloCatalogTransport {
     }
 
     /// Full Home document (OpenAPI `/api/v2/home/sections`) with artwork
-    /// sizing. Adapter-internal: `homeRows()` maps to `KyroHomeRow` at the boundary.
+    /// sizing. Adapter maps `SiloWireHomeSection` → `KyroHomeRow` at the boundary.
     /// tvOS does not send `item_limit` / SectionRowLimit (platform difference).
-    func homeSectionsDocument() async throws -> SectionsResponse {
+    func homeSectionsDocument() async throws -> SiloWireHomeSectionsResponse {
         let wireSession = try await session(requiresProfile: true)
         let query = await ImageSizeCapability.shared.requestQueryForImageRequest(.home)
-        return try await SiloWireHTTP.getSectionsResponse(
+        return try await SiloWireHTTP.getHomeSectionsResponse(
             "/api/v2/home/sections",
             query: query,
             session: wireSession
@@ -297,21 +297,20 @@ actor SiloCatalogTransport {
         return settled
     }
 
-    /// OpenAPI `GET /api/v2/library/{id}/sections` → library shelves document.
+    /// OpenAPI `GET /api/v2/library/{id}/sections` → Kyro library shelves.
     /// tvOS omits `item_limit` / SectionRowLimit (same as homeSectionsDocument).
-    func librarySectionsDocument(libraryId: Int) async throws -> APIv2LibrarySectionsRead {
+    func librarySectionsDocument(libraryId: Int) async throws -> KyroLibrarySectionsPage {
         let auth = try await captureAuth()
         let wireSession = try await session(requiresProfile: true)
         let query = await ImageSizeCapability.shared.requestQueryForImageRequest(.shelves)
         let path = "/api/v2/library/\(libraryId)/sections"
-        let response = try await SiloWireHTTP.getSectionsResponse(
+        let response = try await SiloWireHTTP.getHomeSectionsResponse(
             path, query: query, session: wireSession
         )
         try await requireCurrentOwner(auth)
-        return APIv2LibrarySectionsRead(
-            libraryId: libraryId,
-            auth: auth,
-            response: response
+        return KyroLibrarySectionsPage(
+            rows: SiloDomainMapping.homeRows(from: response),
+            auth: auth
         )
     }
 
@@ -885,9 +884,8 @@ actor SiloCatalogTransport {
         return ThemeMusicGrant(url: url, isConverted: playback.delivery == "converted")
     }
 
-    /// Discover shelves → wire `SectionsResponse` (adapter maps to Kyro rows).
-    /// tvOS `ResolvedSection` has no `titleKey` / `titleArgs` (iOS AppLanguage).
-    func recommendationsDiscover() async throws -> SectionsResponse {
+    /// Discover shelves → Kyro rows (OpenAPI discover collection → SiloWire cards).
+    func recommendationsDiscover() async throws -> [KyroHomeRow] {
         let auth = try await captureAuth()
         let query = await imageRequestQuery(.shelves, slotWidthsOnly: true)
         let wire = try await session(requiresProfile: true)
@@ -910,21 +908,21 @@ actor SiloCatalogTransport {
         }) else {
             throw APIv2Error.incompleteCatalogRead
         }
-        let sections = rows.enumerated().map { index, row -> ResolvedSection in
-            ResolvedSection(
+        try await requireCurrentOwner(auth)
+        return rows.enumerated().map { index, row in
+            let kept = row.items.filter { SiloMediaType.isSupportedSectionItem($0.type) }
+            return KyroHomeRow(
                 id: "discover_\(index)_\(row.type)",
-                sectionType: row.type,
                 title: row.title,
+                sectionType: row.type,
                 featured: false,
                 itemLimit: row.items.count,
                 totalCount: row.items.count,
                 isCustom: false,
                 customized: false,
-                items: row.items
+                items: kept.map(SiloDomainMapping.item(from:))
             )
         }
-        try await requireCurrentOwner(auth)
-        return SectionsResponse(sections: sections)
     }
 
     /// `GET /api/v2/calendar`.

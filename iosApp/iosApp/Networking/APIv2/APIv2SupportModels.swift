@@ -16,8 +16,8 @@ struct APIv2OnboardingSession: Sendable {
 
 // MARK: Home
 
-/// In-memory provenance for the Home section consumers, mirroring
-/// `APIv2LibrarySectionsRead`. The owner never enters a cache document.
+/// Cold `APIv2Client` Home provenance (tests). Live Home uses
+/// ``SiloCatalogTransport.homeSectionsDocument`` → Kyro rows.
 struct APIv2HomeSectionsRead {
     let auth: CapturedOrdinaryRequestAuth
     let response: SectionsResponse

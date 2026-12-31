@@ -52,7 +52,7 @@ protocol MediaServerClient: Actor {
     /// First / next catalog list page (browse, history, person, collection, …).
     func catalogPageDocument(_ query: APIv2CatalogQuery) async throws -> KyroCatalogListPage
     func nextCatalogPageDocument(_ continuation: APIv2CatalogContinuation) async throws -> KyroCatalogListPage
-    /// Library shelves as Kyro rows (adapter maps wire `APIv2LibrarySectionsRead`).
+    /// Library shelves as Kyro rows (transport maps OpenAPI wire → Kyro).
     func libraryRows(libraryId: Int) async throws -> KyroLibrarySectionsPage
     /// Library Collections tab document.
     func libraryCollectionsDocument(libraryId: Int) async throws -> LibraryCollectionsResponse

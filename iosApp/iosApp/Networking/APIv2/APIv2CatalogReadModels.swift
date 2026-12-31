@@ -486,14 +486,15 @@ struct APIv2UserLibrary: Decodable {
     @ArtworkURL var posterUrl: String?
 }
 
-/// Complete Discover rows use the same flat catalog-card fields as section shelves.
+/// Complete Discover rows use clean-room wire catalog cards (OpenAPI shape).
 struct APIv2DiscoverRow: Decodable {
     let type: String
     let title: String
-    let items: [SectionItem]
+    let items: [SiloWireCatalogItem]
 }
 
-/// In-memory provenance for the existing library section consumers.
+/// In-memory provenance for cold `APIv2Client` library section consumers.
+/// Live transport returns ``KyroLibrarySectionsPage`` instead.
 struct APIv2LibrarySectionsRead {
     let libraryId: Int
     let auth: CapturedOrdinaryRequestAuth

@@ -984,7 +984,7 @@ struct KyroCatalogListPage: Sendable {
 }
 
 /// Library shelf rows plus the wire auth handle for owner checks during refill.
-/// Maps at the adapter; wire `APIv2LibrarySectionsRead` stays transport-only.
+/// Built in catalog transport from OpenAPI library sections (SiloWire → Kyro).
 struct KyroLibrarySectionsPage: Sendable {
     var rows: [KyroHomeRow]
     var auth: CapturedOrdinaryRequestAuth

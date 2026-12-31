@@ -27,7 +27,7 @@ final class LibraryVisibilityTests: XCTestCase {
         XCTAssertFalse(SiloMediaType.isSupportedLibrary("books"))
     }
 
-    func testSectionsResponseStripsItemsFromHiddenLibraryTypes() {
+    func testHomeRowsMappingStripsItemsFromHiddenLibraryTypes() throws {
         let json = """
         {
           "sections": [
@@ -56,37 +56,35 @@ final class LibraryVisibilityTests: XCTestCase {
         }
         """
         let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        // SiloWire catalog cards use explicit snake_case CodingKeys (no convertFromSnakeCase).
+        let response = try decoder.decode(SiloWireHomeSectionsResponse.self, from: Data(json.utf8))
+        let rows = SiloDomainMapping.homeRows(from: response)
 
-        let response = try! decoder.decode(SectionsResponse.self, from: Data(json.utf8))
-
-        XCTAssertEqual(response.sections.map(\.id), ["continue", "manga-recent"])
-        XCTAssertEqual(response.sections[0].items.map(\.contentId), ["m1", "ep1", "a1"])
-        XCTAssertTrue(response.sections[1].items.isEmpty)
+        XCTAssertEqual(rows.map(\.id), ["continue", "manga-recent"])
+        XCTAssertEqual(rows[0].items.map(\.contentId), ["m1", "ep1", "a1"])
+        XCTAssertTrue(rows[1].items.isEmpty)
     }
 
-    func testSectionsResponseMemberwiseInitAlsoStripsUnsupportedItems() throws {
+    func testHomeRowsMappingStripsUnsupportedDiscoverCards() throws {
         let itemJson = """
         { "content_id": "e1", "type": "ebook", "title": "An Ebook" }
         """
         let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        let item = try decoder.decode(SectionItem.self, from: Data(itemJson.utf8))
-
-        let response = SectionsResponse(sections: [
-            ResolvedSection(
-                id: "discover_0_similar",
-                sectionType: "similar",
-                title: "Because You Watched",
-                featured: false,
-                itemLimit: 1,
-                totalCount: 1,
-                isCustom: false,
-                customized: false,
-                items: [item]
-            )
-        ])
-
-        XCTAssertTrue(response.sections[0].items.isEmpty)
+        let item = try decoder.decode(SiloWireCatalogItem.self, from: Data(itemJson.utf8))
+        let section = SiloWireHomeSection(
+            id: "discover_0_similar",
+            title: "Because You Watched",
+            sectionType: "similar",
+            featured: false,
+            itemLimit: 1,
+            totalCount: 1,
+            isCustom: false,
+            customized: false,
+            titleKey: nil,
+            titleArgs: nil,
+            items: [item]
+        )
+        let row = SiloDomainMapping.homeRow(from: section)
+        XCTAssertTrue(row.items.isEmpty)
     }
 }

@@ -51,9 +51,9 @@ actor SiloMediaServerAdapter: MediaServerClient {
     }
 
     func homeRows() async throws -> [KyroHomeRow] {
-        // Artwork-sized OpenAPI home document, mapped at the adapter boundary.
+        // Artwork-sized OpenAPI home document (SiloWire), mapped at the boundary.
         let document = try await catalog.homeSectionsDocument()
-        return document.sections.map(SiloDomainMapping.homeRow(from:))
+        return SiloDomainMapping.homeRows(from: document)
     }
 
     func libraries() async throws -> [KyroLibrary] {
@@ -137,11 +137,7 @@ actor SiloMediaServerAdapter: MediaServerClient {
     }
 
     func libraryRows(libraryId: Int) async throws -> KyroLibrarySectionsPage {
-        let read = try await catalog.librarySectionsDocument(libraryId: libraryId)
-        return KyroLibrarySectionsPage(
-            rows: read.response.sections.map(SiloDomainMapping.homeRow(from:)),
-            auth: read.auth
-        )
+        try await catalog.librarySectionsDocument(libraryId: libraryId)
     }
 
     func libraryCollectionsDocument(libraryId: Int) async throws -> LibraryCollectionsResponse {
@@ -263,9 +259,7 @@ actor SiloMediaServerAdapter: MediaServerClient {
     }
 
     func recommendationsDiscoverRows() async throws -> [KyroHomeRow] {
-        // Discover shelves stay wire-shaped inside the adapter; UI gets Kyro rows.
-        let response = try await catalog.recommendationsDiscover()
-        return response.sections.map(SiloDomainMapping.homeRow(from:))
+        try await catalog.recommendationsDiscover()
     }
 
     func calendarEvents(

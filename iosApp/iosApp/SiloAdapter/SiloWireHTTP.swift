@@ -127,14 +127,14 @@ enum SiloWireHTTP {
         try await request(method: "GET", path: path, queryItems: queryItems, body: nil as Data?, session: session)
     }
 
-    /// `GET` that decodes a Home/library `SectionsResponse` with artwork
-    /// resolution (same contract as Silo OpenAPI `/api/v2/home/sections`).
-    static func getSectionsResponse(
+    /// `GET` that decodes Home/library shelves as clean-room wire sections
+    /// with artwork resolution (OpenAPI `/api/v2/home/sections` shape).
+    static func getHomeSectionsResponse(
         _ path: String,
         query: [String: String] = [:],
         session: SiloWireSession
-    ) async throws -> SectionsResponse {
-        let decoded: SectionsResponse = try await getArtworkDecoded(
+    ) async throws -> SiloWireHomeSectionsResponse {
+        let decoded: SiloWireHomeSectionsResponse = try await getArtworkDecoded(
             path, query: query, session: session
         )
         guard Set(decoded.sections.map(\.id)).count == decoded.sections.count,

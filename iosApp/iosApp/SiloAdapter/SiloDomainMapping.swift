@@ -34,6 +34,7 @@ enum SiloDomainMapping {
             overview: card.overview,
             posterURL: url(card.posterUrl) ?? url(card.stillUrl),
             backdropURL: url(card.backdropUrl),
+            logoURL: url(card.logoUrl),
             posterThumbhash: card.posterThumbhash,
             backdropThumbhash: card.backdropThumbhash,
             runtimeMinutes: card.runtime,
@@ -54,7 +55,10 @@ enum SiloDomainMapping {
             episodeNumber: card.episodeNumber,
             positionSeconds: card.positionSeconds ?? card.userData?.positionSeconds,
             durationSeconds: card.durationSeconds ?? card.userData?.durationSeconds,
-            progressUpdatedAt: card.progressUpdatedAt
+            progressUpdatedAt: card.progressUpdatedAt,
+            posterIsEpisodeStill: card.posterIsEpisodeStill,
+            showStatus: card.showStatus,
+            lastAirDate: card.lastAirDate
         )
     }
 
@@ -196,7 +200,10 @@ enum SiloDomainMapping {
     }
 
     static func homeRow(from section: SiloWireHomeSection) -> KyroHomeRow {
-        KyroHomeRow(
+        // Mirror former `SectionsResponse` gating: strip cards whose type is
+        // not a supported Apple library leaf (ebook/manga/music/…).
+        let kept = section.items.filter { SiloMediaType.isSupportedSectionItem($0.type) }
+        return KyroHomeRow(
             id: section.id,
             title: section.title,
             sectionType: section.sectionType ?? "",
@@ -208,8 +215,17 @@ enum SiloDomainMapping {
             titleKey: section.titleKey,
             titleArgs: section.titleArgs,
             collections: [],
-            items: section.items.map(item(from:))
+            items: kept.map(item(from:))
         )
+    }
+
+    /// Home / library / Discover shelves → Kyro rows (unsupported types stripped).
+    static func homeRows(from sections: [SiloWireHomeSection]) -> [KyroHomeRow] {
+        sections.map(homeRow(from:))
+    }
+
+    static func homeRows(from response: SiloWireHomeSectionsResponse) -> [KyroHomeRow] {
+        homeRows(from: response.sections)
     }
 
     /// Maps a transitional section card into a clean-room catalog card.

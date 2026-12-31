@@ -88,6 +88,8 @@ struct SiloWireOverlaySummary: Decodable, Sendable {
 }
 
 /// Subset of OpenAPI `CatalogItem` / section card fields Kyro needs today.
+/// Artwork fields use ``ArtworkURL`` so relative paths resolve when decoded
+/// through ``SiloWireHTTP.getArtworkDecoded`` (Home / library / Discover).
 struct SiloWireCatalogItem: Decodable, Sendable {
     let contentId: String
     let type: String
@@ -95,9 +97,10 @@ struct SiloWireCatalogItem: Decodable, Sendable {
     let seriesTitle: String?
     let year: Int?
     let overview: String?
-    let posterUrl: String?
-    let backdropUrl: String?
-    let stillUrl: String?
+    @ArtworkURL var posterUrl: String? = nil
+    @ArtworkURL var backdropUrl: String? = nil
+    @ArtworkURL var stillUrl: String? = nil
+    @ArtworkURL var logoUrl: String? = nil
     let posterThumbhash: String?
     let backdropThumbhash: String?
     let runtime: Int?
@@ -117,6 +120,12 @@ struct SiloWireCatalogItem: Decodable, Sendable {
     let positionSeconds: Double?
     let durationSeconds: Double?
     let progressUpdatedAt: String?
+    var posterIsEpisodeStill: Bool? = nil
+    var backdropIsEpisodeStill: Bool? = nil
+    var showStatus: String? = nil
+    var lastAirDate: String? = nil
+    var pendingTranslationLanguage: String? = nil
+    var machineTranslatedFields: [String]? = nil
 
     enum CodingKeys: String, CodingKey {
         case contentId = "content_id"
@@ -126,6 +135,7 @@ struct SiloWireCatalogItem: Decodable, Sendable {
         case posterUrl = "poster_url"
         case backdropUrl = "backdrop_url"
         case stillUrl = "still_url"
+        case logoUrl = "logo_url"
         case posterThumbhash = "poster_thumbhash"
         case backdropThumbhash = "backdrop_thumbhash"
         case contentRating = "content_rating"
@@ -141,6 +151,12 @@ struct SiloWireCatalogItem: Decodable, Sendable {
         case positionSeconds = "position_seconds"
         case durationSeconds = "duration_seconds"
         case progressUpdatedAt = "progress_updated_at"
+        case posterIsEpisodeStill = "poster_is_episode_still"
+        case backdropIsEpisodeStill = "backdrop_is_episode_still"
+        case showStatus = "show_status"
+        case lastAirDate = "last_air_date"
+        case pendingTranslationLanguage = "pending_translation_language"
+        case machineTranslatedFields = "machine_translated_fields"
     }
 }
 
@@ -173,6 +189,32 @@ struct SiloWireHomeSection: Decodable, Sendable {
     let titleKey: String?
     let titleArgs: [String: String]?
     let items: [SiloWireCatalogItem]
+
+    init(
+        id: String,
+        title: String,
+        sectionType: String? = nil,
+        featured: Bool? = nil,
+        itemLimit: Int? = nil,
+        totalCount: Int? = nil,
+        isCustom: Bool? = nil,
+        customized: Bool? = nil,
+        titleKey: String? = nil,
+        titleArgs: [String: String]? = nil,
+        items: [SiloWireCatalogItem] = []
+    ) {
+        self.id = id
+        self.title = title
+        self.sectionType = sectionType
+        self.featured = featured
+        self.itemLimit = itemLimit
+        self.totalCount = totalCount
+        self.isCustom = isCustom
+        self.customized = customized
+        self.titleKey = titleKey
+        self.titleArgs = titleArgs
+        self.items = items
+    }
 
     enum CodingKeys: String, CodingKey {
         case id, title, featured, items
