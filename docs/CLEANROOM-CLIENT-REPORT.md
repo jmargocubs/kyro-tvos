@@ -17,6 +17,73 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 27 — `KyroFileVersion` cluster; delete Silo `FileVersion` / tracks / markers / variants
+
+### Inventory (measured at HEAD `89820c77`)
+
+Classification unchanged (path / lineage based):
+
+| Class | Rule |
+| --- | --- |
+| `jon_original` | `Kyro/`, `MediaServer/`, `KyroTheme/`, clean-room `SiloAdapter/` |
+| `silo_derived` | Classic Silo Apple trees (`Networking/`, `Screens/`, …) |
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **966** (+1 vs Round 26; `KyroFileModels.swift`) |
+| Total lines | **306,579** (+57 vs Round 26) |
+| **silo_derived** | **862 files / 270,913 lines (88.4%)** |
+| **jon_original** | **104 files / 35,666 lines (11.6%)** |
+| Round 27 HEAD | `89820c77` (Kyro file/track models; delete Silo FileVersion nest; docs follow) |
+| Branding | Re-verified **Kyro X** / `TVAppIcon` / `AppBrand.name` (source; no local build this round) |
+| `Networking/` still Silo-derived | **102 files / 27,164 lines** (−374; cold `APIv2Catalog*` OpenAPI DTOs kept; app-tree FileVersion/tracks deleted) |
+| Files with `MediaServerGate.silo` | **27** |
+| Literal `MediaServerGate.silo.` call sites | **65** |
+| Core `SiloAPI.swift` | **73 lines** (session accessors only) |
+| File / track ownership | **`KyroFileVersion`** + video/audio/subtitle tracks + chapters + `KyroTimeRange` + playback variants in `MediaServer/KyroFileModels.swift` |
+| Deleted | App-tree `FileVersion` / `VideoTrack` / `AudioTrack` / `SubtitleTrack` / `VersionChapter` / `TimeRange` / `PlaybackVariant`·`Part`; matching `APIv2CatalogReadProjection` extensions |
+| Kept transitional | Cast/crew, `SeasonUserData`, `LeafItemUserData`, `EpisodeFile`, `SubtitleInfoBasic`, audiobook/overlay nests; cold OpenAPI `APIv2CatalogRead.*` wire DTOs |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~88% of tvOS app Swift lines. Round 27 does **not** claim “not a fork” or
+license clearance. Path-based derived % is essentially flat (Player/Detail/
+Downloads screens remain classified `silo_derived` even when they store
+`KyroFileVersion`); ~374 Networking lines of Silo-derived nest definitions /
+projections deleted and replaced by Jon-owned `MediaServer` + adapter mapping
+from OpenAPI. Branding is **not** counted as clean-room ownership progress.
+
+### Clean-room slice landed
+
+| Change | Detail |
+| --- | --- |
+| `MediaServer/KyroFileModels.swift` | Clean-room `KyroFileVersion`, tracks, chapters, `KyroTimeRange`, playback variants (OpenAPI field semantics; Codable compatible with offline manifests) |
+| `SiloDomainMapping` | OpenAPI `FileVersion` / `WatchFileVersion` / tracks / markers / `PlaybackVariant` → Kyro (no app-tree projection inits) |
+| `KyroItemDetail` / `KyroWatchDetail` / Offline | Store and construct Kyro file nests |
+| Player / Detail / Downloads / tests | Call sites speak `KyroFileVersion` / `Kyro*Track` / `KyroTimeRange` |
+| Deleted | Silo structs in `Networking/Models.swift`; FileVersion-cluster extensions in `APIv2CatalogReadProjection` |
+| Left transitional | Cast/crew / user-data / `EpisodeFile` / `SubtitleInfoBasic` / audiobook / overlay; cold `APIv2Catalog*` |
+
+### Build evidence (Round 27)
+
+| Check | Result |
+| --- | --- |
+| Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk; cloud Actions only) |
+| Push / cloud build | **Blocked** — `git-push-guard` allowlist permits only `main` for `jmargocubs/kyro-tvos` (blocks `grok/**`). Commits local through tip docs; cloud “Grok unsigned build” not triggered until allowlist includes `grok/**` |
+| Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
+| Simulator / IPA / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Replace remaining nested Silo DTOs on Kyro models (`SeasonUserData`,
+   `LeafItemUserData`, `EpisodeFile`, cast/crew, `SubtitleInfoBasic`,
+   audiobook/overlay, …) with Kyro-owned nests; shrink cold `APIv2Catalog*`
+   once transport owns decode without app-tree projection helpers.
+2. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`).
+3. Playback session / Live TV (beyond watch document).
+4. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 26 — Track-selection on `KyroWatchDetail`; delete wire `Season` / `EpisodeListItem` / `WatchDetail`
 
 ### Inventory (measured at HEAD `35a7e02e`)
