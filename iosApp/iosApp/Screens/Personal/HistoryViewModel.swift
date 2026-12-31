@@ -36,7 +36,7 @@ class HistoryViewModel {
         // Cold start: surface the cached first page instantly so the grid
         // doesn't blank while the network call runs.
         if reset, items.isEmpty,
-           let cached: CatalogResponse = ResponseCache.shared.get(CacheKey.history) {
+           let cached: KyroCatalogDocument = ResponseCache.shared.get(CacheKey.history) {
             apply(firstPage: cached)
         }
 
@@ -52,20 +52,20 @@ class HistoryViewModel {
         let nextPage = reset ? nil : continuation
 
         do {
-            let page: CatalogListPage
+            let page: KyroCatalogListPage
             if let nextPage {
                 page = try await MediaServerGate.nextCatalogPage(nextPage)
             } else {
                 page = try await MediaServerGate.catalogPage(.history(limit: pageSize))
             }
             if nextPage != nil, !page.startsOver {
-                items.append(contentsOf: page.response.items.map(SiloDomainMapping.item(from:)))
+                items.append(contentsOf: page.items)
                 advance(with: page)
             } else {
-                apply(firstPage: page.response)
+                apply(firstPage: page.document)
                 continuation = page.continuation
                 hasMore = page.continuation != nil
-                ResponseCache.shared.set(page.response, for: CacheKey.history)
+                ResponseCache.shared.set(page.document, for: CacheKey.history)
             }
         } catch let err {
             // Only surface an error when there's nothing on screen; otherwise
@@ -80,19 +80,19 @@ class HistoryViewModel {
 
     /// Replaces the items and totals with a freshly-fetched (or cached) first
     /// page. The continuation is set by the caller: a cached page has none.
-    private func apply(firstPage response: CatalogResponse) {
-        items = response.items.map(SiloDomainMapping.item(from:))
-        hasMore = response.hasMore ?? false
+    private func apply(firstPage document: KyroCatalogDocument) {
+        items = document.items
+        hasMore = document.hasMore ?? false
         // `total` is only authoritative when the server computed it; a
         // `total_exact == false` response carries an estimate we must ignore.
-        totalItems = response.totalExact == false ? nil : response.total
+        totalItems = document.totalExact == false ? nil : document.total
     }
 
     /// Folds a later page into the paging state without discarding a
     /// previously known-exact total.
-    private func advance(with page: CatalogListPage) {
-        if page.response.totalExact != false {
-            totalItems = page.response.total
+    private func advance(with page: KyroCatalogListPage) {
+        if page.totalExact != false {
+            totalItems = page.total
         }
         continuation = page.continuation
         hasMore = page.continuation != nil

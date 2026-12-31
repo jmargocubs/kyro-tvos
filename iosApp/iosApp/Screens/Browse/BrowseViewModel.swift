@@ -91,7 +91,7 @@ class BrowseViewModel {
         error = nil
 
         do {
-            let page: CatalogListPage
+            let page: KyroCatalogListPage
             var startsOver = continuation == nil
             if let continuation {
                 page = try await MediaServerGate.nextCatalogPage(continuation)
@@ -107,18 +107,18 @@ class BrowseViewModel {
             guard !Task.isCancelled else { return cancelLoading(for: myGeneration) }
 
             startsOver = startsOver || page.startsOver
-            let pageItems = page.response.items.map(SiloDomainMapping.item(from:))
+            let pageItems = page.items
             if startsOver {
                 items = pageItems
-                ResponseCache.shared.set(page.response, for: currentCacheKey, fetchedAt: writeToken)
-                refineMediaType(from: page.response)
+                ResponseCache.shared.set(page.document, for: currentCacheKey, fetchedAt: writeToken)
+                refineMediaType(from: pageItems)
                 if items.isEmpty {
                     var probe = CatalogQueryBuilder.libraryProbe(libraryId: libraryId)
                     // A Movies/Series view of a mixed library is empty when that
                     // type is, even if the other type has titles.
                     probe.type = mediaScope?.rawValue
                     let reason = await BrowseEmptyReason.classify(filter: filterState) {
-                        try await !MediaServerGate.catalogPage(probe).response.items.isEmpty
+                        try await !MediaServerGate.catalogPage(probe).items.isEmpty
                     }
                     guard myGeneration == generation else { return }
                     emptyReason = reason
@@ -209,12 +209,12 @@ class BrowseViewModel {
 
     private func hydratePage1FromCache() {
         guard items.isEmpty,
-              let cached: CatalogResponse = ResponseCache.shared.get(currentCacheKey) else {
+              let cached: KyroCatalogDocument = ResponseCache.shared.get(currentCacheKey) else {
             return
         }
-        items = cached.items.map(SiloDomainMapping.item(from:))
+        items = cached.items
         hasMore = cached.hasMore ?? false
-        refineMediaType(from: cached)
+        refineMediaType(from: cached.items)
     }
 
     private func invalidatePages() {
@@ -263,10 +263,10 @@ class BrowseViewModel {
     /// Refine the media family from the first loaded item so the sort/facet
     /// vocabulary matches the library (audiobook vs video) without ever
     /// sending a `type` scope that could filter the page empty.
-    private func refineMediaType(from response: CatalogResponse) {
+    private func refineMediaType(from items: [KyroMediaItem]) {
         // A mixed library was resolved from the library list in `configure`;
         // refining from a (movie or series) item would hide the Type facet.
-        guard mediaScope == nil, mediaType != .mixed, let first = response.items.first else { return }
+        guard mediaScope == nil, mediaType != .mixed, let first = items.first else { return }
         mediaType = BrowseMediaType.from(libraryType: first.type)
     }
 }

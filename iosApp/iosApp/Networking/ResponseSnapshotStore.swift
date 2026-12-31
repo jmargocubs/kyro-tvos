@@ -16,7 +16,7 @@ enum ResponseSnapshotStore {
         if key == CacheKey.homeSections || key == CacheKey.recommendations { return KyroHomeDocument.self }
         if key == CacheKey.userLibraries { return LibrariesResponse.self }
         if key.hasPrefix("library:"), key.hasSuffix(":sections") { return KyroHomeDocument.self }
-        if key.hasPrefix("browse:") || key.hasPrefix("tvlibrary:") { return CatalogResponse.self }
+        if key.hasPrefix("browse:") || key.hasPrefix("tvlibrary:") { return KyroCatalogDocument.self }
         return nil
     }
 

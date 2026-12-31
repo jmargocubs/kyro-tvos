@@ -99,10 +99,10 @@ final class TVLibraryGridViewModel {
 
     private func hydratePage1FromCache() {
         guard items.isEmpty,
-              let cached: CatalogResponse = ResponseCache.shared.get(currentCacheKey) else {
+              let cached: KyroCatalogDocument = ResponseCache.shared.get(currentCacheKey) else {
             return
         }
-        items = cached.items.map(SiloDomainMapping.item(from:))
+        items = cached.items
         hasMore = cached.hasMore ?? false
     }
 
@@ -257,7 +257,7 @@ final class TVLibraryGridViewModel {
         }
 
         do {
-            let page: CatalogListPage
+            let page: KyroCatalogListPage
             if let nextPage {
                 page = try await MediaServerGate.nextCatalogPage(nextPage)
             } else {
@@ -275,17 +275,17 @@ final class TVLibraryGridViewModel {
             guard await MediaServerGate.isCurrentOwner(page.auth) else { throw HTTPError.requestIdentityChanged }
             guard myGeneration == generation, !Task.isCancelled else { return }
 
-            let pageItems = page.response.items.map(SiloDomainMapping.item(from:))
+            let pageItems = page.items
             if startsOver || page.startsOver {
                 items = pageItems
-                ResponseCache.shared.set(page.response, for: currentCacheKey, fetchedAt: writeToken)
+                ResponseCache.shared.set(page.document, for: currentCacheKey, fetchedAt: writeToken)
                 if items.isEmpty {
                     var probe = CatalogQueryBuilder.libraryProbe(libraryId: libraryId)
                     // A Movies/Series view of a mixed library is empty when that
                     // type is, even if the other type has titles.
                     probe.type = mediaScope?.rawValue
                     let reason = await BrowseEmptyReason.classify(filter: filter) {
-                        try await !MediaServerGate.catalogPage(probe).response.items.isEmpty
+                        try await !MediaServerGate.catalogPage(probe).items.isEmpty
                     }
                     guard myGeneration == generation else { return }
                     emptyReason = reason
