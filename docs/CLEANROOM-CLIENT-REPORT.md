@@ -17,6 +17,76 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 20 — Gate/prefetcher off `SectionsResponse`; CatalogListPage adapter-only; Player On Deck → Kyro
+
+### Inventory (measured at HEAD `1f2552f1`)
+
+Classification unchanged (path / lineage based):
+
+| Class | Rule |
+| --- | --- |
+| `jon_original` | `Kyro/`, `MediaServer/`, `KyroTheme/`, clean-room `SiloAdapter/` |
+| `silo_derived` | Classic Silo Apple trees (`Networking/`, `Screens/`, …) |
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **965** (unchanged vs Round 19) |
+| Total lines | **306,756** (−41 vs Round 19) |
+| **silo_derived** | **862 files / 271,810 lines (88.6%)** |
+| **jon_original** | **103 files / 34,946 lines (11.4%)** |
+| Round 20 HEAD | `1f2552f1` (after `818f3824` / `15724acc` / Player On Deck; docs follow) |
+| Branding | Re-verified **Kyro X** / `TVAppIcon` / `KyroXWordmark` / cast **Kyro X TV** (source; no local build this round) |
+| `Networking/` still Silo-derived | **102 files / 27,922 lines** (`SectionsResponse` + `CatalogListPage` wire DTOs / `ItemDetail` / cold `APIv2Client*` kept) |
+| Files with `MediaServerGate.silo` | **27** |
+| Literal `MediaServerGate.silo.` call sites | **67** |
+| Core `SiloAPI.swift` | **73 lines** (session accessors only) |
+| Home / For You prefetch | `SharedFetch<[KyroHomeRow]>` → `homeRows()` / `recommendationsDiscoverRows()` |
+| Library browse UI | `fetchLibraryRows` → `[KyroHomeRow]` (+ wire `auth` handle) |
+| Player On Deck | `PlayerOnDeckItem.mediaItem: KyroMediaItem`; resolves from `homeRows()` |
+| Gate catalog pages | `KyroCatalogListPage` (map inside adapter; protocol no longer returns `CatalogListPage`) |
+| Kept wire-only | `CatalogListPage` + `SectionsResponse` inside `SiloCatalogTransport` / cold `APIv2*`; `APIv2LibrarySectionsRead` for owner auth; `ItemDetail` bridges (Control / Downloads / Player detail fetch) |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~89% of tvOS app Swift lines. Round 20 does **not** claim “not a fork” or
+license clearance. Path-based derived % is flat (screens remain classified
+`silo_derived`). Home/For You/library UI and Player On Deck no longer take
+`SectionsResponse` from the gate/prefetcher; those types remain adapter/wire
+only. Branding is **not** counted as clean-room ownership progress.
+
+### Clean-room slice landed
+
+| Change | Detail |
+| --- | --- |
+| Gate / `MediaServerClient` | Deleted `homeSections` / `homeSectionsDocument` / `recommendationsDiscover` (`SectionsResponse` returns) |
+| Adapter `homeRows()` | Uses artwork-sized `homeSectionsDocument()` then maps to `KyroHomeRow` |
+| Catalog protocol | `catalogPageDocument` / `nextCatalogPageDocument` return `KyroCatalogListPage`; `CatalogListPage` stays transport-internal |
+| Prefetcher | Single-flight `[KyroHomeRow]`; deleted `fetchHomeSections` / `fetchRecommendations` / `fetchLibrarySections` |
+| Library browse / recommended | `fetchLibraryRows` at UI boundary |
+| Player On Deck / ContentView debug | `homeRows()` + `KyroMediaItem` |
+| Tests | On Deck fixtures map `SectionItem` → Kyro via `SiloDomainMapping` |
+| Left transitional | Wire `SectionsResponse` / `CatalogListPage` in transport; `APIv2LibrarySectionsRead`; `ItemDetail` Control/Downloads/Player; cold `APIv2Catalog*` |
+
+### Build evidence (Round 20)
+
+| Check | Result |
+| --- | --- |
+| Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk low; cloud Actions only) |
+| Push / cloud build | **Pending** — `git-push-guard` allowlist permits only `main` for `jmargocubs/kyro-tvos` (blocks `grok/**`). Commits local; cloud “Grok unsigned build” not triggered until push is allowed |
+| Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
+| Simulator / IPA / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Shrink / delete cold `APIv2Catalog*` once transport no longer needs them;
+   map library `APIv2LibrarySectionsRead` at the adapter (`fetchLibraryRows`
+   only); continue shrinking `ItemDetail` bridges (Control / Downloads /
+   Player detail fetch / Audio / WatchParty).
+2. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`).
+3. Playback + Live TV.
+4. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 19 — Catalog grids + LibraryVideoScope → KyroCatalogDocument / KyroHomeRow
 
 ### Inventory (measured at HEAD `1767d176`)
