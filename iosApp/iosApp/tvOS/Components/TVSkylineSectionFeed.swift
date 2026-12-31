@@ -12,7 +12,7 @@ import SwiftUI
 struct TVSkylineSectionFeed: View {
     /// Section rows to page through, in order (already filtered to
     /// non-empty, non-featured by the caller).
-    let sections: [ResolvedSection]
+    let sections: [KyroHomeRow]
     /// Marquee scale. Every Skyline landing currently uses `.home` so the
     /// pages render identically; kept as a parameter for explicit variants.
     var marqueeScale: TVFocusMarquee.Scale = .home
@@ -28,7 +28,7 @@ struct TVSkylineSectionFeed: View {
     var showsLiveRow: Bool = false
     /// Home's own Kyro rows (Live Now, Radio, Friends on Letterboxd) hold the marquee through row refreshes.
     private static let kyroRowIDs: Set<String> = [TVHomeLiveRow.rowID, TVHomeRadioRow.rowID, TVHomeLetterboxdRow.rowID]
-    /// Open a content item (detail).
+    /// Open a content item (detail). Router still seeds with `SectionItem`.
     let onItemTap: (_ destinationContentId: String, _ item: SectionItem) -> Void
     /// Optional Home-only action. Library feeds leave this nil.
     var onRemoveFromContinueWatching: ((SectionItem) -> Void)? = nil
@@ -50,10 +50,10 @@ struct TVSkylineSectionFeed: View {
     /// The card the marquee content was last built from, kept so a spoiler
     /// settings change can rebuild it. The settings load after sign-in and
     /// can land after Home has already seeded the marquee.
-    @State private var marqueeSource: (item: SectionItem, section: ResolvedSection)?
+    @State private var marqueeSource: (item: KyroMediaItem, section: KyroHomeRow)?
 
     init(
-        sections: [ResolvedSection],
+        sections: [KyroHomeRow],
         libraryId: Int? = nil,
         marqueeScale: TVFocusMarquee.Scale = .home,
         focusRequest: Int = 0,
@@ -216,10 +216,10 @@ struct TVSkylineSectionFeed: View {
     }
 
     @ViewBuilder
-    private func featuredRow(_ section: ResolvedSection, index: Int) -> some View {
+    private func featuredRow(_ section: KyroHomeRow, index: Int) -> some View {
         let isFirstRow = index == 0
         SectionRow(
-            section: SiloDomainMapping.homeRow(from: section),
+            section: section,
             onItemTap: { destinationContentId, item in
                 onItemTap(destinationContentId, SectionItem(kyro: item))
             },
@@ -248,7 +248,7 @@ struct TVSkylineSectionFeed: View {
             // the top bar (or a pushed page's chrome) natively.
             onItemFocus: { item in
                 focusRestorationOwnerSectionId = section.id
-                previewFocusedItem(SectionItem(kyro: item), in: section)
+                previewFocusedItem(item, in: section)
             },
             cardWidth: KyroLayout.Skyline.densePosterCardWidth,
             cardVerticalPadding: KyroLayout.Skyline.rowBandCardVerticalPadding,
@@ -272,10 +272,9 @@ struct TVSkylineSectionFeed: View {
     private func warmRows(after index: Int) -> [CardArtwork] {
         let next = sections.dropFirst(index + 1).prefix(ArtworkLookahead.rowsAhead)
         return ArtworkLookahead.warmRows(next, items: \.items) { section, item in
-            let row = SiloDomainMapping.homeRow(from: section)
             return MediaRow.cardArtwork(
-                for: SiloDomainMapping.item(from: item),
-                layout: SectionRow.layout(for: row),
+                for: item,
+                layout: SectionRow.layout(for: section),
                 cardWidth: KyroLayout.Skyline.densePosterCardWidth
             )
         }
@@ -311,7 +310,7 @@ struct TVSkylineSectionFeed: View {
         contentFocusToken += 1
     }
 
-    private func previewFocusedItem(_ item: SectionItem, in section: ResolvedSection) {
+    private func previewFocusedItem(_ item: KyroMediaItem, in section: KyroHomeRow) {
         marqueeSource = (item, section)
         marqueeModel.preview(
             marqueeContent(for: item, in: section),
@@ -319,9 +318,10 @@ struct TVSkylineSectionFeed: View {
         )
     }
 
-    private func marqueeContent(for item: SectionItem, in section: ResolvedSection) -> TVMarqueeContent {
+    private func marqueeContent(for item: KyroMediaItem, in section: KyroHomeRow) -> TVMarqueeContent {
+        // Marquee still builds from SectionItem; map only at this edge.
         TVMarqueeContent(
-            item: item,
+            item: SectionItem(kyro: item),
             rowId: section.id,
             rowTitle: section.title,
             isContinueWatching: section.isContinueWatchingSection,
@@ -336,8 +336,8 @@ struct TVSkylineSectionFeed: View {
     /// request the marquee already rate-limits and must not be duplicated
     /// here for cards the user may never rest on.
     private func neighborBackdropURLs(
-        around item: SectionItem,
-        in section: ResolvedSection
+        around item: KyroMediaItem,
+        in section: KyroHomeRow
     ) -> [String] {
         guard let index = section.items.firstIndex(where: { $0.id == item.id }) else { return [] }
         let radius = KyroLayout.Skyline.marqueeNeighborBackdropPrefetchRadius
