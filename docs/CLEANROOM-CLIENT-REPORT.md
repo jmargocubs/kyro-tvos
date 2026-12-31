@@ -17,6 +17,74 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 28 — Cast/crew / user-data / episode-file / subtitle-info nests
+
+### Inventory (measured at HEAD `d5a75309`)
+
+Classification unchanged (path / lineage based):
+
+| Class | Rule |
+| --- | --- |
+| `jon_original` | `Kyro/`, `MediaServer/`, `KyroTheme/`, clean-room `SiloAdapter/` |
+| `silo_derived` | Classic Silo Apple trees (`Networking/`, `Screens/`, …) |
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **967** (+1 vs Round 27; `KyroDetailNests.swift`) |
+| Total lines | **306,635** (+56 vs Round 27) |
+| **silo_derived** | **862 files / 270,735 lines (88.3%)** |
+| **jon_original** | **105 files / 35,900 lines (11.7%)** |
+| Round 28 HEAD | `d5a75309` (Kyro detail nests; delete Silo cast/crew/user-data/episode-file; docs follow) |
+| Branding | Re-verified **Kyro X** / `TVAppIcon` / `AppBrand.name` (source; no local build this round) |
+| `Networking/` still Silo-derived | **102 files / 26,986 lines** (−178; cold `APIv2Catalog*` OpenAPI DTOs kept; app-tree cast/crew/user-data/episode-file/subtitle-info deleted) |
+| Files with `MediaServerGate.silo` | **27** |
+| Literal `MediaServerGate.silo.` call sites | **65** |
+| Core `SiloAPI.swift` | **73 lines** (session accessors only) |
+| Detail nest ownership | **`KyroCastMember`** / **`KyroCrewMember`** / **`KyroSeasonUserData`** / **`KyroLeafItemUserData`** / **`KyroEpisodeFile`** / **`KyroSubtitleInfoBasic`** in `MediaServer/KyroDetailNests.swift` |
+| Deleted | App-tree `CastMember` / `CrewMember` / `SeasonUserData` / `LeafItemUserData` / `EpisodeFile` / `SubtitleInfoBasic`; matching `APIv2CatalogReadProjection` extensions |
+| Kept transitional | `Person`, audiobook nest, `OverlaySummary`, `ItemVideo` / `ItemExtra`, `SubtitleTrackSignature` projection; cold OpenAPI `APIv2CatalogRead.*` wire DTOs |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~88% of tvOS app Swift lines. Round 28 does **not** claim “not a fork” or
+license clearance. Path-based derived % is essentially flat (Detail/Player/
+Downloads screens remain classified `silo_derived` even when they store Kyro
+nests); ~178 Networking lines of Silo-derived nest definitions / projections
+deleted and replaced by Jon-owned `MediaServer` + adapter mapping from OpenAPI.
+Branding is **not** counted as clean-room ownership progress.
+
+### Clean-room slice landed
+
+| Change | Detail |
+| --- | --- |
+| `MediaServer/KyroDetailNests.swift` | Clean-room cast/crew, season+leaf user-data, episode-file summary, subtitle-info (OpenAPI field semantics; Codable compatible with prior caches) |
+| `SiloDomainMapping` | OpenAPI `CastCredit` / `CrewCredit` / `WatchRollup` / `EpisodeFile` / `SubtitleInfo` → Kyro (no app-tree projection inits) |
+| `KyroItemDetail` / `KyroWatchDetail` / `KyroSeasonSummary` / `KyroEpisode` | Store Kyro nests |
+| Detail / Search / tests | Call sites speak `KyroCastMember` / `KyroLeafItemUserData` / … |
+| XcodeGen | Regenerated `Kyro.xcodeproj` (registers `KyroDetailNests` + Round 27 `KyroFileModels`) |
+| Deleted | Silo structs in `Networking/Models.swift`; nest-cluster extensions in `APIv2CatalogReadProjection` |
+| Left transitional | `Person`, audiobook / overlay / `ItemVideo` / `ItemExtra`; cold `APIv2Catalog*` |
+
+### Build evidence (Round 28)
+
+| Check | Result |
+| --- | --- |
+| Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk; cloud Actions only) |
+| Push / cloud build | Attempted each round; prior rounds blocked by `git-push-guard` allowlist (`main` only for `jmargocubs/kyro-tvos`). Re-attempt this tip. |
+| Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
+| Simulator / IPA / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Replace remaining nested Silo DTOs on Kyro models (`Person`,
+   audiobook nest, `OverlaySummary`, `ItemVideo` / `ItemExtra`, shrink
+   `SubtitleTrackSignature` projection) with Kyro-owned nests; shrink cold
+   `APIv2Catalog*` once transport owns decode without app-tree projection helpers.
+2. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`).
+3. Playback session / Live TV (beyond watch document).
+4. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 27 — `KyroFileVersion` cluster; delete Silo `FileVersion` / tracks / markers / variants
 
 ### Inventory (measured at HEAD `89820c77`)
