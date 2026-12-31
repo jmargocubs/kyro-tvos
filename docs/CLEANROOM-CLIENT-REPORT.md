@@ -67,7 +67,7 @@ license clearance. Path-based derived % is flat (screens remain classified
 | Check | Result |
 | --- | --- |
 | Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk; cloud Actions only) |
-| Push / cloud build | **Attempted after docs commit** — see push note below |
+| Push / cloud build | **Blocked** — `git-push-guard` allowlist permits only `main` for `jmargocubs/kyro-tvos` (blocks `grok/**`). Commits local through `5068db7a`; cloud “Grok unsigned build” not triggered until push is allowed |
 | Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
 | Simulator / IPA / main | **Not run / not done** |
 
