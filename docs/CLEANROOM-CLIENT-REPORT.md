@@ -34,7 +34,7 @@ Classification unchanged (path / lineage based):
 | Total lines | **306,756** (+121 vs Round 28) |
 | **silo_derived** | **862 files / 270,457 lines (88.2%)** |
 | **jon_original** | **105 files / 36,299 lines (11.8%)** |
-| Round 29 HEAD | `f654dc02` (person/audiobook/video/extra/subtitle-signature nests); docs tip follows |
+| Round 29 HEAD | `f654dc02` (person/audiobook/video/extra/subtitle-signature nests); docs tip `53e2b5f6` |
 | Branding | Re-verified **Kyro X** / `TVAppIcon` / `AppBrand.name` (source; no local build this round) |
 | `Networking/` still Silo-derived | **102 files / 26,672 lines** (−314; cold `APIv2Catalog*` OpenAPI DTOs kept; app-tree Person/audiobook/video/extra/subtitle-signature deleted; card `OverlaySummary` kept) |
 | Files with `MediaServerGate.silo` | **27** |
