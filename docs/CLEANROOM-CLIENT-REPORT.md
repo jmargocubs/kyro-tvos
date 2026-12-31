@@ -17,6 +17,74 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 18 — ResponseCache + WatchParty + library shelves → KyroHomeDocument
+
+### Inventory (measured at HEAD `be78ed20`)
+
+Classification unchanged (path / lineage based):
+
+| Class | Rule |
+| --- | --- |
+| `jon_original` | `Kyro/`, `MediaServer/`, clean-room `SiloAdapter/` |
+| `silo_derived` | Classic Silo Apple trees (`Networking/`, `Screens/`, …) |
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **965** (unchanged vs Round 17) |
+| Total lines | **306,740** |
+| **silo_derived** | **863 files / 271,931 lines (88.7%)** |
+| **jon_original** | **102 files / 34,809 lines (11.3%)** |
+| Round 18 HEAD | `be78ed20` (after `aae92d2a` / `930a337a` / `889228d5` / `a84addbf` / library cache) |
+| Branding | Re-verified **Kyro X** / `TVAppIcon` / `KyroXWordmark` / cast **Kyro X TV** (source; no local build this round) |
+| `Networking/` still Silo-derived | **102 files / 27,922 lines** (`SectionsResponse` wire DTOs / `CatalogListPage` / `ItemDetail` / cold `APIv2Client*` kept) |
+| Files with `MediaServerGate.silo` | **24** |
+| Literal `MediaServerGate.silo.` call sites | **67** |
+| Core `SiloAPI.swift` | **73 lines** (session accessors only) |
+| Home / For You cache | `KyroHomeDocument` in ResponseCache + snapshots |
+| Library shelves cache | `KyroHomeDocument` (+ scoped `[KyroHomeRow]` tuples) |
+| WatchParty | Shelf builder + Home hydrate on `KyroHomeRow` / `KyroHomeDocument` |
+| Kept | `SectionsResponse` as wire/document return from gate/prefetcher; `LibraryVideoScope.refillSections` still `ResolvedSection`; `CatalogListPage`; `ItemDetail` bridges |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~89% of tvOS app Swift lines. Round 18 does **not** claim “not a fork” or
+license clearance. Path-based derived % is flat (screens/cache files remain
+classified `silo_derived`). Home/For You/library/WatchParty now cache and
+render Kyro rows; transport still maps from Silo-shaped section documents.
+Branding is **not** counted as clean-room ownership progress.
+
+### Clean-room slice landed
+
+| Change | Detail |
+| --- | --- |
+| `KyroHomeDocument` | Clean-room cache/snapshot document (`rows: [KyroHomeRow]`) |
+| Prefetcher | Home / For You / library write `KyroHomeDocument`; artwork warm from Kyro rows |
+| Home / Recommendations VMs | Hydrate + optimistic cache mutations on Kyro document |
+| WatchParty | Shelves built as `[KyroHomeRow]`; reads Home `KyroHomeDocument` |
+| Library browse / Recommended | Cache hydrate + scoped storage on Kyro; refill still wire `ResolvedSection` |
+| Deleted | Unused `resolvedSection(from:)`; unused `ResolvedSection` `HomeSectionsMutation` overloads |
+| Tests | Home mutation + snapshot tests seed `KyroHomeDocument` |
+| Left transitional | Gate/prefetcher still return `SectionsResponse` for wire callers; `CatalogListPage`; `ItemDetail` bridges |
+
+### Build evidence (Round 18)
+
+| Check | Result |
+| --- | --- |
+| Local `xcodebuild` | **Skipped** (Jon 2026-12-30 disk policy — cloud Actions only) |
+| Push | `grok/standalone-app-experiment` (triggers “Grok unsigned build”) |
+| Simulator / IPA / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Delete unused `CatalogListPage` / cold `APIv2Catalog*` when callers are gone;
+   continue shrinking `ItemDetail` bridges (Control / Downloads / Player);
+   retire remaining `SectionsResponse` gate returns once wire callers map at
+   the adapter.
+2. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`).
+3. Playback + Live TV.
+4. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 17 — Skyline + Home/For You row fetches → KyroHomeRow (+ Kyro X branding verify)
 
 ### Inventory (measured at HEAD `80e1c3c8`)
