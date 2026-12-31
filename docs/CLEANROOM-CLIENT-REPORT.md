@@ -70,7 +70,7 @@ progress.
 | Check | Result |
 | --- | --- |
 | Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk low ~9.6 GiB; cloud Actions only) |
-| Push / cloud build | **Attempted each round** — prior rounds noted `git-push-guard` allowlist may block `grok/**` for `jmargocubs/kyro-tvos`; see push result below |
+| Push / cloud build | **Blocked** — `git-push-guard` allowlist permits only `main` for `jmargocubs/kyro-tvos` (blocks `grok/**`). Commits local through `dc0574f5`; cloud “Grok unsigned build” not triggered until push is allowed |
 | Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
 | Simulator / IPA / main | **Not run / not done** |
 
