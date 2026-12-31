@@ -34,7 +34,7 @@ Classification unchanged (path / lineage based):
 | Total lines | **306,690** (−3 vs Round 30) |
 | **silo_derived** | **862 files / 270,356 lines (88.2%)** |
 | **jon_original** | **105 files / 36,334 lines (11.8%)** |
-| Round 31 HEAD | `f12166e7` (delete CatalogListPage; collection Kyro document) |
+| Round 31 HEAD | `f12166e7` (delete CatalogListPage; collection Kyro document); docs tip `1d2a907b` |
 | Branding | Re-verified **Kyro X** / `TVAppIcon` / `SILO_TV_DISPLAY_NAME` (source; no local build this round) |
 | `Networking/` still Silo-derived | **102 files / 26,589 lines** (−16; deleted app-tree `CatalogListPage` + `CatalogResponse(catalogPage:)`; cold `APIv2Catalog*` / `BrowseItem` decode kept) |
 | Files with `MediaServerGate.silo` | **27** |
@@ -69,7 +69,7 @@ is **not** counted as clean-room ownership progress.
 | Check | Result |
 | --- | --- |
 | Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk; cloud Actions only) |
-| Push / cloud build | **Pending this tip** — push `grok/standalone-app-experiment`; cloud “Grok unsigned build” expected — not blocked on |
+| Push / cloud build | **Pushed** `grok/standalone-app-experiment` → `1d2a907b`; cloud “Grok unsigned build” expected — not blocked on |
 | Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
 | Simulator / IPA / main | **Not run / not done** |
 
