@@ -827,11 +827,11 @@ struct TVSeriesDetailView: View {
         return nextUpPlaybackDetail
     }
 
-    private var nextUpVersions: [FileVersion] {
+    private var nextUpVersions: [KyroFileVersion] {
         matchingPlaybackDetail?.versions ?? []
     }
 
-    private var effectiveNextUpVersion: FileVersion? {
+    private var effectiveNextUpVersion: KyroFileVersion? {
         DetailVersionSelection.displayVersion(
             versions: nextUpVersions,
             selectedFileId: selectedNextUpFileId,

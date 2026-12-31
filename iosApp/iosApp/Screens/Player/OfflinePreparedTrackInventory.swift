@@ -17,7 +17,7 @@ enum OfflinePreparedTrackInventory {
     /// Replace Aether's synthesized audio names with the manifest's titles.
     /// When the counts disagree the file is not the one the manifest
     /// describes, so ordinals cannot be trusted and the tracks stay as probed.
-    static func audioTracks(_ tracks: [PlayerTrack], manifestTracks: [AudioTrack]?) -> [PlayerTrack] {
+    static func audioTracks(_ tracks: [PlayerTrack], manifestTracks: [KyroAudioTrack]?) -> [PlayerTrack] {
         let described = manifestTracks ?? []
         guard described.count == tracks.count else {
             return tracks.map { track in

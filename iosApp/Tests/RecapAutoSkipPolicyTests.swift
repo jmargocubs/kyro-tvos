@@ -4,7 +4,7 @@ import XCTest
 /// `playback.auto_skip_recap` jumps past a recap on its own, once, and only
 /// for a viewer playing alone whose load has shown its first frame.
 final class RecapAutoSkipPolicyTests: XCTestCase {
-    private let recap = TimeRange(start: 0, end: 45)
+    private let recap = KyroTimeRange(start: 0, end: 45)
     private let key = "content-7:42:recap:0.0:45.0"
 
     func testStartedSoloPlaybackSkipsToTheRecapEnd() {

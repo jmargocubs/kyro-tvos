@@ -29,7 +29,7 @@ import Foundation
 enum SubtitleDisplayOrder {
 
     /// The minimal slice of a track the ordering needs. Both the
-    /// server-side `SubtitleTrack` and the runtime `PlayerTrack` map onto
+    /// server-side `KyroSubtitleTrack` and the runtime `PlayerTrack` map onto
     /// this via a small closure at the call site, so one ordering pass
     /// serves both worlds.
     struct Descriptor {

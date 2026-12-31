@@ -22,7 +22,7 @@ struct TVAudiobookViewModel {
 
     // MARK: - Timeline
 
-    let parts: [FileVersion]
+    let parts: [KyroFileVersion]
 
     @MainActor
     init(detail: KyroItemDetail) {
@@ -39,10 +39,10 @@ struct TVAudiobookViewModel {
     /// storage).
     private struct Timeline {
         let contentId: String
-        let versions: [FileVersion]?
+        let versions: [KyroFileVersion]?
         let totalDurationSeconds: Int?
         let context: AudiobookPlaybackContext?
-        let parts: [FileVersion]
+        let parts: [KyroFileVersion]
 
         @MainActor private static var last: Timeline?
 

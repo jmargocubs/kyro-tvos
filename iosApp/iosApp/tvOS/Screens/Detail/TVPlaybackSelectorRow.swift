@@ -4,8 +4,8 @@ import SwiftUI
 /// Playback controls for the hero action row. Each trigger opens a lightweight
 /// popover with native focusable options and restores focus after selection.
 struct TVPlaybackActionSelectors: View {
-    let versions: [FileVersion]
-    let currentVersion: FileVersion?
+    let versions: [KyroFileVersion]
+    let currentVersion: KyroFileVersion?
     let selectedVersionFileId: Int?
     let selectedAudioTrackIndex: Int?
     let selectedSubtitleTrackIndex: Int?
@@ -203,7 +203,7 @@ struct TVPlaybackSelectionSummary: Equatable {
     let subtitles: String?
 
     static func make(
-        currentVersion: FileVersion?,
+        currentVersion: KyroFileVersion?,
         selectedVersionFileId: Int?,
         selectedAudioTrackIndex: Int?,
         selectedSubtitleTrackIndex: Int?,

@@ -107,7 +107,7 @@ final class IntroSkipPrompt {
 
     struct Inputs: Equatable {
         var position: Double
-        var range: TimeRange?
+        var range: KyroTimeRange?
         /// Stable identity for this intro within the current content, so a
         /// decision survives seeks and stream reloads. Nil disables the pill.
         var key: String?
@@ -130,7 +130,7 @@ final class IntroSkipPrompt {
     /// it. Timing out does not resolve the intro, but it must not re-offer on
     /// the spot either, so this holds until the position leaves the range.
     @ObservationIgnored private var expiredKey: String?
-    @ObservationIgnored private var active: (key: String, range: TimeRange, kind: Kind)?
+    @ObservationIgnored private var active: (key: String, range: KyroTimeRange, kind: Kind)?
     @ObservationIgnored private var lastMode: IntroSkipMode?
     @ObservationIgnored private var activity: Activity = .paused
     /// Time left when a stall began, while its grace window runs.

@@ -64,7 +64,7 @@ struct SubtitleAutoResolver {
         /// sub preference → no subs), and by "off" to find the forced
         /// track in that language.
         let currentAudioLanguage: String?
-        /// The file's container (`FileVersion.container`). Decides which
+        /// The file's container (`KyroFileVersion.container`). Decides which
         /// embedded bitmap tracks this player renders without a burn-in; nil
         /// assumes MKV.
         let sourceContainer: String?

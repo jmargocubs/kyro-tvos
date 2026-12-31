@@ -14,7 +14,7 @@ import Foundation
 enum AetherInitialAudioPreference {
     static func languages(
         selectedOrdinal: Int?,
-        tracks: [AudioTrack],
+        tracks: [KyroAudioTrack],
         fallbackLanguage: String
     ) -> [String] {
         if let selectedOrdinal {
@@ -35,7 +35,7 @@ enum AetherInitialAudioPreference {
     /// a non-empty language cannot prove which stream Aether will choose.
     static func requiresExactStreamProbe(
         selectedOrdinal: Int?,
-        tracks: [AudioTrack]
+        tracks: [KyroAudioTrack]
     ) -> Bool {
         guard let selectedOrdinal else { return false }
         guard !tracks.isEmpty else { return true }

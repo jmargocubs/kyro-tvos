@@ -9,7 +9,7 @@ import XCTest
 /// divergence should fail here rather than arrive as a bug report.
 @MainActor
 final class IntroSkipPromptTests: XCTestCase {
-    private let intro = TimeRange(start: 30, end: 90)
+    private let intro = KyroTimeRange(start: 30, end: 90)
     private let key = "content-1:7:30.0:90.0"
 
     private var clock: ManualIntroSkipClock!

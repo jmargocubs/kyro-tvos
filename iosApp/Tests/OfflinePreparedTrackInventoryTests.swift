@@ -35,8 +35,8 @@ final class OfflinePreparedTrackInventoryTests: XCTestCase {
         )
     }
 
-    private func manifestAudio(title: String?, language: String?) -> AudioTrack {
-        AudioTrack(
+    private func manifestAudio(title: String?, language: String?) -> KyroAudioTrack {
+        KyroAudioTrack(
             index: nil,
             codec: "aac",
             channels: 2,

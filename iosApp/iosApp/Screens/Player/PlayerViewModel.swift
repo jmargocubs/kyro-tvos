@@ -29,7 +29,7 @@ enum CreditsAutoSkipPolicy {
         enabled: Bool,
         playbackEligible: Bool,
         time: Double,
-        range: TimeRange?,
+        range: KyroTimeRange?,
         markerKey: String?,
         lastSkippedKey: String?
     ) -> Double? {
@@ -65,7 +65,7 @@ enum RecapAutoSkipPolicy {
         playbackStarted: Bool,
         playbackEligible: Bool,
         time: Double,
-        range: TimeRange?,
+        range: KyroTimeRange?,
         markerKey: String?,
         skippedKeys: Set<String>
     ) -> Double? {
@@ -473,11 +473,11 @@ class PlayerViewModel {
     /// language group to the top of the displayed track lists.
     private var subtitleOrderingLanguage: String?
     var chapters: [PlayerChapterInfo] = []
-    var introRange: TimeRange?
-    var recapRange: TimeRange? {
+    var introRange: KyroTimeRange?
+    var recapRange: KyroTimeRange? {
         didSet { updateCreditsWindow() }
     }
-    var creditsRange: TimeRange? {
+    var creditsRange: KyroTimeRange? {
         didSet { updateCreditsWindow() }
     }
     /// Whether the playhead is inside `creditsRange`. Stored so readers of
@@ -674,7 +674,7 @@ class PlayerViewModel {
     private var serverProvidedChapters: [PlayerChapterInfo] = []
 
     /// Secondary metadata surfaced to the player overlay. Populated from
-    /// `KyroWatchDetail` + `FileVersion` once `PlaybackSessionBridge.startSession`
+    /// `KyroWatchDetail` + `KyroFileVersion` once `PlaybackSessionBridge.startSession`
     /// resolves. Empty until then; the overlay hides the corresponding rows.
     var metadata: PlayerMetadata = .empty
 
@@ -1194,7 +1194,7 @@ class PlayerViewModel {
     private var deferredAutoSubtitlePick: SubtitleAutoSelection?
     private var resolvedServerUrl: String = ""
     private var currentWatchDetail: KyroWatchDetail?
-    private var currentSelectedVersion: FileVersion?
+    private var currentSelectedVersion: KyroFileVersion?
     private var activePreparedProtocolV3: PreparedPlaybackV3?
     private var activePlaybackSessionId: String?
     var watchPartyAdapter: WatchPartyPlaybackAdapter?
@@ -1335,7 +1335,7 @@ class PlayerViewModel {
         /// candidate's recovery intent before it loads.
         func adoptingProtocolV3Intent(
             plan: PlaybackV3Plan,
-            selectedVersion: FileVersion,
+            selectedVersion: KyroFileVersion,
             keepsExplicitOff: Bool = false,
             viewerQualityId: String? = nil
         ) -> LoadRequest {
@@ -4000,14 +4000,14 @@ class PlayerViewModel {
 
     /// During a shuffle, the part of a multi-part item that plays after the
     /// one on screen.
-    private var nextShufflePart: FileVersion? {
+    private var nextShufflePart: KyroFileVersion? {
         guard shuffleState != nil,
               let current = currentSelectedVersion,
               let versions = currentWatchDetail?.versions else { return nil }
         return PlayerMultipartPolicy.nextPart(after: current, in: versions)
     }
 
-    private func playShufflePart(_ part: FileVersion) {
+    private func playShufflePart(_ part: KyroFileVersion) {
         guard let contentId = lastLoadRequest?.contentId else { return }
         var request = LoadRequest(
             contentId: contentId,
@@ -4769,7 +4769,7 @@ class PlayerViewModel {
         return max(0, playerTime + offset)
     }
 
-    private func chapterInfoList(from version: FileVersion) -> [PlayerChapterInfo] {
+    private func chapterInfoList(from version: KyroFileVersion) -> [PlayerChapterInfo] {
         (version.chapters ?? [])
             .filter { chapter in
                 chapter.startSeconds.isFinite && chapter.startSeconds >= 0
@@ -7270,7 +7270,7 @@ class PlayerViewModel {
         scheduleHideControls()
     }
 
-    private func applyMarkerRanges(intro: TimeRange?, credits: TimeRange?, recap: TimeRange?) {
+    private func applyMarkerRanges(intro: KyroTimeRange?, credits: KyroTimeRange?, recap: KyroTimeRange?) {
         introRange = validTimeRange(intro)
         creditsRange = validTimeRange(credits)
         recapRange = validTimeRange(recap)
@@ -7291,9 +7291,9 @@ class PlayerViewModel {
 
     /// The marker ranges a replan replaced when it switched files.
     struct ReplacedMarkerRanges: Equatable {
-        let intro: TimeRange?
-        let credits: TimeRange?
-        let recap: TimeRange?
+        let intro: KyroTimeRange?
+        let credits: KyroTimeRange?
+        let recap: KyroTimeRange?
     }
 
     /// Adopts the file version a replan selected. A replan can switch to
@@ -7302,7 +7302,7 @@ class PlayerViewModel {
     /// may be newer than the replan's snapshot. Returns the ranges it
     /// replaced, for a rollback to put back, or nil when it kept them.
     @discardableResult
-    func adoptReplannedVersion(_ version: FileVersion) -> ReplacedMarkerRanges? {
+    func adoptReplannedVersion(_ version: KyroFileVersion) -> ReplacedMarkerRanges? {
         let fileChanged = version.fileId != currentSelectedVersion?.fileId
         currentSelectedVersion = version
         guard fileChanged else { return nil }
@@ -7312,7 +7312,7 @@ class PlayerViewModel {
     }
 
     /// Test seam: the playback identity a marker reconcile is fenced on.
-    func bindMarkerReconciliationForTesting(sessionId: String, detail: KyroWatchDetail, version: FileVersion) {
+    func bindMarkerReconciliationForTesting(sessionId: String, detail: KyroWatchDetail, version: KyroFileVersion) {
         activePlaybackSessionId = sessionId
         currentWatchDetail = detail
         currentSelectedVersion = version
@@ -7365,7 +7365,7 @@ class PlayerViewModel {
         }
     }
 
-    private func validTimeRange(_ range: TimeRange?) -> TimeRange? {
+    private func validTimeRange(_ range: KyroTimeRange?) -> KyroTimeRange? {
         guard let range,
               range.start.isFinite,
               range.end.isFinite,
@@ -7522,7 +7522,7 @@ class PlayerViewModel {
     /// Deliberately not keyed on the playback session: a protocol-v3 replan
     /// can replace the session id mid-playback, and the intro must stay
     /// decided across it.
-    private func currentIntroSkipKey(for range: TimeRange) -> String? {
+    private func currentIntroSkipKey(for range: KyroTimeRange) -> String? {
         guard let contentId = currentWatchDetail?.contentId,
               let fileId = currentSelectedVersion?.fileId else {
             return nil
@@ -7530,7 +7530,7 @@ class PlayerViewModel {
         return "\(contentId):\(fileId):\(range.start):\(range.end)"
     }
 
-    private func currentCreditsSkipKey(for range: TimeRange) -> String? {
+    private func currentCreditsSkipKey(for range: KyroTimeRange) -> String? {
         guard let sessionId = activePlaybackSessionId,
               let fileId = currentSelectedVersion?.fileId else {
             return nil
@@ -7541,7 +7541,7 @@ class PlayerViewModel {
     /// Names the marker, not the session, like the intro key: a protocol-v3
     /// replan or a reload can replace the session id mid-playback, and a
     /// recap already skipped must stay skipped across it.
-    private func currentRecapSkipKey(for range: TimeRange) -> String? {
+    private func currentRecapSkipKey(for range: KyroTimeRange) -> String? {
         guard activePlaybackSessionId != nil,
               let contentId = currentWatchDetail?.contentId,
               let fileId = currentSelectedVersion?.fileId else {

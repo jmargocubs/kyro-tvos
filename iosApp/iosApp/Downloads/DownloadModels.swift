@@ -233,7 +233,7 @@ struct DownloadCaps: Encodable, Sendable {
 
 /// The offline playback bundle for one download. Stable and
 /// presigned-URL-free — persisted on disk and read offline indefinitely.
-/// Reuses `TimeRange` and `VersionChapter` from the online model layer so
+/// Reuses `KyroTimeRange` and `KyroVersionChapter` from the online model layer so
 /// the player's chapters / skip-intro logic works unchanged.
 ///
 /// One type serves the wire and the stored `manifest.json`: the API decoder
@@ -281,11 +281,11 @@ struct OfflineManifest: Codable, Hashable, Sendable {
     let selectedAudioTrackIndex: Int?
     let audioTracks: [OfflineAudioTrack]?
 
-    let chapters: [VersionChapter]?
-    let intro: TimeRange?
-    let credits: TimeRange?
-    let recap: TimeRange?
-    let preview: TimeRange?
+    let chapters: [KyroVersionChapter]?
+    let intro: KyroTimeRange?
+    let credits: KyroTimeRange?
+    let recap: KyroTimeRange?
+    let preview: KyroTimeRange?
 
     let subtitles: [OfflineSubtitle]?
     let stableIdentity: StableIdentity?
@@ -387,11 +387,11 @@ struct OfflineManifest: Codable, Hashable, Sendable {
         durationSeconds = try keyed.decodeIfPresent(Double.self, forKey: .durationSeconds)
         selectedAudioTrackIndex = try keyed.decodeIfPresent(Int.self, forKey: .selectedAudioTrackIndex)
         audioTracks = try keyed.decodeIfPresent([OfflineAudioTrack].self, forKey: .audioTracks)
-        chapters = try keyed.decodeIfPresent([VersionChapter].self, forKey: .chapters)
-        intro = try keyed.decodeIfPresent(TimeRange.self, forKey: .intro)
-        credits = try keyed.decodeIfPresent(TimeRange.self, forKey: .credits)
-        recap = try keyed.decodeIfPresent(TimeRange.self, forKey: .recap)
-        preview = try keyed.decodeIfPresent(TimeRange.self, forKey: .preview)
+        chapters = try keyed.decodeIfPresent([KyroVersionChapter].self, forKey: .chapters)
+        intro = try keyed.decodeIfPresent(KyroTimeRange.self, forKey: .intro)
+        credits = try keyed.decodeIfPresent(KyroTimeRange.self, forKey: .credits)
+        recap = try keyed.decodeIfPresent(KyroTimeRange.self, forKey: .recap)
+        preview = try keyed.decodeIfPresent(KyroTimeRange.self, forKey: .preview)
         subtitles = try keyed.decodeIfPresent([OfflineSubtitle].self, forKey: .subtitles)
         stableIdentity = try keyed.decodeIfPresent(StableIdentity.self, forKey: .stableIdentity)
         integrity = try keyed.decodeIfPresent(OfflineIntegrity.self, forKey: .integrity)

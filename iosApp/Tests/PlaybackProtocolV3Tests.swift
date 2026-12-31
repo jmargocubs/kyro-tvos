@@ -3215,12 +3215,12 @@ final class PlaybackProtocolV3Tests: XCTestCase {
         container: String,
         videoCodec: String,
         audioCodec: String,
-        audioTracks: [AudioTrack]? = nil,
-        subtitleTracks: [SubtitleTrack]? = nil,
+        audioTracks: [KyroAudioTrack]? = nil,
+        subtitleTracks: [KyroSubtitleTrack]? = nil,
         effectiveAudioTrackIndex: Int? = nil,
         effectiveAudioLanguage: String? = nil
-    ) -> FileVersion {
-        FileVersion(
+    ) -> KyroFileVersion {
+        KyroFileVersion(
             fileId: 42,
             fileName: "fixture.\(container)",
             resolution: "1920x1080",
@@ -3245,8 +3245,8 @@ final class PlaybackProtocolV3Tests: XCTestCase {
         codec: String,
         isDefault: Bool,
         language: String = "en"
-    ) -> AudioTrack {
-        AudioTrack(
+    ) -> KyroAudioTrack {
+        KyroAudioTrack(
             index: index,
             codec: codec,
             channels: 6,
@@ -3269,8 +3269,8 @@ final class PlaybackProtocolV3Tests: XCTestCase {
         isDefault: Bool = false,
         hearingImpaired: Bool = false,
         language: String = "en"
-    ) -> SubtitleTrack {
-        SubtitleTrack(
+    ) -> KyroSubtitleTrack {
+        KyroSubtitleTrack(
             index: index,
             codec: codec,
             language: language,

@@ -15,7 +15,7 @@ enum SubtitleTrackCandidates {
     /// `ordinal` is the position in the returned combined order, not the
     /// catalog offset the track came from.
     static func indexedPlayerTracks(
-        from tracks: [SubtitleTrack]
+        from tracks: [KyroSubtitleTrack]
     ) -> [(ordinal: Int, track: PlayerTrack)] {
         var externalOrdinal = 0
         let combinedOrder = tracks.filter { $0.external == true }
@@ -58,7 +58,7 @@ enum SubtitleTrackCandidates {
         }
     }
 
-    static func playerTracks(from tracks: [SubtitleTrack]) -> [PlayerTrack] {
+    static func playerTracks(from tracks: [KyroSubtitleTrack]) -> [PlayerTrack] {
         indexedPlayerTracks(from: tracks).map(\.track)
     }
 }

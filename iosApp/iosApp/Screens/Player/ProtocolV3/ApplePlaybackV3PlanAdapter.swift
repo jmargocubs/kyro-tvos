@@ -147,7 +147,7 @@ enum ApplePlaybackV3PlanAdapter {
     static func playbackSession(
         plan: PlaybackV3Plan,
         sessionId: String,
-        selectedVersion: FileVersion,
+        selectedVersion: KyroFileVersion,
         serverFeatures: [String]
     ) -> PlaybackSessionResponse {
         var subtitleUrls = plan.subtitle.inventory.compactMap { item -> SubtitleUrl? in
@@ -243,7 +243,7 @@ enum ApplePlaybackV3PlanAdapter {
     /// index; the combined ordinal alone cannot stand in for it.
     static func subtitlePickerTracks(
         plan: PlaybackV3Plan,
-        version: FileVersion? = nil,
+        version: KyroFileVersion? = nil,
         localSelection: ProtocolV3SubtitleSelection? = nil
     ) -> [PlayerTrack] {
         // A selected row and a rendered row are different questions: `off`
@@ -315,7 +315,7 @@ enum ApplePlaybackV3PlanAdapter {
     static func audioPickerTracks(
         aetherTracks: [PlayerTrack],
         plan: PlaybackV3Plan?,
-        version: FileVersion?
+        version: KyroFileVersion?
     ) -> [PlayerTrack] {
         let serverOwned = serverOwnsAudioTracks(plan)
         guard serverOwned || aetherTracks.isEmpty,
@@ -357,7 +357,7 @@ enum ApplePlaybackV3PlanAdapter {
     /// `inventory:` overload everywhere a plan is in hand.
     static func serverCombinedSubtitleIndex(
         ffmpegStreamIndex: Int,
-        in version: FileVersion
+        in version: KyroFileVersion
     ) -> Int? {
         guard let embeddedOrdinal = embeddedSubtitleOrdinal(
             ffmpegStreamIndex: ffmpegStreamIndex,
@@ -379,7 +379,7 @@ enum ApplePlaybackV3PlanAdapter {
     /// plan has published one yet, so the counted derivation stands in.
     static func serverCombinedSubtitleIndex(
         ffmpegStreamIndex: Int,
-        in version: FileVersion,
+        in version: KyroFileVersion,
         inventory: [PlaybackV3SubtitleInventoryItem]
     ) -> Int? {
         guard !inventory.isEmpty else {
@@ -398,14 +398,14 @@ enum ApplePlaybackV3PlanAdapter {
 
     static func serverCombinedSubtitleIndex(
         for playerTrack: PlayerTrack,
-        in version: FileVersion
+        in version: KyroFileVersion
     ) -> Int? {
         serverCombinedSubtitleIndex(for: playerTrack, in: version, inventory: [])
     }
 
     static func serverCombinedSubtitleIndex(
         for playerTrack: PlayerTrack,
-        in version: FileVersion,
+        in version: KyroFileVersion,
         inventory: [PlaybackV3SubtitleInventoryItem]
     ) -> Int? {
         if SubtitleTrackIdSpace.isSidecar(playerTrack.trackId) || playerTrack.isExternal {
@@ -427,7 +427,7 @@ enum ApplePlaybackV3PlanAdapter {
     /// is only sound before a plan publishes an inventory.
     static func ffmpegSubtitleStreamIndex(
         serverCombinedIndex: Int,
-        in version: FileVersion
+        in version: KyroFileVersion
     ) -> Int? {
         guard serverCombinedIndex >= 0 else { return nil }
         let tracks = version.subtitleTracks ?? []
@@ -440,7 +440,7 @@ enum ApplePlaybackV3PlanAdapter {
 
     static func ffmpegSubtitleStreamIndex(
         serverCombinedIndex: Int,
-        in version: FileVersion,
+        in version: KyroFileVersion,
         inventory: [PlaybackV3SubtitleInventoryItem]
     ) -> Int? {
         guard !inventory.isEmpty else {
@@ -463,7 +463,7 @@ enum ApplePlaybackV3PlanAdapter {
     /// tracks, in container stream order.
     private static func embeddedSubtitleOrdinal(
         ffmpegStreamIndex: Int,
-        in version: FileVersion
+        in version: KyroFileVersion
     ) -> Int? {
         guard ffmpegStreamIndex >= 0 else { return nil }
         let embedded = (version.subtitleTracks ?? []).filter { $0.external != true }
@@ -472,8 +472,8 @@ enum ApplePlaybackV3PlanAdapter {
 
     private static func subtitleTrack(
         atServerCombinedIndex index: Int,
-        in version: FileVersion
-    ) -> SubtitleTrack? {
+        in version: KyroFileVersion
+    ) -> KyroSubtitleTrack? {
         guard index >= 0 else { return nil }
         let tracks = version.subtitleTracks ?? []
         let external = tracks.filter { $0.external == true }

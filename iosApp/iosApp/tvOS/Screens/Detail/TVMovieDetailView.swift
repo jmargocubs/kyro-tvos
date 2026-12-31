@@ -307,11 +307,11 @@ struct TVMovieDetailView: View {
 
     // MARK: - Version data
 
-    private var availableVersions: [FileVersion] {
+    private var availableVersions: [KyroFileVersion] {
         detail.versions ?? []
     }
 
-    private var currentVersion: FileVersion? {
+    private var currentVersion: KyroFileVersion? {
         DetailVersionSelection.displayVersion(
             versions: availableVersions,
             selectedFileId: selectedVersionFileId,

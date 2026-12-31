@@ -109,8 +109,8 @@ final class PlayerShuffleStateTests: XCTestCase {
 
     // MARK: Multi-part items
 
-    private func part(_ fileId: Int, _ index: Int?, group: String? = "Delta Split", resolution: String = "1080p") -> FileVersion {
-        FileVersion(fileId: fileId, fileName: nil, resolution: resolution, codecVideo: nil, codecAudio: nil, hdr: nil,
+    private func part(_ fileId: Int, _ index: Int?, group: String? = "Delta Split", resolution: String = "1080p") -> KyroFileVersion {
+        KyroFileVersion(fileId: fileId, fileName: nil, resolution: resolution, codecVideo: nil, codecAudio: nil, hdr: nil,
                     container: nil, fileSize: nil, duration: nil, bitrate: nil, videoTracks: nil, audioTracks: nil,
                     subtitleTracks: nil, chapters: nil, presentationKind: index == nil ? nil : "multipart_movie",
                     presentationGroupKey: group, presentationPartIndex: index, presentationPartTotal: index == nil ? nil : 2)

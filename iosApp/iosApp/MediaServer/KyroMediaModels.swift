@@ -238,8 +238,8 @@ struct KyroMediaItem: Identifiable, Hashable, Sendable, Codable {
 }
 
 /// Series season row for detail rails / download pickers.
-/// Nested `SeasonUserData` remains a transitional Silo DTO (like `FileVersion`
-/// on `KyroItemDetail`); ownership of the stored season model is Kyro's.
+/// Nested `SeasonUserData` remains a transitional Silo DTO; ownership of the
+/// stored season model is Kyro's.
 struct KyroSeasonSummary: Identifiable, Hashable, Sendable, Codable {
     var id: KyroItemID
     var seriesID: KyroItemID?
@@ -433,8 +433,8 @@ extension Array where Element == KyroEpisode {
 }
 
 /// Full catalog detail for a title page (movie / series / audiobook / …).
-/// Nested Silo DTOs (`FileVersion`, cast/crew, `AudiobookDetail`, …) remain
-/// transitional; ownership of the stored page model is Kyro's.
+/// File / track nests are Kyro-owned (`KyroFileVersion`, …). Cast/crew,
+/// `AudiobookDetail`, and related nests remain transitional Silo DTOs.
 struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
     var id: KyroItemID
     var kind: KyroMediaKind
@@ -494,11 +494,11 @@ struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
     var airDate: String?
     var isSpecials: Bool?
     var userData: LeafItemUserData?
-    var versions: [FileVersion]?
-    var playbackVariants: [PlaybackVariant]?
+    var versions: [KyroFileVersion]?
+    var playbackVariants: [KyroPlaybackVariant]?
     var subtitles: [SubtitleInfoBasic]?
-    var intro: TimeRange?
-    var credits: TimeRange?
+    var intro: KyroTimeRange?
+    var credits: KyroTimeRange?
     var effectiveSubtitleLanguage: String?
     var hasWatchDetailSubtitlePolicy: Bool?
     var effectiveSubtitleMode: String?
@@ -579,11 +579,11 @@ struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
         airDate: String? = nil,
         isSpecials: Bool? = nil,
         userData: LeafItemUserData? = nil,
-        versions: [FileVersion]? = nil,
-        playbackVariants: [PlaybackVariant]? = nil,
+        versions: [KyroFileVersion]? = nil,
+        playbackVariants: [KyroPlaybackVariant]? = nil,
         subtitles: [SubtitleInfoBasic]? = nil,
-        intro: TimeRange? = nil,
-        credits: TimeRange? = nil,
+        intro: KyroTimeRange? = nil,
+        credits: KyroTimeRange? = nil,
         effectiveSubtitleLanguage: String? = nil,
         hasWatchDetailSubtitlePolicy: Bool? = nil,
         effectiveSubtitleMode: String? = nil,
@@ -748,19 +748,20 @@ struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
     }
 }
 
-/// Watch / playback-prep document. Nested `FileVersion` / subtitle DTOs remain
-/// transitional Silo types; ownership of the stored watch model is Kyro's.
+/// Watch / playback-prep document. Versions / markers are Kyro-owned
+/// (`KyroFileVersion`, `KyroTimeRange`). `SubtitleInfoBasic` / user-data nests
+/// remain transitional until rewritten.
 struct KyroWatchDetail: Hashable, Sendable, Codable {
     var itemID: KyroItemID
     var mediaTypeKey: String
     var title: String
     var year: Int?
     var overview: String?
-    var versions: [FileVersion]
+    var versions: [KyroFileVersion]
     var subtitles: [SubtitleInfoBasic]?
-    var intro: TimeRange?
-    var credits: TimeRange?
-    var recap: TimeRange?
+    var intro: KyroTimeRange?
+    var credits: KyroTimeRange?
+    var recap: KyroTimeRange?
     var userData: LeafItemUserData?
     var seriesID: KyroItemID?
     var seriesTitle: String?
@@ -789,11 +790,11 @@ struct KyroWatchDetail: Hashable, Sendable, Codable {
         title: String,
         year: Int? = nil,
         overview: String? = nil,
-        versions: [FileVersion] = [],
+        versions: [KyroFileVersion] = [],
         subtitles: [SubtitleInfoBasic]? = nil,
-        intro: TimeRange? = nil,
-        credits: TimeRange? = nil,
-        recap: TimeRange? = nil,
+        intro: KyroTimeRange? = nil,
+        credits: KyroTimeRange? = nil,
+        recap: KyroTimeRange? = nil,
         userData: LeafItemUserData? = nil,
         seriesID: KyroItemID? = nil,
         seriesTitle: String? = nil,

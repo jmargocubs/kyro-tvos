@@ -48,7 +48,7 @@ enum PhoneHeroMetadata {
 
     // MARK: - Facts row
 
-    static func movieFactsLine(from detail: KyroItemDetail, version selectedVersion: FileVersion? = nil) -> [PhoneHeroFactToken] {
+    static func movieFactsLine(from detail: KyroItemDetail, version selectedVersion: KyroFileVersion? = nil) -> [PhoneHeroFactToken] {
         var tokens: [PhoneHeroFactToken] = []
         if detail.type == "episode",
            let airDate = DetailDateFormatting.abbreviatedDate(detail.airDate) {
@@ -158,7 +158,7 @@ enum PhoneHeroMetadata {
         }
     }
 
-    private static func qualityTokens(from detail: KyroItemDetail, version selectedVersion: FileVersion? = nil) -> [PhoneHeroFactToken] {
+    private static func qualityTokens(from detail: KyroItemDetail, version selectedVersion: KyroFileVersion? = nil) -> [PhoneHeroFactToken] {
         guard let version = selectedVersion ?? preferredVersion(from: detail) else { return [] }
         var tokens: [PhoneHeroFactToken] = []
         if let res = resolutionLabel(version.resolution) { tokens.append(.chip(res)) }
@@ -170,7 +170,7 @@ enum PhoneHeroMetadata {
         return tokens
     }
 
-    private static func preferredVersion(from detail: KyroItemDetail) -> FileVersion? {
+    private static func preferredVersion(from detail: KyroItemDetail) -> KyroFileVersion? {
         guard let versions = detail.versions, !versions.isEmpty else { return nil }
         if let lastId = detail.userData?.lastFileId,
            let lastVersion = versions.first(where: { $0.fileId == lastId }) {
@@ -188,7 +188,7 @@ enum PhoneHeroMetadata {
         return nil
     }
 
-    private static func dolbyVisionLabel(version: FileVersion) -> String? {
+    private static func dolbyVisionLabel(version: KyroFileVersion) -> String? {
         let videoTracks = version.videoTracks ?? []
         if videoTracks.contains(where: { ($0.dolbyVision ?? "").isEmpty == false }) {
             return "DOLBY VISION"
@@ -196,7 +196,7 @@ enum PhoneHeroMetadata {
         return nil
     }
 
-    private static func primaryAudioLabel(version: FileVersion) -> String? {
+    private static func primaryAudioLabel(version: KyroFileVersion) -> String? {
         let tracks = version.audioTracks ?? []
         let defaultTrack = tracks.first(where: { $0.isDefault == true }) ?? tracks.first
         guard let track = defaultTrack else { return nil }
@@ -217,7 +217,7 @@ enum PhoneHeroMetadata {
         return nil
     }
 
-    private static func hasSubtitles(version: FileVersion) -> Bool {
+    private static func hasSubtitles(version: KyroFileVersion) -> Bool {
         !(version.subtitleTracks ?? []).isEmpty
     }
 }

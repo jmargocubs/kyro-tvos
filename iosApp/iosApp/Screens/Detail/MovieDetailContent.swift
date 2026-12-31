@@ -214,7 +214,7 @@ struct MovieDetailContent<BelowOverview: View>: View {
         .animation(.easeInOut(duration: 0.18), value: trailerStatusMessage)
     }
 
-    private func playbackSelectors(for version: FileVersion) -> some View {
+    private func playbackSelectors(for version: KyroFileVersion) -> some View {
         PhonePlaybackSelectorRow(
             versions: availableVersions,
             currentVersion: version,
@@ -358,11 +358,11 @@ struct MovieDetailContent<BelowOverview: View>: View {
 
     // MARK: - Versions
 
-    private var availableVersions: [FileVersion] {
+    private var availableVersions: [KyroFileVersion] {
         detail.versions ?? []
     }
 
-    private var effectiveVersion: FileVersion? {
+    private var effectiveVersion: KyroFileVersion? {
         DetailVersionSelection.displayVersion(
             versions: availableVersions,
             selectedFileId: selectedVersionFileId,

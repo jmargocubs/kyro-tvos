@@ -16,28 +16,10 @@ func catalogLegacyInt(_ value: Int64) throws -> Int {
     return number
 }
 
-extension PlaybackVariant {
-    init(catalog value: APIv2CatalogRead.PlaybackVariant) throws {
-        self.variantId = value.variantId
-        self.editionRaw = value.editionRaw
-        self.editionKey = value.editionKey
-        self.presentationKind = value.presentationKind
-        self.presentationGroupKey = value.presentationGroupKey
-        self.partCount = try catalogLegacyInt(value.partCount)
-        self.totalDuration = value.totalDuration.map(Double.init)
-        self.defaultFileId = try value.defaultFileId.map { try catalogLegacyID($0) }
-        self.parts = try value.parts.map { try PlaybackVariantPart(catalog: $0) }
-    }
-}
+// File / track / marker / playback-variant OpenAPI → Kyro mapping lives in
+// `SiloAdapter/SiloDomainMapping.swift` (deleted from this projection file).
 
-extension PlaybackVariantPart {
-    init(catalog value: APIv2CatalogRead.PlaybackVariantPart) throws {
-        self.partIndex = try catalogLegacyInt(value.partIndex)
-        self.defaultFileId = try value.defaultFileId.map { try catalogLegacyID($0) }
-        self.totalDuration = value.totalDuration.map(Double.init)
-        self.versions = try value.versions.map { try FileVersion(catalog: $0) }
-    }
-}
+
 
 extension Person {
     init(catalog value: APIv2CatalogRead.Person) throws {
@@ -93,74 +75,8 @@ extension LeafItemUserData {
     }
 }
 
-extension FileVersion {
-    init(catalog value: APIv2CatalogRead.FileVersion) throws {
-        self.fileId = try catalogLegacyID(value.fileId)
-        self.fileName = value.fileName
-        self.resolution = value.resolution
-        self.codecVideo = value.codecVideo
-        self.codecAudio = value.codecAudio
-        self.hdr = value.hdr
-        self.container = value.container
-        self.fileSize = value.fileSize
-        self.duration = Double(value.duration)
-        self.bitrate = try catalogLegacyInt(value.bitrate)
-        self.videoTracks = try value.videoTracks.map { try $0.map { try VideoTrack(catalog: $0) } }
-        self.audioTracks = try value.audioTracks.map { try $0.map { try AudioTrack(catalog: $0) } }
-        self.subtitleTracks = try value.subtitleTracks.map { try $0.map { try SubtitleTrack(catalog: $0) } }
-        self.chapters = try value.chapters.map { try $0.map { try VersionChapter(catalog: $0) } }
-        self.intro = value.intro.map { TimeRange(catalog: $0) }
-        self.credits = value.credits.map { TimeRange(catalog: $0) }
-        self.recap = value.recap.map { TimeRange(catalog: $0) }
-        self.presentationKind = value.presentationKind
-        self.presentationGroupKey = value.presentationGroupKey
-        self.presentationPartIndex = try value.presentationPartIndex.map { try catalogLegacyInt($0) }
-        self.presentationPartTotal = try value.presentationPartTotal.map { try catalogLegacyInt($0) }
-        self.editionRaw = value.editionRaw
-        self.editionKey = value.editionKey
-        self.effectiveAudioTrackIndex = try value.effectiveAudioTrackIndex.map { try catalogLegacyInt($0) }
-        self.effectiveAudioLanguage = value.effectiveAudioLanguage
-        self.trickplayAvailable = nil
-    }
-}
 
-extension FileVersion {
-    init(watch value: APIv2CatalogRead.WatchFileVersion) throws {
-        self.fileId = try catalogLegacyID(value.fileId)
-        self.fileName = value.fileName
-        self.resolution = value.resolution
-        self.codecVideo = value.codecVideo
-        self.codecAudio = value.codecAudio
-        self.hdr = value.hdr
-        self.container = value.container
-        self.fileSize = value.fileSize
-        self.duration = Double(value.duration)
-        self.bitrate = try catalogLegacyInt(value.bitrate)
-        self.videoTracks = try value.videoTracks.map { try $0.map { try VideoTrack(catalog: $0) } }
-        self.audioTracks = try value.audioTracks.map { try $0.map { try AudioTrack(catalog: $0) } }
-        self.subtitleTracks = try value.subtitleTracks.map { try $0.map { try SubtitleTrack(catalog: $0) } }
-        self.chapters = try value.chapters.map { try $0.map { try VersionChapter(catalog: $0) } }
-        self.intro = value.intro.map { TimeRange(watch: $0) }
-        self.credits = value.credits.map { TimeRange(watch: $0) }
-        self.recap = value.recap.map { TimeRange(watch: $0) }
-        self.presentationKind = value.presentationKind
-        self.presentationGroupKey = value.presentationGroupKey
-        self.presentationPartIndex = try value.presentationPartIndex.map { try catalogLegacyInt($0) }
-        self.presentationPartTotal = try value.presentationPartTotal.map { try catalogLegacyInt($0) }
-        self.editionRaw = value.editionRaw
-        self.editionKey = value.editionKey
-        self.effectiveAudioTrackIndex = try value.effectiveAudioTrackIndex.map { try catalogLegacyInt($0) }
-        self.effectiveAudioLanguage = value.effectiveAudioLanguage
-        self.trickplayAvailable = value.trickplayAvailable
-    }
-}
 
-extension TimeRange {
-    init(watch value: APIv2CatalogRead.WatchMarker) {
-        start = value.startSeconds
-        end = value.endSeconds
-    }
-}
 
 extension SubtitleInfoBasic {
     init(catalog value: APIv2CatalogRead.SubtitleInfo) {
@@ -172,12 +88,6 @@ extension SubtitleInfoBasic {
     }
 }
 
-extension TimeRange {
-    init(catalog value: APIv2CatalogRead.Marker) {
-        self.start = value.start
-        self.end = value.end
-    }
-}
 
 extension SubtitleTrackSignature {
     init(catalog value: APIv2CatalogRead.WatchSubtitleSignature) {
@@ -262,69 +172,9 @@ extension EpisodeFile {
     }
 }
 
-extension VideoTrack {
-    init(catalog value: APIv2CatalogRead.VideoTrack) throws {
-        self.index = nil
-        self.codec = value.codec
-        self.width = try value.width.map { try catalogLegacyInt($0) }
-        self.height = try value.height.map { try catalogLegacyInt($0) }
-        self.frameRate = value.frameRate
-        self.bitrate = try value.bitrate.map { try catalogLegacyInt($0) }
-        self.profile = value.profile
-        self.level = try value.level.map { try catalogLegacyInt($0) }
-        self.bitDepth = try value.bitDepth.map { try catalogLegacyInt($0) }
-        self.colorRange = value.colorRange
-        self.colorSpace = value.colorSpace
-        self.colorPrimaries = value.colorPrimaries
-        self.colorTransfer = value.colorTransfer
-        self.videoRange = value.videoRange
-        self.dolbyVision = value.dolbyVision
-        self.title = value.title
-        self.language = nil
-    }
-}
 
-extension AudioTrack {
-    init(catalog value: APIv2CatalogRead.AudioTrack) throws {
-        self.index = nil
-        self.codec = value.codec
-        self.channels = try value.channels.map { try catalogLegacyInt($0) }
-        self.channelLayout = value.layout
-        self.bitrate = try value.bitrate.map { try catalogLegacyInt($0) }
-        self.sampleRate = try value.sampleRate.map { try catalogLegacyInt($0) }
-        self.language = value.language
-        self.title = value.title
-        self.embeddedTitle = value.embeddedTitle
-        self.isDefault = value.`default`
-    }
-}
 
-extension SubtitleTrack {
-    init(catalog value: APIv2CatalogRead.VersionSubtitleTrack) throws {
-        self.index = try value.index.map { try catalogLegacyInt($0) }
-        self.codec = value.codec
-        self.language = value.language
-        self.title = value.title
-        self.embeddedTitle = value.embeddedTitle
-        self.forced = value.forced
-        self.hearingImpaired = value.hearingImpaired
-        self.isDefault = value.`default`
-        self.external = value.external
-        self.externalPath = value.fileName
-    }
-}
 
-extension VersionChapter {
-    init(catalog value: APIv2CatalogRead.VersionChapter) throws {
-        self.index = try catalogLegacyInt(value.index)
-        self.title = value.title
-        self.startSeconds = value.startSeconds
-        self.endSeconds = value.endSeconds
-        self.source = value.source
-        self.thumbnailUrl = value.thumbnailUrl
-        self.thumbnailThumbhash = value.thumbnailThumbhash
-    }
-}
 
 extension AudiobookPerson {
     init(catalog value: APIv2CatalogRead.AudiobookPerson) {

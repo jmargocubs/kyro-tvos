@@ -17,7 +17,7 @@ struct DownloadActionButton: View {
     private let year: Int?
     private let posterThumbhash: String?
     /// Full version metadata for the options sheet and the large-file guard.
-    private let versions: [FileVersion]
+    private let versions: [KyroFileVersion]
     private let selectedVersionFileId: Int?
     private let lastVersionFileId: Int?
     /// Owned by the detail screen so its overflow menu can open the same
@@ -38,7 +38,7 @@ struct DownloadActionButton: View {
     /// Detail action-row button, driven by the screen's `KyroItemDetail`.
     init(
         detail: KyroItemDetail,
-        versions: [FileVersion],
+        versions: [KyroFileVersion],
         selectedVersionFileId: Int?,
         showOptions: Binding<Bool>
     ) {

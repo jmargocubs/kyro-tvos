@@ -35,7 +35,7 @@ final class AetherPlaybackBoundaryTests: XCTestCase {
 
     func testUnavailableExplicitAudioInventoryDoesNotResurrectProfileLanguage() {
         for tracks in [
-            [AudioTrack](),
+            [KyroAudioTrack](),
             [makeAudioTrack(language: "pt", isDefault: true)],
         ] {
             let languages = AetherInitialAudioPreference.languages(
@@ -84,8 +84,8 @@ final class AetherPlaybackBoundaryTests: XCTestCase {
         ))
     }
 
-    private func makeAudioTrack(language: String?, isDefault: Bool) -> AudioTrack {
-        AudioTrack(
+    private func makeAudioTrack(language: String?, isDefault: Bool) -> KyroAudioTrack {
+        KyroAudioTrack(
             index: nil,
             codec: "eac3",
             channels: 6,

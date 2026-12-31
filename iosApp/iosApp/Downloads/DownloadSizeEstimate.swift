@@ -20,7 +20,7 @@ struct DownloadSizeEstimate {
 
     /// `nil` when the catalog reports no usable sizes — there is nothing
     /// truthful to disclose or guard against.
-    static func estimate(versions: [FileVersion], fileId: Int?) -> DownloadSizeEstimate? {
+    static func estimate(versions: [KyroFileVersion], fileId: Int?) -> DownloadSizeEstimate? {
         if let fileId {
             guard let size = versions.first(where: { $0.fileId == fileId })?.fileSize,
                   size > 0 else { return nil }

@@ -420,12 +420,11 @@ enum SiloDomainMapping {
         )
     }
 
-    /// OpenAPI `WatchDetail` → clean-room `KyroWatchDetail`. Nested
-    /// `FileVersion` / subtitle DTOs still project through
-    /// `APIv2CatalogReadProjection` helpers; the app-tree wire `WatchDetail`
-    /// document is gone.
+    /// OpenAPI `WatchDetail` → clean-room `KyroWatchDetail`. File / track /
+    /// marker nests map here; cast/crew / user-data / subtitle-info DTOs still
+    /// use transitional projection helpers until those nests are rewritten.
     static func watchDetail(from value: APIv2CatalogRead.WatchDetail) throws -> KyroWatchDetail {
-        let versions = try value.versions.map { try FileVersion(watch: $0) }
+        let versions = try value.versions.map { try fileVersion(from: $0) }
         return KyroWatchDetail(
             itemID: KyroItemID(rawValue: value.contentId),
             mediaTypeKey: value.type,
@@ -434,9 +433,9 @@ enum SiloDomainMapping {
             overview: value.overview,
             versions: versions,
             subtitles: value.subtitles.map { SubtitleInfoBasic(catalog: $0) },
-            intro: value.intro.map { TimeRange(watch: $0) },
-            credits: value.credits.map { TimeRange(watch: $0) },
-            recap: value.recap.map { TimeRange(watch: $0) },
+            intro: value.intro.map { timeRange(from: $0) },
+            credits: value.credits.map { timeRange(from: $0) },
+            recap: value.recap.map { timeRange(from: $0) },
             userData: try value.userData.map { try LeafItemUserData(catalog: $0) },
             seriesID: value.seriesId.map(KyroItemID.init(rawValue:)),
             seriesTitle: value.seriesTitle,
@@ -452,10 +451,9 @@ enum SiloDomainMapping {
         )
     }
 
-    /// OpenAPI `CatalogItemDetail` → clean-room `KyroItemDetail`. Nested Silo
-    /// DTOs (`FileVersion`, cast/crew, …) still project through
-    /// `APIv2CatalogReadProjection` helpers; the app-tree wire `ItemDetail`
-    /// document is gone.
+    /// OpenAPI `CatalogItemDetail` → clean-room `KyroItemDetail`. File / track /
+    /// marker / playback-variant nests map here; cast/crew / user-data /
+    /// audiobook / overlay still use transitional projection helpers.
     static func itemDetail(from value: APIv2CatalogRead.CatalogItemDetail) throws -> KyroItemDetail {
         let state = value.userState
         return KyroItemDetail(
@@ -510,13 +508,13 @@ enum SiloDomainMapping {
             airDate: value.airDate,
             isSpecials: value.isSpecials,
             userData: try value.userData.map { try LeafItemUserData(catalog: $0) },
-            versions: try value.versions.map { try FileVersion(catalog: $0) },
+            versions: try value.versions.map { try fileVersion(from: $0) },
             playbackVariants: try value.playbackVariants.map { variants in
-                try variants.map { try PlaybackVariant(catalog: $0) }
+                try variants.map { try playbackVariant(from: $0) }
             },
             subtitles: value.subtitles.map { SubtitleInfoBasic(catalog: $0) },
-            intro: value.intro.map { TimeRange(catalog: $0) },
-            credits: value.credits.map { TimeRange(catalog: $0) },
+            intro: value.intro.map { timeRange(from: $0) },
+            credits: value.credits.map { timeRange(from: $0) },
             effectiveSubtitleMode: value.effectiveSubtitleMode,
             effectiveShowForcedSubtitles: value.effectiveShowForcedSubtitles,
             effectiveSubtitleTrackSignature: value.effectiveSubtitleTrackSignature.map {
@@ -534,6 +532,165 @@ enum SiloDomainMapping {
             inWatchlist: state?.inWatchlist ?? false,
             hasUserState: state != nil
         )
+    }
+
+    // MARK: - File / track / marker OpenAPI → Kyro
+
+    static func fileVersion(from value: APIv2CatalogRead.FileVersion) throws -> KyroFileVersion {
+        KyroFileVersion(
+            fileId: try catalogLegacyID(value.fileId),
+            fileName: value.fileName,
+            resolution: value.resolution,
+            codecVideo: value.codecVideo,
+            codecAudio: value.codecAudio,
+            hdr: value.hdr,
+            container: value.container,
+            fileSize: value.fileSize,
+            duration: Double(value.duration),
+            bitrate: try catalogLegacyInt(value.bitrate),
+            videoTracks: try value.videoTracks.map { try $0.map { try videoTrack(from: $0) } },
+            audioTracks: try value.audioTracks.map { try $0.map { try audioTrack(from: $0) } },
+            subtitleTracks: try value.subtitleTracks.map { try $0.map { try subtitleTrack(from: $0) } },
+            chapters: try value.chapters.map { try $0.map { try versionChapter(from: $0) } },
+            intro: value.intro.map { timeRange(from: $0) },
+            credits: value.credits.map { timeRange(from: $0) },
+            recap: value.recap.map { timeRange(from: $0) },
+            presentationKind: value.presentationKind,
+            presentationGroupKey: value.presentationGroupKey,
+            presentationPartIndex: try value.presentationPartIndex.map { try catalogLegacyInt($0) },
+            presentationPartTotal: try value.presentationPartTotal.map { try catalogLegacyInt($0) },
+            editionRaw: value.editionRaw,
+            editionKey: value.editionKey,
+            effectiveAudioTrackIndex: try value.effectiveAudioTrackIndex.map { try catalogLegacyInt($0) },
+            effectiveAudioLanguage: value.effectiveAudioLanguage,
+            trickplayAvailable: nil
+        )
+    }
+
+    static func fileVersion(from value: APIv2CatalogRead.WatchFileVersion) throws -> KyroFileVersion {
+        KyroFileVersion(
+            fileId: try catalogLegacyID(value.fileId),
+            fileName: value.fileName,
+            resolution: value.resolution,
+            codecVideo: value.codecVideo,
+            codecAudio: value.codecAudio,
+            hdr: value.hdr,
+            container: value.container,
+            fileSize: value.fileSize,
+            duration: Double(value.duration),
+            bitrate: try catalogLegacyInt(value.bitrate),
+            videoTracks: try value.videoTracks.map { try $0.map { try videoTrack(from: $0) } },
+            audioTracks: try value.audioTracks.map { try $0.map { try audioTrack(from: $0) } },
+            subtitleTracks: try value.subtitleTracks.map { try $0.map { try subtitleTrack(from: $0) } },
+            chapters: try value.chapters.map { try $0.map { try versionChapter(from: $0) } },
+            intro: value.intro.map { timeRange(from: $0) },
+            credits: value.credits.map { timeRange(from: $0) },
+            recap: value.recap.map { timeRange(from: $0) },
+            presentationKind: value.presentationKind,
+            presentationGroupKey: value.presentationGroupKey,
+            presentationPartIndex: try value.presentationPartIndex.map { try catalogLegacyInt($0) },
+            presentationPartTotal: try value.presentationPartTotal.map { try catalogLegacyInt($0) },
+            editionRaw: value.editionRaw,
+            editionKey: value.editionKey,
+            effectiveAudioTrackIndex: try value.effectiveAudioTrackIndex.map { try catalogLegacyInt($0) },
+            effectiveAudioLanguage: value.effectiveAudioLanguage,
+            trickplayAvailable: value.trickplayAvailable
+        )
+    }
+
+    static func playbackVariant(from value: APIv2CatalogRead.PlaybackVariant) throws -> KyroPlaybackVariant {
+        KyroPlaybackVariant(
+            variantId: value.variantId,
+            editionRaw: value.editionRaw,
+            editionKey: value.editionKey,
+            presentationKind: value.presentationKind,
+            presentationGroupKey: value.presentationGroupKey,
+            partCount: try catalogLegacyInt(value.partCount),
+            totalDuration: value.totalDuration.map(Double.init),
+            defaultFileId: try value.defaultFileId.map { try catalogLegacyID($0) },
+            parts: try value.parts.map { try playbackVariantPart(from: $0) }
+        )
+    }
+
+    static func playbackVariantPart(from value: APIv2CatalogRead.PlaybackVariantPart) throws -> KyroPlaybackVariantPart {
+        KyroPlaybackVariantPart(
+            partIndex: try catalogLegacyInt(value.partIndex),
+            defaultFileId: try value.defaultFileId.map { try catalogLegacyID($0) },
+            totalDuration: value.totalDuration.map(Double.init),
+            versions: try value.versions.map { try fileVersion(from: $0) }
+        )
+    }
+
+    static func videoTrack(from value: APIv2CatalogRead.VideoTrack) throws -> KyroVideoTrack {
+        KyroVideoTrack(
+            index: nil,
+            codec: value.codec,
+            width: try value.width.map { try catalogLegacyInt($0) },
+            height: try value.height.map { try catalogLegacyInt($0) },
+            frameRate: value.frameRate,
+            bitrate: try value.bitrate.map { try catalogLegacyInt($0) },
+            profile: value.profile,
+            level: try value.level.map { try catalogLegacyInt($0) },
+            bitDepth: try value.bitDepth.map { try catalogLegacyInt($0) },
+            colorRange: value.colorRange,
+            colorSpace: value.colorSpace,
+            colorPrimaries: value.colorPrimaries,
+            colorTransfer: value.colorTransfer,
+            videoRange: value.videoRange,
+            dolbyVision: value.dolbyVision,
+            title: value.title,
+            language: nil
+        )
+    }
+
+    static func audioTrack(from value: APIv2CatalogRead.AudioTrack) throws -> KyroAudioTrack {
+        KyroAudioTrack(
+            index: nil,
+            codec: value.codec,
+            channels: try value.channels.map { try catalogLegacyInt($0) },
+            channelLayout: value.layout,
+            bitrate: try value.bitrate.map { try catalogLegacyInt($0) },
+            sampleRate: try value.sampleRate.map { try catalogLegacyInt($0) },
+            language: value.language,
+            title: value.title,
+            embeddedTitle: value.embeddedTitle,
+            isDefault: value.`default`
+        )
+    }
+
+    static func subtitleTrack(from value: APIv2CatalogRead.VersionSubtitleTrack) throws -> KyroSubtitleTrack {
+        KyroSubtitleTrack(
+            index: try value.index.map { try catalogLegacyInt($0) },
+            codec: value.codec,
+            language: value.language,
+            title: value.title,
+            embeddedTitle: value.embeddedTitle,
+            forced: value.forced,
+            hearingImpaired: value.hearingImpaired,
+            isDefault: value.`default`,
+            external: value.external,
+            externalPath: value.fileName
+        )
+    }
+
+    static func versionChapter(from value: APIv2CatalogRead.VersionChapter) throws -> KyroVersionChapter {
+        KyroVersionChapter(
+            index: try catalogLegacyInt(value.index),
+            title: value.title,
+            startSeconds: value.startSeconds,
+            endSeconds: value.endSeconds,
+            source: value.source,
+            thumbnailUrl: value.thumbnailUrl,
+            thumbnailThumbhash: value.thumbnailThumbhash
+        )
+    }
+
+    static func timeRange(from value: APIv2CatalogRead.Marker) -> KyroTimeRange {
+        KyroTimeRange(start: value.start, end: value.end)
+    }
+
+    static func timeRange(from value: APIv2CatalogRead.WatchMarker) -> KyroTimeRange {
+        KyroTimeRange(start: value.startSeconds, end: value.endSeconds)
     }
 
     private static func url(_ string: String?) -> URL? {

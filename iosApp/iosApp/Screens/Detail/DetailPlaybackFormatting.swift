@@ -19,14 +19,14 @@ enum DetailPlaybackFormatting {
         var id: String { stableId }
     }
 
-    static func versionShortLabel(_ version: FileVersion?) -> String {
+    static func versionShortLabel(_ version: KyroFileVersion?) -> String {
         guard let version else { return "Auto" }
         let tokens = qualityTokens(version)
         return tokens.isEmpty ? "Auto" : tokens.joined(separator: " · ")
     }
 
     /// Resolution, video codec, HDR family and audio codec, when known.
-    private static func qualityTokens(_ version: FileVersion) -> [String] {
+    private static func qualityTokens(_ version: KyroFileVersion) -> [String] {
         [
             nonEmpty(version.resolution),
             nonEmpty(normalizedVideoCodec(version.codecVideo)),
@@ -38,7 +38,7 @@ enum DetailPlaybackFormatting {
     /// Resting-state video summary for the compact tvOS selector segment.
     /// Keep the two facts viewers need at a glance (resolution + HDR family),
     /// while the focused segment expands to ``versionShortLabel(_:)``.
-    static func versionCompactLabel(_ version: FileVersion?) -> String {
+    static func versionCompactLabel(_ version: KyroFileVersion?) -> String {
         guard let version else { return "Auto" }
         let tokens = [
             nonEmpty(version.resolution),
@@ -47,7 +47,7 @@ enum DetailPlaybackFormatting {
         return tokens.isEmpty ? "Auto" : tokens.joined(separator: " · ")
     }
 
-    static func versionDetailLabel(_ version: FileVersion) -> String {
+    static func versionDetailLabel(_ version: KyroFileVersion) -> String {
         let tokens = [
             nonEmpty(normalizedVideoCodec(version.codecVideo)),
             nonEmpty(version.container)?.uppercased(),
@@ -56,7 +56,7 @@ enum DetailPlaybackFormatting {
         return tokens.joined(separator: " · ")
     }
 
-    static func versionPrimaryText(_ version: FileVersion) -> String {
+    static func versionPrimaryText(_ version: KyroFileVersion) -> String {
         let tokens = qualityTokens(version)
         if !tokens.isEmpty {
             return tokens.joined(separator: " · ")
@@ -67,22 +67,22 @@ enum DetailPlaybackFormatting {
         return "Version \(version.fileId)"
     }
 
-    static func versionSecondaryText(_ version: FileVersion) -> String? {
+    static func versionSecondaryText(_ version: KyroFileVersion) -> String? {
         nonEmpty(versionDetailLabel(version))
     }
 
     static func currentEdition(
-        versions: [FileVersion],
-        currentVersion: FileVersion?
+        versions: [KyroFileVersion],
+        currentVersion: KyroFileVersion?
     ) -> PlaybackEditions.Edition? {
         PlaybackEditions.edition(forFileId: currentVersion?.fileId, in: versions)
             ?? PlaybackEditions.editions(from: versions).first
     }
 
     static func versionSelectorVersions(
-        versions: [FileVersion],
-        currentVersion: FileVersion?
-    ) -> [FileVersion] {
+        versions: [KyroFileVersion],
+        currentVersion: KyroFileVersion?
+    ) -> [KyroFileVersion] {
         let editions = PlaybackEditions.editions(from: versions)
         if editions.count > 1,
            let currentEdition = currentEdition(versions: versions, currentVersion: currentVersion) {
@@ -92,32 +92,32 @@ enum DetailPlaybackFormatting {
     }
 
     static func shouldEnableVersionSelector(
-        versions: [FileVersion],
-        currentVersion: FileVersion?
+        versions: [KyroFileVersion],
+        currentVersion: KyroFileVersion?
     ) -> Bool {
         versionSelectorVersions(versions: versions, currentVersion: currentVersion).count > 1
     }
 
-    static func shouldShowAudioValue(version: FileVersion?) -> Bool {
+    static func shouldShowAudioValue(version: KyroFileVersion?) -> Bool {
         !(version?.audioTracks ?? []).isEmpty
     }
 
-    static func shouldEnableAudioSelector(version: FileVersion?) -> Bool {
+    static func shouldEnableAudioSelector(version: KyroFileVersion?) -> Bool {
         (version?.audioTracks ?? []).count > 1
     }
 
-    static func shouldShowSubtitleValue(version: FileVersion?) -> Bool {
+    static func shouldShowSubtitleValue(version: KyroFileVersion?) -> Bool {
         !(version?.subtitleTracks ?? []).isEmpty
     }
 
     /// Unlike audio, one subtitle track is still a choice: Auto may resolve
     /// to Off, so the viewer needs the selector to turn that track on.
-    static func shouldEnableSubtitleSelector(version: FileVersion?) -> Bool {
+    static func shouldEnableSubtitleSelector(version: KyroFileVersion?) -> Bool {
         !(version?.subtitleTracks ?? []).isEmpty
     }
 
     static func audioOptions(
-        version: FileVersion?,
+        version: KyroFileVersion?,
         selectedAudioTrackIndex: Int?
     ) -> [AudioOption] {
         guard let version else { return [] }
@@ -136,7 +136,7 @@ enum DetailPlaybackFormatting {
     }
 
     static func resolvedAudioOrdinal(
-        version: FileVersion?,
+        version: KyroFileVersion?,
         selectedAudioTrackIndex: Int?
     ) -> Int? {
         guard let version,
@@ -157,7 +157,7 @@ enum DetailPlaybackFormatting {
     }
 
     static func audioValueLabel(
-        version: FileVersion?,
+        version: KyroFileVersion?,
         selectedAudioTrackIndex: Int?,
         annotateAuto: Bool = false
     ) -> String {
@@ -185,7 +185,7 @@ enum DetailPlaybackFormatting {
     /// reads as the server's effective audio language here too and the Auto
     /// preview names the track playback starts on.
     static func resolvedAudioLanguage(
-        version: FileVersion?,
+        version: KyroFileVersion?,
         selectedAudioTrackIndex: Int?
     ) -> String? {
         PlaybackSessionBridge.startAudioLanguage(
@@ -197,7 +197,7 @@ enum DetailPlaybackFormatting {
         )
     }
 
-    static func audioTitle(_ track: AudioTrack, ordinal: Int) -> String {
+    static func audioTitle(_ track: KyroAudioTrack, ordinal: Int) -> String {
         TrackLabels.name(
             language: track.language,
             meaningfulTitle: usefulAudioTitle(track),
@@ -205,7 +205,7 @@ enum DetailPlaybackFormatting {
         )
     }
 
-    static func audioDetail(_ track: AudioTrack, ordinal: Int, version: FileVersion?) -> String {
+    static func audioDetail(_ track: KyroAudioTrack, ordinal: Int, version: KyroFileVersion?) -> String {
         var tokens: [String] = []
         let layout = compactAudioLayout(track)
         // A title of "Atmos" says nothing a layout of "Atmos" doesn't.
@@ -228,7 +228,7 @@ enum DetailPlaybackFormatting {
         return tokens.joined(separator: " · ")
     }
 
-    private static func audioSummary(_ track: AudioTrack, ordinal: Int) -> String {
+    private static func audioSummary(_ track: KyroAudioTrack, ordinal: Int) -> String {
         let tokens = [
             languageDisplayName(track.language),
             nonEmpty(normalizedAudioCodec(track.codec)),
@@ -252,7 +252,7 @@ enum DetailPlaybackFormatting {
     /// resolver pick that track. The mode wins over a stored signature, as it
     /// does in the resolver.
     static func serverPreferredSubtitleIndex(
-        version: FileVersion?,
+        version: KyroFileVersion?,
         signature: SubtitleTrackSignature?,
         mode: String?,
         showForced: Bool
@@ -290,7 +290,7 @@ enum DetailPlaybackFormatting {
     /// this visit. Device-settings mode must start on Apple's caption policy
     /// instead of forwarding that seed as an explicit player override.
     static func launchPreferredSubtitleIndex(
-        version: FileVersion?,
+        version: KyroFileVersion?,
         signature: SubtitleTrackSignature?,
         mode: String?,
         showForced: Bool,
@@ -306,13 +306,13 @@ enum DetailPlaybackFormatting {
     }
 
     /// Mirrors `SubtitleAutoResolver.bestSignatureMatch` scoring, applied
-    /// to the detail payload's `SubtitleTrack` metadata, so the selector
+    /// to the detail payload's `KyroSubtitleTrack` metadata, so the selector
     /// shows the same track the player would restore on its own.
     private static func bestSignatureMatch(
         _ sig: SubtitleTrackSignature,
-        in tracks: [SubtitleTrack]
-    ) -> SubtitleTrack? {
-        var best: (SubtitleTrack, Int)?
+        in tracks: [KyroSubtitleTrack]
+    ) -> KyroSubtitleTrack? {
+        var best: (KyroSubtitleTrack, Int)?
         // Every row is a candidate, external ones included, exactly as the
         // player's `SubtitleAutoResolver.bestSignatureMatch` scores them.
         for track in tracks {
@@ -352,7 +352,7 @@ enum DetailPlaybackFormatting {
 
     /// Preview the track the player's `SubtitleAutoResolver` would auto-select
     /// for the "Auto" (no explicit override) case, applied to the detail
-    /// payload's `SubtitleTrack` list. Returns nil when Auto resolves to no
+    /// payload's `KyroSubtitleTrack` list. Returns nil when Auto resolves to no
     /// subtitles (mode off with no forced track in the audio language, or
     /// audio already in the preferred language). When the resolver leaves the
     /// choice to the file, this names the default or forced track playback
@@ -363,9 +363,9 @@ enum DetailPlaybackFormatting {
     /// match subtitleOptions. An embedded row with no index is FFmpeg stream 0
     /// (the wire omits a zero index), so it stays selectable.
     private static func autoResolvedSubtitle(
-        version: FileVersion?,
+        version: KyroFileVersion?,
         context: SubtitleAutoContext
-    ) -> (track: SubtitleTrack, ordinal: Int)? {
+    ) -> (track: KyroSubtitleTrack, ordinal: Int)? {
         let catalog = Array((version?.subtitleTracks ?? []).enumerated())
         guard !catalog.isEmpty else { return nil }
         let ordered = catalog.filter { $0.element.external == true }
@@ -399,7 +399,7 @@ enum DetailPlaybackFormatting {
     }
 
     static func subtitleOptions(
-        version: FileVersion?,
+        version: KyroFileVersion?,
         selectedSubtitleTrackIndex: Int?,
         preferredLanguage: String?
     ) -> [SubtitleOption] {
@@ -450,7 +450,7 @@ enum DetailPlaybackFormatting {
     }
 
     static func subtitleValueLabel(
-        version: FileVersion?,
+        version: KyroFileVersion?,
         selectedSubtitleTrackIndex: Int?,
         autoContext: SubtitleAutoContext? = nil
     ) -> String {
@@ -482,7 +482,7 @@ enum DetailPlaybackFormatting {
         return subtitlePillSummary(match.element, ordinal: match.offset)
     }
 
-    static func subtitleTitle(_ track: SubtitleTrack, ordinal: Int) -> String {
+    static func subtitleTitle(_ track: KyroSubtitleTrack, ordinal: Int) -> String {
         TrackLabels.name(
             language: track.language,
             meaningfulTitle: meaningfulSubtitleTitle(track),
@@ -490,7 +490,7 @@ enum DetailPlaybackFormatting {
         )
     }
 
-    static func subtitleDetail(_ track: SubtitleTrack, ordinal: Int, isSelectable: Bool) -> String {
+    static func subtitleDetail(_ track: KyroSubtitleTrack, ordinal: Int, isSelectable: Bool) -> String {
         var tokens: [String] = []
         if let title = TrackLabels.qualifier(meaningfulSubtitleTitle(track), name: subtitleTitle(track, ordinal: ordinal)) {
             tokens.append(title)
@@ -516,7 +516,7 @@ enum DetailPlaybackFormatting {
         return tokens.joined(separator: " · ")
     }
 
-    private static func subtitlePillSummary(_ track: SubtitleTrack, ordinal: Int) -> String {
+    private static func subtitlePillSummary(_ track: KyroSubtitleTrack, ordinal: Int) -> String {
         var name = subtitleTitle(track, ordinal: ordinal)
         if isHearingImpaired(track), !containsAccessibilityMarker(name) {
             name += " (SDH)"
@@ -536,7 +536,7 @@ enum DetailPlaybackFormatting {
         return codec.uppercased()
     }
 
-    private static func dynamicRangeLabel(_ version: FileVersion) -> String? {
+    private static func dynamicRangeLabel(_ version: KyroFileVersion) -> String? {
         if (version.videoTracks ?? []).contains(where: { nonEmpty($0.dolbyVision) != nil }) {
             return "DV"
         }
@@ -564,11 +564,11 @@ enum DetailPlaybackFormatting {
         fileSizeFormatter.string(fromByteCount: bytes)
     }
 
-    private static func compactAudioLayout(_ track: AudioTrack) -> String? {
+    private static func compactAudioLayout(_ track: KyroAudioTrack) -> String? {
         TrackLabels.audioLayout(channelLayout: track.channelLayout, channels: track.channels)
     }
 
-    private static func subtitleType(_ track: SubtitleTrack) -> String? {
+    private static func subtitleType(_ track: KyroSubtitleTrack) -> String? {
         if let title = nonEmpty(track.title) {
             let lowered = title.lowercased()
             if lowered.contains("sdh") || lowered.contains("hearing") {
@@ -598,11 +598,11 @@ enum DetailPlaybackFormatting {
         return nil
     }
 
-    private static func usefulAudioTitle(_ track: AudioTrack) -> String? {
+    private static func usefulAudioTitle(_ track: KyroAudioTrack) -> String? {
         TrackLabels.audioTitle(nonEmpty(track.title) ?? nonEmpty(track.embeddedTitle), language: track.language)
     }
 
-    private static func meaningfulSubtitleTitle(_ track: SubtitleTrack) -> String? {
+    private static func meaningfulSubtitleTitle(_ track: KyroSubtitleTrack) -> String? {
         TrackLabels.subtitleTitle(
             nonEmpty(track.title) ?? nonEmpty(track.embeddedTitle),
             language: track.language,
@@ -611,12 +611,12 @@ enum DetailPlaybackFormatting {
         )
     }
 
-    private static func isHearingImpaired(_ track: SubtitleTrack) -> Bool {
+    private static func isHearingImpaired(_ track: KyroSubtitleTrack) -> Bool {
         (track.hearingImpaired ?? false)
             || SubtitleAutoResolver.titleIndicatesHearingImpaired(track.title ?? track.embeddedTitle)
     }
 
-    private static func isForced(_ track: SubtitleTrack) -> Bool {
+    private static func isForced(_ track: KyroSubtitleTrack) -> Bool {
         (track.forced ?? false)
             || (track.title ?? track.embeddedTitle)?.localizedCaseInsensitiveContains("forced") == true
     }
@@ -661,7 +661,7 @@ extension DetailPlaybackFormatting.SubtitleAutoContext {
     /// The "Auto" subtitle preview context for the selected version and audio
     /// track.
     init(
-        version: FileVersion?,
+        version: KyroFileVersion?,
         selectedAudioTrackIndex: Int?,
         preferredLanguage: String?,
         mode: String?,

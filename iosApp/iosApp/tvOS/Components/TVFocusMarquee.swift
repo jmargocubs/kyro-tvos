@@ -516,7 +516,7 @@ final class TVContinueWatchingPlaybackMetadataStore {
         )
     }
 
-    private static func selectedAudioTrack(in version: FileVersion) -> AudioTrack? {
+    private static func selectedAudioTrack(in version: KyroFileVersion) -> KyroAudioTrack? {
         guard let tracks = version.audioTracks, !tracks.isEmpty else { return nil }
         if let effective = version.effectiveAudioTrackIndex {
             if let streamMatch = tracks.first(where: { $0.index == effective }) {
@@ -529,7 +529,7 @@ final class TVContinueWatchingPlaybackMetadataStore {
         return tracks.first(where: { $0.isDefault == true }) ?? tracks.first
     }
 
-    private static func compactAudioLayout(_ track: AudioTrack?) -> String? {
+    private static func compactAudioLayout(_ track: KyroAudioTrack?) -> String? {
         guard let track else { return nil }
         if let layout = track.channelLayout?.trimmingCharacters(in: .whitespacesAndNewlines),
            !layout.isEmpty {
@@ -550,7 +550,7 @@ final class TVContinueWatchingPlaybackMetadataStore {
         }
     }
 
-    private static func dynamicRangeLabel(_ version: FileVersion) -> String? {
+    private static func dynamicRangeLabel(_ version: KyroFileVersion) -> String? {
         let tracks = version.videoTracks ?? []
         if tracks.contains(where: {
             !($0.dolbyVision?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)

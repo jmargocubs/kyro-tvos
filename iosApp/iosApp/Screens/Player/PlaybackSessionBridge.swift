@@ -7,14 +7,14 @@ import TVServices
 
 struct PreparedPlayback {
     let watchDetail: KyroWatchDetail
-    let selectedVersion: FileVersion
+    let selectedVersion: KyroFileVersion
     let session: PlaybackSessionResponse
     let activeQualityId: String
     let protocolV3: PreparedPlaybackV3?
 
     init(
         watchDetail: KyroWatchDetail,
-        selectedVersion: FileVersion,
+        selectedVersion: KyroFileVersion,
         session: PlaybackSessionResponse,
         activeQualityId: String = ApplePlaybackQuality.autoId,
         protocolV3: PreparedPlaybackV3? = nil
@@ -41,7 +41,7 @@ struct PreparedPlayback {
     }
 
     /// Build the hero-strip metadata bundle for the tvOS overlay. Reads
-    /// everything off the already-fetched `KyroWatchDetail` + `FileVersion` so
+    /// everything off the already-fetched `KyroWatchDetail` + `KyroFileVersion` so
     /// the overlay doesn't need a second API call — we only transform the
     /// shapes the server already gave us into display strings.
     func playerMetadata(primaryAudioLayout: String? = nil) -> PlayerMetadata {
@@ -497,7 +497,7 @@ actor PlaybackSessionBridge {
         let fixedMediaFileId: Int?
         let plan: PlaybackV3Plan
         let sessionId: String
-        let selectedVersion: FileVersion
+        let selectedVersion: KyroFileVersion
         let session: PlaybackSessionResponse
         let authority: PlaybackV2SessionAuthority
     }
@@ -934,14 +934,14 @@ actor PlaybackSessionBridge {
     ///
     /// `audioOrdinal` is the position in `version.audioTracks`, the meaning
     /// both `effective_audio_track_index` and the V3 audio track index carry.
-    /// It is not the stream index in `AudioTrack.index`: matching it against
+    /// It is not the stream index in `KyroAudioTrack.index`: matching it against
     /// that left the language unknown whenever the two differ (an MKV with
     /// video at stream 0 and its one audio track at stream 1), and Auto then
     /// picked full subtitles where the audio already matched the subtitle
     /// language. Without a usable ordinal, or when the track it names has no
     /// language, the server's effective audio language (for that same track),
     /// then the default (or only) track's, stand in.
-    static func startAudioLanguage(version: FileVersion?, audioOrdinal: Int?) -> String? {
+    static func startAudioLanguage(version: KyroFileVersion?, audioOrdinal: Int?) -> String? {
         guard let version else { return nil }
         let tracks = version.audioTracks ?? []
         func usable(_ language: String?) -> String? {
@@ -966,7 +966,7 @@ actor PlaybackSessionBridge {
     /// which can make it render a container-default/forced track while the
     /// server still believes the authoritative plan has subtitles off.
     static func initialProtocolV3SubtitleIntent(
-        version: FileVersion,
+        version: KyroFileVersion,
         explicitFFmpegIndex: Int?,
         explicitCombinedIndex: Int?,
         preferredLanguage: String?,
@@ -1039,7 +1039,7 @@ actor PlaybackSessionBridge {
 
     private func startProtocolV3(
         watchDetail: KyroWatchDetail,
-        selectedVersion: FileVersion,
+        selectedVersion: KyroFileVersion,
         profileId: String,
         qualityPreference: String?,
         bandwidthCapKbps: Int?,
@@ -1093,7 +1093,7 @@ actor PlaybackSessionBridge {
 
     private func stageProtocolV3Start(
         watchDetail: KyroWatchDetail,
-        selectedVersion: FileVersion,
+        selectedVersion: KyroFileVersion,
         profileId: String,
         qualityPreference: String?,
         bandwidthCapKbps: Int?,
@@ -2002,7 +2002,7 @@ actor PlaybackSessionBridge {
         explicitResumePosition: Double?,
         storedResumePosition: Double?,
         watchDetail: KyroWatchDetail,
-        selectedVersion: FileVersion,
+        selectedVersion: KyroFileVersion,
         allowNearEndResume: Bool
     ) -> Double? {
         if startFromBeginning {
@@ -2279,7 +2279,7 @@ actor PlaybackSessionBridge {
             case ranked
         }
 
-        let version: FileVersion
+        let version: KyroFileVersion
         let source: Source
         /// The viewer picked this version and it is the one starting. The
         /// attempt keeps it (`allow_alternate_versions` false) instead of
@@ -2301,7 +2301,7 @@ actor PlaybackSessionBridge {
     /// ignores the connection. It comes from `startQuality`: the override,
     /// else the saved pair for the connection.
     static func startSelection(
-        versions: [FileVersion],
+        versions: [KyroFileVersion],
         requestedFileId: Int?,
         lastFileId: Int?,
         lastResolution: String?,
@@ -2315,7 +2315,7 @@ actor PlaybackSessionBridge {
             preferredQualityOverride: preferredQualityOverride,
             settingsQuality: settingsQuality
         )
-        var version: FileVersion
+        var version: KyroFileVersion
         let source: StartSelection.Source
         if let requestedFileId, let requested = versions.first(where: { $0.fileId == requestedFileId }) {
             version = requested
@@ -2370,10 +2370,10 @@ actor PlaybackSessionBridge {
     /// may answer with a different `effective_media_file_id`; this ranking step
     /// only decides which version the request asks for.
     static func selectVersion(
-        from versions: [FileVersion],
+        from versions: [KyroFileVersion],
         lastFileId: Int?,
         preferredQuality: String?
-    ) -> FileVersion {
+    ) -> KyroFileVersion {
         let ranked = versions.sorted {
             score(for: $0, preferredQuality: preferredQuality) >
                 score(for: $1, preferredQuality: preferredQuality)
@@ -2394,7 +2394,7 @@ actor PlaybackSessionBridge {
         return ranked.first ?? versions[0]
     }
 
-    private static func score(for version: FileVersion, preferredQuality: String?) -> Int {
+    private static func score(for version: KyroFileVersion, preferredQuality: String?) -> Int {
         var score = resolutionRank(version.resolution) * 10
 
         if let preferredQuality {

@@ -23,7 +23,7 @@ final class TrackLabelsTests: XCTestCase {
     }
 
     func testAudioReadsTheSameOnTheDetailPageAndInThePlayer() {
-        let detail = AudioTrack(
+        let detail = KyroAudioTrack(
             index: 3, codec: "eac3", channels: 6, channelLayout: nil, bitrate: nil,
             sampleRate: nil, language: "eng", title: "Commentary", embeddedTitle: nil, isDefault: true
         )
@@ -45,7 +45,7 @@ final class TrackLabelsTests: XCTestCase {
     }
 
     func testSubtitlesReadTheSameOnTheDetailPageAndInThePlayer() {
-        let detail = SubtitleTrack(
+        let detail = KyroSubtitleTrack(
             index: 4, codec: "subrip", language: "fre", title: "Signs & Songs", embeddedTitle: nil,
             forced: true, hearingImpaired: nil, isDefault: nil, external: nil, externalPath: nil
         )
@@ -139,7 +139,7 @@ final class TrackLabelsTests: XCTestCase {
         // A title naming another language is what tells the track apart.
         XCTAssertEqual(TrackLabels.audioTitle("English Dub", language: "jpn"), "English Dub")
 
-        let detail = AudioTrack(
+        let detail = KyroAudioTrack(
             index: 1, codec: "ac3", channels: 6, channelLayout: nil, bitrate: nil,
             sampleRate: nil, language: "eng", title: "English 5.1", embeddedTitle: nil, isDefault: nil
         )
@@ -228,7 +228,7 @@ final class TrackLabelsTests: XCTestCase {
         XCTAssertEqual(flagged.attributesLabel, "SRT · SDH")
         XCTAssertEqual(flagged.singleLineLabel, "English (SDH)")
 
-        let detail = SubtitleTrack(
+        let detail = KyroSubtitleTrack(
             index: 2, codec: "subrip", language: "eng", title: "HI", embeddedTitle: nil,
             forced: nil, hearingImpaired: nil, isDefault: nil, external: nil, externalPath: nil
         )
@@ -238,7 +238,7 @@ final class TrackLabelsTests: XCTestCase {
     /// Without a language the title names the row, so neither screen repeats
     /// it on the detail line.
     func testUntaggedSubtitleTitleIsNotRepeated() {
-        let detail = SubtitleTrack(
+        let detail = KyroSubtitleTrack(
             index: 2, codec: "subrip", language: nil, title: "Signs & Songs", embeddedTitle: nil,
             forced: nil, hearingImpaired: nil, isDefault: nil, external: nil, externalPath: nil
         )
@@ -262,7 +262,7 @@ final class TrackLabelsTests: XCTestCase {
             XCTAssertNil(TrackLabels.audioTitle(description, language: "fr"), description)
         }
 
-        let detail = AudioTrack(
+        let detail = KyroAudioTrack(
             index: 4, codec: "ac3", channels: 6, channelLayout: "5.1(side)", bitrate: nil,
             sampleRate: nil, language: "fr", title: "ATSC A/52A (AC-3)", embeddedTitle: nil, isDefault: false
         )

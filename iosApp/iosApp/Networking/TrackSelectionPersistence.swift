@@ -16,7 +16,7 @@
 //  never playback. These explicit writes are the only way a pick
 //  persists; automatic selections never call them. The server folds
 //  saved prefs into `KyroWatchDetail.effective_*` /
-//  `FileVersion.effectiveAudioTrackIndex`; watch-detail reads pass
+//  `KyroFileVersion.effectiveAudioTrackIndex`; watch-detail reads pass
 //  `settlePendingWrites` first so a read right after a pick (Next Up,
 //  the detail page) neither races the write nor loses it.
 //
@@ -48,7 +48,7 @@ enum TrackSelectionPersistence {
     /// `audio_track_index` uses. Building the signature from the
     /// server's own probed fields guarantees an exact match when the
     /// preference is re-resolved.
-    static func audioRequest(version: FileVersion, ordinal: Int) -> AudioPrefRequest? {
+    static func audioRequest(version: KyroFileVersion, ordinal: Int) -> AudioPrefRequest? {
         guard let tracks = version.audioTracks, tracks.indices.contains(ordinal) else {
             return nil
         }
@@ -97,7 +97,7 @@ enum TrackSelectionPersistence {
     /// `version.subtitleTracks[].selectionIndex` (an embedded track with no
     /// wire index is stream 0); a negative value is the detail page's
     /// explicit "Off".
-    static func subtitleRequest(version: FileVersion, ffIndex: Int) -> SubtitlePrefRequest? {
+    static func subtitleRequest(version: KyroFileVersion, ffIndex: Int) -> SubtitlePrefRequest? {
         if ffIndex < 0 {
             return subtitleOffRequest()
         }
@@ -414,7 +414,7 @@ enum TrackSelectionPersistence {
     /// identifies a track without a language only by a title containing the
     /// signature's label, so exactly one track may carry it, and that track
     /// must be untagged.
-    fileprivate static func identifiesUntaggedSubtitle(_ request: SubtitlePrefRequest, on versions: [FileVersion]) -> Bool {
+    fileprivate static func identifiesUntaggedSubtitle(_ request: SubtitlePrefRequest, on versions: [KyroFileVersion]) -> Bool {
         guard let label = request.trackSignature?.label, !label.isEmpty, !versions.isEmpty else { return false }
         return versions.allSatisfy { version in
             let titled = SubtitleTrackCandidates.playerTracks(from: version.subtitleTracks ?? [])
@@ -430,23 +430,23 @@ enum TrackSelectionPersistence {
     /// so `en` finds `eng`. An untagged pick matches only an untagged track
     /// with the same codec, channels, layout and titles. Nil leaves the
     /// server's choice alone.
-    static func audioOrdinal(matching request: AudioPrefRequest, in version: FileVersion) -> Int? {
+    static func audioOrdinal(matching request: AudioPrefRequest, in version: KyroFileVersion) -> Int? {
         let tracks = version.audioTracks ?? []
         func same(_ lhs: String?, _ rhs: String?) -> Bool {
             let normalize = { (value: String?) in value?.trimmingCharacters(in: .whitespaces).lowercased() ?? "" }
             return normalize(lhs) == normalize(rhs)
         }
-        func inLanguage(_ track: AudioTrack, _ language: String) -> Bool {
+        func inLanguage(_ track: KyroAudioTrack, _ language: String) -> Bool {
             taggedLanguage(track.language).map { SubtitleAutoResolver.languagesMatch($0, language) } ?? false
         }
         // The signature's two titles are compared separately: tracks that
         // differ only in their embedded title ("Main audio" / "Commentary")
         // are different picks. A player-built signature carries one title in
         // both fields, so each may match either of the track's titles.
-        func matchesTitle(_ track: AudioTrack, _ title: String?) -> Bool {
+        func matchesTitle(_ track: KyroAudioTrack, _ title: String?) -> Bool {
             title == nil || same(track.title, title) || same(track.embeddedTitle, title)
         }
-        func matchesDetails(_ track: AudioTrack, _ signature: AudioTrackSignature) -> Bool {
+        func matchesDetails(_ track: KyroAudioTrack, _ signature: AudioTrackSignature) -> Bool {
             (signature.codec == nil || same(track.codec, signature.codec))
                 && (signature.channels == nil || track.channels == signature.channels)
                 && (signature.layout == nil || same(track.channelLayout, signature.layout))
@@ -456,7 +456,7 @@ enum TrackSelectionPersistence {
         // Among tracks that all match, the picked ordinal wins (the same file,
         // or one laid out alike), then the one whose default flag agrees.
         // The flag only breaks ties: the server's own match ignores it.
-        func best(_ signature: AudioTrackSignature, where matches: (AudioTrack) -> Bool) -> Int? {
+        func best(_ signature: AudioTrackSignature, where matches: (KyroAudioTrack) -> Bool) -> Int? {
             let candidates = tracks.indices.filter { matches(tracks[$0]) && matchesDetails(tracks[$0], signature) }
             if candidates.contains(request.audioTrackIndex) { return request.audioTrackIndex }
             return candidates.first { (tracks[$0].isDefault ?? false) == signature.isDefault } ?? candidates.first

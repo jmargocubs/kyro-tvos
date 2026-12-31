@@ -250,8 +250,8 @@ final class PlaybackNetworkQualityTests: XCTestCase {
 
     private static let versions = [version(1, "2160p"), version(2, "1080p")]
 
-    private static func version(_ fileId: Int, _ resolution: String) -> FileVersion {
-        FileVersion(
+    private static func version(_ fileId: Int, _ resolution: String) -> KyroFileVersion {
+        KyroFileVersion(
             fileId: fileId,
             fileName: "version-\(fileId).mkv",
             resolution: resolution,

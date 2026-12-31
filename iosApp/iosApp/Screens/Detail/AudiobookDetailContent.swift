@@ -285,7 +285,7 @@ struct AudiobookDetailContent<BelowOverview: View>: View {
         }
     }
 
-    private func partsSection(_ parts: [FileVersion]) -> some View {
+    private func partsSection(_ parts: [KyroFileVersion]) -> some View {
         let startOffsets = Self.partStartOffsets(parts)
         return VStack(alignment: .leading, spacing: 14) {
             PhoneSectionHeader(title: "Parts", trailingText: "\(parts.count)")
@@ -463,7 +463,7 @@ struct AudiobookDetailContent<BelowOverview: View>: View {
         detail.audiobook?.otherNarrations ?? []
     }
 
-    private func displayChapters(in parts: [FileVersion]) -> [DisplayChapter] {
+    private func displayChapters(in parts: [KyroFileVersion]) -> [DisplayChapter] {
         var offset = 0.0
         var chapters: [DisplayChapter] = []
         for part in parts {
@@ -487,7 +487,7 @@ struct AudiobookDetailContent<BelowOverview: View>: View {
 
     private let chapterCollapseLimit = 8
 
-    private func partTitle(_ part: FileVersion, fallbackIndex: Int) -> String {
+    private func partTitle(_ part: KyroFileVersion, fallbackIndex: Int) -> String {
         if let fileName = part.fileName, !fileName.isEmpty {
             return fileName
         }
@@ -496,12 +496,12 @@ struct AudiobookDetailContent<BelowOverview: View>: View {
         return "Part \(displayIndex)"
     }
 
-    private func partDuration(_ part: FileVersion) -> Double {
+    private func partDuration(_ part: KyroFileVersion) -> Double {
         AudiobookPlaybackContext.partDuration(part)
     }
 
     /// Where each part starts on the whole-book timeline.
-    private static func partStartOffsets(_ parts: [FileVersion]) -> [Double] {
+    private static func partStartOffsets(_ parts: [KyroFileVersion]) -> [Double] {
         var offset = 0.0
         return parts.map { part in
             defer { offset += AudiobookPlaybackContext.partDuration(part) }

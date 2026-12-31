@@ -219,7 +219,7 @@ extension Dictionary where Key == String, Value == PlaybackRealtimeValue {
         return nil
     }
 
-    func timeRange(forKey key: String) -> TimeRange? {
+    func timeRange(forKey key: String) -> KyroTimeRange? {
         guard case .object(let object)? = self[key],
               case .number(let start)? = object["start"],
               case .number(let end)? = object["end"],
@@ -228,7 +228,7 @@ extension Dictionary where Key == String, Value == PlaybackRealtimeValue {
               end > start else {
             return nil
         }
-        return TimeRange(start: start, end: end)
+        return KyroTimeRange(start: start, end: end)
     }
 
     func markerRangeUpdate(forKey key: String) -> PlaybackRealtimeMarkerRangeUpdate {
@@ -308,9 +308,9 @@ struct PlaybackRealtimeEventEnvelope: Decodable, Equatable {
 struct PlaybackRealtimeMarkersUpdatedPayload: Equatable {
     let sessionId: String?
     let fileId: Int
-    let intro: TimeRange?
-    let credits: TimeRange?
-    let recap: TimeRange?
+    let intro: KyroTimeRange?
+    let credits: KyroTimeRange?
+    let recap: KyroTimeRange?
     let introUpdate: PlaybackRealtimeMarkerRangeUpdate
     let creditsUpdate: PlaybackRealtimeMarkerRangeUpdate
     let recapUpdate: PlaybackRealtimeMarkerRangeUpdate
@@ -401,16 +401,16 @@ private extension Dictionary where Key == String, Value == PlaybackRealtimeValue
 enum PlaybackRealtimeMarkerRangeUpdate: Equatable {
     case unchanged
     case clear
-    case set(TimeRange)
+    case set(KyroTimeRange)
 
-    var range: TimeRange? {
+    var range: KyroTimeRange? {
         guard case .set(let range) = self else {
             return nil
         }
         return range
     }
 
-    func resolving(current: TimeRange?) -> TimeRange? {
+    func resolving(current: KyroTimeRange?) -> KyroTimeRange? {
         switch self {
         case .unchanged:
             return current

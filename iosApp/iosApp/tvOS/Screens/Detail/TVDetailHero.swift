@@ -682,7 +682,7 @@ enum TVHeroMetadata {
 
     // Movie/episode year or air date and runtime; series year and season count.
 
-    static func movieFactsLine(from detail: KyroItemDetail, version selectedVersion: FileVersion? = nil) -> [TVHeroFactToken] {
+    static func movieFactsLine(from detail: KyroItemDetail, version selectedVersion: KyroFileVersion? = nil) -> [TVHeroFactToken] {
         var tokens: [TVHeroFactToken] = []
         if detail.type == "episode",
            let airDate = DetailDateFormatting.abbreviatedDate(detail.airDate) {
@@ -714,7 +714,7 @@ enum TVHeroMetadata {
     static func seriesEpisodeFactsLine(
         episode: KyroEpisode,
         playbackDetail: KyroItemDetail?,
-        selectedVersion: FileVersion?
+        selectedVersion: KyroFileVersion?
     ) -> [TVHeroFactToken] {
         var tokens: [TVHeroFactToken] = []
         if let airDate = DetailDateFormatting.abbreviatedDate(episode.airDate) {

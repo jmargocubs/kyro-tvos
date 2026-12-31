@@ -133,8 +133,8 @@ enum PhonePlaybackSelectorMetrics {
 }
 
 struct PhonePlaybackSelectorRow: View {
-    let versions: [FileVersion]
-    let currentVersion: FileVersion?
+    let versions: [KyroFileVersion]
+    let currentVersion: KyroFileVersion?
     let selectedVersionFileId: Int?
     let selectedAudioTrackIndex: Int?
     let selectedSubtitleTrackIndex: Int?
@@ -435,8 +435,8 @@ struct PhonePlaybackSelectorRow: View {
 }
 private struct PhonePlaybackSelectorSheet: View {
     let kind: PhonePlaybackSelectorKind
-    let versions: [FileVersion]
-    let currentVersion: FileVersion?
+    let versions: [KyroFileVersion]
+    let currentVersion: KyroFileVersion?
     let selectedVersionFileId: Int?
     let selectedAudioTrackIndex: Int?
     let selectedSubtitleTrackIndex: Int?
@@ -610,7 +610,7 @@ private struct PhonePlaybackSelectorSheet: View {
         }
     }
 
-    private var scopedVersions: [FileVersion] {
+    private var scopedVersions: [KyroFileVersion] {
         DetailPlaybackFormatting.versionSelectorVersions(
             versions: versions,
             currentVersion: currentVersion

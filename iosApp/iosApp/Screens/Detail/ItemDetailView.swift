@@ -1055,7 +1055,7 @@ private struct ItemDetailPhoneContent: View {
         }
     }
 
-    private func effectiveVersion(for detail: KyroItemDetail, versionFileId: Int?) -> FileVersion? {
+    private func effectiveVersion(for detail: KyroItemDetail, versionFileId: Int?) -> KyroFileVersion? {
         DetailVersionSelection.displayVersion(
             versions: detail.versions ?? [],
             selectedFileId: versionFileId,
@@ -1064,7 +1064,7 @@ private struct ItemDetailPhoneContent: View {
         )
     }
 
-    private func effectiveVersion(for detail: KyroWatchDetail?, versionFileId: Int?) -> FileVersion? {
+    private func effectiveVersion(for detail: KyroWatchDetail?, versionFileId: Int?) -> KyroFileVersion? {
         guard let detail else { return nil }
         return DetailVersionSelection.displayVersion(
             versions: detail.versions,
@@ -1194,7 +1194,7 @@ private struct ItemDetailPhoneContent: View {
 
     private func persistAudioSelection(
         prefKey: String?,
-        version: FileVersion?,
+        version: KyroFileVersion?,
         requested: Int?,
         sanitized: Int?
     ) {
@@ -1212,7 +1212,7 @@ private struct ItemDetailPhoneContent: View {
 
     private func persistSubtitleSelection(
         prefKey: String?,
-        version: FileVersion?,
+        version: KyroFileVersion?,
         requested: Int?,
         sanitized: Int?
     ) {

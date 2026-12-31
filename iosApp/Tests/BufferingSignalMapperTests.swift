@@ -631,7 +631,7 @@ final class BufferingQualityPlayerTests: XCTestCase {
     private static func watchDetail() throws -> KyroWatchDetail {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
-        let version = try decoder.decode(FileVersion.self, from: Data(#"{"file_id":42}"#.utf8))
+        let version = try decoder.decode(KyroFileVersion.self, from: Data(#"{"file_id":42}"#.utf8))
         return KyroWatchDetail(
             itemID: KyroItemID(rawValue: "movie-1"),
             mediaTypeKey: "movie",
@@ -741,7 +741,7 @@ final class BufferingQualityPlayerTests: XCTestCase {
         let prepared = try preparedPlan()
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
-        let version = try decoder.decode(FileVersion.self, from: Data(#"{"file_id":42}"#.utf8))
+        let version = try decoder.decode(KyroFileVersion.self, from: Data(#"{"file_id":42}"#.utf8))
         model.installPlayingProtocolV3(
             watchDetail: KyroWatchDetail(
                 itemID: KyroItemID(rawValue: "movie-1"),
@@ -979,7 +979,7 @@ final class BufferingQualityPlayerTests: XCTestCase {
         try showPrompt(on: model, clock: clock)
 
         model.introSkipPrompt.update(IntroSkipPrompt.Inputs(
-            position: 30, range: TimeRange(start: 10, end: 60), key: "intro", mode: .ask, activity: .playing
+            position: 30, range: KyroTimeRange(start: 10, end: 60), key: "intro", mode: .ask, activity: .playing
         ))
         XCTAssertTrue(model.showIntroSkip)
         await eventually { model.bufferingPill == nil }

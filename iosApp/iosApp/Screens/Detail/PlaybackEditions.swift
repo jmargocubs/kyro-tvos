@@ -9,13 +9,13 @@ enum PlaybackEditions {
     struct Edition: Identifiable, Hashable {
         let id: String          // normalized (lowercased) key
         let label: String       // display name
-        let versions: [FileVersion]
+        let versions: [KyroFileVersion]
     }
 
     /// Distinct editions in first-seen order.
-    static func editions(from versions: [FileVersion]) -> [Edition] {
+    static func editions(from versions: [KyroFileVersion]) -> [Edition] {
         var order: [String] = []
-        var groups: [String: [FileVersion]] = [:]
+        var groups: [String: [KyroFileVersion]] = [:]
         var labels: [String: String] = [:]
         for version in versions {
             let key = normalizedKey(for: version)
@@ -36,14 +36,14 @@ enum PlaybackEditions {
     }
 
     /// The edition that owns `fileId`, if any.
-    static func edition(forFileId fileId: Int?, in versions: [FileVersion]) -> Edition? {
+    static func edition(forFileId fileId: Int?, in versions: [KyroFileVersion]) -> Edition? {
         guard let fileId else { return nil }
         return editions(from: versions).first { edition in
             edition.versions.contains { $0.fileId == fileId }
         }
     }
 
-    private static func normalizedKey(for version: FileVersion) -> String {
+    private static func normalizedKey(for version: KyroFileVersion) -> String {
         let key = version.editionKey?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
         if !key.isEmpty { return key }
         return version.editionDisplayLabel.lowercased()

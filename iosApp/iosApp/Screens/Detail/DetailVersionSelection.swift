@@ -2,11 +2,11 @@ import Foundation
 
 enum DetailVersionSelection {
     static func displayVersion(
-        versions: [FileVersion],
+        versions: [KyroFileVersion],
         selectedFileId: Int?,
         lastFileId: Int?,
         preferredQualityId: String? = nil
-    ) -> FileVersion? {
+    ) -> KyroFileVersion? {
         if let selectedFileId,
            let selected = versions.first(where: { $0.fileId == selectedFileId }) {
             return selected
@@ -30,7 +30,7 @@ enum DetailVersionSelection {
         return id == ApplePlaybackQuality.autoId || id == ApplePlaybackQuality.ultraHDId ? nil : id
     }
 
-    private static func score(for version: FileVersion, preferredQuality: String?) -> Int {
+    private static func score(for version: KyroFileVersion, preferredQuality: String?) -> Int {
         var score = resolutionRank(version.resolution) * 10
 
         if let preferredQuality {

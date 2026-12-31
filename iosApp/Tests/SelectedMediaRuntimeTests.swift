@@ -173,8 +173,8 @@ final class SelectedMediaRuntimeTests: XCTestCase {
         return try SiloDomainMapping.itemDetail(from: wire)
     }
 
-    private func version(fileId: Int, duration: Double) -> FileVersion {
-        FileVersion(
+    private func version(fileId: Int, duration: Double) -> KyroFileVersion {
+        KyroFileVersion(
             fileId: fileId,
             fileName: nil,
             resolution: nil,

@@ -7,7 +7,7 @@ struct AudioPlaybackTrack: Identifiable, Hashable {
     let index: Int
     let fileId: Int
     let fileName: String?
-    let version: FileVersion
+    let version: KyroFileVersion
     let durationSeconds: Double
     let startOffsetSeconds: Double
     var id: Int { index }
@@ -90,7 +90,7 @@ struct AudiobookPlaybackContext {
     /// The playable audio parts of an audiobook detail, in book order.
     /// Shared with the detail screen so the "Parts"/"Chapters" lists there
     /// match the player's timeline exactly.
-    static func audioParts(of detail: KyroItemDetail) -> [FileVersion] {
+    static func audioParts(of detail: KyroItemDetail) -> [KyroFileVersion] {
         (detail.versions ?? [])
             .filter { version in
                 if version.presentationKind == "audiobook_part" { return true }
@@ -106,7 +106,7 @@ struct AudiobookPlaybackContext {
 
     /// Probe duration when present, otherwise the furthest chapter edge —
     /// some scanned parts carry chapters but no container duration.
-    static func partDuration(_ part: FileVersion) -> Double {
+    static func partDuration(_ part: KyroFileVersion) -> Double {
         if let duration = part.duration, duration.isFinite, duration > 0 {
             return duration
         }

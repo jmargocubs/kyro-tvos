@@ -27,19 +27,19 @@ final class MarkerReconciliationTests: XCTestCase {
 
         // A recap-only event lands while that read is in flight.
         await player.handleRealtimeEvent(try markersEvent(#""recap": { "start": 0, "end": 30 }"#))
-        XCTAssertEqual(player.recapRange, TimeRange(start: 0, end: 30))
+        XCTAssertEqual(player.recapRange, KyroTimeRange(start: 0, end: 30))
         try await waitForReads(reads, count: 2)
 
         // The superseded read answers with a snapshot older than the event;
         // the replacement read carries both the missed intro and the recap.
         reads.continuations[0].resume(returning: try detail(intro: nil, recap: nil))
         reads.continuations[1].resume(
-            returning: try detail(intro: TimeRange(start: 40, end: 90), recap: TimeRange(start: 0, end: 30))
+            returning: try detail(intro: KyroTimeRange(start: 40, end: 90), recap: KyroTimeRange(start: 0, end: 30))
         )
         try await waitUntil { player.introRange != nil }
 
-        XCTAssertEqual(player.introRange, TimeRange(start: 40, end: 90))
-        XCTAssertEqual(player.recapRange, TimeRange(start: 0, end: 30))
+        XCTAssertEqual(player.introRange, KyroTimeRange(start: 40, end: 90))
+        XCTAssertEqual(player.recapRange, KyroTimeRange(start: 0, end: 30))
     }
 
     func testEventWithoutReconcileInFlightDoesNotStartARead() async throws {
@@ -57,7 +57,7 @@ final class MarkerReconciliationTests: XCTestCase {
         await player.handleRealtimeEvent(try markersEvent(#""recap": { "start": 0, "end": 30 }"#))
         await Task.yield()
 
-        XCTAssertEqual(player.recapRange, TimeRange(start: 0, end: 30))
+        XCTAssertEqual(player.recapRange, KyroTimeRange(start: 0, end: 30))
         XCTAssertTrue(reads.continuations.isEmpty)
     }
 
@@ -71,10 +71,10 @@ final class MarkerReconciliationTests: XCTestCase {
 
         // Another edition: its own markers replace the previous file's.
         XCTAssertNotNil(player.adoptReplannedVersion(
-            try version(fileId: 43, intro: TimeRange(start: 50, end: 95), recap: TimeRange(start: 0, end: 20))
+            try version(fileId: 43, intro: KyroTimeRange(start: 50, end: 95), recap: KyroTimeRange(start: 0, end: 20))
         ))
-        XCTAssertEqual(player.introRange, TimeRange(start: 50, end: 95))
-        XCTAssertEqual(player.recapRange, TimeRange(start: 0, end: 20))
+        XCTAssertEqual(player.introRange, KyroTimeRange(start: 50, end: 95))
+        XCTAssertEqual(player.recapRange, KyroTimeRange(start: 0, end: 20))
 
         // Back to a file without markers: nothing of the other file's stays.
         XCTAssertNotNil(player.adoptReplannedVersion(try version(fileId: 42, intro: nil, recap: nil)))
@@ -94,9 +94,9 @@ final class MarkerReconciliationTests: XCTestCase {
 
         // A rollback must put back the event's ranges, not the pre-request ones.
         let replaced = player.adoptReplannedVersion(
-            try version(fileId: 43, intro: TimeRange(start: 50, end: 95), recap: nil)
+            try version(fileId: 43, intro: KyroTimeRange(start: 50, end: 95), recap: nil)
         )
-        XCTAssertEqual(replaced?.recap, TimeRange(start: 0, end: 30))
+        XCTAssertEqual(replaced?.recap, KyroTimeRange(start: 0, end: 30))
         XCTAssertNil(replaced?.intro)
     }
 
@@ -111,21 +111,21 @@ final class MarkerReconciliationTests: XCTestCase {
 
         // The replan's snapshot predates the event.
         XCTAssertNil(player.adoptReplannedVersion(try version(intro: nil, recap: nil)))
-        XCTAssertEqual(player.recapRange, TimeRange(start: 0, end: 30))
+        XCTAssertEqual(player.recapRange, KyroTimeRange(start: 0, end: 30))
     }
 
     // MARK: - Fixtures
 
-    private func version(fileId: Int = 42, intro: TimeRange?, recap: TimeRange?) throws -> FileVersion {
+    private func version(fileId: Int = 42, intro: KyroTimeRange?, recap: KyroTimeRange?) throws -> KyroFileVersion {
         var json: [String: Any] = ["file_id": fileId]
         if let intro { json["intro"] = ["start": intro.start, "end": intro.end] }
         if let recap { json["recap"] = ["start": recap.start, "end": recap.end] }
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try decoder.decode(FileVersion.self, from: JSONSerialization.data(withJSONObject: json))
+        return try decoder.decode(KyroFileVersion.self, from: JSONSerialization.data(withJSONObject: json))
     }
 
-    private func detail(intro: TimeRange?, recap: TimeRange?) throws -> KyroWatchDetail {
+    private func detail(intro: KyroTimeRange?, recap: KyroTimeRange?) throws -> KyroWatchDetail {
         KyroWatchDetail(
             itemID: KyroItemID(rawValue: "episode-1"),
             mediaTypeKey: "episode",

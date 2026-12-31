@@ -3,7 +3,7 @@ import Foundation
 enum SelectedMediaRuntime {
     static func minutes(
         detail: KyroItemDetail,
-        selectedVersion: FileVersion?
+        selectedVersion: KyroFileVersion?
     ) -> Int? {
         let selectedVariant = selectedVersion.flatMap { selected in
             detail.playbackVariants?.first { variant in

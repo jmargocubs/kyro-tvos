@@ -30,9 +30,11 @@ seasons/episodes, library sections, watch detail, library Collections tab,
 personal collections list, personal collection items, personal collection
 mutations/capabilities, household profile list/verify/create/update, and
 catalog person reads call `MediaServerGate` (clean-room transport;
-transitional nested DTOs until UI is Kyro-native). Other transitional UI
-still reaches legacy Silo networking through `MediaServerGate.silo` →
-`SiloAPI.shared` (playback, Live TV, downloads, requests, …).
+`KyroFileVersion` / tracks / markers / playback variants map in
+`SiloDomainMapping`; cast/crew / user-data / audiobook nests remain
+transitional). Other transitional UI still reaches legacy Silo networking
+through `MediaServerGate.silo` → `SiloAPI.shared` (playback, Live TV,
+downloads, requests, …).
 
 ## What belongs here
 

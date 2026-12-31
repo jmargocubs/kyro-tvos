@@ -6,7 +6,7 @@ import Foundation
 /// `OfflinePlaybackBuilder`.
 ///
 /// The manifest's `index` is the ordinal within its own audio list, while
-/// `AudioTrack.index` means a source stream identifier. AetherEngine probes
+/// `KyroAudioTrack.index` means a source stream identifier. AetherEngine probes
 /// the delivered file and maps the ordinal at load time. These tests lock down
 /// the stored-manifest boundary and decode through the same
 /// `.convertFromSnakeCase` strategy the API client uses.

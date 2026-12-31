@@ -154,7 +154,7 @@ final class TrackPreferencesV2Tests: XCTestCase {
         let (api, tokens) = try await client()
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
-        let version = try decoder.decode(FileVersion.self, from: Data(#"""
+        let version = try decoder.decode(KyroFileVersion.self, from: Data(#"""
         {"file_id": 1, "subtitle_tracks": [{"index": 2, "language": "en", "codec": "subrip"}]}
         """#.utf8))
         let track = PlayerTrack(

@@ -148,10 +148,10 @@ enum OfflinePlaybackBuilder {
         return candidate >= max(0, duration - nearEndResumeSuppressionSeconds) ? 0 : candidate
     }
 
-    /// Map the manifest's audio tracks into the catalog `AudioTrack` shape the
+    /// Map the manifest's audio tracks into the catalog `KyroAudioTrack` shape the
     /// player and detail views read.
     ///
-    /// `index` is deliberately dropped rather than forwarded. `AudioTrack.index`
+    /// `index` is deliberately dropped rather than forwarded. `KyroAudioTrack.index`
     /// means the source stream index, while the manifest's `index` is only the
     /// ordinal within this list. Aether's probe maps that ordinal to the real
     /// source stream identifier immediately before the offline load.
@@ -160,10 +160,10 @@ enum OfflinePlaybackBuilder {
     /// cleaned and embedded titles into one field; echoing the same string back
     /// as both would corrupt the audio-pref signature that compares them
     /// separately.
-    private static func audioTracks(from manifest: OfflineManifest) -> [AudioTrack]? {
+    private static func audioTracks(from manifest: OfflineManifest) -> [KyroAudioTrack]? {
         manifest.audioTracks.map { tracks in
             tracks.map { track in
-                AudioTrack(
+                KyroAudioTrack(
                     index: nil,
                     codec: track.codec,
                     channels: track.channels,
@@ -180,7 +180,7 @@ enum OfflinePlaybackBuilder {
     }
 
     /// Overall bitrate in kbps, matching the probed value the server puts on an
-    /// online `FileVersion` and keeping offline metadata consistent with the
+    /// online `KyroFileVersion` and keeping offline metadata consistent with the
     /// same file streamed.
     ///
     /// The manifest carries no probed bitrate, so derive the real average from
@@ -212,7 +212,7 @@ enum OfflinePlaybackBuilder {
         // from its local file, so a non-numeric id only turns off what asks
         // the server about the file: v2 subtitle calls refuse id 0.
         let fileId = Int(manifest.mediaFileId)
-        let version = FileVersion(
+        let version = KyroFileVersion(
             fileId: fileId ?? 0,
             fileName: nil,
             resolution: manifest.resolution,
@@ -268,7 +268,7 @@ extension KyroWatchDetail {
     /// Build a watch document from a stored offline manifest. `userData` is
     /// nil — the offline resume point is carried on the synthetic session's
     /// `position` instead.
-    init(offlineLeafContentId: String, manifest: OfflineManifest, version: FileVersion) {
+    init(offlineLeafContentId: String, manifest: OfflineManifest, version: KyroFileVersion) {
         self.init(
             itemID: KyroItemID(rawValue: offlineLeafContentId),
             mediaTypeKey: manifest.type,

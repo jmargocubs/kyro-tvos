@@ -2,7 +2,7 @@ import XCTest
 @testable import Kyro
 
 final class CreditsAutoSkipPolicyTests: XCTestCase {
-    private let credits = TimeRange(start: 1_500, end: 1_790)
+    private let credits = KyroTimeRange(start: 1_500, end: 1_790)
 
     func testFirstEligibleVisitSeeksToTheCreditsEnd() {
         XCTAssertEqual(
@@ -59,15 +59,15 @@ final class CreditsAutoSkipPolicyTests: XCTestCase {
     func testMissingIdentityAndMalformedRangesNeverSeek() {
         XCTAssertNil(target(time: 1_600, markerKey: nil))
         XCTAssertNil(target(time: .nan))
-        XCTAssertNil(target(time: 1_600, range: TimeRange(start: 1_790, end: 1_500)))
-        XCTAssertNil(target(time: 1_600, range: TimeRange(start: -1, end: 1_790)))
+        XCTAssertNil(target(time: 1_600, range: KyroTimeRange(start: 1_790, end: 1_500)))
+        XCTAssertNil(target(time: 1_600, range: KyroTimeRange(start: -1, end: 1_790)))
     }
 
     private func target(
         enabled: Bool = true,
         playbackEligible: Bool = true,
         time: Double,
-        range: TimeRange? = nil,
+        range: KyroTimeRange? = nil,
         markerKey: String? = "session:file:credits:1500:1790"
     ) -> Double? {
         CreditsAutoSkipPolicy.target(

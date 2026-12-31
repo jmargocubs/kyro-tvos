@@ -537,11 +537,11 @@ struct SeriesDetailContent<BelowOverview: View>: View {
         return selectedNextUpFileId
     }
 
-    private var nextUpVersions: [FileVersion] {
+    private var nextUpVersions: [KyroFileVersion] {
         nextUpWatchDetail?.versions ?? []
     }
 
-    private var effectiveNextUpVersion: FileVersion? {
+    private var effectiveNextUpVersion: KyroFileVersion? {
         DetailVersionSelection.displayVersion(
             versions: nextUpVersions,
             selectedFileId: selectedNextUpFileId,

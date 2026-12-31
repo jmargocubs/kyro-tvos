@@ -2518,8 +2518,8 @@ final class PlayerSettingsFlushTests: XCTestCase {
     // MARK: - Helpers
 
     /// A source file with only the two fields the quality policy reads.
-    private static func version(fileId: Int, resolution: String, bitrateKbps: Int) -> FileVersion {
-        FileVersion(
+    private static func version(fileId: Int, resolution: String, bitrateKbps: Int) -> KyroFileVersion {
+        KyroFileVersion(
             fileId: fileId,
             fileName: nil,
             resolution: resolution,

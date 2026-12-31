@@ -12,7 +12,7 @@ struct DownloadRequestOptions {
     /// to the server let it pick its own default, a different file. Nil
     /// only when the item has no version metadata.
     static func fileId(
-        versions: [FileVersion],
+        versions: [KyroFileVersion],
         selectedFileId: Int?,
         lastFileId: Int?,
         preferredQualityId: String?
@@ -28,7 +28,7 @@ struct DownloadRequestOptions {
 
 struct DownloadOptionsSheet: View {
     let title: String
-    let versions: [FileVersion]
+    let versions: [KyroFileVersion]
     let lastVersionFileId: Int?
     let onStart: (DownloadRequestOptions) -> Void
 
@@ -43,7 +43,7 @@ struct DownloadOptionsSheet: View {
 
     init(
         title: String,
-        versions: [FileVersion],
+        versions: [KyroFileVersion],
         selectedVersionFileId: Int?,
         lastVersionFileId: Int?,
         onStart: @escaping (DownloadRequestOptions) -> Void
@@ -66,7 +66,7 @@ struct DownloadOptionsSheet: View {
         PlaybackEditions.editions(from: versions)
     }
 
-    private var effectiveVersion: FileVersion? {
+    private var effectiveVersion: KyroFileVersion? {
         DetailVersionSelection.displayVersion(
             versions: versions,
             selectedFileId: fileId,
@@ -82,7 +82,7 @@ struct DownloadOptionsSheet: View {
         )
     }
 
-    private var scopedVersions: [FileVersion] {
+    private var scopedVersions: [KyroFileVersion] {
         if editions.count > 1, let currentEdition {
             return currentEdition.versions
         }
@@ -233,7 +233,7 @@ struct DownloadOptionsSheet: View {
     /// Version rows with a disambiguator appended when two distinct files
     /// would otherwise render identical primary/secondary text (same
     /// resolution/codec/size), so every row stays tellable-apart.
-    private var versionRows: [(version: FileVersion, title: String, detail: String?)] {
+    private var versionRows: [(version: KyroFileVersion, title: String, detail: String?)] {
         let rows = scopedVersions.map { version in
             (
                 version: version,
@@ -256,7 +256,7 @@ struct DownloadOptionsSheet: View {
 
     /// Edition name when the file has one, else a filename fragment — just
     /// enough to tell apart two files whose technical summary reads the same.
-    private func disambiguator(for version: FileVersion) -> String {
+    private func disambiguator(for version: KyroFileVersion) -> String {
         let edition = version.editionDisplayLabel
         if edition != "Standard" { return edition }
         if let fragment = version.fileName?
@@ -362,7 +362,7 @@ struct DownloadOptionsSheet: View {
     /// otherwise render a wall of language names in one row.
     private static let subtitleLanguageDisplayCap = 3
 
-    private func subtitleSummary(for version: FileVersion) -> String {
+    private func subtitleSummary(for version: KyroFileVersion) -> String {
         let tracks = version.subtitleTracks ?? []
         guard !tracks.isEmpty else { return "None" }
         let languages = tracks

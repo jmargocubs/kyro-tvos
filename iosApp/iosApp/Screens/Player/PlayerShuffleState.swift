@@ -69,19 +69,19 @@ struct PlayerShuffleState: Equatable {
 enum PlayerMultipartPolicy {
     /// The first part of `selected`'s group, at the closest resolution, when
     /// `selected` is a later part. Nil when `selected` is not a later part.
-    static func firstPart(for selected: FileVersion, in versions: [FileVersion]) -> FileVersion? {
+    static func firstPart(for selected: KyroFileVersion, in versions: [KyroFileVersion]) -> KyroFileVersion? {
         guard let index = selected.presentationPartIndex, index > 1 else { return nil }
         return part(1, like: selected, in: versions)
     }
 
     /// The part after `current` in its group, or nil when `current` is the
     /// last part or not a part at all.
-    static func nextPart(after current: FileVersion, in versions: [FileVersion]) -> FileVersion? {
+    static func nextPart(after current: KyroFileVersion, in versions: [KyroFileVersion]) -> KyroFileVersion? {
         guard let index = current.presentationPartIndex else { return nil }
         return part(index + 1, like: current, in: versions)
     }
 
-    private static func part(_ index: Int, like reference: FileVersion, in versions: [FileVersion]) -> FileVersion? {
+    private static func part(_ index: Int, like reference: KyroFileVersion, in versions: [KyroFileVersion]) -> KyroFileVersion? {
         guard let group = reference.presentationGroupKey, !group.isEmpty else { return nil }
         let candidates = versions.filter {
             $0.presentationGroupKey == group && $0.presentationPartIndex == index

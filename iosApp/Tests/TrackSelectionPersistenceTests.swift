@@ -361,7 +361,7 @@ final class TrackSelectionPersistenceTests: XCTestCase {
                        "ja on one file is jpn on the next")
     }
 
-    private func watchDetail(version: FileVersion, subtitleLanguage: String?) -> KyroWatchDetail {
+    private func watchDetail(version: KyroFileVersion, subtitleLanguage: String?) -> KyroWatchDetail {
         KyroWatchDetail(
             itemID: KyroItemID(rawValue: "ep-2"),
             mediaTypeKey: "episode",
@@ -377,10 +377,10 @@ final class TrackSelectionPersistenceTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func decodedVersion(_ json: String) -> FileVersion {
+    private func decodedVersion(_ json: String) -> KyroFileVersion {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try! decoder.decode(FileVersion.self, from: Data(json.utf8))
+        return try! decoder.decode(KyroFileVersion.self, from: Data(json.utf8))
     }
 
     private func playerTrack(

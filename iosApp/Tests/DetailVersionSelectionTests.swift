@@ -119,8 +119,8 @@ final class DetailVersionSelectionTests: XCTestCase {
         XCTAssertEqual(label(showForced: false), "Auto: Off")
     }
 
-    private static func subtitle(_ index: Int, _ language: String, forced: Bool = false) -> SubtitleTrack {
-        SubtitleTrack(
+    private static func subtitle(_ index: Int, _ language: String, forced: Bool = false) -> KyroSubtitleTrack {
+        KyroSubtitleTrack(
             index: index, codec: "subrip", language: language, title: nil, embeddedTitle: nil,
             forced: forced, hearingImpaired: false, isDefault: false, external: false, externalPath: nil
         )
@@ -129,13 +129,13 @@ final class DetailVersionSelectionTests: XCTestCase {
     private func subtitleVersion(
         audioLanguage: String? = "eng",
         effectiveAudioLanguage: String? = nil,
-        extraSubtitles: [SubtitleTrack] = []
-    ) -> FileVersion {
-        FileVersion(
+        extraSubtitles: [KyroSubtitleTrack] = []
+    ) -> KyroFileVersion {
+        KyroFileVersion(
             fileId: 7, fileName: "e1.mkv", resolution: "1280x720", codecVideo: "h264", codecAudio: "aac",
             hdr: false, container: "mkv", fileSize: 1_000, duration: 60, bitrate: 1_000_000,
             videoTracks: nil,
-            audioTracks: [AudioTrack(
+            audioTracks: [KyroAudioTrack(
                 index: 1, codec: "aac", channels: 2, channelLayout: "stereo", bitrate: 128_000,
                 sampleRate: 48_000, language: audioLanguage, title: nil, embeddedTitle: nil, isDefault: true
             )],
@@ -257,10 +257,10 @@ final class DetailVersionSelectionTests: XCTestCase {
         XCTAssertEqual(version.videoTracks?.first?.colorRange, "tv")
     }
 
-    private func decodedVersions(_ json: String) -> [FileVersion] {
+    private func decodedVersions(_ json: String) -> [KyroFileVersion] {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try! decoder.decode([FileVersion].self, from: Data(json.utf8))
+        return try! decoder.decode([KyroFileVersion].self, from: Data(json.utf8))
     }
 
     func testEditionsGroupVersionsByEditionLabel() {
@@ -845,8 +845,8 @@ final class DetailVersionSelectionTests: XCTestCase {
         XCTAssertTrue(editions[0].label == "Standard")
     }
 
-    private func version(fileId: Int, resolution: String?) -> FileVersion {
-        FileVersion(
+    private func version(fileId: Int, resolution: String?) -> KyroFileVersion {
+        KyroFileVersion(
             fileId: fileId,
             fileName: nil,
             resolution: resolution,
@@ -878,7 +878,7 @@ final class DetailVersionSelectionTests: XCTestCase {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
 
-        let version = try! decoder.decode(FileVersion.self, from: Data(json.utf8))
+        let version = try! decoder.decode(KyroFileVersion.self, from: Data(json.utf8))
 
         XCTAssertTrue(version.fileId == 42)
         XCTAssertTrue(version.intro?.start == 12.5)
@@ -1034,9 +1034,9 @@ final class DetailVersionSelectionTests: XCTestCase {
         XCTAssertTrue(payload.intro?.start == 12.0)
         XCTAssertTrue(payload.intro?.end == 75.0)
         XCTAssertTrue(payload.credits == nil)
-        XCTAssertTrue(payload.introUpdate == .set(TimeRange(start: 12.0, end: 75.0)))
+        XCTAssertTrue(payload.introUpdate == .set(KyroTimeRange(start: 12.0, end: 75.0)))
         XCTAssertTrue(payload.creditsUpdate == .clear)
-        XCTAssertEqual(payload.recapUpdate, .set(TimeRange(start: 80, end: 92)))
+        XCTAssertEqual(payload.recapUpdate, .set(KyroTimeRange(start: 80, end: 92)))
 
         let missingMarkersPayload = PlaybackRealtimeMarkersUpdatedPayload(
             payload: ["file_id": .number(42)]
