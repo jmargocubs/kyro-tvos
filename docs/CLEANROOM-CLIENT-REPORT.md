@@ -17,6 +17,75 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 32 — Live shelves SiloWire → Kyro; delete `getSectionsResponse`
+
+### Inventory (measured at HEAD `00a36782`)
+
+Classification unchanged (path / lineage based):
+
+| Class | Rule |
+| --- | --- |
+| `jon_original` | `Kyro/`, `MediaServer/`, `KyroTheme/`, clean-room `SiloAdapter/` |
+| `silo_derived` | Classic Silo Apple trees (`Networking/`, `Screens/`, …) |
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **967** (unchanged vs Round 31) |
+| Total lines | **306,746** (+56 vs Round 31) |
+| **silo_derived** | **862 files / 270,362 lines (88.1%)** |
+| **jon_original** | **105 files / 36,384 lines (11.9%)** |
+| Round 32 HEAD | `00a36782` (shelves SiloWire→Kyro; docs follow) |
+| Branding | Re-verified **Kyro X** / `TVAppIcon` / `SILO_TV_DISPLAY_NAME` (source; no local build this round) |
+| `Networking/` still Silo-derived | **102 files / 26,595 lines** (+6 comments/cold provenance notes; live `getSectionsResponse` deleted; cold `SectionsResponse` / `APIv2LibrarySectionsRead` kept) |
+| Files with `MediaServerGate.silo` | **27** |
+| Literal `MediaServerGate.silo.` call sites | **65** |
+| Core `SiloAPI.swift` | **73 lines** (session accessors only) |
+| Home / library / Discover | Transport/adapter speak **`SiloWireHomeSectionsResponse` / `KyroHomeRow` / `KyroLibrarySectionsPage`** |
+| Deleted | Live `getSectionsResponse` (SectionsResponse decode path) |
+| Kept transitional | UI `BrowseItem` / `SectionItem`; cold `SectionsResponse` / `ResolvedSection` / `APIv2HomeSectionsRead` / `APIv2LibrarySectionsRead`; cold `APIv2Catalog*` / `CatalogResponse`; wire `BrowseItem` on `APIv2CatalogPage` |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~88% of tvOS app Swift lines. Round 32 does **not** claim “not a fork” or
+license clearance. Path-based derived % ticked slightly (Jon-owned adapter grew);
+live Home/library/Discover no longer decode app-tree `SectionsResponse`. Branding
+is **not** counted as clean-room ownership progress.
+
+### Clean-room slice landed
+
+| Change | Detail |
+| --- | --- |
+| `SiloWireCatalogItem` | Artwork via `@ArtworkURL`; logo / still / showStatus / episode-still / translation fields for shelf parity |
+| `SiloDomainMapping.homeRow(from: SiloWireHomeSection)` | Maps + strips unsupported library types (ebook/manga/…) |
+| `homeSectionsDocument` | Returns `SiloWireHomeSectionsResponse` (artwork-sized) |
+| `librarySectionsDocument` | Returns `KyroLibrarySectionsPage` (map at transport) |
+| `recommendationsDiscover` | Returns `[KyroHomeRow]`; `APIv2DiscoverRow.items` are `SiloWireCatalogItem` |
+| Deleted | `SiloWireHTTP.getSectionsResponse` |
+| Tests | Discover + library visibility stripping speak Kyro / SiloWire |
+| Left transitional | UI `BrowseItem` / `SectionItem` (Route/Marquee/WatchParty); cold `SectionsResponse` for `APIv2Client` |
+
+### Build evidence (Round 32)
+
+| Check | Result |
+| --- | --- |
+| Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk; cloud Actions only) |
+| Push / cloud build | **Pending this tip** — push `grok/standalone-app-experiment`; cloud “Grok unsigned build” expected — not blocked on |
+| Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
+| Simulator / IPA / main | **Not run / not done** |
+
+### Next rewrite slices
+
+1. Migrate Route / Skyline / Marquee / WatchParty off `SectionItem` /
+   `BrowseItem` onto `KyroMediaItem`, then delete those wire cards; delete cold
+   `SectionsResponse` / `ResolvedSection` / `APIv2*SectionsRead` once cold
+   `APIv2Client` home/library tests use SiloWire; shrink cold `APIv2Catalog*` /
+   `CatalogResponse` / `APIv2CatalogPage` `BrowseItem` decode via
+   `SiloWireCatalogItem`.
+2. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`).
+3. Playback session / Live TV (beyond watch document).
+4. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 31 — Delete `CatalogListPage`; collection items → `KyroCatalogDocument`
 
 ### Inventory (measured at HEAD `f12166e7`)
