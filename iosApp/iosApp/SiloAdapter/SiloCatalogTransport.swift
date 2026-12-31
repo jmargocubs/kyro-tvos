@@ -1923,3 +1923,8 @@ private struct AdvanceShuffleWireBody: Encodable {
 private struct SkipShuffleWireBody: Encodable {
     let nextContentId: String
 }
+
+private struct NavigationShortcutMutation: Encodable {
+    let item: PrimaryMenuItem
+    let present: Bool
+}
