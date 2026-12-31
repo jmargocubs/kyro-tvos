@@ -17,6 +17,78 @@ measures progress; it does **not** claim the apps are no longer Silo-derived.
 
 ---
 
+## Round 33 — Route/Skyline/Marquee/EpisodeThumbCard → Kyro; catalog → SiloWire
+
+### Inventory (measured at HEAD `41df4de6`)
+
+Classification unchanged (path / lineage based):
+
+| Class | Rule |
+| --- | --- |
+| `jon_original` | `Kyro/`, `MediaServer/`, `KyroTheme/`, clean-room `SiloAdapter/` |
+| `silo_derived` | Classic Silo Apple trees (`Networking/`, `Screens/`, …) |
+
+| Metric | Value |
+| --- | ---: |
+| Swift files under `iosApp/iosApp` | **967** (unchanged vs Round 32) |
+| Total lines | **306,578** (−168 vs Round 32) |
+| **silo_derived** | **862 files / 270,294 lines (88.2%)** |
+| **jon_original** | **105 files / 36,284 lines (11.8%)** |
+| Round 33 HEAD | `41df4de6` (Kyro live edges + SiloWire catalog page); docs tip pending push |
+| Branding | Re-verified **Kyro X** / `TVAppIcon` / `SILO_TV_DISPLAY_NAME` / `AppBrand.name` (source; no local build this round) |
+| `Networking/` still Silo-derived | **102 files / 26,559 lines** (−36; deleted `SectionItem(kyro:)`; `APIv2CatalogPage` items are SiloWire) |
+| Files with `MediaServerGate.silo` | **28** |
+| Literal `MediaServerGate.silo.` call sites | **65** |
+| Core `SiloAPI.swift` | **73 lines** (session accessors only) |
+| Live home / library / Discover / detail seed | Speak **`KyroMediaItem`** (Skyline, Marquee, EpisodeThumbCard, Route, AppRouter) |
+| Catalog page decode | **`APIv2CatalogPage.items: [SiloWireCatalogItem]`** |
+| Deleted | `SectionItem(kyro:)` bridge; Skyline `SectionItem` callback wraps; SiloWire snake_case CodingKeys (broken under `convertFromSnakeCase`) |
+| Kept transitional | UI `BrowseItem` (WatchParty confirmation / BoxSet / Favorites); cold `SectionItem` / `SectionsResponse` / `ResolvedSection` / `APIv2*SectionsRead`; cold `CatalogResponse` |
+
+**License obligation:** AGPL-3.0-or-later (+ App Store exception) **still applies**
+to ~88% of tvOS app Swift lines. Round 33 does **not** claim “not a fork” or
+license clearance. Path-based derived % is essentially flat (screens remain
+`silo_derived`; SiloWire CodingKeys cleanup shrank jon_original line count).
+Live edges no longer re-wrap Kyro→SectionItem. Branding is **not** counted as
+clean-room ownership progress.
+
+### Clean-room slice landed
+
+| Change | Detail |
+| --- | --- |
+| `TVSkylineSectionFeed` | Callbacks / marquee speak `KyroMediaItem` |
+| `TVMarqueeContent` / `TVContinueWatchingPlaybackMetadataStore.load` | `KyroMediaItem` |
+| `EpisodeThumbCard` / `MediaRow` thumbnail | `KyroMediaItem` |
+| `Route` / `TVItemDetailRouteSeed` / `AppRouter.presentContinueWatchingDetail` | Native Kyro path |
+| `APIv2CatalogPage` | Decodes `[SiloWireCatalogItem]` (OpenAPI via Jon wire) |
+| `KyroMediaItem` | `backdropIsEpisodeStill`, `pendingTranslationLanguage`, `machineTranslatedFields` |
+| `SiloWireModels` | CamelCase CodingKeys for `convertFromSnakeCase` (fixes Round 32 decode bug) |
+| Deleted | `SectionItem(kyro:)`; `HomeDismissal` SectionItem overloads |
+| WatchParty | Episode choice + Skyline open from Kyro; confirmation still `BrowseItem` |
+| Tests | Marquee / route / search episode / visibility speak Kyro / SiloWire |
+
+### Build evidence (Round 33)
+
+| Check | Result |
+| --- | --- |
+| Local `xcodebuild` | **Skipped** (Jon 2026-12-30 — Mac disk; cloud Actions only) |
+| Push / cloud build | **Pending** this docs tip; code at `41df4de6` |
+| Branding (source) | Display name **Kyro X**; SpringBoard icon **TVAppIcon**; internal `PRODUCT_NAME` `KyroTV` |
+| Simulator / IPA / main | **Not run / not done** |
+| Disk | ~7.1 GiB free on Data volume after round (no DerivedData created) |
+
+### Next rewrite slices
+
+1. Finish WatchParty / BoxSet / Favorites / SimilarRail off `BrowseItem`;
+   delete `BrowseItem` / `SectionItem` / cold `SectionsResponse` /
+   `ResolvedSection` / `APIv2*SectionsRead` once cold `APIv2Client`
+   home/library tests use SiloWire; shrink cold `CatalogResponse`.
+2. Finish auth: login / token refresh (`TokenStore` + `HTTPClient`).
+3. Playback session / Live TV (beyond watch document).
+4. `SiloControl*` / Bonjour.
+
+---
+
 ## Round 32 — Live shelves SiloWire → Kyro; delete `getSectionsResponse`
 
 ### Inventory (measured at HEAD `00a36782`)
