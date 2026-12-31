@@ -701,6 +701,47 @@ struct KyroCatalogPage: Hashable, Sendable {
     var totalExact: Bool
 }
 
+/// Cacheable first-page catalog snapshot for browse / history / library grids.
+struct KyroCatalogDocument: Codable, Hashable, Sendable {
+    var items: [KyroMediaItem]
+    var total: Int?
+    var totalExact: Bool?
+    var hasMore: Bool?
+
+    init(
+        items: [KyroMediaItem],
+        total: Int? = nil,
+        totalExact: Bool? = nil,
+        hasMore: Bool? = nil
+    ) {
+        self.items = items
+        self.total = total
+        self.totalExact = totalExact
+        self.hasMore = hasMore
+    }
+}
+
+/// Live catalog list page for browse / history / person / collection screens.
+/// `continuation` and `auth` remain wire handles until TokenStore is clean-room.
+struct KyroCatalogListPage: Sendable {
+    var items: [KyroMediaItem]
+    var total: Int?
+    var totalExact: Bool?
+    var hasMore: Bool
+    var continuation: APIv2CatalogContinuation?
+    var startsOver: Bool
+    var auth: CapturedOrdinaryRequestAuth
+
+    var document: KyroCatalogDocument {
+        KyroCatalogDocument(
+            items: items,
+            total: total,
+            totalExact: totalExact,
+            hasMore: hasMore
+        )
+    }
+}
+
 struct KyroAuthSession: Hashable, Sendable, Codable {
     var serverURL: String
     var serverKind: MediaServerKind

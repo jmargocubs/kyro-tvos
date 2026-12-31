@@ -149,14 +149,16 @@ enum MediaServerGate {
         )
     }
 
+    /// Catalog list page mapped to Kyro items at the gate (browse / history / …).
     @MainActor
-    static func catalogPage(_ query: APIv2CatalogQuery) async throws -> CatalogListPage {
-        try await client.catalogPageDocument(query)
+    static func catalogPage(_ query: APIv2CatalogQuery) async throws -> KyroCatalogListPage {
+        SiloDomainMapping.catalogListPage(from: try await client.catalogPageDocument(query))
     }
 
+    /// Next catalog list page mapped to Kyro items at the gate.
     @MainActor
-    static func nextCatalogPage(_ continuation: APIv2CatalogContinuation) async throws -> CatalogListPage {
-        try await client.nextCatalogPageDocument(continuation)
+    static func nextCatalogPage(_ continuation: APIv2CatalogContinuation) async throws -> KyroCatalogListPage {
+        SiloDomainMapping.catalogListPage(from: try await client.nextCatalogPageDocument(continuation))
     }
 
     @MainActor

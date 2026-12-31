@@ -58,6 +58,19 @@ enum SiloDomainMapping {
         )
     }
 
+    /// Maps a transitional catalog list page into Kyro items + paging handles.
+    static func catalogListPage(from page: CatalogListPage) -> KyroCatalogListPage {
+        KyroCatalogListPage(
+            items: page.response.items.map(item(from:)),
+            total: page.response.total,
+            totalExact: page.response.totalExact,
+            hasMore: page.continuation != nil || (page.response.hasMore ?? false),
+            continuation: page.continuation,
+            startsOver: page.startsOver,
+            auth: page.auth
+        )
+    }
+
     /// Maps a transitional `BrowseItem` (catalog transport / cache) into a clean-room card.
     static func item(from browse: BrowseItem) -> KyroMediaItem {
         let seriesTitle = browse.seriesTitle
