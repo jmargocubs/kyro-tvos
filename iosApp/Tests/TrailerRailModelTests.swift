@@ -22,16 +22,16 @@ final class TrailerRailModelTests: XCTestCase {
         site: String = "youtube",
         name: String? = nil,
         official: Bool = true
-    ) -> ItemVideo {
-        ItemVideo(kind: kind, site: site, siteKey: siteKey, name: name, isOfficial: official)
+    ) -> KyroItemVideo {
+        KyroItemVideo(kind: kind, site: site, siteKey: siteKey, name: name, isOfficial: official)
     }
 
     private func extra(
         _ contentId: String,
         kind: String = "featurette",
         title: String? = nil
-    ) -> ItemExtra {
-        ItemExtra(contentId: contentId, kind: kind, title: title, durationSeconds: 120, fileId: 1)
+    ) -> KyroItemExtra {
+        KyroItemExtra(contentId: contentId, kind: kind, title: title, durationSeconds: 120, fileId: 1)
     }
 
     // MARK: - Merge order
@@ -157,7 +157,7 @@ final class TrailerRailModelTests: XCTestCase {
         XCTAssertEqual(remote.thumbnailURL, "https://i.ytimg.com/vi/k1/hqdefault.jpg")
         XCTAssertNil(remote.thumbhash)
 
-        let withImage = TrailerRailEntry.local(ItemExtra(
+        let withImage = TrailerRailEntry.local(KyroItemExtra(
             contentId: "extra:1",
             kind: "featurette",
             stillUrl: "https://silo.example/api/v2/artwork/local/extras/extra:1/still/w500.r.webp",

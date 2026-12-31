@@ -54,7 +54,7 @@ struct SubtitleAutoResolver {
         /// Per-series sticky pick. Highest priority signal — if a track
         /// matches the signature, select it regardless of language /
         /// mode.
-        let trackSignature: SubtitleTrackSignature?
+        let trackSignature: KyroSubtitleTrackSignature?
         /// Tracks we can choose from (already-discovered embedded +
         /// sidecar entries).
         let availableSubtitles: [PlayerTrack]
@@ -77,7 +77,7 @@ struct SubtitleAutoResolver {
             forcedOnly: Bool = false,
             preferAccessibilityTracks: Bool = false,
             disableWhenNoLanguageMatch: Bool = false,
-            trackSignature: SubtitleTrackSignature?,
+            trackSignature: KyroSubtitleTrackSignature?,
             availableSubtitles: [PlayerTrack],
             currentAudioLanguage: String?,
             sourceContainer: String? = nil
@@ -235,7 +235,7 @@ struct SubtitleAutoResolver {
     /// meaningless since `false == false` holds for nearly every track,
     /// and a weak "match" would hijack the Auto path.
     private static func bestSignatureMatch(
-        _ sig: SubtitleTrackSignature,
+        _ sig: KyroSubtitleTrackSignature,
         in tracks: [PlayerTrack]
     ) -> PlayerTrack? {
         var best: (PlayerTrack, Int)?

@@ -204,7 +204,7 @@ struct SimilarPosterItem: Identifiable, Hashable {
             .joined(separator: ", ")
     }
 
-    init(audiobook item: AudiobookRelatedItem) {
+    init(audiobook item: KyroAudiobookRelatedItem) {
         self.card = BrowseItem(audiobook: item)
         self.contentId = item.contentId
         self.title = item.title
@@ -220,7 +220,7 @@ struct SimilarPosterItem: Identifiable, Hashable {
 extension BrowseItem {
     /// A book from an audiobook page's series or related rails, lifted into
     /// a card so the page it opens draws it until its detail loads.
-    init(audiobook item: AudiobookRelatedItem) {
+    init(audiobook item: KyroAudiobookRelatedItem) {
         self.init(
             contentId: item.contentId,
             type: "audiobook",

@@ -277,7 +277,7 @@ enum MediaServerGate {
     }
 
     @MainActor
-    static func person(id: String) async throws -> Person {
+    static func person(id: String) async throws -> KyroPerson {
         try await client.person(id: id)
     }
 
@@ -355,7 +355,7 @@ enum MediaServerGate {
         query: String,
         mediaScope: String?,
         limit: Int
-    ) async throws -> [Person] {
+    ) async throws -> [KyroPerson] {
         try await client.searchPeople(query: query, mediaScope: mediaScope, limit: limit)
     }
 

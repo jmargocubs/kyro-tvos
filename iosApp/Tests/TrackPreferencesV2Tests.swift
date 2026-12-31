@@ -87,7 +87,7 @@ final class TrackPreferencesV2Tests: XCTestCase {
         let request = SubtitlePrefRequest(
             subtitleLanguage: "en", subtitleTrackIndex: 3, externalSubtitlePath: "",
             subtitleMode: "always",
-            trackSignature: SubtitleTrackSignature(source: "embedded", language: "en", codec: "subrip",
+            trackSignature: KyroSubtitleTrackSignature(source: "embedded", language: "en", codec: "subrip",
                                                    label: "English (SDH)", forced: false, hearingImpaired: true),
             showForcedSubtitles: true
         )

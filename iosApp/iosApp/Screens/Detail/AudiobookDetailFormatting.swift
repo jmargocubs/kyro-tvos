@@ -146,7 +146,7 @@ enum AudiobookDetailFormatting {
     }
 }
 
-func audiobookRelatedItemAccessibilityLabel(_ item: AudiobookRelatedItem) -> String {
+func audiobookRelatedItemAccessibilityLabel(_ item: KyroAudiobookRelatedItem) -> String {
     var components = [item.title]
     if let seriesIndex = item.seriesIndex {
         components.append("Book \(seriesIndex)")

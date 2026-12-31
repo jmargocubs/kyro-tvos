@@ -421,7 +421,7 @@ final class CatalogV2Tests: XCTestCase {
             }
         }
         let person = try decoder.decode(APIv2CatalogRead.Person.self, from: Data(#"{"id":"person:23","name":"Person"}"#.utf8))
-        XCTAssertEqual(try Person(catalog: person).id, "person:23", "person IDs stay opaque strings")
+        XCTAssertEqual(SiloDomainMapping.person(from: person).id, "person:23", "person IDs stay opaque strings")
     }
 
     func testReadProjectionPreservesKyroEpisodeFilesAndSeasonOrdering() throws {

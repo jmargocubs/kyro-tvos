@@ -156,7 +156,7 @@ final class UICustomizationPreferencesTests: XCTestCase {
             "Empty, Collection, 0 items"
         )
 
-        let audiobook = AudiobookRelatedItem(
+        let audiobook = KyroAudiobookRelatedItem(
             contentId: "book-1",
             title: "The Next Book",
             year: 2024,

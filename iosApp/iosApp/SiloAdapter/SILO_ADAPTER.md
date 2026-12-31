@@ -31,8 +31,10 @@ personal collections list, personal collection items, personal collection
 mutations/capabilities, household profile list/verify/create/update, and
 catalog person reads call `MediaServerGate` (clean-room transport;
 `KyroFileVersion` / tracks / markers / playback variants / cast/crew /
-user-data / episode-file / subtitle-info map in `SiloDomainMapping`;
-audiobook / overlay / `Person` nests remain transitional). Other
+user-data / episode-file / subtitle-info / person / audiobook /
+item-video / item-extra / subtitle-track-signature / detail overlay map
+in `SiloDomainMapping`). Card-level `OverlaySummary` on
+`BrowseItem` / `SectionItem` remains transitional wire. Other
 transitional UI still reaches legacy Silo networking through
 `MediaServerGate.silo` → `SiloAPI.shared` (playback, Live TV, downloads,
 requests, …).

@@ -224,7 +224,7 @@ struct AudiobookDetailContent<BelowOverview: View>: View {
         }
     }
 
-    private func coverRail(title: String, items: [AudiobookRelatedItem]) -> some View {
+    private func coverRail(title: String, items: [KyroAudiobookRelatedItem]) -> some View {
         PhonePosterRail(
             title: title,
             items: items.map(SimilarPosterItem.init(audiobook:)),
@@ -367,7 +367,7 @@ struct AudiobookDetailContent<BelowOverview: View>: View {
     /// in the caption. Someone who both wrote and reads the book appears
     /// once, as "Author & Narrator".
     private var creditMembers: [KyroCastMember] {
-        var people: [(person: AudiobookPerson, roles: [String])] = []
+        var people: [(person: KyroAudiobookPerson, roles: [String])] = []
         var indexById: [String: Int] = [:]
         let credited = (detail.audiobook?.authors ?? []).map { ($0, "Author") }
             + (detail.audiobook?.narrators ?? []).map { ($0, "Narrator") }
@@ -444,7 +444,7 @@ struct AudiobookDetailContent<BelowOverview: View>: View {
         }
     }
 
-    private func narrationLabel(_ narration: AudiobookNarration) -> String {
+    private func narrationLabel(_ narration: KyroAudiobookNarration) -> String {
         narration.narrators.isEmpty ? narration.title : narration.narrators.joined(separator: ", ")
     }
 
@@ -459,7 +459,7 @@ struct AudiobookDetailContent<BelowOverview: View>: View {
 
     // MARK: - Timeline data
 
-    private var otherNarrations: [AudiobookNarration] {
+    private var otherNarrations: [KyroAudiobookNarration] {
         detail.audiobook?.otherNarrations ?? []
     }
 

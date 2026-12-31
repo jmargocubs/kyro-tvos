@@ -162,6 +162,22 @@ enum SiloDomainMapping {
         )
     }
 
+    static func techOverlay(from summary: APIv2CatalogRead.CatalogItemOverlay) -> KyroTechOverlay {
+        KyroTechOverlay(
+            resolution: summary.resolution,
+            hdr: summary.hdr,
+            audio: summary.audio,
+            audioChannels: summary.audioChannels,
+            videoCodec: summary.videoCodec,
+            container: summary.container,
+            aspectRatio: summary.aspectRatio,
+            releaseType: summary.releaseType,
+            edition: summary.edition,
+            multiAudio: summary.multiAudio,
+            multiSub: summary.multiSub
+        )
+    }
+
     static func item(from detail: SiloWireCatalogItemDetail) -> KyroMediaItem {
         KyroMediaItem(
             id: KyroItemID(rawValue: detail.contentId),
@@ -420,9 +436,7 @@ enum SiloDomainMapping {
         )
     }
 
-    /// OpenAPI `WatchDetail` → clean-room `KyroWatchDetail`. File / track /
-    /// marker / user-data / subtitle-info nests map here; audiobook / overlay
-    /// / Person still use transitional projection helpers where needed.
+    /// OpenAPI `WatchDetail` → clean-room `KyroWatchDetail`.
     static func watchDetail(from value: APIv2CatalogRead.WatchDetail) throws -> KyroWatchDetail {
         let versions = try value.versions.map { try fileVersion(from: $0) }
         return KyroWatchDetail(
@@ -445,15 +459,13 @@ enum SiloDomainMapping {
             effectiveSubtitleMode: value.effectiveSubtitleMode,
             effectiveShowForcedSubtitles: value.effectiveShowForcedSubtitles,
             effectiveSubtitleTrackSignature: value.effectiveSubtitleTrackSignature.map {
-                SubtitleTrackSignature(catalog: $0)
+                subtitleTrackSignature(from: $0)
             },
             mediaSourceID: versions.first.map { String($0.fileId) }
         )
     }
 
-    /// OpenAPI `CatalogItemDetail` → clean-room `KyroItemDetail`. File / track /
-    /// marker / cast/crew / user-data nests map here; audiobook / overlay /
-    /// Person / ItemVideo / ItemExtra still use transitional projection helpers.
+    /// OpenAPI `CatalogItemDetail` → clean-room `KyroItemDetail`.
     static func itemDetail(from value: APIv2CatalogRead.CatalogItemDetail) throws -> KyroItemDetail {
         let state = value.userState
         return KyroItemDetail(
@@ -518,13 +530,13 @@ enum SiloDomainMapping {
             effectiveSubtitleMode: value.effectiveSubtitleMode,
             effectiveShowForcedSubtitles: value.effectiveShowForcedSubtitles,
             effectiveSubtitleTrackSignature: value.effectiveSubtitleTrackSignature.map {
-                SubtitleTrackSignature(catalog: $0)
+                subtitleTrackSignature(from: $0)
             },
-            overlaySummary: value.overlaySummary.map { OverlaySummary(catalog: $0) },
-            audiobook: try value.audiobook.map { try AudiobookDetail(catalog: $0) },
+            overlaySummary: value.overlaySummary.map { techOverlay(from: $0) },
+            audiobook: try value.audiobook.map { try audiobookDetail(from: $0) },
             pendingTranslationLanguage: value.pendingTranslationLanguage,
-            videos: value.videos.map { $0.map { ItemVideo(catalog: $0) } },
-            extras: try value.extras.map { try $0.map { try ItemExtra(catalog: $0) } },
+            videos: value.videos.map { $0.map { itemVideo(from: $0) } },
+            extras: try value.extras.map { try $0.map { try itemExtra(from: $0) } },
             machineTranslatedFields: value.machineTranslatedFields,
             themes: value.themes,
             played: state?.played ?? value.userData?.played ?? false,
@@ -602,6 +614,110 @@ enum SiloDomainMapping {
             imdbId: value.imdbId,
             photoUrl: value.photoUrl,
             photoThumbhash: value.photoThumbhash
+        )
+    }
+
+    static func person(from value: APIv2CatalogRead.Person) -> KyroPerson {
+        KyroPerson(
+            id: value.id,
+            name: value.name,
+            bio: value.bio,
+            birthDate: value.birthDate,
+            deathDate: value.deathDate,
+            birthplace: value.birthplace,
+            photoUrl: value.photoUrl,
+            photoThumbhash: value.photoThumbhash,
+            tmdbId: value.tmdbId,
+            imdbId: value.imdbId,
+            tvdbId: value.tvdbId
+        )
+    }
+
+    static func subtitleTrackSignature(from value: APIv2CatalogRead.WatchSubtitleSignature) -> KyroSubtitleTrackSignature {
+        KyroSubtitleTrackSignature(
+            source: value.source,
+            language: value.language,
+            codec: value.codec,
+            label: value.label,
+            forced: value.forced,
+            hearingImpaired: value.hearingImpaired
+        )
+    }
+
+    static func itemVideo(from value: APIv2CatalogRead.ItemVideoInfo) -> KyroItemVideo {
+        KyroItemVideo(
+            kind: value.kind,
+            site: value.site,
+            siteKey: value.siteKey,
+            name: value.name,
+            language: value.language,
+            isOfficial: value.isOfficial
+        )
+    }
+
+    static func itemExtra(from value: APIv2CatalogRead.ItemExtraInfo) throws -> KyroItemExtra {
+        KyroItemExtra(
+            contentId: value.contentId,
+            kind: value.kind,
+            title: value.title,
+            durationSeconds: try value.durationSeconds.map { try catalogLegacyInt($0) },
+            fileId: try value.fileId.map { try catalogLegacyInt($0) },
+            stillUrl: value.stillUrl,
+            stillThumbhash: value.stillThumbhash
+        )
+    }
+
+    static func audiobookDetail(from value: APIv2CatalogRead.AudiobookDetailExtension) throws -> KyroAudiobookDetail {
+        KyroAudiobookDetail(
+            authors: value.authors.map { audiobookPerson(from: $0) },
+            narrators: value.narrators.map { audiobookPerson(from: $0) },
+            publisher: value.publisher,
+            totalDurationSeconds: try catalogLegacyInt(value.totalDurationSeconds),
+            series: try value.series.map { try audiobookSeriesGroup(from: $0) },
+            otherNarrations: try value.otherNarrations.map { try audiobookNarration(from: $0) },
+            related: try audiobookRelatedContent(from: value.related)
+        )
+    }
+
+    static func audiobookPerson(from value: APIv2CatalogRead.AudiobookPerson) -> KyroAudiobookPerson {
+        KyroAudiobookPerson(
+            personId: value.personId,
+            name: value.name,
+            photoUrl: value.photoUrl,
+            photoThumbhash: value.photoThumbhash
+        )
+    }
+
+    static func audiobookSeriesGroup(from value: APIv2CatalogRead.AudiobookSeriesGroup) throws -> KyroAudiobookSeriesGroup {
+        KyroAudiobookSeriesGroup(
+            name: value.name,
+            entries: try value.entries.map { try audiobookRelatedItem(from: $0) }
+        )
+    }
+
+    static func audiobookNarration(from value: APIv2CatalogRead.AudiobookNarration) throws -> KyroAudiobookNarration {
+        KyroAudiobookNarration(
+            contentId: value.contentId,
+            title: value.title,
+            year: try value.year.map { try catalogLegacyInt($0) },
+            narrators: value.narrators
+        )
+    }
+
+    static func audiobookRelatedContent(from value: APIv2CatalogRead.AudiobookRelatedContent) throws -> KyroAudiobookRelatedContent {
+        KyroAudiobookRelatedContent(
+            alsoByAuthor: try value.alsoByAuthor.map { try audiobookRelatedItem(from: $0) },
+            similar: try value.similar.map { try audiobookRelatedItem(from: $0) }
+        )
+    }
+
+    static func audiobookRelatedItem(from value: APIv2CatalogRead.AudiobookRelatedItem) throws -> KyroAudiobookRelatedItem {
+        KyroAudiobookRelatedItem(
+            contentId: value.contentId,
+            title: value.title,
+            year: try value.year.map { try catalogLegacyInt($0) },
+            posterUrl: value.posterUrl,
+            seriesIndex: try value.seriesIndex.map { try catalogLegacyInt($0) }
         )
     }
 

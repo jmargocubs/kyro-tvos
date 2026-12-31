@@ -144,7 +144,7 @@ struct PhonePlaybackSelectorRow: View {
     var previewsAutoSubtitle = false
     var subtitleLanguage: String? = nil
     var subtitleMode: String? = nil
-    var subtitleSignature: SubtitleTrackSignature? = nil
+    var subtitleSignature: KyroSubtitleTrackSignature? = nil
     var showForcedSubtitles = true
     let onSelectVersion: (Int?) -> Void
     let onSelectAudioTrack: (Int?) -> Void

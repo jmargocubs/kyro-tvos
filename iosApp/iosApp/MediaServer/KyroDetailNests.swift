@@ -162,3 +162,286 @@ struct KyroCrewMember: Codable, Identifiable, Hashable, Sendable {
         self.photoThumbhash = photoThumbhash
     }
 }
+
+// MARK: - Person / trailer / audiobook / subtitle-signature nests
+
+/// Person profile document (search hit or person detail page).
+struct KyroPerson: Identifiable, Hashable, Sendable, Codable {
+    let id: String
+    let name: String
+    let bio: String?
+    let birthDate: String?
+    let deathDate: String?
+    let birthplace: String?
+    var photoUrl: String?
+    let photoThumbhash: String?
+    let tmdbId: String?
+    let imdbId: String?
+    let tvdbId: String?
+
+    init(
+        id: String,
+        name: String,
+        bio: String? = nil,
+        birthDate: String? = nil,
+        deathDate: String? = nil,
+        birthplace: String? = nil,
+        photoUrl: String? = nil,
+        photoThumbhash: String? = nil,
+        tmdbId: String? = nil,
+        imdbId: String? = nil,
+        tvdbId: String? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.bio = bio
+        self.birthDate = birthDate
+        self.deathDate = deathDate
+        self.birthplace = birthplace
+        self.photoUrl = photoUrl
+        self.photoThumbhash = photoThumbhash
+        self.tmdbId = tmdbId
+        self.imdbId = imdbId
+        self.tvdbId = tvdbId
+    }
+}
+
+/// Remote provider video reference on a title (YouTube trailer, etc.).
+struct KyroItemVideo: Codable, Hashable, Sendable {
+    let kind: String
+    let site: String
+    let siteKey: String
+    let name: String?
+    let language: String?
+    let isOfficial: Bool
+
+    init(
+        kind: String,
+        site: String,
+        siteKey: String,
+        name: String? = nil,
+        language: String? = nil,
+        isOfficial: Bool = false
+    ) {
+        self.kind = kind
+        self.site = site
+        self.siteKey = siteKey
+        self.name = name
+        self.language = language
+        self.isOfficial = isOfficial
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try c.decode(String.self, forKey: .kind)
+        site = try c.decode(String.self, forKey: .site)
+        siteKey = try c.decode(String.self, forKey: .siteKey)
+        name = try c.decodeIfPresent(String.self, forKey: .name)
+        language = try c.decodeIfPresent(String.self, forKey: .language)
+        isOfficial = try c.decodeIfPresent(Bool.self, forKey: .isOfficial) ?? false
+    }
+}
+
+/// Local extras file playable from a title detail page.
+struct KyroItemExtra: Codable, Hashable, Identifiable, Sendable {
+    let contentId: String
+    let kind: String
+    let title: String?
+    let durationSeconds: Int?
+    let fileId: Int?
+    var stillUrl: String?
+    var stillThumbhash: String?
+    var id: String { contentId }
+
+    init(
+        contentId: String,
+        kind: String,
+        title: String? = nil,
+        durationSeconds: Int? = nil,
+        fileId: Int? = nil,
+        stillUrl: String? = nil,
+        stillThumbhash: String? = nil
+    ) {
+        self.contentId = contentId
+        self.kind = kind
+        self.title = title
+        self.durationSeconds = durationSeconds
+        self.fileId = fileId
+        self.stillUrl = stillUrl
+        self.stillThumbhash = stillThumbhash
+    }
+}
+
+/// Relocate the same subtitle track across episodes when stream indexes shift.
+struct KyroSubtitleTrackSignature: Codable, Hashable, Sendable {
+    let source: String?
+    let language: String?
+    let codec: String?
+    let label: String?
+    let forced: Bool
+    let hearingImpaired: Bool
+
+    init(
+        source: String? = nil,
+        language: String? = nil,
+        codec: String? = nil,
+        label: String? = nil,
+        forced: Bool = false,
+        hearingImpaired: Bool = false
+    ) {
+        self.source = source
+        self.language = language
+        self.codec = codec
+        self.label = label
+        self.forced = forced
+        self.hearingImpaired = hearingImpaired
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        source = try c.decodeIfPresent(String.self, forKey: .source)
+        language = try c.decodeIfPresent(String.self, forKey: .language)
+        codec = try c.decodeIfPresent(String.self, forKey: .codec)
+        label = try c.decodeIfPresent(String.self, forKey: .label)
+        forced = try c.decodeIfPresent(Bool.self, forKey: .forced) ?? false
+        hearingImpaired = try c.decodeIfPresent(Bool.self, forKey: .hearingImpaired) ?? false
+    }
+}
+
+/// Audiobook-specific extension on a catalog detail document.
+struct KyroAudiobookDetail: Codable, Hashable, Sendable {
+    let authors: [KyroAudiobookPerson]
+    let narrators: [KyroAudiobookPerson]
+    let publisher: String?
+    let totalDurationSeconds: Int?
+    let series: KyroAudiobookSeriesGroup?
+    let otherNarrations: [KyroAudiobookNarration]
+    let related: KyroAudiobookRelatedContent?
+
+    init(
+        authors: [KyroAudiobookPerson] = [],
+        narrators: [KyroAudiobookPerson] = [],
+        publisher: String? = nil,
+        totalDurationSeconds: Int? = nil,
+        series: KyroAudiobookSeriesGroup? = nil,
+        otherNarrations: [KyroAudiobookNarration] = [],
+        related: KyroAudiobookRelatedContent? = nil
+    ) {
+        self.authors = authors
+        self.narrators = narrators
+        self.publisher = publisher
+        self.totalDurationSeconds = totalDurationSeconds
+        self.series = series
+        self.otherNarrations = otherNarrations
+        self.related = related
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        authors = try c.decodeIfPresent([KyroAudiobookPerson].self, forKey: .authors) ?? []
+        narrators = try c.decodeIfPresent([KyroAudiobookPerson].self, forKey: .narrators) ?? []
+        publisher = try c.decodeIfPresent(String.self, forKey: .publisher)
+        totalDurationSeconds = try c.decodeIfPresent(Int.self, forKey: .totalDurationSeconds)
+        series = try c.decodeIfPresent(KyroAudiobookSeriesGroup.self, forKey: .series)
+        otherNarrations = try c.decodeIfPresent([KyroAudiobookNarration].self, forKey: .otherNarrations) ?? []
+        related = try c.decodeIfPresent(KyroAudiobookRelatedContent.self, forKey: .related)
+    }
+}
+
+struct KyroAudiobookPerson: Codable, Identifiable, Hashable, Sendable {
+    let personId: String?
+    let name: String
+    var photoUrl: String?
+    let photoThumbhash: String?
+    var id: String { personId ?? name }
+
+    init(
+        personId: String? = nil,
+        name: String,
+        photoUrl: String? = nil,
+        photoThumbhash: String? = nil
+    ) {
+        self.personId = personId
+        self.name = name
+        self.photoUrl = photoUrl
+        self.photoThumbhash = photoThumbhash
+    }
+}
+
+struct KyroAudiobookSeriesGroup: Codable, Hashable, Sendable {
+    let name: String?
+    let entries: [KyroAudiobookRelatedItem]
+
+    init(name: String? = nil, entries: [KyroAudiobookRelatedItem] = []) {
+        self.name = name
+        self.entries = entries
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decodeIfPresent(String.self, forKey: .name)
+        entries = try c.decodeIfPresent([KyroAudiobookRelatedItem].self, forKey: .entries) ?? []
+    }
+}
+
+struct KyroAudiobookRelatedContent: Codable, Hashable, Sendable {
+    let alsoByAuthor: [KyroAudiobookRelatedItem]
+    let similar: [KyroAudiobookRelatedItem]
+
+    init(
+        alsoByAuthor: [KyroAudiobookRelatedItem] = [],
+        similar: [KyroAudiobookRelatedItem] = []
+    ) {
+        self.alsoByAuthor = alsoByAuthor
+        self.similar = similar
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        alsoByAuthor = try c.decodeIfPresent([KyroAudiobookRelatedItem].self, forKey: .alsoByAuthor) ?? []
+        similar = try c.decodeIfPresent([KyroAudiobookRelatedItem].self, forKey: .similar) ?? []
+    }
+}
+
+struct KyroAudiobookRelatedItem: Codable, Identifiable, Hashable, Sendable {
+    let contentId: String
+    let title: String
+    let year: Int?
+    var posterUrl: String?
+    let seriesIndex: Int?
+    var id: String { contentId }
+
+    init(
+        contentId: String,
+        title: String,
+        year: Int? = nil,
+        posterUrl: String? = nil,
+        seriesIndex: Int? = nil
+    ) {
+        self.contentId = contentId
+        self.title = title
+        self.year = year
+        self.posterUrl = posterUrl
+        self.seriesIndex = seriesIndex
+    }
+}
+
+struct KyroAudiobookNarration: Codable, Identifiable, Hashable, Sendable {
+    let contentId: String
+    let title: String
+    let year: Int?
+    let narrators: [String]
+    var id: String { contentId }
+
+    init(
+        contentId: String,
+        title: String,
+        year: Int? = nil,
+        narrators: [String] = []
+    ) {
+        self.contentId = contentId
+        self.title = title
+        self.year = year
+        self.narrators = narrators
+    }
+}

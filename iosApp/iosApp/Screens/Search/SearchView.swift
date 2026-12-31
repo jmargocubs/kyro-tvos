@@ -1013,7 +1013,7 @@ private struct SearchTitleResultsGrid: View {
 
 private extension KyroCastMember {
     /// A people search result shown on a cast rail: no role, just the person.
-    init(searchResult person: Person) {
+    init(searchResult person: KyroPerson) {
         self.init(
             name: person.name,
             character: nil,

@@ -515,7 +515,7 @@ actor PlaybackSessionBridge {
         let forcedOnly: Bool
         let preferAccessibilityTracks: Bool
         let disableWhenNoLanguageMatch: Bool
-        let trackSignature: SubtitleTrackSignature?
+        let trackSignature: KyroSubtitleTrackSignature?
     }
 
     private var activeProtocolV3: ActiveProtocolV3?
@@ -976,7 +976,7 @@ actor PlaybackSessionBridge {
         forcedOnly: Bool = false,
         preferAccessibilityTracks: Bool = false,
         disableWhenNoLanguageMatch: Bool = false,
-        trackSignature: SubtitleTrackSignature?,
+        trackSignature: KyroSubtitleTrackSignature?,
         currentAudioLanguage: String?
     ) -> InitialProtocolV3SubtitleIntent {
         if let explicitCombinedIndex {

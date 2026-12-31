@@ -60,7 +60,7 @@ final class DetailVersionSelectionTests: XCTestCase {
     /// stored signature does not turn dialogue subtitles back on.
     func testServerOffWithShowForcedLaunchesWithoutAnExplicitOff() {
         let version = subtitleVersion()
-        let fullEnglish = SubtitleTrackSignature(language: "eng", forced: false)
+        let fullEnglish = KyroSubtitleTrackSignature(language: "eng", forced: false)
         for signature in [nil, fullEnglish] {
             XCTAssertNil(DetailPlaybackFormatting.launchPreferredSubtitleIndex(
                 version: version,
@@ -742,7 +742,7 @@ final class DetailVersionSelectionTests: XCTestCase {
           }
         ]
         """)
-        let signature = SubtitleTrackSignature(source: nil, language: "en", codec: nil, label: nil, forced: false, hearingImpaired: false)
+        let signature = KyroSubtitleTrackSignature(source: nil, language: "en", codec: nil, label: nil, forced: false, hearingImpaired: false)
         let label = DetailPlaybackFormatting.subtitleValueLabel(
             version: versions[0],
             selectedSubtitleTrackIndex: nil,

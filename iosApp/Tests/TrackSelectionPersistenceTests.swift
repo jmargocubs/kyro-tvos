@@ -193,7 +193,7 @@ final class TrackSelectionPersistenceTests: XCTestCase {
             effectiveSubtitleLanguage: "en",
             effectiveSubtitleMode: "always",
             effectiveShowForcedSubtitles: false,
-            effectiveSubtitleTrackSignature: SubtitleTrackSignature(
+            effectiveSubtitleTrackSignature: KyroSubtitleTrackSignature(
                 source: "embedded", language: "en", codec: "subrip", label: nil, forced: false, hearingImpaired: false
             )
         )
@@ -270,7 +270,7 @@ final class TrackSelectionPersistenceTests: XCTestCase {
         """)
         let pick = SubtitlePrefRequest(
             subtitleLanguage: "und", subtitleTrackIndex: 3, externalSubtitlePath: "", subtitleMode: "always",
-            trackSignature: SubtitleTrackSignature(source: "embedded", language: "und", codec: "ass", label: "Signs & Songs")
+            trackSignature: KyroSubtitleTrackSignature(source: "embedded", language: "und", codec: "ass", label: "Signs & Songs")
         )
         let detail = TrackSelectionPersistence.Settlement(rereads: false, unsettled: [.subtitle: .subtitle(pick)])
             .applied(to: watchDetail(version: version, subtitleLanguage: nil))

@@ -102,7 +102,7 @@ struct TVAudiobookDetailSections: View {
         }
     }
 
-    private func narrationRow(_ narration: AudiobookNarration) -> some View {
+    private func narrationRow(_ narration: KyroAudiobookNarration) -> some View {
         Button {
             onNavigateToItem(narration.contentId)
         } label: {
@@ -151,7 +151,7 @@ struct TVAudiobookDetailSections: View {
 // MARK: - Narration row label
 
 private struct NarrationRowLabel: View {
-    let narration: AudiobookNarration
+    let narration: KyroAudiobookNarration
 
     @Environment(\.isFocused) private var isFocused
 
@@ -191,7 +191,7 @@ private struct NarrationRowLabel: View {
 /// the geometrically-nearest one — same pattern as `TVSimilarRail`.
 private struct AudiobookCoverRail: View {
     let title: String
-    let items: [AudiobookRelatedItem]
+    let items: [KyroAudiobookRelatedItem]
     let onSelect: (String) -> Void
 
     @FocusState private var focusedItemId: String?

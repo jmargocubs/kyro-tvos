@@ -29,7 +29,7 @@ enum PersonMediaFilter: String, CaseIterable, Identifiable {
 @MainActor
 final class PersonDetailViewModel {
     let personId: String
-    var person: Person?
+    var person: KyroPerson?
     var items: [KyroMediaItem] = []
     var isLoadingPerson = false
     var isLoadingItems = false
@@ -142,7 +142,7 @@ final class PersonDetailViewModel {
     }
     #endif
 
-    private func scheduleMetadataRefreshIfNeeded(for person: Person?) {
+    private func scheduleMetadataRefreshIfNeeded(for person: KyroPerson?) {
         guard let person else { return }
         guard person.isMetadataIncomplete else {
             metadataRefreshTask?.cancel()
@@ -365,7 +365,7 @@ struct PersonDetailView: View {
     }
 
     @ViewBuilder
-    private func personContent(person: Person) -> some View {
+    private func personContent(person: KyroPerson) -> some View {
         #if os(tvOS)
         TVPersonDetailContent(person: person, viewModel: viewModel)
         #elseif os(iOS)
@@ -378,7 +378,7 @@ struct PersonDetailView: View {
     }
 
     #if os(macOS)
-    private func refreshablePersonContent(person: Person) -> some View {
+    private func refreshablePersonContent(person: KyroPerson) -> some View {
         PhonePersonDetailContent(person: person, viewModel: viewModel)
             .refreshable {
                 async let overlayRefresh: Void = OverlayPrefsStore.shared.refresh()
@@ -391,7 +391,7 @@ struct PersonDetailView: View {
 
 #if os(tvOS)
 private struct TVPersonDetailContent: View {
-    let person: Person
+    let person: KyroPerson
     var viewModel: PersonDetailViewModel
 
     @Environment(AppRouter.self) private var router
@@ -515,7 +515,7 @@ private struct TVPersonDetailContent: View {
 }
 #else
 private struct PhonePersonDetailContent: View {
-    let person: Person
+    let person: KyroPerson
     var viewModel: PersonDetailViewModel
 
     @Environment(AppRouter.self) private var router
@@ -686,7 +686,7 @@ private struct PersonBiography: View {
 #endif
 
 private struct PersonPortrait: View {
-    let person: Person
+    let person: KyroPerson
     let width: CGFloat
 
     private var height: CGFloat { width * 1.5 }
@@ -847,7 +847,7 @@ private struct PersonFilterButton: View {
     }
 }
 
-private extension Person {
+private extension KyroPerson {
     var isMetadataIncomplete: Bool {
         clean(bio) == nil || clean(photoUrl) == nil || clean(birthDate) == nil
     }

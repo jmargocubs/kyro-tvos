@@ -41,7 +41,7 @@ final class SubtitleAutoResolverTests: XCTestCase {
         forcedOnly: Bool = false,
         preferAccessibility: Bool = false,
         disableWhenNoLanguageMatch: Bool = false,
-        signature: SubtitleTrackSignature? = nil,
+        signature: KyroSubtitleTrackSignature? = nil,
         sourceContainer: String? = nil
     ) -> SubtitleAutoResolver.Inputs {
         SubtitleAutoResolver.Inputs(
@@ -393,7 +393,7 @@ final class SubtitleAutoResolverTests: XCTestCase {
             showForced: false,
             tracks: [external, embedded],
             audioLanguage: "ja",
-            signature: SubtitleTrackSignature(
+            signature: KyroSubtitleTrackSignature(
                 source: "external",
                 language: "en",
                 codec: "srt",
@@ -452,7 +452,7 @@ final class SubtitleAutoResolverTests: XCTestCase {
         let tracks = [track(id: 1, lang: "en"), track(id: 2, lang: "en", forced: true)]
         let result = SubtitleAutoResolver.resolve(inputs(
             preferredLanguage: "en", mode: .off, showForced: true, tracks: tracks, audioLanguage: "en",
-            signature: SubtitleTrackSignature(language: "en", forced: false, hearingImpaired: false)
+            signature: KyroSubtitleTrackSignature(language: "en", forced: false, hearingImpaired: false)
         ))
         XCTAssertEqual(result, .select(tracks[1]))
     }

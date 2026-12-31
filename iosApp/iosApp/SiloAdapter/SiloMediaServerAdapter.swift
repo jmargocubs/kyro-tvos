@@ -230,7 +230,7 @@ actor SiloMediaServerAdapter: MediaServerClient {
         try await catalog.updateProfile(profileId: profileId, body: body)
     }
 
-    func person(id: String) async throws -> Person {
+    func person(id: String) async throws -> KyroPerson {
         try await catalog.person(id: id)
     }
 
@@ -287,7 +287,7 @@ actor SiloMediaServerAdapter: MediaServerClient {
         try await catalog.catalogFilters(libraryId: libraryId, includeTechnical: includeTechnical)
     }
 
-    func searchPeople(query: String, mediaScope: String?, limit: Int) async throws -> [Person] {
+    func searchPeople(query: String, mediaScope: String?, limit: Int) async throws -> [KyroPerson] {
         try await catalog.searchPeople(query: query, mediaScope: mediaScope, limit: limit)
     }
 

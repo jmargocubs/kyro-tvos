@@ -702,7 +702,7 @@ actor SiloCatalogTransport {
     // MARK: - Catalog person
 
     /// `GET /api/v2/catalog/people/{id}`.
-    func person(id: String) async throws -> Person {
+    func person(id: String) async throws -> KyroPerson {
         let auth = try await captureAuth()
         let path = "/api/v2/catalog/people/\(pathSegment(id))"
         let wire = try await session(requiresProfile: true)
@@ -719,7 +719,7 @@ actor SiloCatalogTransport {
             throw APIv2Error.incompleteCatalogRead
         }
         try await requireCurrentOwner(auth)
-        return try Person(catalog: catalog)
+        return SiloDomainMapping.person(from: catalog)
     }
 
     /// `POST /api/v2/catalog/people/{id}/refresh` → `202` (non-retryable).
@@ -1003,7 +1003,7 @@ actor SiloCatalogTransport {
     }
 
     /// People matching `query` for the acting profile (exact names first).
-    func searchPeople(query: String, mediaScope: String?, limit: Int) async throws -> [Person] {
+    func searchPeople(query: String, mediaScope: String?, limit: Int) async throws -> [KyroPerson] {
         let auth = try await captureAuth()
         var params: [String: String] = ["q": query, "limit": String(limit)]
         if let mediaScope { params["media_scope"] = mediaScope }
@@ -1023,7 +1023,7 @@ actor SiloCatalogTransport {
         guard await tokens.currentOrdinaryRequestAuth(matchingIdentityOf: auth) != nil else {
             throw HTTPError.requestIdentityChanged
         }
-        return try collection.items.map { try Person(catalog: $0) }
+        return collection.items.map { SiloDomainMapping.person(from: $0) }
     }
 
     /// Search features this server offers; empty features on 404 / update-required.

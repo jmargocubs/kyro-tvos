@@ -87,7 +87,7 @@ protocol MediaServerClient: Actor {
         requestsAllowed: Bool?
     ) async throws -> UserProfile
     func updateProfile(profileId: String, body: UpdateProfileBody) async throws
-    func person(id: String) async throws -> Person
+    func person(id: String) async throws -> KyroPerson
     func refreshPerson(id: String) async throws
 
     // MARK: Box sets / trailers / theme / discover / calendar
@@ -111,7 +111,7 @@ protocol MediaServerClient: Actor {
 
     func catalogLetters(_ query: APIv2CatalogQuery) async throws -> APIv2CatalogLetters?
     func catalogFilters(libraryId: Int?, includeTechnical: Bool) async throws -> APIv2CatalogFilters
-    func searchPeople(query: String, mediaScope: String?, limit: Int) async throws -> [Person]
+    func searchPeople(query: String, mediaScope: String?, limit: Int) async throws -> [KyroPerson]
     func catalogSearchFeatures() async throws -> CatalogSearchFeatures
     func shownRatingSources() async throws -> Set<String>
     func homeSectionItemLimitMax() async throws -> (serverID: String, max: Int?)
@@ -395,7 +395,7 @@ actor UnsupportedMediaServerClient: MediaServerClient {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
-    func person(id: String) async throws -> Person {
+    func person(id: String) async throws -> KyroPerson {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
@@ -448,7 +448,7 @@ actor UnsupportedMediaServerClient: MediaServerClient {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 
-    func searchPeople(query: String, mediaScope: String?, limit: Int) async throws -> [Person] {
+    func searchPeople(query: String, mediaScope: String?, limit: Int) async throws -> [KyroPerson] {
         throw MediaServerClientError.unsupportedServer(serverKind)
     }
 

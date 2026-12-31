@@ -467,13 +467,13 @@ final class TrailerFetchCoordinator {
     /// out first — through the same ``TrailerRail/supportedVideos(_:)`` the
     /// rails use — so a provider result the clients cannot play (a Vimeo
     /// link) never passes for a visible one, on either side of the compare.
-    nonisolated static func videoIdentities(_ videos: [ItemVideo]?) -> Set<String> {
+    nonisolated static func videoIdentities(_ videos: [KyroItemVideo]?) -> Set<String> {
         Set(TrailerRail.supportedVideos(videos).map { "\($0.site.lowercased()):\($0.siteKey)" })
     }
 
     /// The identity of every local extra: its own `contentId`, which is what
     /// the rail plays.
-    nonisolated static func extraIdentities(_ extras: [ItemExtra]?) -> Set<String> {
+    nonisolated static func extraIdentities(_ extras: [KyroItemExtra]?) -> Set<String> {
         Set((extras ?? []).map(\.contentId))
     }
 

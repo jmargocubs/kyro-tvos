@@ -58,7 +58,7 @@ class SearchViewModel {
     /// People whose names match the query, exact names first, limited to
     /// credits in the selected media type. Replaced with each new search;
     /// title paging never changes it. Always empty unless `includesPeople`.
-    var people: [Person] = []
+    var people: [KyroPerson] = []
     /// True while a new search's people lookup is still running, so an empty
     /// title page is not reported as "No results" before people arrive.
     var isSearchingPeople = false
@@ -324,7 +324,7 @@ class SearchViewModel {
 
     /// Empty when the server cannot scope people search or the request
     /// fails, so people never replace title results.
-    private func matchingPeople(for query: String, mediaScope: String?) async -> [Person] {
+    private func matchingPeople(for query: String, mediaScope: String?) async -> [KyroPerson] {
         do {
             guard try await loadSearchFeatures().peopleMediaScope else { return [] }
             return try await MediaServerGate.searchPeople(

@@ -10,7 +10,7 @@ struct TVPlaybackActionSelectors: View {
     let selectedAudioTrackIndex: Int?
     let selectedSubtitleTrackIndex: Int?
     var subtitleMode: String? = nil
-    var subtitleSignature: SubtitleTrackSignature? = nil
+    var subtitleSignature: KyroSubtitleTrackSignature? = nil
     var showForcedSubtitles = false
     /// Read live from `ProfilePrefsStore` by the parent page.
     let preferredSubtitleLanguage: String?
@@ -208,7 +208,7 @@ struct TVPlaybackSelectionSummary: Equatable {
         selectedAudioTrackIndex: Int?,
         selectedSubtitleTrackIndex: Int?,
         subtitleMode: String?,
-        subtitleSignature: SubtitleTrackSignature?,
+        subtitleSignature: KyroSubtitleTrackSignature?,
         preferredSubtitleLanguage: String?,
         showForcedSubtitles: Bool
     ) -> TVPlaybackSelectionSummary {

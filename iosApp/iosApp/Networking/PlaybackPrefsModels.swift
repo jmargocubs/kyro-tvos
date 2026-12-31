@@ -10,45 +10,10 @@ import Foundation
 
 // MARK: - Track signatures
 
-/// Identifier used to re-locate the same subtitle track across episodes
-/// in a series when the FFmpeg stream index shifts. Server tries an
-/// exact signature match first, falls back to language match.
-struct SubtitleTrackSignature: Codable, Hashable, Sendable {
-    let source: String?           // "embedded", "external", "downloaded"
-    let language: String?         // ISO 639-1 / -2
-    let codec: String?            // "subrip", "ass", "pgs", …
-    let label: String?
-    let forced: Bool
-    let hearingImpaired: Bool
+/// Subtitle track signature lives in `MediaServer/KyroDetailNests.swift`
+/// as `KyroSubtitleTrackSignature`.
 
-    init(
-        source: String? = nil,
-        language: String? = nil,
-        codec: String? = nil,
-        label: String? = nil,
-        forced: Bool = false,
-        hearingImpaired: Bool = false
-    ) {
-        self.source = source
-        self.language = language
-        self.codec = codec
-        self.label = label
-        self.forced = forced
-        self.hearingImpaired = hearingImpaired
-    }
-
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        source = try c.decodeIfPresent(String.self, forKey: .source)
-        language = try c.decodeIfPresent(String.self, forKey: .language)
-        codec = try c.decodeIfPresent(String.self, forKey: .codec)
-        label = try c.decodeIfPresent(String.self, forKey: .label)
-        forced = try c.decodeIfPresent(Bool.self, forKey: .forced) ?? false
-        hearingImpaired = try c.decodeIfPresent(Bool.self, forKey: .hearingImpaired) ?? false
-    }
-}
-
-/// Audio counterpart to `SubtitleTrackSignature`. Layout + channels let
+/// Audio counterpart to `KyroSubtitleTrackSignature`. Layout + channels let
 /// the server prefer "5.1 English Atmos" over "stereo English commentary"
 /// across episodes.
 struct AudioTrackSignature: Encodable, Hashable, Sendable {
@@ -214,7 +179,7 @@ struct SubtitlePrefRequest: Encodable, Sendable {
     let subtitleTrackIndex: Int
     let externalSubtitlePath: String
     let subtitleMode: String
-    let trackSignature: SubtitleTrackSignature?
+    let trackSignature: KyroSubtitleTrackSignature?
     /// A deliberate per-series forced-subtitle override. Omitted unless a
     /// control exists for exactly that choice: the server stores any present
     /// value above the profile toggle, so a track or Off pick leaves it nil.

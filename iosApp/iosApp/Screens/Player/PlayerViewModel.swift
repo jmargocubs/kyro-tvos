@@ -1178,7 +1178,7 @@ class PlayerViewModel {
         let forcedOnly: Bool
         let preferAccessibilityTracks: Bool
         let disableWhenNoLanguageMatch: Bool
-        let trackSignature: SubtitleTrackSignature?
+        let trackSignature: KyroSubtitleTrackSignature?
     }
     /// Set after the resolver has fired once for the current item so we
     /// don't keep re-evaluating (and overriding the user) on every

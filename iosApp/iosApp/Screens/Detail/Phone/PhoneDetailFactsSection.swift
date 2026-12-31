@@ -114,7 +114,7 @@ struct DetailFacts {
 
     /// Book facts replace the film credits: who wrote and read it, who
     /// published it, how long it runs, and the file format.
-    private func audiobookFacts(_ audiobook: AudiobookDetail) -> [Fact] {
+    private func audiobookFacts(_ audiobook: KyroAudiobookDetail) -> [Fact] {
         var facts: [Fact] = []
         let authors = audiobook.authors.map(\.name)
         if let names = AudiobookDetailFormatting.peopleSummary(authors, visible: maxCreditNames) {

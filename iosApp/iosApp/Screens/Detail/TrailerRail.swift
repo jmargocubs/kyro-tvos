@@ -9,8 +9,8 @@ import Foundation
 /// namespaced so a local extra whose contentId happens to collide with a
 /// YouTube key cannot shadow it.
 enum TrailerRailEntry: Identifiable, Hashable {
-    case remote(ItemVideo)
-    case local(ItemExtra)
+    case remote(KyroItemVideo)
+    case local(KyroItemExtra)
 
     var id: String {
         switch self {
@@ -74,7 +74,7 @@ enum TrailerRail {
     /// something" check has to count exactly what the user would see appear,
     /// or a fetch that returns only unplayable sites reads as a success and
     /// nothing new shows up.
-    static func supportedVideos(_ videos: [ItemVideo]?) -> [ItemVideo] {
+    static func supportedVideos(_ videos: [KyroItemVideo]?) -> [KyroItemVideo] {
         (videos ?? []).filter { $0.site.lowercased() == supportedSite }
     }
 
@@ -86,8 +86,8 @@ enum TrailerRail {
     /// false (e.g. tvOS without the YouTube app installed) remote entries are
     /// dropped entirely, leaving a local-extras-only rail.
     static func entries(
-        videos: [ItemVideo]?,
-        extras: [ItemExtra]?,
+        videos: [KyroItemVideo]?,
+        extras: [KyroItemExtra]?,
         allowRemote: Bool
     ) -> [TrailerRailEntry] {
         var result: [TrailerRailEntry] = []

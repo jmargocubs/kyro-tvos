@@ -253,7 +253,7 @@ enum DetailPlaybackFormatting {
     /// does in the resolver.
     static func serverPreferredSubtitleIndex(
         version: KyroFileVersion?,
-        signature: SubtitleTrackSignature?,
+        signature: KyroSubtitleTrackSignature?,
         mode: String?,
         showForced: Bool
     ) -> Int? {
@@ -291,7 +291,7 @@ enum DetailPlaybackFormatting {
     /// instead of forwarding that seed as an explicit player override.
     static func launchPreferredSubtitleIndex(
         version: KyroFileVersion?,
-        signature: SubtitleTrackSignature?,
+        signature: KyroSubtitleTrackSignature?,
         mode: String?,
         showForced: Bool,
         usesDeviceSettings: Bool
@@ -309,7 +309,7 @@ enum DetailPlaybackFormatting {
     /// to the detail payload's `KyroSubtitleTrack` metadata, so the selector
     /// shows the same track the player would restore on its own.
     private static func bestSignatureMatch(
-        _ sig: SubtitleTrackSignature,
+        _ sig: KyroSubtitleTrackSignature,
         in tracks: [KyroSubtitleTrack]
     ) -> KyroSubtitleTrack? {
         var best: (KyroSubtitleTrack, Int)?
@@ -444,7 +444,7 @@ enum DetailPlaybackFormatting {
     struct SubtitleAutoContext {
         var preferredLanguage: String?
         var mode: String?
-        var signature: SubtitleTrackSignature?
+        var signature: KyroSubtitleTrackSignature?
         var audioLanguage: String?
         var showForced: Bool = false
     }
@@ -665,7 +665,7 @@ extension DetailPlaybackFormatting.SubtitleAutoContext {
         selectedAudioTrackIndex: Int?,
         preferredLanguage: String?,
         mode: String?,
-        signature: SubtitleTrackSignature?,
+        signature: KyroSubtitleTrackSignature?,
         showForced: Bool
     ) {
         self.init(

@@ -110,7 +110,7 @@ enum TrackSelectionPersistence {
             subtitleTrackIndex: ffIndex,
             externalSubtitlePath: isExternal ? (track.externalPath ?? "") : "",
             subtitleMode: SubtitleMode.always.rawValue,
-            trackSignature: SubtitleTrackSignature(
+            trackSignature: KyroSubtitleTrackSignature(
                 source: isExternal ? "external" : "embedded",
                 language: track.language,
                 codec: track.codec,
@@ -129,7 +129,7 @@ enum TrackSelectionPersistence {
             subtitleTrackIndex: track.ffIndex ?? -1,
             externalSubtitlePath: "",
             subtitleMode: SubtitleMode.always.rawValue,
-            trackSignature: SubtitleTrackSignature(
+            trackSignature: KyroSubtitleTrackSignature(
                 source: track.isExternal ? "external" : "embedded",
                 language: track.normalizedLanguageCode,
                 codec: track.codec,
@@ -305,7 +305,7 @@ enum TrackSelectionPersistence {
                     // An undefined language (`und`) in the signature would
                     // score as a language match for any other `und` track.
                     detail.effectiveSubtitleTrackSignature = request.trackSignature.map { signature in
-                        SubtitleTrackSignature(
+                        KyroSubtitleTrackSignature(
                             source: signature.source,
                             language: TrackSelectionPersistence.taggedLanguage(signature.language),
                             codec: signature.codec,

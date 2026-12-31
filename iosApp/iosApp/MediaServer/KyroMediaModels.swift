@@ -432,9 +432,8 @@ extension Array where Element == KyroEpisode {
 }
 
 /// Full catalog detail for a title page (movie / series / audiobook / …).
-/// File / track / cast/crew / user-data / subtitle-info nests are Kyro-owned.
-/// `AudiobookDetail`, `OverlaySummary`, `Person`, `ItemVideo` / `ItemExtra`
-/// remain transitional Silo DTOs.
+/// Nested detail models are Kyro-owned (`MediaServer/KyroDetailNests.swift`,
+/// `KyroFileModels.swift`). Wire OpenAPI DTOs map in `SiloDomainMapping`.
 struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
     var id: KyroItemID
     var kind: KyroMediaKind
@@ -503,12 +502,13 @@ struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
     var hasWatchDetailSubtitlePolicy: Bool?
     var effectiveSubtitleMode: String?
     var effectiveShowForcedSubtitles: Bool?
-    var effectiveSubtitleTrackSignature: SubtitleTrackSignature?
-    var overlaySummary: OverlaySummary?
-    var audiobook: AudiobookDetail?
+    var effectiveSubtitleTrackSignature: KyroSubtitleTrackSignature?
+    /// Tech badges (resolution / HDR / audio). Same shape as card `KyroTechOverlay`.
+    var overlaySummary: KyroTechOverlay?
+    var audiobook: KyroAudiobookDetail?
     var pendingTranslationLanguage: String?
-    var videos: [ItemVideo]?
-    var extras: [ItemExtra]?
+    var videos: [KyroItemVideo]?
+    var extras: [KyroItemExtra]?
     var machineTranslatedFields: [String]?
     var themes: ThemeSongSet?
     /// Personal star rating (optional; tvOS OpenAPI detail omits it today).
@@ -588,12 +588,12 @@ struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
         hasWatchDetailSubtitlePolicy: Bool? = nil,
         effectiveSubtitleMode: String? = nil,
         effectiveShowForcedSubtitles: Bool? = nil,
-        effectiveSubtitleTrackSignature: SubtitleTrackSignature? = nil,
-        overlaySummary: OverlaySummary? = nil,
-        audiobook: AudiobookDetail? = nil,
+        effectiveSubtitleTrackSignature: KyroSubtitleTrackSignature? = nil,
+        overlaySummary: KyroTechOverlay? = nil,
+        audiobook: KyroAudiobookDetail? = nil,
         pendingTranslationLanguage: String? = nil,
-        videos: [ItemVideo]? = nil,
-        extras: [ItemExtra]? = nil,
+        videos: [KyroItemVideo]? = nil,
+        extras: [KyroItemExtra]? = nil,
         machineTranslatedFields: [String]? = nil,
         themes: ThemeSongSet? = nil,
         userRating: Int? = nil,
@@ -749,7 +749,7 @@ struct KyroItemDetail: Identifiable, Hashable, Sendable, Codable {
 }
 
 /// Watch / playback-prep document. Versions / markers / subtitle-info /
-/// user-data nests are Kyro-owned.
+/// user-data / track-signature nests are Kyro-owned.
 struct KyroWatchDetail: Hashable, Sendable, Codable {
     var itemID: KyroItemID
     var mediaTypeKey: String
@@ -769,7 +769,7 @@ struct KyroWatchDetail: Hashable, Sendable, Codable {
     var effectiveSubtitleLanguage: String?
     var effectiveSubtitleMode: String?
     var effectiveShowForcedSubtitles: Bool?
-    var effectiveSubtitleTrackSignature: SubtitleTrackSignature?
+    var effectiveSubtitleTrackSignature: KyroSubtitleTrackSignature?
     var streamURL: URL?
     var mediaSourceID: String?
 
@@ -802,7 +802,7 @@ struct KyroWatchDetail: Hashable, Sendable, Codable {
         effectiveSubtitleLanguage: String? = nil,
         effectiveSubtitleMode: String? = nil,
         effectiveShowForcedSubtitles: Bool? = nil,
-        effectiveSubtitleTrackSignature: SubtitleTrackSignature? = nil,
+        effectiveSubtitleTrackSignature: KyroSubtitleTrackSignature? = nil,
         streamURL: URL? = nil,
         mediaSourceID: String? = nil
     ) {
