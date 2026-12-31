@@ -6,7 +6,7 @@ import Foundation
 @Observable
 @MainActor
 class HistoryViewModel {
-    var items: [BrowseItem] = []
+    var items: [KyroMediaItem] = []
     var isLoading = false
     var error: ErrorState?
     var hasMore = true
@@ -59,7 +59,7 @@ class HistoryViewModel {
                 page = try await MediaServerGate.catalogPage(.history(limit: pageSize))
             }
             if nextPage != nil, !page.startsOver {
-                items.append(contentsOf: page.response.items)
+                items.append(contentsOf: page.response.items.map(SiloDomainMapping.item(from:)))
                 advance(with: page)
             } else {
                 apply(firstPage: page.response)
@@ -81,7 +81,7 @@ class HistoryViewModel {
     /// Replaces the items and totals with a freshly-fetched (or cached) first
     /// page. The continuation is set by the caller: a cached page has none.
     private func apply(firstPage response: CatalogResponse) {
-        items = response.items
+        items = response.items.map(SiloDomainMapping.item(from:))
         hasMore = response.hasMore ?? false
         // `total` is only authoritative when the server computed it; a
         // `total_exact == false` response carries an estimate we must ignore.

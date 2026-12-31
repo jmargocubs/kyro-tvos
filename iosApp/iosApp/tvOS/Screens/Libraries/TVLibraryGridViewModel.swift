@@ -21,7 +21,7 @@ import Observation
 final class TVLibraryGridViewModel {
     // MARK: - Observable state
 
-    var items: [BrowseItem] = []
+    var items: [KyroMediaItem] = []
     var isLoading: Bool = false
     var isRefreshing: Bool = false
     var error: ErrorState? = nil
@@ -102,7 +102,7 @@ final class TVLibraryGridViewModel {
               let cached: CatalogResponse = ResponseCache.shared.get(currentCacheKey) else {
             return
         }
-        items = cached.items
+        items = cached.items.map(SiloDomainMapping.item(from:))
         hasMore = cached.hasMore ?? false
     }
 
@@ -275,8 +275,9 @@ final class TVLibraryGridViewModel {
             guard await MediaServerGate.isCurrentOwner(page.auth) else { throw HTTPError.requestIdentityChanged }
             guard myGeneration == generation, !Task.isCancelled else { return }
 
+            let pageItems = page.response.items.map(SiloDomainMapping.item(from:))
             if startsOver || page.startsOver {
-                items = page.response.items
+                items = pageItems
                 ResponseCache.shared.set(page.response, for: currentCacheKey, fetchedAt: writeToken)
                 if items.isEmpty {
                     var probe = CatalogQueryBuilder.libraryProbe(libraryId: libraryId)
@@ -290,7 +291,7 @@ final class TVLibraryGridViewModel {
                     emptyReason = reason
                 }
             } else {
-                items.append(contentsOf: page.response.items)
+                items.append(contentsOf: pageItems)
             }
             continuation = page.continuation
             hasMore = page.continuation != nil

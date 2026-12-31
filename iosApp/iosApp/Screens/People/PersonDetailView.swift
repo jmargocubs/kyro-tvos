@@ -421,11 +421,11 @@ private struct TVPersonDetailContent: View {
                         .frame(maxWidth: .infinity, minHeight: 420)
                     } else {
                         TVCatalogGrid(
-                            items: viewModel.items,
+                            items: viewModel.items.map(SiloDomainMapping.item(from:)),
                             isLoading: viewModel.isLoadingItems,
                             hasMore: viewModel.hasMore,
                             onItemTap: { item in
-                                router.navigate(to: .itemDetail(browseItem: item))
+                                router.navigate(to: .itemDetail(kyroItem: item))
                             },
                             onNearEnd: { index in
                                 Task { await viewModel.loadMoreIfNeeded() }
@@ -546,11 +546,11 @@ private struct PhonePersonDetailContent: View {
                         .frame(maxWidth: .infinity, minHeight: 260)
                     } else {
                         CatalogGrid(
-                            items: viewModel.items,
+                            items: viewModel.items.map(SiloDomainMapping.item(from:)),
                             isLoading: viewModel.isLoadingItems,
                             hasMore: viewModel.hasMore,
                             onItemTap: { item in
-                                router.navigate(to: .itemDetail(browseItem: item))
+                                router.navigate(to: .itemDetail(kyroItem: item))
                             },
                             onLoadMore: {
                                 Task { await viewModel.loadMoreIfNeeded() }

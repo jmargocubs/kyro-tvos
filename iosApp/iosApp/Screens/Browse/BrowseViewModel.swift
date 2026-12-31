@@ -3,7 +3,7 @@ import Foundation
 @Observable
 @MainActor
 class BrowseViewModel {
-    var items: [BrowseItem] = []
+    var items: [KyroMediaItem] = []
     var isLoading = false
     /// False until this library's first load finishes, so the grid shows its
     /// placeholder rather than "No items found" before anything was fetched.
@@ -107,8 +107,9 @@ class BrowseViewModel {
             guard !Task.isCancelled else { return cancelLoading(for: myGeneration) }
 
             startsOver = startsOver || page.startsOver
+            let pageItems = page.response.items.map(SiloDomainMapping.item(from:))
             if startsOver {
-                items = page.response.items
+                items = pageItems
                 ResponseCache.shared.set(page.response, for: currentCacheKey, fetchedAt: writeToken)
                 refineMediaType(from: page.response)
                 if items.isEmpty {
@@ -123,7 +124,7 @@ class BrowseViewModel {
                     emptyReason = reason
                 }
             } else {
-                items.append(contentsOf: page.response.items)
+                items.append(contentsOf: pageItems)
             }
             continuation = page.continuation
             hasMore = page.continuation != nil
@@ -211,7 +212,7 @@ class BrowseViewModel {
               let cached: CatalogResponse = ResponseCache.shared.get(currentCacheKey) else {
             return
         }
-        items = cached.items
+        items = cached.items.map(SiloDomainMapping.item(from:))
         hasMore = cached.hasMore ?? false
         refineMediaType(from: cached)
     }

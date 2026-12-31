@@ -810,12 +810,12 @@ struct LibraryCollectionDetailView: View {
                 #endif
 
                 CatalogGrid(
-                    items: viewModel.items,
+                    items: viewModel.items.map(SiloDomainMapping.item(from:)),
                     isLoading: viewModel.isLoading,
                     hasMore: viewModel.hasMore,
                     forcesThreeColumnsOnPhone: true,
                     onItemTap: { item in
-                        router.navigate(to: .itemDetail(browseItem: item))
+                        router.navigate(to: .itemDetail(kyroItem: item))
                     },
                     onLoadMore: {
                         Task { await loadMoreIfNeeded() }

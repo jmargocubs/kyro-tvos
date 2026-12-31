@@ -50,7 +50,7 @@ struct HistoryView: View {
                     isLoading: viewModel.isLoading,
                     hasMore: viewModel.hasMore,
                     onItemTap: { item in
-                        router.navigate(to: .itemDetail(browseItem: item))
+                        router.navigate(to: .itemDetail(kyroItem: item))
                     },
                     onLoadMore: {
                         Task { await viewModel.load(reset: false) }

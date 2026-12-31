@@ -56,12 +56,12 @@ struct CollectionDetailView: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 CatalogGrid(
-                    items: items,
+                    items: items.map(SiloDomainMapping.item(from:)),
                     isLoading: false,
                     hasMore: false,
                     forcesThreeColumnsOnPhone: true,
                     onItemTap: { item in
-                        router.navigate(to: .itemDetail(browseItem: item))
+                        router.navigate(to: .itemDetail(kyroItem: item))
                     },
                     onLoadMore: {}
                 )

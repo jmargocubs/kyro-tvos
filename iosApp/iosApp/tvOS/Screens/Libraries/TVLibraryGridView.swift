@@ -240,7 +240,7 @@ struct TVLibraryGridView: View {
                         onItemTap: { item in
                             detailReturnGeneration += 1
                             detailReturnState.open(itemId: item.contentId, detailDepth: router.path.count + 1)
-                            router.navigate(to: .itemDetail(browseItem: item, libraryId: libraryId))
+                            router.navigate(to: .itemDetail(kyroItem: item, libraryId: libraryId))
                         },
                         onNearEnd: { _ in
                             Task { await viewModel.loadMoreIfNeeded() }
