@@ -137,10 +137,10 @@ struct TVLibraryBrowseView: View {
         do {
             if let mediaScope {
                 let read = try await StartupContentPrefetcher.fetchLibrarySectionsRead(libraryId: library.id)
-                let visibleRows = read.response.sections.filter { !$0.isFeatured }
-                let scoped = try await mediaScope.refillSections(visibleRows) { [libraryID = library.id] (row: ResolvedSection, cursor: APIv2CatalogContinuation?) in
+                let visibleRows = read.response.sections.filter { !$0.isFeatured }.map(SiloDomainMapping.homeRow(from:))
+                let scoped = try await mediaScope.refillSections(visibleRows) { [libraryID = library.id] (row: KyroHomeRow, cursor: APIv2CatalogContinuation?) in
                     guard await MediaServerGate.isCurrentOwner(read.auth) else { throw HTTPError.requestIdentityChanged }
-                    let page: CatalogListPage
+                    let page: KyroCatalogListPage
                     if let cursor { page = try await MediaServerGate.nextCatalogPage(cursor) }
                     else {
                         var query = APIv2CatalogQuery()
@@ -149,12 +149,11 @@ struct TVLibraryBrowseView: View {
                         page = try await MediaServerGate.catalogPage(query)
                     }
                     guard await MediaServerGate.isCurrentOwner(read.auth) else { throw HTTPError.requestIdentityChanged }
-                    return LibraryScopedPage(items: page.response.items.map { SectionItem(browseItem: $0) },
-                                             next: page.continuation, startsOver: page.startsOver)
+                    return LibraryScopedPage(items: page.items, next: page.continuation, startsOver: page.startsOver)
                 }
                 guard await MediaServerGate.isCurrentOwner(read.auth) else { throw HTTPError.requestIdentityChanged }
                 guard requestGeneration == loadGeneration, !Task.isCancelled else { return }
-                sections = scoped.map { SiloDomainMapping.homeRow(from: $0.section) }
+                sections = scoped.map(\.section)
                 scopeIncomplete = scoped.contains { $0.incomplete }
                 if let scopedCacheKey {
                     ResponseCache.shared.set((sections: sections, incomplete: scopeIncomplete), for: scopedCacheKey)

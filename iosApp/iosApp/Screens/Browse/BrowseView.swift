@@ -428,9 +428,10 @@ private class LibraryRecommendedViewModel {
             let loaded: [KyroHomeRow]
             let incomplete: Bool
             if let mediaScope {
-                let scoped = try await mediaScope.refillSections(rows) { (row: ResolvedSection, cursor: APIv2CatalogContinuation?) in
+                let kyroRows = rows.map(SiloDomainMapping.homeRow(from:))
+                let scoped = try await mediaScope.refillSections(kyroRows) { (row: KyroHomeRow, cursor: APIv2CatalogContinuation?) in
                     guard await MediaServerGate.isCurrentOwner(read.auth) else { throw HTTPError.requestIdentityChanged }
-                    let page: CatalogListPage
+                    let page: KyroCatalogListPage
                     if let cursor {
                         page = try await MediaServerGate.nextCatalogPage(cursor)
                     } else {
@@ -443,10 +444,9 @@ private class LibraryRecommendedViewModel {
                         page = try await MediaServerGate.catalogPage(query)
                     }
                     guard await MediaServerGate.isCurrentOwner(read.auth) else { throw HTTPError.requestIdentityChanged }
-                    return LibraryScopedPage(items: page.response.items.map { SectionItem(browseItem: $0) },
-                                             next: page.continuation, startsOver: page.startsOver)
+                    return LibraryScopedPage(items: page.items, next: page.continuation, startsOver: page.startsOver)
                 }
-                loaded = scoped.map { SiloDomainMapping.homeRow(from: $0.section) }
+                loaded = scoped.map(\.section)
                 incomplete = scoped.contains { $0.incomplete }
             } else {
                 loaded = rows.map(SiloDomainMapping.homeRow(from:))
